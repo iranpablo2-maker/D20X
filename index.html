@@ -5549,6 +5549,7 @@ function abilityRecords(){
    const choice=(label,values,selected='')=>sel(label,values,selected);
    const items=()=> (state.items||[]).filter(i=>i.equipped&&i.category==='Arma').map(i=>[String(i.id),i.name]);
    const fixed=nexB100Fixed()[name],used=R['b100:'+name];
+   if(name==='Brecha na Guarda')return box(action(used?'Utilizada nesta rodada':'Ativar · 2 PE',!!used||Number(state.peCurrent)<2)+(used?btn('novaRodada','Nova rodada'):''),used?'Uso registrado · aguarde a próxima rodada.':'1 reação · 1 ataque adicional no RPG · 1 vez por rodada. Confirme o beneficiário com o mestre.');
    if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',!!(fixed.period==='round'&&used)||Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
    if(['Duro de Matar','Abraçar a Dor','Luto Habitual','Inabalável'].includes(name))return box((name==='Duro de Matar'?choice('Tipo de evento de RPG',[['normal','Normal'],['paranormal','Paranormal']]):'')+input('Valor recebido na ficha',0,999,10)+action('Calcular valor final'+(['Duro de Matar','Abraçar a Dor'].includes(name)?' · 2 PE':'')),'Informe somente um evento elegível confirmado pelo mestre; o resultado não altera automaticamente os PV.');
    if(name==='Absorver Agonia')return box(input('Círculo do ritual elegível',1,4,1)+action('Adicionar PE temporários'),'Confirme o evento de RPG. Expira ao fim da cena.');
