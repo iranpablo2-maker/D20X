@@ -2416,7 +2416,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
  <div class="home-section-heading"><h2>Campanhas</h2><span class="home-tag">MESAS E PERSONAGENS</span></div>
  <p class="muted" style="margin:4px 0 16px">Crie sua campanha, autorize jogadores e acompanhe as fichas na mesma sala. Todos os participantes podem visualizar; somente o dono e o mestre podem editar.</p><div class="d20x-section-system-tabs" role="group" aria-label="Sistema de RPG"><button type="button" data-section-system="0" aria-pressed="true">Ordem Paranormal</button><button type="button" data-section-system="1" aria-pressed="false">Assimilação</button><button type="button" data-section-system="2" aria-pressed="false">Sacramento</button></div><div class="d20x-section-unavailable" hidden role="status"></div>
  <div class="nex-campaign-integrated" aria-label="Área de campanhas online">
-  <iframe id="nexCampaignRoomFrame" title="Campanhas online do D20X" src="./multiplayer.html?integrado=1&v=20261128abilityEffects3" data-src="./multiplayer.html?integrado=1&v=20261128abilityEffects3" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" allowfullscreen></iframe>
+  <iframe id="nexCampaignRoomFrame" title="Campanhas online do D20X" src="./multiplayer.html?integrado=1&v=20261128trailEffects4" data-src="./multiplayer.html?integrado=1&v=20261128trailEffects4" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" allowfullscreen></iframe>
  </div>
  <details class="nex-campaign-legacy">
   <summary>Campanhas salvas neste dispositivo <span class="muted">(modo local anterior)</span></summary>
@@ -2861,7 +2861,7 @@ function nexB100WeaponEffects(item,d){
  if(intuitive)margin+=2;
  const extraDice=(improvised?1:0)+(melee&&nexHasSheetPower('Golpe Pesado')?1:0)+(favorite&&nexTrailIs('Combatente','Aniquilador',99)?1:0);
  const flatDamage=(unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?10:5):0)+(item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?nexB150Attribute('pre'):0)+(firearm&&nexHasSheetPower('Balística Avançada')?2:0)+(!firearm&&tactical&&(melee||ranged)&&nexHasSheetPower('Ninja Urbano')?2:0)+(ranged&&nexHasSheetPower('Tiro Certeiro')?Math.max(0,Number(state.attributes?.agi)||0):0)+(firearm&&nexTrailIs('Combatente','Incursor',10)?Number(skill.training||0)+Number(skill.other||0)+nexOfficialGrantedSkillBonus('Tática',skill.training)+nexOfficialSkillBonus('Tática'):0);
- return {margin,multiplier,extraDice,flatDamage,attackBonus:unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?4:2):0,intuitive,skillOverride:item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?'Artes':'',penalty:(nexHasSheetPower('Combate Defensivo')&&R.b100Defensive?1:0)+nexB189PairPenalty(),unarmedDice:unarmed&&nexHasSheetPower('Artista Marcial')?(nex>=70?'1d10':nex>=35?'1d8':'1d6'):'',maxCritical:firearm&&nexTrailIs('Especialista','Atirador de Elite',99),sneakDice:sneak?(nex>=99?4:nex>=65?3:nex>=40?2:1)*(S.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0,ignoreRD:(selected?.perfurantes?selected.perfurantes*5:0)+(intuitiveEnhanced?10:0),wide:selected?.amplo||0,aimed:Boolean(aimed),favoriteChoice:Boolean(selected),sneak:Boolean(sneak),melee};
+ return {margin,multiplier,extraDice,flatDamage,attackBonus:unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?4:2):0,intuitive,skillOverride:nexTrailIs('Ocultista','Lâmina Paranormal',10)&&S.laminaMalditaItem===String(item.id)?'Ocultismo':item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?'Artes':'',penalty:(nexHasSheetPower('Combate Defensivo')&&R.b100Defensive?1:0)+nexB189PairPenalty(),unarmedDice:unarmed&&nexHasSheetPower('Artista Marcial')?(nex>=70?'1d10':nex>=35?'1d8':'1d6'):'',maxCritical:firearm&&nexTrailIs('Especialista','Atirador de Elite',99),sneakDice:sneak?(nex>=99?4:nex>=65?3:nex>=40?2:1)*(S.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0,ignoreRD:(selected?.perfurantes?selected.perfurantes*5:0)+(intuitiveEnhanced?10:0),wide:selected?.amplo||0,aimed:Boolean(aimed),favoriteChoice:Boolean(selected),sneak:Boolean(sneak),melee};
 }
 window.NEX_B100_WEAPON=nexB100WeaponEffects;
 // Efeitos numéricos de avatares sobrenaturais do RPG, sem alterar os campos-base.
@@ -2966,7 +2966,9 @@ function nexFocusSelectedSkills(){
 }
 function nexOfficialExtraSkillDie(name){
  const focus=nexFocusSelectedSkills().includes(name)&&name!=='Luta'&&name!=='Pontaria'&&Number(state.skills?.[name]?.training||0)>0?1:0;
- const speech=nexTrailIs('Especialista','Negociador',40)?Math.min(nexTrailIs('Especialista','Negociador',65)?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
+ const ownSpeech=nexTrailIs('Especialista','Negociador',40)?Math.min(nexTrailIs('Especialista','Negociador',65)?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
+ const alliedSpeech=Math.max(0,...(Array.isArray(state.nexVttAbilityEffects)?state.nexVttAbilityEffects:[]).filter(e=>e?.kind==='motivatorDice'&&Number(e.remaining)>0).map(e=>Math.min(2,Math.max(0,Number(e.value)||0))));
+ const speech=Math.max(ownSpeech,alliedSpeech);
  return nexVttAbilityBonus('dice',name)+nexB150Dice(name)-(['Luta','Pontaria'].includes(name)?nexB189PairPenalty():0)+focus+speech+(nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0)+(name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0);
 }
 /* Resistencias automaticas separadas das resistencias manuais para nao duplicar efeitos ao salvar. */
@@ -5629,7 +5631,11 @@ function abilityRecords(){
      const opts=(state.items||[]).filter(i=>i.category==='Arma'),favorite=opts.find(i=>String(i.id)===String(C.favoriteItem));
      return box('<label>Arma favorita <select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(String(C.favoriteItem)===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label>',favorite?'Passivo ativo · Categoria −III · Margem +2 · +1 dado de dano':'Selecione a favorita para aplicar os benefícios automaticamente.');
    }
-   if(name==='Lâmina Maldita')return box(action('Aprender ritual da trilha',(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma')),'O ritual é adicionado ao repertório; a opção de conjuração aprimorada permanece manual.');
+   if(name==='Lâmina Maldita'){
+     const learned=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma');
+     const active=String(S.laminaMalditaItem||''),eligible=(state.items||[]).filter(i=>i.category==='Arma'&&i.equipped);
+     return box((learned?choice('Arma sob efeito do ritual',[['','Nenhuma'],...eligible.map(i=>[String(i.id),i.name])],active)+btn('laminaConfirmar','Aplicar perícia Ocultismo',!eligible.length)+ (active?btn('laminaEncerrar','Encerrar efeito'):''):action('Aprender ritual da trilha')),'Após confirmar que o ritual está ativo, a rolagem do item selecionado usa Ocultismo até o fim do efeito ou da cena.');
+   }
    const passiveNotes={'Técnica Letal':'Margem +2 nos itens corpo a corpo do RPG.','Potência Máxima':'Duplica o bônus de Ataque Especial nos ataques corpo a corpo cadastrados.','Atirar para Matar':'Dados principais no máximo em crítico elegível.','Golpe Pesado':'Um dado adicional na rolagem de item elegível.','Balística Avançada':'Bônus numérico +2 no dano do item elegível.','Ninja Urbano':'Bônus numérico +2 no dano de item tático elegível.','Tiro Certeiro':'Agilidade somada ao dano de item elegível.','Artista Marcial':'Dado do ataque desarmado conforme o NEX.','Tanque de Guerra':'+2 Defesa e RD quando proteção pesada está equipada.','Golpe de Sorte':'+1 margem; afinidade acrescenta +1 multiplicador.','Close Quarters Battle':'Tática treinada ou +2; bônus de Tática no dano virtual de item elegível.'};
    if(Object.prototype.hasOwnProperty.call(passiveNotes,name))return aff+box('',passiveNotes[name]);
    return null;
@@ -6200,6 +6206,13 @@ function abilityRecords(){
          if(!(state.rituals||[]).some(r=>String(r.id)===select&&/Fortitude|Reflexos|Vontade/i.test(r.resistance||'')))return;const picks={...(state.nexAutoEnhancements||{})},id=String(a.id);if(Object.entries(picks).filter(([k,v])=>k!==id&&v===select).length>=2)return toast('Limite de duas aquisições.');picks[id]=select;state.nexAutoEnhancements=picks;
        }else return;
        save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
+     }
+     if(key==='laminaConfirmar'||key==='laminaEncerrar'){
+       if(!nexTrailIs('Ocultista','Lâmina Paranormal',10))return;
+       const chosen=String(box?.querySelector('select[data-nex-auto-resource-kind]')?.value||'');
+       if(key==='laminaConfirmar'&&(!(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma')||!(state.items||[]).some(i=>i.category==='Arma'&&i.equipped&&String(i.id)===chosen)||!confirm('Confirme que o ritual está ativo neste item de RPG.')))return;
+       state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),laminaMalditaItem:key==='laminaConfirmar'?chosen:''};
+       save();renderStats();renderAttacks();return;
      }
      if(key==='b100Action'){
        const entry=box.closest('[data-nex-ability-id]')?.dataset.nexAbilityId;
