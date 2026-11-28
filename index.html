@@ -5713,7 +5713,7 @@ function abilityRecords(){
   const act=(label,disabled=false)=>btn('b189Action',label,disabled),note='Confirme a condição da regra de RPG com o mestre. O registro não aplica efeitos a outra ficha.';
   if(n==='Força Opressora'){
     const last=state.nexTrailLastMelee,ready=last&&!last.used,bonus=ready?5*Math.floor(last.total/10):0,pending=state.nexAutoPending;
-    return box(sel('Perícia',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',!!pending||!ready||Number(state.peCurrent)<1)+nexBatchCancelControl(key),ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'. Confirme o acerto na mesa.':'Faça uma rolagem de combate elegível antes de ativar.');
+    return box(sel('Perícia',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',!!pending||Number(state.peCurrent)<1)+nexBatchCancelControl(key),ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'.':'Disponível para ativar. Sem rolagem anterior, o bônus adicional é +0.');
   }
   if(s.skill)return box(sel('Perícia',s.skill.map(v=>[v,v]))+(s.offset?num('Modificador elegível confirmado pelo mestre',0,20,0):'')+(s.skill.some(v=>['Luta','Pontaria'].includes(v))?'<label><input type="checkbox" data-nex-b189-equipment> Aplicar em rolagem de equipamento elegível</label>':'')+act('Preparar próximo teste · '+s.cost+' PE',!!state.nexAutoPending)+nexBatchCancelControl(key),note);
   if(s.toggle)return box(act(R[key]?'Encerrar modo de RPG':'Ativar modo de RPG'), 'Modificador de −1d20 na rolagem de perícias de ataque até a próxima rodada.');
@@ -6137,9 +6137,10 @@ function abilityRecords(){
        else if(key==='b189RescueLoad'){if(!s.rescue||!valid(nums[0],0,999)||!yes())return;set('nexAutoChoices','b189RescueLoad',nums[0]);record(nums[0]/2,'Espaços de carga de personagem');}
        else if(n==='Força Opressora'){
         const last=state.nexTrailLastMelee;
-        if(state.nexAutoPending||!last||last.used||!['derrubar','empurrar'].includes(select)||!yes()||!pe(1))return;
-        last.used=true;
-        state.nexAutoPending={id:mark,name:n,skill:'Luta',kind:'skill',cost:1,resource:'pe',bonus:select==='empurrar'?5*Math.floor(last.total/10):0,equipmentEligible:false,used:false};
+        if(state.nexAutoPending||!['derrubar','empurrar'].includes(select)||!pe(1))return;
+        const bonus=select==='empurrar'&&last&&!last.used?5*Math.floor(last.total/10):0;
+        if(last)last.used=true;
+        state.nexAutoPending={id:mark,name:n,skill:'Luta',kind:'skill',cost:1,resource:'pe',bonus,equipmentEligible:false,used:false};
        }
        else if(s.skill){
         if(state.nexAutoPending||!s.skill.includes(select)||s.offset&&!valid(nums[0],0,20)||!yes()||!pe(s.cost))return;
