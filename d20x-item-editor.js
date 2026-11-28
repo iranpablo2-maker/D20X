@@ -441,7 +441,7 @@ function card(item,expanded=false){
   const short=consumable.damage?'<span>Dano: <b>'+safe(consumable.damage)+' '+safe(consumable.type)+'</b></span>':'<span>Efeito: <b>'+safe(consumable.effectDice?consumable.effectDice+' rodada(s) de Fatigado':'Sem dano direto')+'</b></span>';
   return '<details class="nex-item-card-new nex-ref-weapon" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span><span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name)+'</strong><span class="nex-ref-damage">'+short+'</span></span>'+
-    '<label class="nex-item-equipped-label nex-ref-equip" title="Exibir no Combate"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Exibir '+safe(d.name)+' no Combate" '+(item.equipped?'checked':'')+'></label></summary>'+
+    '<span class="nex-item-equipped-label nex-ref-equip" title="Exibir no Combate"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Exibir '+safe(d.name)+' no Combate" '+(item.equipped?'checked':'')+'></span></summary>'+
     '<div class="nex-ref-body"><div class="nex-ref-subtitle">Consumível de combate · RPG</div><div class="nex-ref-fields">'+[['Categoria',d.tier],['Espaços',d.spaces],['Quantidade',d.quantity]].map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
     '<p class="nex-ref-description">'+descriptionText(consumable.effect)+'</p><div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button><button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
  }
@@ -464,7 +464,7 @@ function card(item,expanded=false){
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span>'+
       '<span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name||'Arma')+'</strong>'+
       '<span class="nex-ref-damage"><span>Dano: <b>'+safe(d.damage||'—')+'</b></span><span>Crítico: <b>'+displayCrit+'</b></span></span></span>'+
-    '<label class="nex-item-equipped-label nex-ref-equip" title="Equipar arma"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name||'arma')+'" '+(item.equipped?'checked':'')+'></label></summary>'+
+    '<span class="nex-item-equipped-label nex-ref-equip" title="Equipar arma"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name||'arma')+'" '+(item.equipped?'checked':'')+'></span></summary>'+
     '<div class="nex-ref-body">'+
      '<div class="nex-ref-subtitle">'+safe(d.proficiency||'')+
        (d.kind?' <em>- '+safe(d.kind)+'</em>':'')+(d.wield?' <em>- '+safe(d.wield)+'</em>':'')+'</div>'+
@@ -492,20 +492,20 @@ function card(item,expanded=false){
  '<button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
 }
 // Usa o renderizador de inventário existente para preservar filtros, busca e contadores.
-let lastExpandedIds=new Set();
+let lastExpandedIds=new Set(), inventoryExpansionInitialized=false;
 function enhance(){
  const list=by('inventoryList');if(!list)return;
  const ids=[...list.querySelectorAll('.nexv16-entry[data-item-id]')].map(e=>e.dataset.itemId);
  if(!ids.length)return;
  const currentItems=ids.map(find).filter(Boolean);
- list.innerHTML=currentItems.map((item,index)=>card(item,lastExpandedIds.size?lastExpandedIds.has(String(item.id)):index===0)).join('');
+ list.innerHTML=currentItems.map((item,index)=>card(item,inventoryExpansionInitialized?lastExpandedIds.has(String(item.id)):index===0)).join('');
 }
 const priorRender=renderInventory;
 renderInventory=function(){
  const list=by('inventoryList');
  if(list){
   const existing=[...list.querySelectorAll('.nex-item-card-new[data-item-id]')];
-  if(existing.length)lastExpandedIds=new Set(existing.filter(el=>el.open).map(el=>String(el.dataset.itemId)));
+  if(existing.length){inventoryExpansionInitialized=true;lastExpandedIds=new Set(existing.filter(el=>el.open).map(el=>String(el.dataset.itemId)));}
  }
  const result=priorRender.apply(this,arguments);
  enhance();return result;
@@ -517,6 +517,12 @@ document.addEventListener('toggle',event=>{
  if(details.open)lastExpandedIds.add(id);else lastExpandedIds.delete(id);
 },true);
 
+document.addEventListener('click',event=>{
+ const control=event.target.closest?.('.nex-ref-equip');
+ if(!control)return;
+ if(event.target.matches('[data-nex-item-equipped]')){event.stopPropagation();return;}
+ event.preventDefault();event.stopPropagation();control.querySelector('input')?.click();
+},true);
 document.addEventListener('change',event=>{
  const checkbox=event.target.closest?.('[data-nex-item-equipped]');
  if(!checkbox)return;
