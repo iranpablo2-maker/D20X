@@ -810,6 +810,7 @@ document.addEventListener('click',e=>{
  const sneak=w.effects.sneakDice?weaponDice(w.effects.sneakDice+'d6',1):null;
  if(sneak){damage.total+=sneak.total;damage.detail+=' + '+sneak.detail;}
  const totalDamage=damage.total+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(packRoll?packRoll.total:0)+originBonus+itemBonus;
+ if(typeof window.NEX_TRAIL_LAST_MELEE==='function')window.NEX_TRAIL_LAST_MELEE(w.effects.melee,totalDamage);
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
  const improvementBonus=itemBonus-preparedDamage;
