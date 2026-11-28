@@ -3228,7 +3228,7 @@ function nexRollAttackDamage(a,extra=0,onlySecondary=false){
  logResult(label+' — dano total',main+' + '+secondary,mainResult.rolls+' + '+secondaryResult.rolls,total);
  toast(label+' · dano principal '+mainResult.total+' + secundário ('+secondaryType+') '+secondaryResult.total+' = '+total);
 }
-function attributeRoll(key,label,bonus=0){const value=int(state.attributes[key],1)+(key==='pre'?nexItemBonuses().presence:0);const num=value===0?2:Math.max(1,Math.min(20,value));let rolls=[];for(let i=0;i<num;i++){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls.push(buf[0]%20+1);}const die=value===0?Math.min(...rolls):Math.max(...rolls);logResult(label,(value===0?'2d20 (pior)':num+'d20 (melhor)')+(bonus?' + '+bonus:''),'['+rolls.join(', ')+'] → '+die,die+bonus);}
+function attributeRoll(key,label,bonus=0){const value=nexB150Attribute(key)+(key==='pre'?nexItemBonuses().presence:0);const num=value===0?2:Math.max(1,Math.min(20,value));let rolls=[];for(let i=0;i<num;i++){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls.push(buf[0]%20+1);}if(state.nexAutoChoices?.luckEnabled&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls[i]=buf[0]%20+1;}}const die=value===0?Math.min(...rolls):Math.max(...rolls);logResult(label,(value===0?'2d20 (pior)':num+'d20 (melhor)')+(bonus?' + '+bonus:''),'['+rolls.join(', ')+'] → '+die,die+bonus);}
 function applyClass(){const m=maxValues();state.pvCurrent=Math.min(Math.max(0,int(state.pvCurrent)),m.pv);state.peCurrent=Math.min(Math.max(0,int(state.peCurrent)),m.pe);state.sanCurrent=Math.min(Math.max(0,int(state.sanCurrent)),m.san);renderStats();save();}
 function bind(){for(const n of LEVELS){let opt=document.createElement('option');opt.value=n;opt.textContent=n+'%';$('nex').append(opt);}
  document.addEventListener('input',e=>{const el=e.target;if(el.matches('[data-field]')){const k=el.dataset.field;state[k]=k==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(k==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}renderStats();save();}if(el.matches('[data-attr]')){state.attributes[el.dataset.attr]=clamp(int(el.value),0,9);el.classList.toggle("nex-digit-12",[1,2].includes(state.attributes[el.dataset.attr]));const d=document.querySelector('[data-attr-display="'+el.dataset.attr+'"]');if(d)d.textContent=state.attributes[el.dataset.attr];renderStats();save();}if(el.matches('[data-attack-field]')){const a=state.attacks.find(x=>String(x.id)===el.closest('[data-attack-id]').dataset.attackId);if(a){a[el.dataset.attackField]=el.value;if(el.dataset.attackField==='secondary'){const button=el.closest('[data-attack-id]')?.querySelector('[data-roll-secondary]');if(button)button.hidden=!String(el.value||'').trim();}save();}}if(el.matches('[data-item-field]')){const i=state.items.find(x=>String(x.id)===el.closest('[data-item-id]').dataset.itemId);if(i){i[el.dataset.itemField]=el.type==='number'?int(el.value):el.value;save();}}});
@@ -6574,7 +6574,7 @@ function abilityRecords(){
    if(Number(state[field])<cost)return toast('Recurso insuficiente para ativar.');
    state[field]=Math.max(0,Number(state[field])-cost);
    state.nexAutoPending={id:spec.id,name:spec.name,skill:spec.mode==='attack'?'':target,
-     kind:spec.mode==='attack'?'attack':'skill',attackBonus,damageBonus,used:false,
+     kind:spec.mode==='attack'?'attack':'skill',attackBonus,damageBonus,used:false,equipmentEligible:spec.mode!=='attack'&&['Luta','Pontaria'].includes(target)&&!spec.replaceWith&&!spec.attributeOverride,
      bonus:spec.bonus,extraDice:spec.extraDice||0,bonusDie:spec.bonusDie||0,cost,replaceWith:spec.replaceWith||'',attributeOverride:spec.attributeOverride||'',onceScene:!!spec.onceScene,onceSession:!!spec.onceSession,
      source:spec.id,resource:spec.resource||'pe'};
    save();renderStats();toast('Efeito preparado: '+spec.name+'.');
@@ -7692,7 +7692,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261127descricoesSAH12"></script>
 <script src="d20x-item-catalog.js?v=20261127descricao8"></script>
 <script src="d20x-item-modifiers.js?v=20261125pdfdefense1"></script>
-<script src="d20x-item-editor.js?v=20261128whiteD20"></script>
+<script src="d20x-item-editor.js?v=20261128abilityeffects1"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -7752,7 +7752,8 @@ const PARANORMAL=[
      const raw=String(item.rolls||'').match(/\[([^\]]+)\]/);
      const values=raw?raw[1].split(',').map(v=>parseInt(v.trim())).filter(Number.isFinite):[];
      if(!values.length)return;
-     const chosen=value===0?Math.min(...values):Math.max(...values);
+     const selected=String(item.rolls||'').match(/→\s*(\d+)/);
+     const chosen=selected?Number(selected[1]):value===0?Math.min(...values):Math.max(...values);
      show(button,ATTRIBUTE_NAMES[key]||key,values,chosen,item.total,0);
    });
  }
