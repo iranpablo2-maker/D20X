@@ -2817,11 +2817,24 @@ function nexHomebrewBonuses(){
 /* Poderes gerais: treinamento ou +2 sem editar a graduacao salva. */
 const NEX_OFFICIAL_GRANTED_SKILLS={"Acrobático":"Acrobacia","Ás do Volante":"Pilotagem","Atlético":"Atletismo","Dedos Ágeis":"Crime","Detector de Mentiras":"Intuição","Especialista em Emergências":"Medicina","Informado":"Atualidades","Interrogador":"Intimidação","Mentiroso Nato":"Enganação","Observador":"Investigação","Pai de Pet":"Adestramento","Palavras de Devoção":"Religião","Pensamento Tático":"Tática","Personalidade Esotérica":"Ocultismo","Persuasivo":"Diplomacia","Pesquisador Científico":"Ciências","Proativo":"Iniciativa","Rato de Computador":"Tecnologia","Resposta Rápida":"Reflexos","Talentoso":"Artes","Teimosia Obstinada":"Vontade","Tenacidade":"Fortitude","Sentidos Aguçados":"Percepção","Sobrevivencialista":"Sobrevivência","Sorrateiro":"Furtividade","Instintos Urbanos":"Crime","Curiosidade Oculta":"Ocultismo"};
 function nexTrailIs(cls,trail,nex){
- if(state.class===cls&&state.trailByClass?.[cls]===trail&&Number(state.nex)>=nex)return true;
+ if(state.class===cls&&state.trailByClass?.[cls]===trail&&Number(state.nex)>=nex)return !nexIsCustomTrail(cls,trail);
+ if(cls==='Ocultista'&&trail!=='Possuído'&&nex===10&&state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído'&&Number(state.nex)>=65&&state.nexAutoChoices?.possTrail===trail&&!nexIsCustomTrail('Ocultista','Possuído'))return true;
  const borrowed=state.nexAutoSceneUses?.b100Multi;
  if(state.class==='Combatente'&&state.trailByClass?.Combatente==='Agente Secreto'&&Number(state.nex)>=99&&borrowed?.cls===cls&&borrowed?.trail===trail&&nex<=65)return true;
  const grants=state.nexAutoChoices?.b100TrailGrants||[];
  if(cls==='Ocultista'&&nexHasDirectPower('Dominar Habilidade Ritualística')&&Number(state.nex)>=nex&&grants.some(g=>g.trail===trail&&g.nex===nex))return true;
+ return false;
+}
+function nexIsCustomTrail(cls,trail){
+ const library=window.NEX51?.readLibrary?.()||[];
+ return [...(state.nex51Items||[]),...(Array.isArray(library)?library:[])].some(x=>x?.type==='trilha'&&x.className===cls&&x.name===trail&&Array.isArray(x.trailAbilities));
+}
+function nexHasUnlockedTrailAbility(name){
+ try{
+   for(const [cls,trails] of Object.entries(N19_TRAIL_ABILITIES))for(const [trail,stages] of Object.entries(trails)){
+     for(let i=0;i<stages.length;i++)if(stages[i]?.[0]===name&&nexTrailIs(cls,trail,[10,40,65,99][i]))return true;
+   }
+ }catch(e){if(!(e instanceof ReferenceError))throw e;}
  return false;
 }
 function nexHasDirectPower(name){return [...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name===name&&!p.homebrew&&!String(p.source||'').includes('Homebrew')&&!String(p.catalogKey||'').startsWith('homebrew:'));}
@@ -2907,16 +2920,16 @@ function nexOfficialPassiveBonuses(){
  const active=(name)=>nexHasSheetPower(name);
  return {
   // Tropa de Choque, NEX 10%: +1 PV por 5% de NEX.
-  pv:cls==='Combatente'&&trail==='Tropa de Choque'&&nex>=10?Math.floor(nex/5):0,
+  pv:nexTrailIs('Combatente','Tropa de Choque',10)?Math.floor(nex/5):0,
   // Sangue de Ferro: +2 PV para cada 5% de NEX.
   pvPower:active('Sangue de Ferro')?2*Math.floor(nex/5):0,
   // Tecnico, NEX 10%: usa FOR + INT para a capacidade de carga.
-  extraLoadAttributes:cls==='Especialista'&&trail==='Técnico'&&nex>=10?
+  extraLoadAttributes:nexTrailIs('Especialista','Técnico',10)?
    Math.max(0,Number(state.attributes?.int)||0):0,
   // Poder de Combatente: bônus passivo de Defesa e testes de resistência.
   defensiveReflexes:active('Reflexos Defensivos')&&nex>=15?2:0,
   // Operações Especiais, NEX 10%: bônus permanente na Iniciativa.
-  initiative:cls==='Combatente'&&trail==='Operações Especiais'&&nex>=10?5:0,
+  initiative:nexTrailIs('Combatente','Operações Especiais',10)?5:0,
   // Poderes paranormais de efeito passivo comprovado.
   precognition:active('Precognição')?2:0,
   improvedPotential:active('Potencial Aprimorado')?Math.floor(nex/5)*(nexPowerAffinity('Potencial Aprimorado')?2:1):0,
@@ -2953,13 +2966,13 @@ function nexFocusSelectedSkills(){
 }
 function nexOfficialExtraSkillDie(name){
  const focus=nexFocusSelectedSkills().includes(name)&&name!=='Luta'&&name!=='Pontaria'&&Number(state.skills?.[name]?.training||0)>0?1:0;
- const speech=state.class==='Especialista'&&state.trailByClass?.Especialista==='Negociador'&&Number(state.nex)>=40?Math.min(Number(state.nex)>=65?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
+ const speech=nexTrailIs('Especialista','Negociador',40)?Math.min(nexTrailIs('Especialista','Negociador',65)?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
  return nexVttAbilityBonus('dice',name)+nexB150Dice(name)-(['Luta','Pontaria'].includes(name)?nexB189PairPenalty():0)+focus+speech+(nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0)+(name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0);
 }
 /* Resistencias automaticas separadas das resistencias manuais para nao duplicar efeitos ao salvar. */
 function nexOfficialInquebravelActive(maxPv){
  const pv=Number(state.pvCurrent)||0;
- return state.class==='Combatente'&&state.trailByClass?.Combatente==='Tropa de Choque'&&Number(state.nex)>=99&&
+ return nexTrailIs('Combatente','Tropa de Choque',99)&&
    pv>0&&pv<=Number(maxPv??maxValues().pv)/2;
 }
 function nexGrantedClassPowers(){
@@ -2977,7 +2990,7 @@ function nexGrantedClassPowers(){
  return result;
 }
 function nexHasSheetPower(name){
- const actual=[...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name===name&&!String(p.catalogKey||'').startsWith('homebrew:')&&!p.homebrew);return actual||nexGrantedClassPowers().some(x=>x.name===name)||(name!=='Transmissão de Poder'&&state.nexAutoSceneUses?.transmittedPower===name&&[...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name==='Transmissão de Poder'&&!p.homebrew));
+ const actual=[...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name===name&&!String(p.catalogKey||'').startsWith('homebrew:')&&!p.homebrew);return actual||nexHasUnlockedTrailAbility(name)||nexGrantedClassPowers().some(x=>x.name===name)||(name!=='Transmissão de Poder'&&state.nexAutoSceneUses?.transmittedPower===name&&[...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name==='Transmissão de Poder'&&!p.homebrew));
 }
 function nexPowerAffinity(name){return nexHasSheetPower(name)&&Number(state.nex)>=50&&state.nexAutoChoices?.powerAffinity?.[name]===true;}
 function nexUtilityCatalog(){
@@ -3054,7 +3067,7 @@ function nexOfficialResistances(){
  if(nexHasSheetPower('Palavras de Devoção')&&state.nexAutoSceneUses?.palavrasDevocao)result.push({kind:'Mental',bonus:5,source:'Poder: Palavras de Devoção'});
  const chosenElement=String(state.nexAutoChoices?.resistElement||'');
  if(nexHasSheetPower('Resistir a Elemento')&&['Sangue','Morte','Conhecimento','Energia'].includes(chosenElement))result.push({kind:chosenElement,bonus:nexPowerAffinity('Resistir a Elemento')?20:10,source:'Poder: Resistir a Elemento'});
- if(state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Intuitivo'&&Number(state.nex)>=65){result.push({kind:'Mental',bonus:10,source:'Trilha: Inabalável'});for(const kind of ['Sangue','Morte','Conhecimento','Energia','Medo'])result.push({kind,bonus:10,source:'Trilha: Inabalável'});}
+ if(nexTrailIs('Ocultista','Intuitivo',65)){result.push({kind:'Mental',bonus:10,source:'Trilha: Inabalável'});for(const kind of ['Sangue','Morte','Conhecimento','Energia','Medo'])result.push({kind,bonus:10,source:'Trilha: Inabalável'});}
  if(nexOfficialInquebravelActive())result.push({kind:'Outro',bonus:5,source:'Trilha: Inquebrável · machucado'});
  if(nexHasSheetPower('Sangue Prazeroso')&&Number(state.pvCurrent)>0&&Number(state.pvCurrent)<=Math.floor(maxValues().pv/2))result.push({kind:'Outro',bonus:5,source:'Poder: Sangue Prazeroso'});
  const intelligence=Math.max(0,Number(state.attributes?.int)||0);
@@ -3077,7 +3090,7 @@ function nexLightProtectionBonus(){return nexHasSheetPower('Especialista em Prot
 function nexRitualDefenseBonus(){return (nexHasSheetPower('Barreira do Oculto')?Math.max(0,Number(state.nexAutoRoundUses?.barreiraDefense)||0):0)+(nexHasSheetPower('Placas Sanguinolentas')?Math.max(0,Number(state.nexAutoRoundUses?.placasDefense)||0):0);}
 function nexOfficialSkillBonus(name){
  const b=nexOfficialPassiveBonuses();
- const gatuno=state.class==='Especialista'&&state.trailByClass?.Especialista==='Infiltrador'&&Number(state.nex)>=40&&['Atletismo','Crime'].includes(name)?5:0;
+ const gatuno=nexTrailIs('Especialista','Infiltrador',40)&&['Atletismo','Crime'].includes(name)?5:0;
  return nexVttAbilityBonus('skill',name)+nexB150Skill(name)+(name==='Percepção'?b.perception:0)+(['Diplomacia','Intimidação','Intuição'].includes(name)?b.social:0)+
   (['Fortitude','Reflexos','Vontade'].includes(name)?b.precognition+b.defensiveReflexes:0)+
   (name==='Fortitude'?b.bonusFortitude+(nexHasSheetPower('Adaptação Climática')?2:0):0)+(name==='Reflexos'?nexLightProtectionBonus():0)+(name==='Vontade'?b.bonusVontade+b.originProfetizado:0)+
@@ -3179,7 +3192,7 @@ function nexOfficialAttackDamageBonus(a){
   if(!a||typeof a!=='object')return 0;
   if(state.origin==='Lutador'&&a.attackKind==='melee')return 2;
   const originBonus=state.origin==='Militar'&&['firearm','longFirearm'].includes(a.attackKind)?2:0;
-  const elite=state.class==='Especialista'&&state.trailByClass?.Especialista==='Atirador de Elite'&&Number(state.nex)>=10;
+  const elite=nexTrailIs('Especialista','Atirador de Elite',10);
   const eliteBonus=elite&&a.attackKind==='longFirearm'?Math.max(0,Number(state.attributes?.int)||0):0;
   return originBonus+eliteBonus;
 }
@@ -5229,7 +5242,7 @@ function abilityRecords(){
    const abilities=nexTrailAbilities(state.class,trail);
    for(let i=0;i<abilities.length;i++){
       const required=[10,40,65,99][i];
-      if(int(state.nex)>=required && abilities[i]?.[0])entries.push({name:abilities[i][0],source:`Trilha: ${trail} · NEX ${required}%`,detail:abilities[i][1]||'Descrição não cadastrada.',id:null});
+      if(int(state.nex)>=required && abilities[i]?.[0])entries.push({name:abilities[i][0],source:`Trilha: ${trail} · NEX ${required}%`,detail:abilities[i][1]||'Descrição não cadastrada.',homebrew:nexIsCustomTrail(state.class,trail),id:null});
    }
    // Busca descrições em fontes acessíveis a esta camada, sem depender de variáveis
    // privadas de outros scripts (o que fazia toda a lista desaparecer).
@@ -5715,7 +5728,7 @@ function abilityRecords(){
  function nexOfficialAbilityControls(a){
    if(a.homebrew||/homebrew/i.test(a.source))return '';
    if(/^Trilha: /.test(a.source)){
-     const integrated={'Ampliar Ritual':'Escolher alcance ou área na conjuração · +2 PE','Acelerar Ritual':'Escolher execução rápida na conjuração · +4 PE','Rituais Eficientes':'DT dos rituais: +5, calculada na conjuração.','Presença Poderosa':'Limite de PE para conjurar: +'+nexB150Attribute('pre')+' (Presença).'}[a.name];
+     const integrated={'Ampliar Ritual':'Escolher alcance ou área na conjuração · +2 PE','Acelerar Ritual':'Escolher execução rápida na conjuração · +4 PE','Rituais Eficientes':'DT dos rituais: +5, calculada na conjuração.','Presença Poderosa':'Limite de PE para conjurar: +'+nexB150Attribute('pre')+' (Presença).','Parareligiosidade':'Selecionar o efeito de catalisador na conjuração · +2 PE'}[a.name];
      if(integrated)return '<div class="nex-auto-effect"><small>'+escape(integrated)+'</small><button type="button" class="btn sm" data-nex-trail-view="casting">Abrir Conjurar</button></div>';
    }
    const affinityNames=['Potencial Aprimorado','Sangue de Ferro','Resistir a Elemento','Encarar a Morte','Instintos Sanguinários','Antecipar Vitalidade','Potencial Reaproveitado','Percepção Paranormal','Afortunado','Sobrepor Imprevisível','Placas Sanguinolentas','Valer-se do Caos','Surto Temporal','Sangue Vivo','Sangue Prazeroso','Anatomia Insana','Escapar da Morte','Espreitar da Besta','Absorver Conhecimento','Apatia Herege','Conexão Empática','Aura de Pavor','Manipular Entropia','Precognição','Visão do Oculto','Expansão de Conhecimento','Campo Protetor','Golpe de Sorte','Traço de Inconsistência','Dead Man Switch','Escudo Espiral Temporal','Grilhões de Lodo','Salto de Dados','Ácido Corrosivo','Sangue Corrosivo','Instrumento Elétrico de Combate'];
@@ -5998,7 +6011,7 @@ function abilityRecords(){
    const passive=typeof nexOfficialPassiveBonuses==='function'?nexOfficialPassiveBonuses():null;
    const automatedValue=(a)=>{
      if(!passive)return '';
-     if(a.name==='Casca Grossa' && /^Trilha: Tropa de Choque/.test(a.source))return `Bônus aplicado automaticamente: +${passive.pv} PV máximos.`;
+     if(a.name==='Casca Grossa' && /^Trilha: Tropa de Choque/.test(a.source))return `Bônus aplicado automaticamente: +${passive.pv} PV máximos e +${Math.max(0,nexB150Attribute('vig'))} no bloqueio treinado.`;
      if(a.name==='Inventário Otimizado' && /^Trilha: Técnico/.test(a.source))return `Capacidade calculada com Força + Intelecto.`;
      if(a.name==='Mira de Elite'&&/^Trilha: Atirador de Elite/.test(a.source))return 'Bônus automático de Intelecto no dano de ataques identificados como arma de fogo de longo alcance.';
      if(a.name==='Sangue de Ferro' && passive.pvPower)return `Bônus aplicado automaticamente: +${passive.pvPower} PV máximos.`;
@@ -6642,8 +6655,8 @@ function abilityRecords(){
      }else return;
      save();renderStats();return;
    }
-   if(motivate){const n=Number(motivate.dataset.nexAutoMotivate);if(state.class!=='Especialista'||state.trailByClass?.Especialista!=='Negociador'||Number(state.nex)<40||![1,2].includes(n)||(n===2&&Number(state.nex)<65)||state.nexAutoSceneUses?.motivatorDice||Number(state.peCurrent)<4*n)return;state.peCurrent-=4*n;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),motivatorDice:n};save();renderStats();return;}
-   if(paramedic){const n=Number(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-dice]')?.value);const movement=!!paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação')&&!state.nexAutoRoundUses?.medicoSalvacao;const cost=n+(movement?3:0),faces=nexHasSheetPower('Médico da Salvação')?12:10;const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2;if(state.class!=='Especialista'||state.trailByClass?.Especialista!=='Médico de Campo'||Number(state.nex)<10||!Number.isInteger(n)||n<2||n>max||Number(state.peCurrent)<cost)return toast('PE insuficientes ou opção inválida.');const rolls=Array.from({length:n},()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;});const extra=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes?.int)||0):0;const total=rolls.reduce((a,b)=>a+b,extra);state.peCurrent-=cost;if(movement)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),medicoSalvacao:true};if(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-self]')?.checked)state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+total);else if(nexTrailIs('Especialista','Médico de Campo',65)&&paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-b189-rescue-confirm]')?.checked)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};logResult('Paramédico — Cura',n+'d'+faces+(extra?'+'+extra:''),rolls.join(', '),total);save();renderStats();toast('Cura rolada: '+total+' PV.');return;}
+   if(motivate){const n=Number(motivate.dataset.nexAutoMotivate);if(!nexTrailIs('Especialista','Negociador',40)||![1,2].includes(n)||(n===2&&!nexTrailIs('Especialista','Negociador',65))||state.nexAutoSceneUses?.motivatorDice||Number(state.peCurrent)<4*n)return;state.peCurrent-=4*n;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),motivatorDice:n};save();renderStats();return;}
+   if(paramedic){const n=Number(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-dice]')?.value);const movement=!!paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação')&&!state.nexAutoRoundUses?.medicoSalvacao;const cost=n+(movement?3:0),faces=nexHasSheetPower('Médico da Salvação')?12:10;const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2;if(!nexTrailIs('Especialista','Médico de Campo',10)||!Number.isInteger(n)||n<2||n>max||Number(state.peCurrent)<cost)return toast('PE insuficientes ou opção inválida.');const rolls=Array.from({length:n},()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;});const extra=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes?.int)||0):0;const total=rolls.reduce((a,b)=>a+b,extra);state.peCurrent-=cost;if(movement)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),medicoSalvacao:true};if(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-self]')?.checked)state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+total);else if(nexTrailIs('Especialista','Médico de Campo',65)&&paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-b189-rescue-confirm]')?.checked)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};logResult('Paramédico — Cura',n+'d'+faces+(extra?'+'+extra:''),rolls.join(', '),total);save();renderStats();toast('Cura rolada: '+total+' PV.');return;}
    if(sceneAction){const spec=abilityRecords().map(nexExtraSceneAction).find(x=>x?.id===sceneAction.dataset.nexAutoSceneAction);const period=spec?.period==='round'?'nexAutoRoundUses':'nexAutoSceneUses';if(!spec||(!spec.repeat&&state[period]?.[spec.id])||Number(state.peCurrent)<spec.cost)return;state.peCurrent-=spec.cost;if(!spec.repeat)state[period]={...(state[period]||{}),[spec.id]:true};if(spec.roundBonus)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),[spec.roundBonus]:true};if(spec.id==='equipeTrauma'&&nexTrailIs('Especialista','Médico de Campo',65))state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};save();renderStats();if(spec.id!=='inspirarConfianca')toast(spec.label+' registrada.');return;}
    if(cancel){
      const pending=state.nexAutoPending;
@@ -7194,9 +7207,10 @@ update();
     const itemSkills=typeof nexItemBonuses==='function'?(nexItemBonuses().skills||{}):{};
     const fortBonus=number(fort.training)+number(fort.other)+number(itemSkills.Fortitude);
     const reflBonus=number(refl.training)+number(refl.other)+number(itemSkills.Reflexos);
-    byId('nex20Block').textContent=String(Math.max(0,(fortTrained?fortBonus:0)+extras.block));
+    const casca=fortTrained&&nexTrailIs('Combatente','Tropa de Choque',10)?Math.max(0,nexB150Attribute('vig')):0;
+    byId('nex20Block').textContent=String(fortTrained?Math.max(0,fortBonus+extras.block+casca):0);
     byId('nex20Dodge').textContent=String(Math.max(0,(reflTrained?defense+reflBonus:0)+extras.dodge));
-    byId('nex20BlockInfo').textContent=fortTrained?'RD '+Math.max(0,fortBonus+extras.block)+' · Fortitude + bônus':'Exige Fortitude treinada (+5)';
+    byId('nex20BlockInfo').textContent=fortTrained?'RD '+Math.max(0,fortBonus+extras.block+casca)+' · Fortitude + bônus'+(casca?' + Casca Grossa ('+casca+')':''):'Exige Fortitude treinada (+5)';
     byId('nex20DodgeInfo').textContent=reflTrained?'Defesa '+defense+' + Reflexos '+reflBonus+(extras.dodge?' + bônus '+extras.dodge:''):'Exige Reflexos treinados (+5)';
   }
   function setBonus(key,value){
