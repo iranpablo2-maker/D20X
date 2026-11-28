@@ -601,7 +601,10 @@ function weaponData(item){
  const attribute=['agi','for','int','pre','vig'].includes(skill.attr)?skill.attr:(skillName==='Artes'?'pre':distance?'agi':'for');
  const value=Math.max(0,Math.min(20,typeof nexB150Attribute==='function'?nexB150Attribute(attribute):Math.trunc(Number(state.attributes?.[attribute])||0)));
  const bonus=(Number(skill.training)||0)+(Number(skill.other)||0)+(Number(d.attackBonus)||0)+(Number(effects.attackBonus)||0)+(typeof nexOfficialGrantedSkillBonus==='function'?nexOfficialGrantedSkillBonus(skillName,skill.training):0)+(typeof nexOfficialSkillBonus==='function'?nexOfficialSkillBonus(skillName):0)+(typeof nexItemBonuses==='function'?Number(nexItemBonuses().skills?.[skillName]||0):0);
- const pool=value-(Number(effects.penalty)||0);
+ const hb=typeof nexHomebrewBonuses==='function'?nexHomebrewBonuses():{};
+ const skillDice=typeof nexOfficialExtraSkillDie==='function'?nexOfficialExtraSkillDie(skillName):0;
+ const pairPenalty=typeof nexB189PairPenalty==='function'?nexB189PairPenalty():0;
+ const pool=value+(attribute==='pre'?(Number(nexItemBonuses().presence)||0):0)+skillDice+pairPenalty-(Number(effects.penalty)||0);
  const dieCount=pool<=0?2-pool:pool;
  const {threshold:baseThreshold,multiplier:baseMultiplier}=weaponCriticalSettings(d);
  const threshold=Math.max(2,Math.min(20,baseThreshold-(Number(d.criticalRangeBonus)||0)-(Number(effects.margin)||0)));
@@ -613,7 +616,7 @@ function weaponData(item){
  const extraDice=(Number(d.extraDamageDice)||0)+(Number(effects.extraDice)||0);
  // Bônus de dado: ajusta somente a fórmula de jogo, sem alterar o valor-base salvo.
  if(extraDice>0)damageExpression=damageExpression.replace(/^(\d*)d(\d+)/i,(full,count,faces)=>(Number(count||1)+extraDice)+'d'+faces);
- return {d,skillName,attribute,bonus,dieCount,value:pool,threshold,multiplier,ammo,ammoInfo,extraDamage,damageExpression,effects};
+ return {d,skillName,attribute,bonus:bonus+(Number(hb.pericia)||0)+(Number(hb.ataque)||0),dieCount,value:pool,threshold,multiplier,ammo,ammoInfo,extraDamage,damageExpression,effects,hb};
 }
 const weaponDieSvg='<img class="nex-combat-d20-image" src="data:image/png;base64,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" alt="Dado d20" draggable="false">';
 const collapsedWeapons=new Set();
@@ -768,8 +771,6 @@ document.addEventListener('click',e=>{
  const packFaces=String(w.damageExpression||'').match(/^\s*\d*d(\d+)/i)?.[1];
  const packRoll=packCount>0&&packFaces?weaponDice((packCount*2)+'d'+packFaces,1):null;
  if(packCount>0&&!packRoll){toast('Fórmula de dados adicionais do RPG inválida.');return;}
- const rolls=Array.from({length:w.dieCount},weaponD20);
- const natural=w.value<=0?Math.min(...rolls):Math.max(...rolls);
  const energyRequested=!!button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]')?.checked;
  const hasEnergy=w.d.curses?.some(x=>x.id==='energetica')&&energyRequested;
  if(hasEnergy&&Number(state.peCurrent||0)<2){toast('Energética exige 2 PE disponíveis.');return;}
@@ -777,7 +778,12 @@ document.addEventListener('click',e=>{
  const prepared=nexAutoAttackPreview(rollId,w.skillName,w.effects.melee);
  const pendingMatches=!!prepared&&(prepared.attack>0||prepared.damage>0);
  const pendingSkillMatches=pending?.kind==='skill'&&pending.equipmentEligible===true&&pending.skill===w.skillName&&!pending.replaceWith;
- const preparedSkill=pendingSkillMatches?Number(pending.bonus||0):0;
+ const pool=w.value+(pendingSkillMatches?Number(pending.extraDice||0):0);
+ const rolls=Array.from({length:Math.max(1,Math.min(40,pool<=0?2-pool:pool))},weaponD20);
+ if(state.nexAutoChoices?.luckEnabled&&typeof nexPowerAffinity==='function'&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0)rolls[i]=weaponD20();}
+ const natural=pool<=0?Math.min(...rolls):Math.max(...rolls);
+ const bonusDie=pendingSkillMatches&&Number(pending.bonusDie)>1?weaponDice('1d'+Number(pending.bonusDie)):null;
+ const preparedSkill=pendingSkillMatches?Number(pending.bonus||0)+(bonusDie?.total||0):0;
  const preparedAttack=prepared?.attack||0,preparedDamage=prepared?.damage||0;
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const critical=natural!==1&&natural>=w.threshold;
@@ -794,7 +800,7 @@ document.addEventListener('click',e=>{
  if(w.d.criticalExtraDamage&&!curseExtra){toast('Dano de maldição inválido. Confira a configuração do item.');return;}
  if(hasSecondary&&!secondary){toast('Dano secundário inválido. Use, por exemplo, 1d6 ou 2d4+2.');return;}
  const originBonus=(typeof nexOfficialAttackDamageBonus==='function'?nexOfficialAttackDamageBonus({attackKind:w.effects.melee?'melee':/fogo/i.test(String(w.d.kind||''))?(/longa/i.test(String(w.d.ammo||w.d.ammunition||''))?'longFirearm':'firearm'):''}):0)+(state.origin==='Ex-Militar'&&typeof nex12Orig==='function'?Number(nex12Orig()?.damage)||0:0);
- const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+preparedDamage;
+ const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+(Number(w.hb?.dano)||0)+preparedDamage;
  const sneak=w.effects.sneakDice?weaponDice(w.effects.sneakDice+'d6',1):null;
  if(sneak){damage.total+=sneak.total;damage.detail+=' + '+sneak.detail;}
  const totalDamage=damage.total+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(packRoll?packRoll.total:0)+originBonus+itemBonus;
@@ -805,7 +811,12 @@ document.addEventListener('click',e=>{
  const secondaryDetail=secondary?secondary.detail:'';
  if(packRoll){const left=Number(w.ammo.quantity)-packCount;if(left>0){w.ammo.quantity=left;if(w.ammo.nexInfo)w.ammo.nexInfo.quantity=left;}else{state.items=(state.items||[]).filter(i=>String(i.id)!==String(w.ammo.id));for(const entry of state.items){if(String(entry.nexInfo?.ammoItemId||'')===String(w.ammo.id))entry.nexInfo.ammoItemId='';}}if(packInput)packInput.value='0';}
  if(pendingMatches)nexAutoAttackCommit(prepared,'both');
- if(pendingSkillMatches)state.nexAutoPending=null;
+ if(pendingSkillMatches){
+  if(pending.id==='anteciparVitalidade')state.nexAutoChoices={...(state.nexAutoChoices||{}),vitalityCharges:Number(state.nexAutoChoices?.vitalityCharges||0)+1};
+  if(pending.onceScene)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),[pending.id]:true};
+  if(pending.onceSession)state.nexAutoSessionUses={...(state.nexAutoSessionUses||{}),[pending.id]:true};
+  state.nexAutoPending=null;
+ }
  if(w.effects.aimed||w.effects.favoriteChoice||w.effects.sneak||w.effects.intuitive){
   const r={...(state.nexAutoRoundUses||{})};
   if(w.effects.aimed)delete r.b100Aim;
@@ -827,6 +838,7 @@ document.addEventListener('click',e=>{
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(totalDamage)+'</div><div class="nex-weapon-roll-label">DANO TOTAL</div></div></div>'+
  '<div class="nex-weapon-roll-detail">'+safe(w.skillName)+': '+safe(detailAttack)+
  (natural===1?'<div style="font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
+ (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
  (hasEnergy?'<div>Energética ativada: -2 PE, +5 ataque, dano Energia (ignora RD)</div>':'')+
  (w.effects.ignoreRD?'<div>Modificador de RD do RPG: '+safe(w.effects.ignoreRD)+'</div>':'')+
