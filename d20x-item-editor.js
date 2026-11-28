@@ -436,6 +436,12 @@ function combatConsumable(item){
 }
 function card(item,expanded=false){
  const d=detail(item),weapon=d.category==='Arma',id=safe(item.id);
+ const reduction=typeof nexItemCategoryReduction==='function'?nexItemCategoryReduction({...item,category:d.category}):0;
+ const tiers=['0','I','II','III','IV'];
+ const rawTier=String(d.tier??'').trim().toUpperCase();
+ const baseIndex=tiers.includes(rawTier)?tiers.indexOf(rawTier):/^[0-4]$/.test(rawTier)?Number(rawTier):-1;
+ const displayedTier=baseIndex<0?d.tier:tiers[Math.max(0,baseIndex-reduction)];
+ const favorite=weapon&&typeof nexTrailIs==='function'&&nexTrailIs('Combatente','Aniquilador',10)&&String(state.nexAutoChoices?.favoriteItem||'')===String(item.id);
  const consumable=combatConsumable(item);
  if(consumable){
   const short=consumable.damage?'<span>Dano: <b>'+safe(consumable.damage)+' '+safe(consumable.type)+'</b></span>':'<span>Efeito: <b>'+safe(consumable.effectDice?consumable.effectDice+' rodada(s) de Fatigado':'Sem dano direto')+'</b></span>';
@@ -447,22 +453,22 @@ function card(item,expanded=false){
  }
  const critical=String(d.critical||'').trim(),multi=String(d.multiplier||'').trim();
  const critText=critical+(multi?' ×'+multi:'');
- const quick=weapon?[['Dano',d.damage||'—'],['Crítico',critText||'—']]:[['Categoria',d.tier||'—'],['Espaços',d.spaces]];
+ const quick=weapon?[['Dano',d.damage||'—'],['Crítico',critText||'—']]:[['Categoria',displayedTier||'—'],['Espaços',d.spaces]];
  const subtitle=weapon?[d.proficiency,d.kind,d.wield].filter(Boolean).join(' - '):(d.category==='Item Amaldiçoado'?'Item Amaldiçoado':d.category);
  const stats=weapon?[
-  ['Categoria',d.tier],['Tipo',d.damageType],['Espaços',d.spaces],
+  ['Categoria',displayedTier],['Tipo',d.damageType],['Espaços',d.spaces],
   ['Alcance',d.range==='—'?'':d.range],['Dano secundário',d.secondary+' ('+(d.secondaryType||'Normal')+')'],
   ...(Number(d.quantity)>1?[['Quantidade',d.quantity]]:[])
  ]:[
-  ['Categoria',d.tier],['Tipo',d.category],['Espaços',d.spaces],
+  ['Categoria',displayedTier],['Tipo',d.category],['Espaços',d.spaces],
   ...(Number(d.quantity)>1?[['Quantidade',d.quantity]]:[])
  ];
  if(weapon){
   const displayCrit=multi?'x'+safe(multi):(critical?safe(critical):'—');
-  const weaponInfo=[['Categoria',d.tier],['Tipo',d.damageType],['Espaços',d.effectiveSpaces??d.spaces],...(String(d.secondary||'').trim()&&!/^(?:—|-)$/i.test(String(d.secondary).trim())?[['Dano secundário',d.secondary]]:[])];
+  const weaponInfo=[['Categoria',displayedTier],['Tipo',d.damageType],['Espaços',d.effectiveSpaces??d.spaces],...(String(d.secondary||'').trim()&&!/^(?:—|-)$/i.test(String(d.secondary).trim())?[['Dano secundário',d.secondary]]:[])];
   return '<details class="nex-item-card-new nex-ref-weapon" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span>'+
-      '<span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name||'Arma')+'</strong>'+
+      '<span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name||'Arma')+(favorite?' <span style="color:#e44855;font-size:11px">★ Favorita</span>':'')+'</strong>'+
       '<span class="nex-ref-damage"><span>Dano: <b>'+safe(d.damage||'—')+'</b></span><span>Crítico: <b>'+displayCrit+'</b></span></span></span>'+
     '<span class="nex-item-equipped-label nex-ref-equip" title="Equipar arma"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name||'arma')+'" '+(item.equipped?'checked':'')+'></span></summary>'+
     '<div class="nex-ref-body">'+
@@ -966,7 +972,7 @@ by('nexEditorForm').addEventListener('submit',event=>{
  d.name=String(d.name).trim().slice(0,100);
  d.quantity=Math.max(0,Math.min(9999,Math.trunc(number(d.quantity,1))));
  d.spaces=Math.max(0,Math.min(100,Math.round(number(d.spaces,1)*2)/2));
- if(!window.NEX_CARRY?.canUpdate(item,d.effectiveSpaces??d.spaces,d.quantity,window.NEX_CARRY.tier({nexInfo:{tier:d.tier}}),d.name)){toast('Limite de carga ou de itens dessa categoria atingido.');return;}
+ if(!window.NEX_CARRY?.canUpdate(item,d.effectiveSpaces??d.spaces,d.quantity,window.NEX_CARRY.tier({...item,category:d.category,nexInfo:{tier:d.tier}}),d.name)){toast('Limite de carga ou de itens dessa categoria atingido.');return;}
  d.description=String(d.description||'').slice(0,2500);
  d.upgrades=String(d.upgrades||'').slice(0,2500);
  d.attackBonus=d.baseAttackBonus??0;
