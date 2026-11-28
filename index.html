@@ -2389,7 +2389,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
  <div class="home-section-heading"><h2>Campanhas</h2><span class="home-tag">MESAS E PERSONAGENS</span></div>
  <p class="muted" style="margin:4px 0 16px">Crie sua campanha, autorize jogadores e acompanhe as fichas na mesma sala. Todos os participantes podem visualizar; somente o dono e o mestre podem editar.</p><div class="d20x-section-system-tabs" role="group" aria-label="Sistema de RPG"><button type="button" data-section-system="0" aria-pressed="true">Ordem Paranormal</button><button type="button" data-section-system="1" aria-pressed="false">Assimilação</button><button type="button" data-section-system="2" aria-pressed="false">Sacramento</button></div><div class="d20x-section-unavailable" hidden role="status"></div>
  <div class="nex-campaign-integrated" aria-label="Área de campanhas online">
-  <iframe id="nexCampaignRoomFrame" title="Campanhas online do D20X" src="./multiplayer.html?integrado=1&v=20261127abilityEffects2" data-src="./multiplayer.html?integrado=1&v=20261127abilityEffects2" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" allowfullscreen></iframe>
+  <iframe id="nexCampaignRoomFrame" title="Campanhas online do D20X" src="./multiplayer.html?integrado=1&v=20261128abilityEffects3" data-src="./multiplayer.html?integrado=1&v=20261128abilityEffects3" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" allowfullscreen></iframe>
  </div>
  <details class="nex-campaign-legacy">
   <summary>Campanhas salvas neste dispositivo <span class="muted">(modo local anterior)</span></summary>
@@ -2733,6 +2733,7 @@ function normalize(obj){const d=defaults();if(!obj||typeof obj!=='object'||Array
 let state=load();let log=[];let idCounter=Date.now();
 function nexHomebrewBonuses(){
  const totals=Object.create(null);
+ for(const [kind,key] of Object.entries({attack:'ataque',damage:'dano',generalSkill:'pericia',block:'bloqueio',dodge:'esquiva',resistance:'resistencia',capacity:'carga',initiative:'iniciativa'})){totals[key]=nexVttAbilityBonus(kind);}
  const nex=Math.max(0,Math.min(99,Number(state.nex)||0));
  const supported=['pv','pe','san','ataque','dano','defesa','resistencia','pericia','iniciativa','fortitude','reflexos','vontade','bloqueio','esquiva','carga'];
  const apply=(effect)=>{
@@ -2798,7 +2799,7 @@ function nexTrailIs(cls,trail,nex){
 }
 function nexHasDirectPower(name){return [...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name===name&&!p.homebrew&&!String(p.source||'').includes('Homebrew')&&!String(p.catalogKey||'').startsWith('homebrew:'));}
 function nexB100HeavyProtection(){return nexHasSheetPower('Tanque de Guerra')&&(state.items||[]).some(i=>i.equipped&&i.category==='Proteção'&&/^proteção pesada$/i.test(String(i.name||'').trim()))?2:0;}
-function nexVttAbilityBonus(kind,skill=''){const rows=Array.isArray(state.nexVttAbilityEffects)?state.nexVttAbilityEffects:[];return rows.filter(e=>e?.kind===kind&&Number(e.remaining)>0&&(kind!=='skill'||e.skill===skill)).reduce((n,e)=>n+Math.max(-99,Math.min(99,Number(e.value)||0)),0);}
+function nexVttAbilityBonus(kind,skill=''){const rows=Array.isArray(state.nexVttAbilityEffects)?state.nexVttAbilityEffects:[];return rows.filter(e=>e?.kind===kind&&Number(e.remaining)>0&&(!['skill','dice'].includes(kind)||e.skill===skill)).reduce((n,e)=>n+Math.max(-99,Math.min(99,Number(e.value)||0)),0);}
 function nexB100Defense(){return nexVttAbilityBonus('defense')+(nexTrailIs('Especialista','Médico de Campo',65)&&state.nexAutoRoundUses?.b189RescueDefense?5:0)+(nexHasSheetPower('Ripostar Ousado')&&state.nexAutoRoundUses?.['b189:Ripostar Ousado']?5:0)+nexB150Defense()+nexB100HeavyProtection()+(nexHasSheetPower('Combate Defensivo')&&state.nexAutoRoundUses?.b100Defensive?5:0);}
 function nexB100Arsenal(){return state.origin==='Treinado pela Hell Hunters'?(state.nexAutoChoices?.b100Arsenal==='distance'?['Pontaria','Reflexos']:state.nexAutoChoices?.b100Arsenal==='melee'?['Luta','Fortitude']:[]):[];}
 function nexB189PairPenalty(){const R=state.nexAutoRoundUses||{},amb=nexHasSheetPower('Ambidestria'),dual=nexHasSheetPower('Combater com Duas Armas');return (amb&&R['b189:Ambidestria']||dual&&R['b189:Combater com Duas Armas'])&&!(amb&&dual)?1:0;}
@@ -2926,7 +2927,7 @@ function nexFocusSelectedSkills(){
 function nexOfficialExtraSkillDie(name){
  const focus=nexFocusSelectedSkills().includes(name)&&name!=='Luta'&&name!=='Pontaria'&&Number(state.skills?.[name]?.training||0)>0?1:0;
  const speech=state.class==='Especialista'&&state.trailByClass?.Especialista==='Negociador'&&Number(state.nex)>=40?Math.min(Number(state.nex)>=65?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
- return nexB150Dice(name)-(['Luta','Pontaria'].includes(name)?nexB189PairPenalty():0)+focus+speech+(nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0)+(name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0);
+ return nexVttAbilityBonus('dice',name)+nexB150Dice(name)-(['Luta','Pontaria'].includes(name)?nexB189PairPenalty():0)+focus+speech+(nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0)+(name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0);
 }
 /* Resistencias automaticas separadas das resistencias manuais para nao duplicar efeitos ao salvar. */
 function nexOfficialInquebravelActive(maxPv){
@@ -3298,7 +3299,7 @@ function nexTrailAbilities(cls,name){
  }
  return N19_TRAIL_ABILITIES[cls]?.[name]||[];
 }
-const N19_CLASS_ABILITIES={"Combatente":[["Ataque Especial","Melhore um ataque no RPG: escolha o bônus na ficha e distribua-o entre ataque e dano em blocos de +5. Opções do D20X: 2 PE/+5; NEX 25%: 3 PE/+10; 55%: 4 PE/+15; 85%: 5 PE/+20. O efeito vale para um ataque."]],"Especialista":[["Eclético","No D20X, gaste 2 PE para preparar +5 no próximo teste de uma perícia sem treinamento. Selecione a perícia antes de ativar. O bônus não é permanente."],["Perito","Especialização em perícias treinadas. O D20X ainda não calcula o dado adicional e seu custo nesta habilidade; registre o ajuste autorizado pela mesa no teste."]],"Ocultista":[["Escolhido pelo Outro Lado","A ficha libera o aprendizado de rituais de 1º círculo inicialmente, 2º no NEX 25%, 3º no 55% e 4º no 85%. Use a aba Rituais para gerenciar os rituais conhecidos."]]};
+const N19_CLASS_ABILITIES={"Combatente":[["Ataque Especial","Melhore um ataque no RPG: escolha o bônus na ficha e distribua-o entre ataque e dano em blocos de +5. Opções do D20X: 2 PE/+5; NEX 25%: 3 PE/+10; 55%: 4 PE/+15; 85%: 5 PE/+20. O efeito vale para um ataque."]],"Especialista":[["Eclético","No D20X, gaste 2 PE para preparar +5 no próximo teste de uma perícia sem treinamento. Selecione a perícia antes de ativar. O bônus não é permanente."],["Perito","Especialização em perícias treinadas. Escolha o dado adicional e seu custo no controle de Perito; confirme o teste elegível pela mesa no teste."]],"Ocultista":[["Escolhido pelo Outro Lado","A ficha libera o aprendizado de rituais de 1º círculo inicialmente, 2º no NEX 25%, 3º no 55% e 4º no 85%. Use a aba Rituais para gerenciar os rituais conhecidos."]]};
 const NEX12_MILESTONES=[10,40,65,99], NEX12_POWERS=[15,30,45,60,75,90];
 const NEX12_ORIGIN_MAP=Object.fromEntries(NEX12_ORIGINS.map(([name,skill1,skill2,ability])=>[name,{name,skills:[skill1,skill2].filter(Boolean),ability,description:NEX12_ORIGIN_DESCRIPTIONS[name]||"Descrição indisponível.",official:true,pvStep:0,damage:0}]));
 const NEX12_HB_DEFAULT={name:'Ex-Militar',skills:['Pontaria','Fortitude'],ability:'Veterano de Combate',pvStep:1,damage:2,description:'Você recebe +1 ponto de vida a cada 5% de NEX. Além disso, seus ataques causam +2 pontos de dano.',official:false};
@@ -5284,7 +5285,7 @@ function abilityRecords(){
    if(a.name==='Apatia Herege')return {id:'apatiaHerege',name:a.name,cost:2,bonus:0,mode:'resistAll',note:'Repita o teste elegível contra medo; afinidade exige comparar os resultados.'};
    if(a.name==='Estalos Macabros')return {id:'estalosMacabros',name:a.name,cost:1,bonus:0,mode:'any',replaceWith:'Ocultismo',note:'Somente ação elegível da mecânica fictícia; bônus situacional ainda manual.'};
    if(a.name==='Instintos Sanguinários'&&nexPowerAffinity(a.name))return {id:'instintosAfinidade',name:a.name,cost:0,bonus:5,mode:'resistAll',note:'Apenas resistências contra armadilhas do RPG.'};
-   if(a.name==='Perito'&&origin==='Classe: Especialista')return {id:'perito',name:a.name,cost:2,bonus:0,bonusDie:6,mode:'perito',note:'Versão básica: 1d6 adicional no teste da perícia escolhida. A progressão do dado ainda exige ajuste.'};
+   if(a.name==='Perito'&&origin==='Classe: Especialista')return {id:'perito',name:a.name,cost:2,bonus:0,bonusDie:6,mode:'perito',note:'Dado adicional na perícia escolhida, com opções conforme NEX e PE.'};
    if(a.name==='Conhecimento Oculto'&&origin==='Origem: Fanático por Criaturas')return {id:'conhecimentoOculto',name:a.name,cost:0,bonus:2,mode:'any',note:'Somente testes contra a criatura identificada na missão, após confirmação do mestre.'};
    if(a.name==='Deixe os Sussurros Guiarem'&&state.nexAutoSceneUses?.sussurros)return {id:'sussurrosTeste',name:a.name,cost:0,bonus:2,mode:'any',note:'Apenas teste de investigação; se falhar, registre a perda de SAN pelo botão da habilidade.'};
    if(a.name==='Rastrear o Paranormal'&&/^Trilha: Caçador/.test(origin))return {id:'rastrearParanormal',name:a.name,cost:0,bonus:0,mode:'revelacao',replaceWith:'Sobrevivência',note:'Apenas testes elegíveis de identificação paranormal no RPG.'};
@@ -5433,9 +5434,10 @@ function abilityRecords(){
    if(a.name==='Movimento Tático')return {id:'movimentoTatico',name:a.name,cost:1,label:'Benefício de deslocamento até o fim do turno',repeat:true};
    return null;
  }
+ function nexPeritoOptions(){const n=Number(state.nex)||0;return [[6,2,5],[8,3,25],[10,4,55],[12,5,85]].filter(([faces,cost,min])=>n>=min);}
  function nexPeritoActivationControl(a){
    const spec=nexAutoActivationSpec(a),opts=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec?.id;
-   return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button>':'<button type="button" class="btn sm primary" data-nex-auto-activate="perito" '+(pending||opts.length===0||Number(state.peCurrent)<2?'disabled':'')+'>Ativar +1d6 · 2 PE</button>')+'</div>';
+   return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label><label>Dado de Perito <select data-nex-perito-die>'+nexPeritoOptions().map(([faces,cost])=>'<option value="'+faces+'" '+(Number(state.peCurrent)<cost?'disabled':'')+'>1d'+faces+' · '+cost+' PE</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button>':'<button type="button" class="btn sm primary" data-nex-auto-activate="perito" '+(pending||opts.length===0||Number(state.peCurrent)<2?'disabled':'')+'>Ativar Perito</button>')+'</div>';
  }
  function nexBatchCancelControl(key){
    return (state.nexAutoPending?.id===key||(key.startsWith('b189:')&&state.nexAutoPending?.id==='b189Action'&&state.nexAutoPending?.name===key.slice(5)))?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar efeito preparado</button>':'';
@@ -5853,7 +5855,7 @@ function abilityRecords(){
    if(a.name==='Perito'&&a.source==='Classe: Especialista'){
      const eligible=SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&Number(state.skills?.[n]?.training||0)>0);
      const selects=['peritoSkill1','peritoSkill2'].map((key,i)=>'<label>Perícia '+(i+1)+' <select data-nex-auto-origin-choice="'+key+'"><option value="">Selecione</option>'+eligible.map(n=>'<option value="'+escape(n)+'" '+(state.nexAutoChoices?.[key]===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label>').join('');
-     return '<div class="nex-auto-effect">'+selects+'<small>Selecione duas perícias treinadas distintas. A rolagem usa o efeito básico de Perito.</small></div>'+nexPeritoActivationControl(a);
+     return '<div class="nex-auto-effect">'+selects+'<small>Selecione duas perícias treinadas distintas. Selecione o dado e o custo liberados pelo NEX.</small></div>'+nexPeritoActivationControl(a);
    }
    if(a.name==='Especialista em Elemento'||a.name==='Mestre em Elemento'){
      const selected=String(state.nexAutoChoices?.ritualElement||'');
@@ -6562,7 +6564,8 @@ function abilityRecords(){
    if(!spec||state.nexAutoPending||state.nexAutoSceneUses?.[spec.id]||(spec.onceSession&&state.nexAutoSessionUses?.[spec.id]))return;
    const target=spec.mode==='attack'?activate.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-attack-target]')?.value:
      activate.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-skill]')?.value;
-   let cost=spec.cost,attackBonus=0,damageBonus=0;
+   let cost=spec.cost,attackBonus=0,damageBonus=0,bonusDie=spec.bonusDie||0;
+   if(spec.id==='perito'){const faces=Number(activate.closest('.nex-auto-effect')?.querySelector('[data-nex-perito-die]')?.value),option=nexPeritoOptions().find(x=>x[0]===faces);if(!option)return toast('Selecione um dado permitido para o NEX.');bonusDie=option[0];cost=option[1];}
    if(spec.mode==='attack'){
      const match=/^([1-4]):([0-4])$/.exec(target||'');
      const nex=Number(state.nex)||0,maxTier=nex>=85?4:nex>=55?3:nex>=25?2:1;
@@ -6575,7 +6578,7 @@ function abilityRecords(){
    state[field]=Math.max(0,Number(state[field])-cost);
    state.nexAutoPending={id:spec.id,name:spec.name,skill:spec.mode==='attack'?'':target,
      kind:spec.mode==='attack'?'attack':'skill',attackBonus,damageBonus,used:false,equipmentEligible:spec.mode!=='attack'&&['Luta','Pontaria'].includes(target)&&!spec.replaceWith&&!spec.attributeOverride,
-     bonus:spec.bonus,extraDice:spec.extraDice||0,bonusDie:spec.bonusDie||0,cost,replaceWith:spec.replaceWith||'',attributeOverride:spec.attributeOverride||'',onceScene:!!spec.onceScene,onceSession:!!spec.onceSession,
+     bonus:spec.bonus,extraDice:spec.extraDice||0,bonusDie,cost,replaceWith:spec.replaceWith||'',attributeOverride:spec.attributeOverride||'',onceScene:!!spec.onceScene,onceSession:!!spec.onceSession,
      source:spec.id,resource:spec.resource||'pe'};
    save();renderStats();toast('Efeito preparado: '+spec.name+'.');
  });
