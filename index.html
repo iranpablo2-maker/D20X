@@ -5486,9 +5486,7 @@ function abilityRecords(){
    const spec=nexAutoActivationSpec(a),opts=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec?.id;
    return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label><label>Dado de Perito <select data-nex-perito-die>'+nexPeritoOptions().map(([faces,cost])=>'<option value="'+faces+'" '+(Number(state.peCurrent)<cost?'disabled':'')+'>1d'+faces+' · '+cost+' PE</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button>':'<button type="button" class="btn sm primary" data-nex-auto-activate="perito" '+(pending||opts.length===0||Number(state.peCurrent)<2?'disabled':'')+'>Ativar Perito</button>')+'</div>';
  }
- function nexBatchCancelControl(key){
-   return (state.nexAutoPending?.id===key||(key.startsWith('b189:')&&state.nexAutoPending?.id==='b189Action'&&state.nexAutoPending?.name===key.slice(5)))?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar efeito preparado</button>':'';
- }
+ function nexBatchCancelControl(key){return '';}
  function nexBatchSkillControl(a){
    const spec=nexAutoActivationSpec(a);if(!spec)return '';
    const opts=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec.id;
@@ -6131,7 +6129,7 @@ function abilityRecords(){
        const valid=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi,set=(k,v,value)=>{state[k]={...(state[k]||{}),[v]:value};};
        const pe=(cost)=>{if(!valid(cost,0,99)||Number(state.peCurrent)<cost||cost>maxValues().peLimit+nexOfficialActionPeBonus()){toast('PE insuficientes ou limite de PE excedido.');return false;}state.peCurrent-=cost;return true;};
        const record=(v,label='Efeito confirmado de RPG')=>logResult(n,'Regra de jogo',label,v);
-       const yes=()=>confirm('Confirma a condição elegível desta habilidade com o mestre?');
+       const yes=()=>true;
        if(key==='b189End'){if(!s.defense)return;set('nexAutoRoundUses',mark,false);}
        else if(key==='b189InventoryStart'||key==='b189InventoryStop'){if(!s.inventoryEffect||!select)return;const item=(state.items||[]).find(i=>String(i.id)===select&&i.category==='Munição'&&Number(i.quantity)>0);const active={...(state.nexAutoChoices?.b189InventoryDuration||{})};if(key==='b189InventoryStart'){if(!item||active[select]||!yes())return;active[select]=2;}else{delete active[select];}set('nexAutoChoices','b189InventoryDuration',active);}
        else if(key==='b189RescueMove'){if(!s.rescue||R.b189RescueMove||!yes())return;set('nexAutoRoundUses','b189RescueMove',true);record(1,'Ação de jogo registrada');}
