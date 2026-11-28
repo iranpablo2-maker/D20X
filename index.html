@@ -2320,6 +2320,8 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #n16AbilityList .nex-ability-extra>summary,#n16AbilityList .nex-ability-extra>summary *{color:#f04455!important;font-weight:700!important}
 #n16AbilityList [data-nex-ability-id] .nex-auto-effect button.nex-activation-red,#n16AbilityList [data-nex-ability-id] button[data-nex-auto-activate],#n16AbilityList [data-nex-ability-id] button[data-nex-auto-scene-action],#n16AbilityList [data-nex-ability-id] button[data-nex-auto-motivate]{background:#b72b3d!important;border:1px solid #dc4354!important;color:#fff!important;border-radius:4px!important;min-height:32px!important;padding:5px 9px!important;font-size:12px!important}
 #n16AbilityList [data-nex-ability-id] button.nex-activation-red:disabled{opacity:.45!important}
+#n16AbilityList .nex-trail-compact .nex-auto-effect button.nex-activation-red{background:#b72b3d!important;border:1px solid #dc4354!important;color:#fff!important;font-weight:700!important}
+#n16AbilityList .nex-trail-compact .nex-auto-effect .nex-favorite-effects{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 12px}
 #n16AbilityList .nex-trail-compact .nex-auto-effect{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))!important;align-items:end!important;gap:6px!important;margin:6px 0!important;padding:6px!important}
 #n16AbilityList .nex-trail-compact .nex-auto-effect>label:has(input[type=checkbox]){display:flex!important;align-items:center!important;gap:6px!important}
 #n16AbilityList .nex-trail-compact .nex-auto-effect select,#n16AbilityList .nex-trail-compact .nex-auto-effect input:not([type=checkbox]):not([type=radio]){height:30px!important;min-height:30px!important;font-size:12px!important;padding:4px 6px!important}
@@ -5573,7 +5575,8 @@ function abilityRecords(){
    const fixed=nexB100Fixed()[name],used=R['b100:'+name];
    if(name==='Brecha na Guarda')return box(action(used?'Utilizada nesta rodada':'Ativar · 2 PE',!!used||Number(state.peCurrent)<2)+(used?btn('novaRodada','Nova rodada'):''),used?'Uso registrado · aguarde a próxima rodada.':'1 reação · 1 ataque adicional no RPG · 1 vez por rodada. Confirme o beneficiário com o mestre.');
    if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',!!(fixed.period==='round'&&used)||Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
-   if(['Duro de Matar','Abraçar a Dor','Luto Habitual','Inabalável'].includes(name))return box((name==='Duro de Matar'?choice('Tipo de evento de RPG',[['normal','Normal'],['paranormal','Paranormal']]):'')+input('Valor recebido na ficha',0,999,10)+action('Calcular valor final'+(['Duro de Matar','Abraçar a Dor'].includes(name)?' · 2 PE':'')),'Informe somente um evento elegível confirmado pelo mestre; o resultado não altera automaticamente os PV.');
+   if(name==='Inabalável')return box(choice('Resultado da resistência de Vontade',[['rd','Aplicar RD 10'],['sucesso','Sucesso elegível que anula o dano']])+input('Valor recebido na ficha',0,999,10)+action('Calcular valor final'),'Somente efeito mental ou paranormal elegível; resultado não altera os PV automaticamente.');
+   if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name))return box((name==='Duro de Matar'?choice('Tipo de evento de RPG',[['normal','Normal'],['paranormal','Paranormal']]):'')+input('Valor recebido na ficha',0,999,10)+action('Calcular valor final'+(['Duro de Matar','Abraçar a Dor'].includes(name)?' · 2 PE':'')),'Informe somente um evento elegível confirmado pelo mestre; o resultado não altera automaticamente os PV.');
    if(name==='Absorver Agonia')return box(input('Círculo do ritual elegível',1,4,1)+action('Adicionar PE temporários'),'Confirme o evento de RPG. Expira ao fim da cena.');
    if(name==='Gladiador Paranormal')return box(action('Registrar evento elegível · +2 PE temporários',Number(S.b100Gladiador||0)>=maxValues().peLimit),'Total concedido na cena: '+Number(S.b100Gladiador||0)+'/'+maxValues().peLimit+'.');
    if(name==='Só Mais um Passo...')return box(action('Registrar benefício de RPG · 5 PE',!!used||Number(state.pvCurrent)>0),'Somente quando a ficha estiver em 0 PV e o mestre confirmar a condição elegível.');
@@ -5711,6 +5714,10 @@ function abilityRecords(){
  }
  function nexOfficialAbilityControls(a){
    if(a.homebrew||/homebrew/i.test(a.source))return '';
+   if(/^Trilha: /.test(a.source)){
+     const integrated={'Ampliar Ritual':'Escolher alcance ou área na conjuração · +2 PE','Acelerar Ritual':'Escolher execução rápida na conjuração · +4 PE','Rituais Eficientes':'DT dos rituais: +5, calculada na conjuração.','Presença Poderosa':'Limite de PE para conjurar: +'+nexB150Attribute('pre')+' (Presença).'}[a.name];
+     if(integrated)return '<div class="nex-auto-effect"><small>'+escape(integrated)+'</small><button type="button" class="btn sm" data-nex-trail-view="casting">Abrir Conjurar</button></div>';
+   }
    const affinityNames=['Potencial Aprimorado','Sangue de Ferro','Resistir a Elemento','Encarar a Morte','Instintos Sanguinários','Antecipar Vitalidade','Potencial Reaproveitado','Percepção Paranormal','Afortunado','Sobrepor Imprevisível','Placas Sanguinolentas','Valer-se do Caos','Surto Temporal','Sangue Vivo','Sangue Prazeroso','Anatomia Insana','Escapar da Morte','Espreitar da Besta','Absorver Conhecimento','Apatia Herege','Conexão Empática','Aura de Pavor','Manipular Entropia','Precognição','Visão do Oculto','Expansão de Conhecimento','Campo Protetor','Golpe de Sorte','Traço de Inconsistência','Dead Man Switch','Escudo Espiral Temporal','Grilhões de Lodo','Salto de Dados','Ácido Corrosivo','Sangue Corrosivo','Instrumento Elétrico de Combate'];
    const affinityControl=affinityNames.includes(a.name)&&Number(state.nex)>=50?'<div class="nex-auto-effect"><label><input type="checkbox" data-nex-auto-affinity="'+escape(a.name)+'" '+(nexPowerAffinity(a.name)?'checked':'')+'> Benefício de afinidade adquirido</label><small>Marque somente se este benefício foi adquirido conforme a mesa.</small></div>':'';
    if(a.name==='A Força do Saber'&&/^Trilha: Bibliotecário/.test(a.source))return '<div class="nex-auto-effect"><label>Perícia baseada em Intelecto <select data-nex-auto-origin-choice="forcaSaberSkill"><option value="">Selecione</option>'+SKILL_DATA.map(([n])=>'<option value="'+escape(n)+'" '+(state.nexAutoChoices?.forcaSaberSkill===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label><small>Acrescenta o Intelecto registrado aos PE máximos. O aumento de atributo deve ser registrado separadamente.</small></div>';
@@ -6043,6 +6050,7 @@ function abilityRecords(){
        }
      }
      if(isTrail)for(const box of entry.querySelectorAll('.nex-auto-effect')){
+        nexSyncTrailCost(box);
        if(!box.querySelector('button,select,input'))box.classList.add('nex-passive-note');
        else for(const note of box.querySelectorAll(':scope > small')){
          if(note.textContent.length>155){const details=document.createElement('details');details.className='nex-effect-help';const summary=document.createElement('summary');summary.textContent='Como usar';details.append(summary);note.replaceWith(details);details.append(note);}
@@ -6051,8 +6059,30 @@ function abilityRecords(){
    }
  }
 
- document.addEventListener('click',event=>{
-   const activate=event.target.closest('[data-nex-auto-activate]');
+ function nexSyncTrailCost(box){
+    const effects=[...box.querySelectorAll('[data-b100-effect]')];
+    const favorite=box.querySelector('[data-nex-auto-resource="b100Action"]');
+    if(effects.length&&favorite){
+      const selected=effects.filter(x=>x.checked).length,cost=selected*2;
+      favorite.textContent='Ativar · '+cost+' PE';
+      favorite.disabled=selected<1||selected>2||Number(state.peCurrent)<cost;
+      favorite.classList.add('nex-activation-red');
+      effects.forEach(x=>{x.disabled=!x.checked&&selected>=2;});
+    }
+    const strategist=box.querySelector('[data-nex-auto-resource="estrategista"]');
+    if(strategist){const cost=Number(box.querySelector('select[data-nex-auto-resource-kind]')?.value)||0;strategist.textContent='Ativar · '+cost+' PE';strategist.disabled=cost<1||cost>Number(state.peCurrent);strategist.classList.add('nex-activation-red');}
+    const paramedic=box.querySelector('[data-nex-auto-paramedic]');
+    if(paramedic){const cost=Number(box.querySelector('[data-nex-auto-paramedic-dice]')?.value)||0;paramedic.textContent='Ativar · '+cost+' PE';paramedic.disabled=cost<1||cost>Number(state.peCurrent);paramedic.classList.add('nex-activation-red');}
+  }
+  document.addEventListener('change',event=>{
+    if(event.target.matches('[data-b100-effect],[data-nex-auto-resource-kind],[data-nex-auto-paramedic-dice]')){
+      const box=event.target.closest('.nex-trail-compact .nex-auto-effect');if(box)nexSyncTrailCost(box);
+    }
+  });
+  document.addEventListener('click',event=>{
+    const nav=event.target.closest('[data-nex-trail-view]');
+    if(nav){event.preventDefault();document.querySelector('.tabs [data-tab="'+nav.dataset.nexTrailView+'"]')?.click();return;}
+    const activate=event.target.closest('[data-nex-auto-activate]');
    const cancel=event.target.closest('[data-nex-auto-cancel]');
    const nextScene=event.target.closest('[data-nex-auto-new-scene]');
    const sceneAction=event.target.closest('[data-nex-auto-scene-action]');
@@ -6171,7 +6201,9 @@ function abilityRecords(){
        const confirmed=()=>confirm('Confirme a condição elegível da regra com o mestre.');
        const mark='b100:'+name,fixed=nexB100Fixed()[name];
        if(fixed){if(fixed.period==='round'&&R[mark]||!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
-       else if(['Duro de Matar','Abraçar a Dor','Luto Habitual','Inabalável'].includes(name)){
+       else if(name==='Inabalável'){
+         if(!integer(nums[0],0,999)||!['rd','sucesso'].includes(select)||!confirmed())return;record('Resultado final do evento de jogo',select==='sucesso'?0:Math.max(0,nums[0]-10));
+       }else if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name)){
          if(!integer(nums[0],0,999)||name==='Duro de Matar'&&select==='paranormal'&&Number(state.nex)<85||!confirmed())return;
          if(['Duro de Matar','Abraçar a Dor'].includes(name)&&!pay(2))return;record('Resultado final do evento de jogo',name==='Inabalável'?0:Math.floor(nums[0]/2));
        }else if(name==='Absorver Agonia'){
