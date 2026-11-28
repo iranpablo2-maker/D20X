@@ -598,10 +598,10 @@ function weaponData(item){
  const pool=value-(Number(effects.penalty)||0);
  const dieCount=pool<=0?2-pool:pool;
  const {threshold:baseThreshold,multiplier:baseMultiplier}=weaponCriticalSettings(d);
- const threshold=Math.max(1,baseThreshold-(Number(d.criticalRangeBonus)||0)-(Number(effects.margin)||0));
+ const threshold=Math.max(2,Math.min(20,baseThreshold-(Number(d.criticalRangeBonus)||0)-(Number(effects.margin)||0)));
  const ammo=(state.items||[]).find(x=>x.category==='Munição'&&String(x.id)===String(d.ammoItemId||''));
  const ammoInfo=ammo?detail(ammo):null;
- const multiplier=baseMultiplier+(Number(ammoInfo?.criticalMultiplierBonus)||0)+(Number(effects.multiplier)||0);
+ const multiplier=Math.max(1,Math.trunc(baseMultiplier+(Number(ammoInfo?.criticalMultiplierBonus)||0)+(Number(effects.multiplier)||0)));
  const extraDamage=[d.extraDamage,ammoInfo?.extraDamage].filter(Boolean).join('+');
  let damageExpression=String(effects.unarmedDice||d.damage||'');
  const extraDice=(Number(d.extraDamageDice)||0)+(Number(effects.extraDice)||0);
@@ -766,7 +766,8 @@ document.addEventListener('click',e=>{
  const preparedSkill=pendingSkillMatches?Number(pending.bonus||0):0;
  const preparedAttack=prepared?.attack||0,preparedDamage=prepared?.damage||0;
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
- const critical=natural>=w.threshold;
+ const critical=natural!==1&&natural>=w.threshold;
+ const rollColor=natural===1?'#ff5252':critical?'#4ade80':'';
  const secondaryExpression=String(w.d.secondary||'').trim().replace(/\s+/g,'');
  const hasSecondary=secondaryExpression!==''&&!/^(?:—|-)$/i.test(secondaryExpression);
  // Crítico multiplica apenas os dados do dano principal, mantendo o secundário independente.
@@ -808,9 +809,10 @@ document.addEventListener('click',e=>{
  }
  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(w.d.name||item.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
  '<div class="nex-weapon-roll-stats"><span class="nex-weapon-roll-hex"></span>'+
- '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(attack)+'</div><div class="nex-weapon-roll-label">ATAQUE</div></div>'+
+ '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value" style="'+(rollColor?'color:'+rollColor:'')+'">'+safe(attack)+'</div><div class="nex-weapon-roll-label">ATAQUE</div></div>'+
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(totalDamage)+'</div><div class="nex-weapon-roll-label">DANO TOTAL</div></div></div>'+
  '<div class="nex-weapon-roll-detail">'+safe(w.skillName)+': '+safe(detailAttack)+
+ (natural===1?'<div style="color:#ff5252;font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="color:#4ade80;font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
  (hasEnergy?'<div>Energética ativada: -2 PE, +5 ataque, dano Energia (ignora RD)</div>':'')+
  (w.effects.ignoreRD?'<div>Modificador de RD do RPG: '+safe(w.effects.ignoreRD)+'</div>':'')+
@@ -823,6 +825,7 @@ document.addEventListener('click',e=>{
  (secondary?'<div>Dano secundário '+safe(w.d.secondaryType||'Normal')+' ('+safe(secondary.expression)+'): '+safe(secondaryDetail)+' = '+safe(secondary.total)+'</div>':'')+
  (secondary||extra||curseExtra||packRoll?'<div>Total: '+safe(totalDamage)+'</div>':'')+'</div>';
  weaponRollPanel.hidden=false;
+ if(rollColor){weaponRollPanel.querySelector('.nex-weapon-roll-hex').style.background=rollColor;weaponRollPanel.style.borderColor=rollColor;}else{weaponRollPanel.style.removeProperty('border-color');}
  const rect=button.getBoundingClientRect(),width=310;
  const left=Math.max(8,Math.min(innerWidth-width-8,rect.left-100));
  weaponRollPanel.style.left=left+'px';
