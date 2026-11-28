@@ -5575,8 +5575,8 @@ function abilityRecords(){
    const fixed=nexB100Fixed()[name],used=R['b100:'+name];
    if(name==='Brecha na Guarda')return box(action(used?'Utilizada nesta rodada':'Ativar · 2 PE',!!used||Number(state.peCurrent)<2)+(used?btn('novaRodada','Nova rodada'):''),used?'Uso registrado · aguarde a próxima rodada.':'1 reação · 1 ataque adicional no RPG · 1 vez por rodada. Confirme o beneficiário com o mestre.');
    if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',!!(fixed.period==='round'&&used)||Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
-   if(name==='Inabalável')return box(choice('Resultado da resistência de Vontade',[['rd','Aplicar RD 10'],['sucesso','Sucesso elegível que anula o dano']])+input('Valor recebido na ficha',0,999,10)+action('Calcular valor final'),'Somente efeito mental ou paranormal elegível; resultado não altera os PV automaticamente.');
-   if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name))return box((name==='Duro de Matar'?choice('Tipo de evento de RPG',[['normal','Normal'],['paranormal','Paranormal']]):'')+input('Valor recebido na ficha',0,999,10)+action('Calcular valor final'+(['Duro de Matar','Abraçar a Dor'].includes(name)?' · 2 PE':'')),'Informe somente um evento elegível confirmado pelo mestre; o resultado não altera automaticamente os PV.');
+   if(name==='Inabalável')return box(choice('Resultado da resistência de Vontade',[['rd','Aplicar RD 10'],['sucesso','Sucesso elegível que anula o dano']])+input('Valor recebido na ficha',0,999,10)+'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>'+action('Calcular valor final'),'Informe o valor antes da redução. Marque para atualizar os PV do personagem; caso contrário, apenas calcula.');
+   if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name))return box((name==='Duro de Matar'?choice('Tipo de evento de RPG',[['normal','Normal'],['paranormal','Paranormal']]):'')+input('Valor recebido na ficha',0,999,10)+(['Duro de Matar','Abraçar a Dor'].includes(name)?'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>':'')+action('Calcular valor final'+(['Duro de Matar','Abraçar a Dor'].includes(name)?' · 2 PE':'')),'Informe o valor antes da redução. Marque para aplicar na ficha, quando disponível.');
    if(name==='Absorver Agonia')return box(input('Círculo do ritual elegível',1,4,1)+action('Adicionar PE temporários'),'Confirme o evento de RPG. Expira ao fim da cena.');
    if(name==='Gladiador Paranormal')return box(action('Registrar evento elegível · +2 PE temporários',Number(S.b100Gladiador||0)>=maxValues().peLimit),'Total concedido na cena: '+Number(S.b100Gladiador||0)+'/'+maxValues().peLimit+'.');
    if(name==='Só Mais um Passo...')return box(action('Registrar benefício de RPG · 5 PE',!!used||Number(state.pvCurrent)>0),'Somente quando a ficha estiver em 0 PV e o mestre confirmar a condição elegível.');
@@ -6072,10 +6072,10 @@ function abilityRecords(){
     const strategist=box.querySelector('[data-nex-auto-resource="estrategista"]');
     if(strategist){const cost=Number(box.querySelector('select[data-nex-auto-resource-kind]')?.value)||0;strategist.textContent='Ativar · '+cost+' PE';strategist.disabled=cost<1||cost>Number(state.peCurrent);strategist.classList.add('nex-activation-red');}
     const paramedic=box.querySelector('[data-nex-auto-paramedic]');
-    if(paramedic){const cost=Number(box.querySelector('[data-nex-auto-paramedic-dice]')?.value)||0;paramedic.textContent='Ativar · '+cost+' PE';paramedic.disabled=cost<1||cost>Number(state.peCurrent);paramedic.classList.add('nex-activation-red');}
+    if(paramedic){const dice=Number(box.querySelector('[data-nex-auto-paramedic-dice]')?.value)||0;const movement=!!box.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação')&&!state.nexAutoRoundUses?.medicoSalvacao;const cost=dice+(movement?3:0);paramedic.textContent='Ativar · '+cost+' PE';paramedic.disabled=cost<1||cost>Number(state.peCurrent);paramedic.classList.add('nex-activation-red');}
   }
   document.addEventListener('change',event=>{
-    if(event.target.matches('[data-b100-effect],[data-nex-auto-resource-kind],[data-nex-auto-paramedic-dice]')){
+    if(event.target.matches('[data-b100-effect],[data-nex-auto-resource-kind],[data-nex-auto-paramedic-dice],[data-nex-auto-paramedic-move]')){
       const box=event.target.closest('.nex-trail-compact .nex-auto-effect');if(box)nexSyncTrailCost(box);
     }
   });
@@ -6202,10 +6202,10 @@ function abilityRecords(){
        const mark='b100:'+name,fixed=nexB100Fixed()[name];
        if(fixed){if(fixed.period==='round'&&R[mark]||!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
        else if(name==='Inabalável'){
-         if(!integer(nums[0],0,999)||!['rd','sucesso'].includes(select)||!confirmed())return;record('Resultado final do evento de jogo',select==='sucesso'?0:Math.max(0,nums[0]-10));
+         if(!integer(nums[0],0,999)||!['rd','sucesso'].includes(select)||!confirmed())return;const result=select==='sucesso'?0:Math.max(0,nums[0]-10);if(box.querySelector('[data-nex-apply-reduced-pv]')?.checked)window.NEX_TEMP_RESOURCE_CHANGE?.('pv',-result);record('Resultado final do evento de jogo',result);
        }else if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name)){
          if(!integer(nums[0],0,999)||name==='Duro de Matar'&&select==='paranormal'&&Number(state.nex)<85||!confirmed())return;
-         if(['Duro de Matar','Abraçar a Dor'].includes(name)&&!pay(2))return;record('Resultado final do evento de jogo',name==='Inabalável'?0:Math.floor(nums[0]/2));
+         if(['Duro de Matar','Abraçar a Dor'].includes(name)&&!pay(2))return;const result=Math.floor(nums[0]/2);if(box.querySelector('[data-nex-apply-reduced-pv]')?.checked)window.NEX_TEMP_RESOURCE_CHANGE?.('pv',-result);record('Resultado final do evento de jogo',result);
        }else if(name==='Absorver Agonia'){
          if(!integer(nums[0],1,4)||!confirmed())return;nexAbilityTempGrant('pe',nums[0],true);set('nexAutoSceneUses','b100Agonia',true);record('PE temporários',nums[0]);
        }else if(name==='Gladiador Paranormal'){
