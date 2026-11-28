@@ -6606,7 +6606,9 @@ function abilityRecords(){
      if(!Object.prototype.hasOwnProperty.call(allowed,key))return;
      const value=allowed[key].includes(input.value)?input.value:'';
      state.nexAutoChoices={...(state.nexAutoChoices||{}),[key]:['colegialNear','valentaoForce','chaseScene','insideTrace','absorverOutro'].includes(key)?value==='true':value};
+     if(key==='favoriteItem'&&state.nexAutoRoundUses?.b100FavoriteOptions?.item!==value&&state.nexAutoRoundUses?.b100FavoriteOptions){delete state.nexAutoRoundUses.b100FavoriteOptions;}
      save();renderStats();
+     if(key==='favoriteItem'){renderInventory();renderAttacks();}
      return;
    }
    if(!event.target.matches('[data-nex-auto-focus]'))return;
@@ -7695,7 +7697,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261127descricoesSAH12"></script>
 <script src="d20x-item-catalog.js?v=20261127descricao8"></script>
 <script src="d20x-item-modifiers.js?v=20261125pdfdefense1"></script>
-<script src="d20x-item-editor.js?v=20261128abilityeffects1"></script>
+<script src="d20x-item-editor.js?v=20261128favorite2"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
