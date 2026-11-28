@@ -663,6 +663,18 @@ renderAttacks=function(){
  container.innerHTML=cards;
  list.prepend(container);
 };
+function positionWeaponRoll(anchor){
+ const gap=16,rect=anchor.getBoundingClientRect();
+ const vw=document.documentElement.clientWidth, vh=document.documentElement.clientHeight;
+ weaponRollPanel.style.maxWidth=Math.max(0,vw-gap*2)+'px';
+ weaponRollPanel.style.maxHeight=Math.max(0,vh-gap*2)+'px';
+ weaponRollPanel.style.overflowY='auto';
+ weaponRollPanel.style.right='auto';
+ const width=weaponRollPanel.getBoundingClientRect().width;
+ const height=weaponRollPanel.getBoundingClientRect().height;
+ weaponRollPanel.style.left=Math.max(gap,Math.min(vw-width-gap,rect.right-width-24))+'px';
+ weaponRollPanel.style.top=Math.max(gap,Math.min(vh-height-gap,rect.bottom+9))+'px';
+}
 function hideWeaponRoll(){weaponRollPanel.hidden=true;}
 document.addEventListener('click',e=>{
  const toggle=e.target.closest('[data-nex-weapon-toggle]');
@@ -706,9 +718,7 @@ document.addEventListener('click',e=>{
     '<div class="nex-weapon-roll-stats"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div></div>'+
     '<div class="nex-weapon-roll-detail">Tipo: '+safe(secondaryWeapon.d.secondaryType||'Normal')+' · '+safe(secondaryRoll.expression)+': '+safe(secondaryRoll.detail)+'</div>';
   weaponRollPanel.hidden=false;
-  const rect=secondaryButton.getBoundingClientRect(),width=310;
-  weaponRollPanel.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left-100))+'px';
-  weaponRollPanel.style.top=Math.max(8,Math.min(innerHeight-weaponRollPanel.offsetHeight-8,rect.bottom+9))+'px';
+  positionWeaponRoll(secondaryButton);
   if(typeof logResult==='function')logResult(secondaryWeapon.d.name+' — dano secundário ('+(secondaryWeapon.d.secondaryType||'Normal')+')',secondaryRoll.expression,secondaryRoll.detail,secondaryRoll.total);
   return;
  }
@@ -736,9 +746,7 @@ document.addEventListener('click',e=>{
     (effectRoll?'<div class="nex-weapon-roll-detail"><b>'+safe(c.effectLabel)+':</b> '+safe(effectRoll.expression)+' · '+safe(effectRoll.detail)+' → '+safe(effectRoll.total)+' '+safe(c.effectUnit)+'</div>':'')+
     '<div class="nex-weapon-roll-detail"><b>EFEITO</b></div><div class="nex-weapon-roll-detail">'+safe(c.effect)+'</div>';
   weaponRollPanel.hidden=false;
-  const rect=button.getBoundingClientRect(),width=310;
-  weaponRollPanel.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left-100))+'px';
-  weaponRollPanel.style.top=Math.max(8,Math.min(innerHeight-weaponRollPanel.offsetHeight-8,rect.bottom+9))+'px';
+  positionWeaponRoll(button);
   if(typeof logResult==='function'){
    logResult(c.name+' — Agilidade',(agi===0?2:agi)+'d20',agiRolls.join(', ')+' → '+agiResult,agiResult);
    if(roll)logResult(c.name+' — dano de RPG',roll.expression,roll.detail,roll.total);
@@ -826,10 +834,7 @@ document.addEventListener('click',e=>{
  (secondary||extra||curseExtra||packRoll?'<div>Total: '+safe(totalDamage)+'</div>':'')+'</div>';
  weaponRollPanel.hidden=false;
  if(rollColor){weaponRollPanel.querySelector('.nex-weapon-roll-hex').style.background=rollColor;weaponRollPanel.style.borderColor=rollColor;}else{weaponRollPanel.style.removeProperty('border-color');}
- const rect=button.getBoundingClientRect(),width=310;
- const left=Math.max(8,Math.min(innerWidth-width-8,rect.left-100));
- weaponRollPanel.style.left=left+'px';
- weaponRollPanel.style.top=Math.max(8,Math.min(innerHeight-weaponRollPanel.offsetHeight-8,rect.bottom+9))+'px';
+ positionWeaponRoll(button);
  if(typeof logResult==='function'){
   logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:''),attack);
   logResult(w.d.name+' — dano principal',damage.expression,damageDetail,damage.total+originBonus+itemBonus);
