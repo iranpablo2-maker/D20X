@@ -820,7 +820,7 @@ document.addEventListener('click',e=>{
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value" style="'+(rollColor?'color:'+rollColor:'')+'">'+safe(attack)+'</div><div class="nex-weapon-roll-label">ATAQUE</div></div>'+
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(totalDamage)+'</div><div class="nex-weapon-roll-label">DANO TOTAL</div></div></div>'+
  '<div class="nex-weapon-roll-detail">'+safe(w.skillName)+': '+safe(detailAttack)+
- (natural===1?'<div style="color:#ff5252;font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="color:#4ade80;font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
+ (natural===1?'<div style="font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
  (hasEnergy?'<div>Energética ativada: -2 PE, +5 ataque, dano Energia (ignora RD)</div>':'')+
  (w.effects.ignoreRD?'<div>Modificador de RD do RPG: '+safe(w.effects.ignoreRD)+'</div>':'')+
@@ -833,7 +833,7 @@ document.addEventListener('click',e=>{
  (secondary?'<div>Dano secundário '+safe(w.d.secondaryType||'Normal')+' ('+safe(secondary.expression)+'): '+safe(secondaryDetail)+' = '+safe(secondary.total)+'</div>':'')+
  (secondary||extra||curseExtra||packRoll?'<div>Total: '+safe(totalDamage)+'</div>':'')+'</div>';
  weaponRollPanel.hidden=false;
- if(rollColor){weaponRollPanel.querySelector('.nex-weapon-roll-hex').style.background=rollColor;weaponRollPanel.style.borderColor=rollColor;}else{weaponRollPanel.style.removeProperty('border-color');}
+ weaponRollPanel.style.removeProperty('border-color');
  positionWeaponRoll(button);
  if(typeof logResult==='function'){
   logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:''),attack);
