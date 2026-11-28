@@ -7692,7 +7692,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261127descricoesSAH12"></script>
 <script src="d20x-item-catalog.js?v=20261127descricao8"></script>
 <script src="d20x-item-modifiers.js?v=20261125pdfdefense1"></script>
-<script src="d20x-item-editor.js?v=20261128specialattack1"></script>
+<script src="d20x-item-editor.js?v=20261128naturalcolors2"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -7726,7 +7726,7 @@ const PARANORMAL=[
  document.addEventListener('pointerdown',e=>{if(!popup.hidden&&!popup.contains(e.target)&&!e.target.closest('[data-nex-attr-roll]'))close()});
  function show(anchor,name,rolls,chosen,total,bonus){
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  document.getElementById('nexAttributeRollPopupBody').innerHTML='<div class="nex-attr-popup-line"><span class="nex-attr-popup-symbol"></span><div><div class="nex-attr-popup-name">'+esc(name)+'</div><div class="nex-attr-popup-detail">['+esc(rolls.join(', '))+'] '+(bonus?' + '+bonus:'')+'</div></div><span class="nex-attr-popup-total">= '+esc(total)+'</span></div>';
+  document.getElementById('nexAttributeRollPopupBody').innerHTML='<div class="nex-attr-popup-line"><span class="nex-attr-popup-symbol"></span><div><div class="nex-attr-popup-name">'+esc(name)+'</div><div class="nex-attr-popup-detail">['+esc(rolls.join(', '))+'] '+(bonus?' + '+bonus:'')+'</div></div><span class="nex-attr-popup-total"><span>= </span><span style="color:'+(chosen===20?'#4ade80':chosen===1?'#ff5252':'#fff')+'">'+esc(total)+'</span></span></div>';
   popup.hidden=false;
   const rect=anchor.getBoundingClientRect(),width=popup.offsetWidth,height=popup.offsetHeight;
   popup.style.left=Math.max(8,Math.min(rect.left,innerWidth-width-8))+'px';
