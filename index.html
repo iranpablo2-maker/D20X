@@ -3247,6 +3247,10 @@ function nexAutoSpecialSkillCommit(preview){
  p.attackBonus=0;p.damageBonus=amounts.damage;p.targetSkill=preview.name;p.used=true;
  if(!p.damageBonus)state.nexAutoPending=null;
 }
+window.NEX_TRAIL_LAST_MELEE=function(eligible,total){
+ state.nexTrailLastMelee=eligible&&Number.isFinite(Number(total))?{total:Math.max(0,Math.floor(Number(total))),used:false}:null;
+ save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();});
+};
 function nexRollAttackDamage(a,extra=0,onlySecondary=false){
  const label=String(a.name||'Ataque');
  const secondaryType=['Normal','Sangue','Morte','Energia','Conhecimento','Medo'].includes(a.secondaryType)?a.secondaryType:'Normal';
@@ -3262,12 +3266,13 @@ function nexRollAttackDamage(a,extra=0,onlySecondary=false){
  dice(main,label+' — dano principal',extra+nexOfficialAttackDamageBonus(a));
  if(log.length===before)return;
  const mainResult=log[0];
- if(!secondary){toast(label+' · dano: '+mainResult.total);return;}
+ if(!secondary){window.NEX_TRAIL_LAST_MELEE(a.attackKind==='melee',mainResult.total);toast(label+' · dano: '+mainResult.total);return;}
  const count=log.length;
  dice(secondary,label+' — dano secundário ('+secondaryType+')');
  if(log.length===count)return;
  const secondaryResult=log[0];
  const total=Number(mainResult.total)+Number(secondaryResult.total);
+ window.NEX_TRAIL_LAST_MELEE(a.attackKind==='melee',total);
  logResult(label+' — dano total',main+' + '+secondary,mainResult.rolls+' + '+secondaryResult.rolls,total);
  toast(label+' · dano principal '+mainResult.total+' + secundário ('+secondaryType+') '+secondaryResult.total+' = '+total);
 }
@@ -5708,6 +5713,10 @@ function abilityRecords(){
   const R=state.nexAutoRoundUses||{},S=state.nexAutoSceneUses||{},M=state.nexAutoMissionUses||{},key='b189:'+n;
   const box=(html,note)=>'<div class="nex-auto-effect">'+html+'<small>'+escape(note)+'</small></div>';
   const act=(label,disabled=false)=>btn('b189Action',label,disabled),note='Confirme a condição da regra de RPG com o mestre. O registro não aplica efeitos a outra ficha.';
+  if(n==='Força Opressora'){
+    const last=state.nexTrailLastMelee,ready=last&&!last.used,bonus=ready?5*Math.floor(last.total/10):0,pending=state.nexAutoPending;
+    return box(sel('Perícia',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',!!pending||!ready||Number(state.peCurrent)<1)+nexBatchCancelControl(key),ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'. Confirme o acerto na mesa.':'Faça uma rolagem de combate elegível antes de ativar.');
+  }
   if(s.skill)return box(sel('Perícia',s.skill.map(v=>[v,v]))+(s.offset?num('Modificador elegível confirmado pelo mestre',0,20,0):'')+(s.skill.some(v=>['Luta','Pontaria'].includes(v))?'<label><input type="checkbox" data-nex-b189-equipment> Aplicar em rolagem de equipamento elegível</label>':'')+act('Preparar próximo teste · '+s.cost+' PE',!!state.nexAutoPending)+nexBatchCancelControl(key),note);
   if(s.toggle)return box(act(R[key]?'Encerrar modo de RPG':'Ativar modo de RPG'), 'Modificador de −1d20 na rolagem de perícias de ataque até a próxima rodada.');
   if(s.dice)return box(num('Faces do dado do efeito de RPG',2,100,6)+act('Rolar dados adicionais · '+s.cost+' PE'),note);
@@ -6128,6 +6137,12 @@ function abilityRecords(){
        else if(key==='b189RescueMove'){if(!s.rescue||R.b189RescueMove||!yes())return;set('nexAutoRoundUses','b189RescueMove',true);record(1,'Ação de jogo registrada');}
        else if(key==='b189RescueDefense'){if(!s.rescue||R.b189RescueDefense||!yes())return;set('nexAutoRoundUses','b189RescueDefense',true);record(5,'Defesa própria temporária; confirme o efeito no aliado');}
        else if(key==='b189RescueLoad'){if(!s.rescue||!valid(nums[0],0,999)||!yes())return;set('nexAutoChoices','b189RescueLoad',nums[0]);record(nums[0]/2,'Espaços de carga de personagem');}
+       else if(n==='Força Opressora'){
+        const last=state.nexTrailLastMelee;
+        if(state.nexAutoPending||!last||last.used||!['derrubar','empurrar'].includes(select)||!yes()||!pe(1))return;
+        last.used=true;
+        state.nexAutoPending={id:mark,name:n,skill:'Luta',kind:'skill',cost:1,resource:'pe',bonus:select==='empurrar'?5*Math.floor(last.total/10):0,equipmentEligible:false,used:false};
+       }
        else if(s.skill){
         if(state.nexAutoPending||!s.skill.includes(select)||s.offset&&!valid(nums[0],0,20)||!yes()||!pe(s.cost))return;
         state.nexAutoPending={id:mark,name:n,skill:select,kind:'skill',cost:s.cost,resource:'pe',bonus:s.offset?nums[0]:(s.bonus||0),replaceWith:s.replaceWith||'',equipmentEligible:['Luta','Pontaria'].includes(select)&&!!box.querySelector('[data-nex-b189-equipment]')?.checked,used:false};
@@ -7818,7 +7833,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261127descricoesSAH12"></script>
 <script src="d20x-item-catalog.js?v=20261127descricao8"></script>
 <script src="d20x-item-modifiers.js?v=20261125pdfdefense1"></script>
-<script src="d20x-item-editor.js?v=20261128favorite2"></script>
+<script src="d20x-item-editor.js?v=20261128trailCompact6"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
