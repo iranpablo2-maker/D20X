@@ -2412,7 +2412,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen details:not([open]) > :not(summary){display:none!important}
 </style>
 <style id="d20x-favorite-card-style">
-#sheetScreen #n16AbilityList .nex-auto-effect.d20x-favorite-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;background:#19181b!important;border:1px solid #403035!important;border-left:3px solid #c53a49!important;border-radius:6px!important}
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-favorite-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;padding:0!important;margin:8px 0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 #sheetScreen #n16AbilityList .d20x-favorite-card>label{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;margin:0!important}
 #sheetScreen #n16AbilityList .d20x-favorite-title{font-size:12px!important;font-weight:700!important;color:#e7dfe2!important}
 #sheetScreen #n16AbilityList .d20x-favorite-card select{width:100%!important;max-width:none!important;min-height:34px!important;box-sizing:border-box!important;background:#111216!important;border:1px solid #534047!important;border-radius:5px!important;padding:5px 10px!important;color:#fff!important}
@@ -5829,7 +5829,7 @@ function abilityRecords(){
    }
    if(name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma'),favorite=opts.find(i=>String(i.id)===String(C.favoriteItem));
-     return box('<label>Arma favorita <select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(String(C.favoriteItem)===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label>',favorite?'Passivo ativo · Categoria −III · Margem +2 · +1 dado de dano':'Selecione a favorita para aplicar os benefícios automaticamente.');
+     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title">★ Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(String(C.favoriteItem)===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label></div>';
    }
    if(name==='Lâmina Maldita'){
      const learned=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma');
