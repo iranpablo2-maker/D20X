@@ -4308,7 +4308,7 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Lutador de Arena",
-        "effect": "Bônus em testes de manobras de combate no RPG. Valor a conferir."
+        "effect": "Bônus de +5 em testes de manobras de RPG, inclusive para resistir a elas. Referência: p. 45 (PDF 44)."
       }
     ]
   },
@@ -4395,12 +4395,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Reação",
         "name": "Esquiva Tática",
-        "effect": "Uma vez por rodada, pode aumentar a Defesa ao ser atacada. Bônus a conferir."
+        "effect": "Reação, uma vez por rodada: Defesa +10 contra o ataque recebido. Referência: p. 57 (PDF 56)."
       },
       {
         "type": "Reação",
         "name": "Perito",
-        "effect": "Pode receber bônus em uma perícia treinada. Valor e condições a conferir."
+        "effect": "Uma vez por rodada, acrescenta 1d8 ao resultado de um teste de perícia treinada. Referência: p. 57 (PDF 56)."
       },
       {
         "type": "Livre",
