@@ -2420,6 +2420,11 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen #n16AbilityList .d20x-favorite-benefit strong{font-size:14px;color:#ef5361}
 #sheetScreen #n16AbilityList .d20x-favorite-card>small{font-size:10px!important;color:#aaa2a7!important;margin:0!important}
 </style>
+<style id="d20x-activation-unboxed">
+#sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-activation-unboxed{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;outline:0!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-activation-unboxed>.actions,#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-activation-unboxed>.d20x-reduction-actions{background:transparent!important;border:0!important;box-shadow:none!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-activation-unboxed button.nex-activation-red{justify-self:start;max-width:100%}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6288,7 +6293,10 @@ function abilityRecords(){
          if(note.textContent.length>155){const description=entry.querySelector('.nex-ability-description');if(description){const paragraph=document.createElement('p');paragraph.className='nex-ability-use-note';paragraph.textContent=note.textContent;description.insertBefore(paragraph,description.querySelector(':scope > .nex-ability-extra'));note.remove();}}
        }
      }
-     const abilityDetail=entry.querySelector(':scope > .nexv16-detail');
+     for(const box of entry.querySelectorAll('.nex-auto-effect')){
+        if([...box.querySelectorAll('button')].some(button=>/^Ativar\b.*\bPE$/i.test(button.textContent.trim())||button.matches('[data-nex-auto-resource="b100Action"],[data-nex-auto-resource="estrategista"],[data-nex-auto-paramedic]')))box.classList.add('d20x-activation-unboxed');
+      }
+      const abilityDetail=entry.querySelector(':scope > .nexv16-detail');
      const moreInfo=abilityDetail?.querySelector('.nex-ability-extra');
      if(moreInfo)abilityDetail.appendChild(moreInfo);
    }
