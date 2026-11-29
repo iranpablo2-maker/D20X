@@ -29,37 +29,18 @@ service cloud.firestore {
         && request.resource.data.items == resource.data.items
         && request.resource.data.active == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active','updatedAt']);
-      allow delete: if false;
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
     }
 
-    // Arquivo antigo: mantém regras restritas, mas o NEX novo não o utiliza.
+    // Registros legados: importação e exclusão pelo titular, sem novos uploads.
     match /users/{userId}/characters/{characterId} {
-      allow read: if owned(userId);
-      allow create, update: if owned(userId)
-        && request.resource.data.keys().hasOnly(['id','data','createdAt','updatedAt','format'])
-        && request.resource.data.id == characterId
-        && request.resource.data.data is map
-        && request.resource.data.createdAt is string
-        && request.resource.data.updatedAt is string
-        && request.resource.data.format == 'nex-character-v1';
-      allow delete: if false;
+      allow get, list, delete: if owned(userId);
+      allow create, update: if false;
     }
 
-    // Nova sincronização automática separada, com registros de exclusão.
     match /users/{userId}/nex_v3/{recordId} {
-      allow read: if owned(userId);
-      allow create, update: if owned(userId)
-        && request.resource.data.keys().hasOnly(['type','payload','deleted','updatedAt'])
-        && request.resource.data.type in ['agent','campaigns','homebrew']
-        && request.resource.data.deleted is bool
-        && request.resource.data.payload is map
-        && request.resource.data.updatedAt is timestamp
-        && (
-          (request.resource.data.type == 'agent' && recordId.matches('agent-[A-Za-z0-9_-]{2,90}'))
-          || (request.resource.data.type == 'campaigns' && recordId == 'campaigns')
-          || (request.resource.data.type == 'homebrew' && recordId == 'homebrew')
-        );
-      allow delete: if false;
+      allow get, list, delete: if owned(userId);
+      allow create, update: if false;
     }
     // Índice privado de campanhas aprovadas para cada jogador.
     match /users/{userId}/joinedCampaigns/{cid} {
@@ -254,7 +235,7 @@ service cloud.firestore {
       // Cada jogador cria sua propria proposta; somente o mestre responde.
       // Sinalizacao SDP e privada: outros jogadores nao podem listar ofertas.
       match /vttLivePeers/{peerUid} {
-        allow get: if nexGM(cid) || owned(peerUid);
+        allow get: if nexGM(cid) || (owned(peerUid) && nexInCampaign(cid));
         allow list: if nexGM(cid);
         allow create: if nexInCampaign(cid) && request.auth.uid == peerUid
           && request.resource.data.keys().hasOnly(['uid','session','offer','answer'])
