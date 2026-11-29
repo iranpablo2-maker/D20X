@@ -3966,7 +3966,10 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      if(!agents.some(item=>item.id===active))active=agents[0]?.id||null;
      state=active?normalize(JSON.parse(JSON.stringify(agents.find(item=>item.id===active).data))):normalize(defaults());
      if(active){try{rehydrate();}catch(error){console.warn('NEX: carregamento da ficha',error);}}
-     persist();renderAgents();renderCampaigns();
+     persist();
+     // Do not mark a migration complete until the local primary copy is confirmed.
+     if(!storageOK)throw new Error('Gravação local não confirmada; preserve o backup de recuperação');
+     renderAgents();renderCampaigns();
    },
    read:()=>({
      agents:JSON.parse(JSON.stringify(agents)),
@@ -4013,7 +4016,10 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      if(!agents.some(a=>a.id===active))active=agents.length?agents[0].id:null;
      state=active?normalize(JSON.parse(JSON.stringify(agents.find(a=>a.id===active).data))):normalize(defaults());
      if(active)try{rehydrate();}catch(e){console.error('NEX: atualização visual da nuvem',e);}
-     persist();renderAgents();renderCampaigns();
+     persist();
+     // Do not mark a migration complete until the local primary copy is confirmed.
+     if(!storageOK)throw new Error('Gravação local não confirmada; preserve o backup de recuperação');
+     renderAgents();renderCampaigns();
    }
  };
  // Edição local segura: nunca apaga sem seleção e prévia do estado atual.
@@ -8451,7 +8457,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
 
 <script src="d20x-defense-selectors-safe.js?v=20261112readonly3"></script>
 <script src="./firebase-config.js?v=20261112accounts1"></script>
-<script type="module" src="./d20x-account-sync.js?v=20261129local1"></script>
+<script type="module" src="./d20x-account-sync.js?v=20261129local2"></script>
 <script type="module" src="./d20x-homebrew-share.js?v=20261129privacidade2"></script>
 <!-- Indicadores de salvamento são atualizados somente pelo armazenamento local. -->
 <script id="nex-threat-single-scroll">
