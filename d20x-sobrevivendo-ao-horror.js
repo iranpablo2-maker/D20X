@@ -690,7 +690,7 @@ window.NEX_SAH={
       "Agente Secreto": [
         [
           "Carteirada",
-          "NEX 10% — escolha Diplomacia ou Enganação: treinamento ou +2 se já treinada. No começo da missão, registre credenciais ficcionais sem custo de espaços; validade e privilégios dependem do mestre. Escolha e resolução manuais."
+          "NEX 10% — Escolha Diplomacia ou Enganação. Caso não seja treinado na perícia escolhida, adquira treinamento. Caso já seja, receba +2 nessa perícia. No início de cada missão, receba credenciais especiais que concedem privilégios narrativos definidos pelo mestre. A validade, a abrangência e o reconhecimento dessas credenciais dependem das circunstâncias da missão. Elas são consideradas itens operacionais de espaço 0."
         ],
         [
           "O Sorriso",
