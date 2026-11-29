@@ -2354,6 +2354,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 .d20x-special-distribution input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#c53b4c}
 
 </style>
+<style id="d20x-cai-dentro-compact">#sheetScreen #n16AbilityList .nex-auto-effect.d20x-cai-dentro-compact,.nex-auto-effect.d20x-cai-dentro-compact{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap;gap:8px!important;padding:4px!important}.d20x-cai-dentro-compact>button{flex:0 0 auto;width:auto!important;margin:0!important}.d20x-cai-dentro-compact>span{font-size:12px;white-space:nowrap}</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129sahAbilitiesItems"></script>
@@ -5839,7 +5840,7 @@ function abilityRecords(){
   if(s.toggle)return box(act(R[key]?'Encerrar modo de RPG':'Ativar modo de RPG'), 'Modificador de −1d20 na rolagem de perícias de ataque até a próxima rodada.');
   if(s.dice)return box(num('Faces do dado do efeito de RPG',2,100,6)+act('Rolar dados adicionais · '+s.cost+' PE'),note);
   if(s.extra)return box(num('Quantidade de ações já registradas no turno',1,20,1)+act('Registrar ação adicional'), 'O custo é calculado pela quantidade informada. A condição de acerto e o limite de PE dependem da mesa.');
-  if(n==='Cai Dentro'){const dt=10+maxValues().peLimit+nexB150Attribute('vig');return box('<label>Adversário <input type="text" data-cai-alvo placeholder="Nome ou identificação"></label>'+num('Resultado de Vontade',0,150,10)+'<small>DT Vigor: '+dt+'</small>'+act('Ativar · 1 PE',Number(state.peCurrent)<1),'Use uma reação. Confirme o alcance e a elegibilidade do alvo. Falha redireciona o alvo; sucesso concede imunidade até o fim da cena.');}
+  if(n==='Cai Dentro'){const dt=10+maxValues().peLimit+nexB150Attribute('vig');return '<div class="nex-auto-effect d20x-cai-dentro-compact">'+act('Ativar · 1 PE',Number(state.peCurrent)<1)+'<span><strong>DT de Vigor:</strong> '+dt+'</span></div>';}
   if(s.opposed)return box(num('Total do teste informado',0,150,10)+(s.dt?'':num('Total da oposição informada',0,150,10))+act('Resolver comparação · '+s.cost+' PE'),note);
   if(s.prepare)return box(act('Preparar bônus de dados do RPG · '+s.cost+' PE',!!S.b189Prepared),'O próximo uso elegível de Ataque Furtivo recebe o bônus de dados; confirme alvo e prazo na mesa.');
   if(s.dtBonus)return box(num('DT-base informada',0,150,15)+act('Calcular DT de RPG'), 'Usa Intelecto e o multiplicador da aquisição elegível. Resolução externa permanece manual.');
@@ -6270,7 +6271,7 @@ function abilityRecords(){
        }else if(s.toggle){if(!R[mark]&&!yes())return;set('nexAutoRoundUses',mark,!R[mark]);record(R[mark]?0:1);}
        else if(s.dice){if(!valid(nums[0],2,100)||!yes()||!pe(s.cost))return;const rolls=Array.from({length:s.dice},()=>roll(nums[0]));record(rolls.reduce((v,x)=>v+x,0),rolls.join(', '));}
        else if(s.extra){if(!valid(nums[0],1,20)||!yes()||!pe(nums[0]*2))return;record(1,'Ação de RPG registrada');}
-       else if(n==='Cai Dentro'){const target=String(box.querySelector('[data-cai-alvo]')?.value||'').trim().toLocaleLowerCase('pt-BR');const dt=10+maxValues().peLimit+nexB150Attribute('vig');if(!target)return toast('Informe o adversário.');if((S.caiDentroImunes||[]).includes(target))return toast('Este adversário está imune até o fim da cena.');if(!valid(nums[0],0,150)||!pe(1))return;const success=nums[0]>=dt;if(success)set('nexAutoSceneUses','caiDentroImunes',[...(S.caiDentroImunes||[]),target]);const result=success?'Vontade passou: adversário imune até o fim da cena.':'Vontade falhou: redirecione o alvo para seu personagem, se elegível.';record(nums[0],result+' DT '+dt);toast(result);}
+       else if(n==='Cai Dentro'){const dt=10+maxValues().peLimit+nexB150Attribute('vig');if(!pe(1))return;record(dt,'Reação registrada · teste de Vontade contra DT '+dt+' a ser resolvido pelo mestre');toast('Cai Dentro ativado. DT de Vigor: '+dt+'.');}
        else if(s.opposed){const dt=s.dt?10+maxValues().peLimit+nexB150Attribute(s.dt):nums[1];if(!valid(nums[0],0,150)||!valid(dt,0,150)||!yes()||!pe(s.cost))return;record(nums[0],(nums[0]>=dt?'Teste atingiu o valor':'Teste abaixo do valor')+' · '+dt);}
        else if(s.prepare){if(S.b189Prepared||!yes()||!pe(s.cost))return;set('nexAutoRoundUses',mark,true);set('nexAutoSceneUses','b189Prepared',2);record(1,'Bônus de RPG preparado');}
        else if(s.dtBonus){if(!valid(nums[0],0,150)||!yes())return;const mult=n==='Fogo Amigo'&&nexHasDirectPower('Perito em Explosivos')?2:1;record(nums[0]+mult*nexB150Attribute('int'),'DT de jogo calculada');}
