@@ -860,112 +860,96 @@ window.NEX_SAH={
       "name": "Esfolar",
       "circle": 1,
       "element": "Sangue",
-      "description": "Sangue • 1º círculo. Afeta um alvo a curta distância com dano cortante e condição de sangramento; Reflexos pode reduzir os efeitos.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Sede de Adrenalina",
       "circle": 2,
       "element": "Sangue",
-      "description": "Sangue • 2º círculo. Como reação, permite repetir um teste falho de Acrobacia ou Atletismo usando Presença, ou reduzir dano de impacto recebido. Limitado a um uso por rodada.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Odor da Caçada",
       "circle": 3,
       "element": "Sangue",
-      "description": "Sangue • 3º círculo. Apura o olfato do conjurador e melhora a movimentação e a resistência em perseguições durante a cena.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Martírio de Sangue",
       "circle": 4,
       "element": "Sangue",
-      "description": "Sangue • 4º círculo. Provoca uma transformação corporal extrema que amplifica capacidades físicas e resistência, mas impõe limitações e riscos mentais.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Apagar as Luzes",
       "circle": 1,
       "element": "Morte",
-      "description": "Morte • 1º círculo. Interrompe a iluminação de fontes naturais ou sobrenaturais nas proximidades, deixando a área escura ou em penumbra.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Língua Morta",
       "circle": 2,
       "element": "Morte",
-      "description": "Morte • 2º círculo. Permite fazer um número limitado de perguntas sobre o passado de um cadáver enquanto o ritual estiver sustentado.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Fedor Pútrido",
       "circle": 3,
       "element": "Morte",
-      "description": "Morte • 3º círculo. Disfarça temporariamente os sinais de vida do conjurador, favorecendo Furtividade e certos disfarces, mas piora interações sociais.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Singularidade Temporal",
       "circle": 4,
       "element": "Morte",
-      "description": "Ritual instantâneo de Morte que envelhece sobrenaturalmente um objeto não paranormal Médio em alcance curto. O mestre define a deterioração possível para aquele material: o objeto pode ficar danificado (−5 nos testes em que é usado), ser destruído ou não sofrer alteração. Se estiver em uso, seu portador pode protegê-lo com Fortitude. Discente (+5 PE) aceita objeto Grande; verdadeiro (+10 PE), Enorme.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Desfazer Sinapses",
       "circle": 1,
       "element": "Conhecimento",
-      "description": "Conhecimento • 1º círculo. Interfere nas funções mentais de um ser e causa efeitos adversos, com resistência de Vontade para atenuá-los.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Aurora da Verdade",
       "circle": 2,
       "element": "Conhecimento",
-      "description": "Conhecimento • 2º círculo. Cria uma região luminosa que dificulta mentiras e revela seres ocultos. Vontade permite resistir parcialmente à compulsão.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Relembrar Fragmento",
       "circle": 3,
       "element": "Conhecimento",
-      "description": "Conhecimento • 3º círculo. Recupera informações antes ilegíveis de uma fonte escrita danificada, possibilitando consultar parte de seu conteúdo.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Pronunciar Sigilo",
       "circle": 4,
       "element": "Conhecimento",
-      "description": "Conhecimento • 4º círculo. Pronuncia uma palavra sobrenatural que pode desorientar, cegar ou afetar a presença de um ser; Vontade reduz determinados efeitos.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Overclock",
       "circle": 1,
       "element": "Energia",
-      "description": "Energia • 1º círculo. Como reação a um teste de Tecnologia, ajuda a obter informações ou operar sistemas eletrônicos por meio de energia paranormal.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Tremeluzir",
       "circle": 2,
       "element": "Energia",
-      "description": "Energia • 2º círculo. Faz o conjurador atravessar obstáculos sólidos de maneira instável, podendo ajudar em fugas e deslocamentos arriscados.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Mutar",
       "circle": 3,
       "element": "Energia",
-      "description": "Energia • 3º círculo. Bloqueia os sons emitidos e recebidos pelo personagem; concede forte bônus à Furtividade, mas também impede ouvir e falar normalmente.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Milagre Ionizante",
       "circle": 3,
       "element": "Energia",
-      "description": "Energia • 3º círculo. Usa energia paranormal para remover uma condição prejudicial de um ser tocado, respeitando as condições e limites previstos na descrição do ritual.",
       "source": "Sobrevivendo ao Horror"
     }
   ],
@@ -1124,3 +1108,9 @@ window.NEX_SAH={
     }
   ]
 };
+
+// A fonte única dos textos de ritual é o guia, carregado antes deste catálogo.
+for(const ritual of window.NEX_SAH.rituals){
+ const key=[ritual.name,ritual.element,ritual.circle].map(value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()).join('|');
+ ritual.description=window.NEX_RITUAL_GUIDES?.[key]?.description||'';
+}

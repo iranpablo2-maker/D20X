@@ -342,7 +342,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Dano"
   },
   "esfolar|sangue|1": {
-    "description": "3d4+3 de corte e condição sangrando. Reflexos reduz dano à metade e evita a condição.",
+    "description": "Ritual de RPG em alcance curto, sobre um alvo: 3d4+3 de corte e condição Sangrando. Reflexos reduz o dano à metade e evita a condição.",
     "kind": "Dano"
   },
   "sede de adrenalina|sangue|2": {
@@ -386,7 +386,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Suporte"
   },
   "pronunciar sigilo|conhecimento|4": {
-    "description": "Uma palavra paranormal provoca efeitos debilitantes sobre um ser; o teste de Vontade pode reduzir o resultado. Aprimoramentos aumentam o alcance ou o número de alvos.",
+    "description": "Manifestação de uma palavra paranormal que pode desorientar, cegar ou afetar a presença do personagem; Vontade reduz determinados efeitos. Aprimoramentos ampliam alcance ou quantidade de alvos.",
     "kind": "Suporte"
   },
   "overclock|energia|1": {
@@ -398,11 +398,11 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Suporte"
   },
   "mutar|energia|3": {
-    "description": "Durante a cena, o personagem deixa de emitir e perceber sons, favorecendo Furtividade, mas impedindo comunicação oral e audição. Aprimoramentos permitem afetar outros seres.",
+    "description": "Durante a cena, o personagem não emite nem percebe sons. Recebe forte benefício de Furtividade, mas perde a comunicação oral e a audição. Aprimoramentos permitem afetar aliados.",
     "kind": "Suporte"
   },
   "milagre ionizante|energia|3": {
-    "description": "Ritual de cura por toque que usa Energia paranormal para remover uma condição prejudicial elegível de um personagem. A execução ocupa uma ação completa.",
+    "description": "Ritual de cura por toque que remove uma condição prejudicial elegível de um ser, respeitando os limites da regra. Execução: ação completa.",
     "kind": "Cura"
   }
 };
