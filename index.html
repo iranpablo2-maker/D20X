@@ -2411,6 +2411,15 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen details > summary[data-d20x-arrow-only] > .d20x-toggle-arrow::after{content:none!important;display:none!important}
 #sheetScreen details:not([open]) > :not(summary){display:none!important}
 </style>
+<style id="d20x-favorite-card-style">
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-favorite-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;background:#19181b!important;border:1px solid #403035!important;border-left:3px solid #c53a49!important;border-radius:6px!important}
+#sheetScreen #n16AbilityList .d20x-favorite-card>label{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;margin:0!important}
+#sheetScreen #n16AbilityList .d20x-favorite-title{font-size:12px!important;font-weight:700!important;color:#e7dfe2!important}
+#sheetScreen #n16AbilityList .d20x-favorite-card select{width:100%!important;max-width:none!important;min-height:34px!important;box-sizing:border-box!important;background:#111216!important;border:1px solid #534047!important;border-radius:5px!important;padding:5px 10px!important;color:#fff!important}
+#sheetScreen #n16AbilityList .d20x-favorite-benefit{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#121215;border-radius:4px;padding:7px 9px;font-size:11px;color:#d5cbd0}
+#sheetScreen #n16AbilityList .d20x-favorite-benefit strong{font-size:14px;color:#ef5361}
+#sheetScreen #n16AbilityList .d20x-favorite-card>small{font-size:10px!important;color:#aaa2a7!important;margin:0!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6048,7 +6057,7 @@ function abilityRecords(){
    }
    if(a.name==='A Favorita'||a.name==='Técnica Secreta'||a.name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma');
-     return '<div class="nex-auto-effect"><label>Item de RPG favorito <select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(state.nexAutoChoices?.favoriteItem===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label><small>Redução de categoria no inventário: '+(Number(state.nex)>=99?3:Number(state.nex)>=40?2:1)+'. Outros efeitos de combate ainda manuais.</small></div>';
+     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title">★ Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(state.nexAutoChoices?.favoriteItem===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label><div class="d20x-favorite-benefit"><span>Redução de categoria</span><strong>−'+(Number(state.nex)>=99?3:Number(state.nex)>=40?2:1)+'</strong></div><small>Outros efeitos de combate ainda manuais.</small></div>';
    }
    if(['Improvisar','Preparado para Tudo','Achado Conveniente'].includes(a.name)&&a.source.startsWith('Trilha:')){
      const key=a.name==='Improvisar'?'improvisarItem':a.name==='Preparado para Tudo'?'preparadoItem':'achadoItem';
