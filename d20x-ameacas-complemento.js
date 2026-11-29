@@ -1187,7 +1187,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RITUAL",
-        "effect": "Possui Armadura de Sangue para aumentar a Defesa e Esfolar Discente para resolver dano paranormal de área."
+        "effect": "Armadura de Sangue: aumenta a Defesa. Esfolar Discente: resolve dano paranormal em área no RPG."
       }
     ]
   },
@@ -1310,7 +1310,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "LIVRE",
         "name": "RITUAIS ACELERADOS",
-        "effect": "Uma vez por rodada, pode transformar uma conjuração cuja execução seja ação completa ou menor em ação livre."
+        "effect": "Uma vez por rodada, pode usar como ação livre uma conjuração que normalmente exige ação completa ou menor."
       }
     ]
   },
@@ -1436,12 +1436,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "COMPLETA",
         "name": "SURRA BRUTAL",
-        "effect": "Realiza dois ataques de RPG, mas perde 5 de Defesa até o próximo turno."
+        "effect": "Dois ataques de RPG; penalidade de 5 na Defesa até o próximo turno."
       },
       {
         "type": "COMPLETA",
         "name": "TROCAÇÃO JUSTA",
-        "effect": "Desafio de combate com escolha do personagem entre revidar e adotar uma resolução defensiva."
+        "effect": "Desafio de RPG: o personagem escolhe entre uma resposta ofensiva e uma resolução defensiva."
       }
     ]
   },
@@ -1502,7 +1502,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "ENGOLIR METAL",
-        "effect": "Manifestação fictícia que consome um objeto metálico, custa PV e fortalece testes de Força e Agilidade."
+        "effect": "Efeito paranormal: consome objeto metálico e PV em troca de bônus nos testes de Força e Agilidade."
       }
     ]
   },
@@ -1553,7 +1553,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "COMPLETA",
         "name": "ARROGÂNCIA",
-        "effect": "Influência paranormal que afeta a capacidade de decisão do personagem; Vontade DT 25 resiste."
+        "effect": "Afeta as decisões do personagem na narrativa. Vontade DT 25 resiste."
       }
     ]
   },
@@ -1597,7 +1597,7 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — BRAÇOS GROTESCOS",
         "test": "3d20+15",
         "damage": "1d8+10 impacto",
-        "effect": "Dois ataques corpo a corpo. A habilidade Golpes Anulados permite distribuir os ataques entre diferentes alvos."
+        "effect": "Dois ataques corpo a corpo no RPG; Golpes Anulados permite dividi-los entre alvos."
       },
       {
         "type": "PADRÃO",
@@ -1614,7 +1614,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "GOLPES ANULADOS",
-        "effect": "O Anulado pode distribuir seus ataques entre até três alvos diferentes."
+        "effect": "Pode dividir os ataques entre até três alvos."
       },
       {
         "name": "QUERO O SEU CORPO",
@@ -1716,12 +1716,12 @@ window.NEX_THREAT_DETAILS={
         "type": "LIVRE",
         "name": "AGARRÃO",
         "test": "3d20+7",
-        "effect": "Depois de acertar o ataque correspondente, pode tentar a manobra Agarrar."
+        "effect": "Um acerto com o ataque correspondente permite tentar Agarrar no RPG."
       },
       {
         "type": "COMPLETA",
         "name": "PENAS AFIADAS",
-        "effect": "Manifestação sobrenatural de penas que causa dano em área no tabuleiro."
+        "effect": "Efeito paranormal de penas: dano em área no tabuleiro."
       }
     ]
   },
@@ -1777,17 +1777,17 @@ window.NEX_THREAT_DETAILS={
         "type": "LIVRE",
         "name": "AGARRÃO",
         "test": "4d20+12",
-        "effect": "Após acertar o ataque correspondente, pode tentar Agarrar com seu teste próprio."
+        "effect": "Acerto com o ataque correspondente permite tentar Agarrar usando o teste próprio."
       },
       {
         "type": "MOVIMENTO",
         "name": "MASTIGAR",
-        "effect": "Aplica dano de Sangue a um ser que já está agarrado; Fortitude DT 23 reduz."
+        "effect": "Dano de Sangue contra alvo já agarrado no RPG. Fortitude DT 23 reduz o efeito."
       },
       {
         "type": "COMPLETA",
         "name": "PENAS AFIADAS",
-        "effect": "Ação completa que resolve uma manifestação de penas sobrenaturais contra personagens na área."
+        "effect": "Ação completa: manifestação paranormal de penas que afeta personagens na área."
       }
     ]
   },
@@ -1831,7 +1831,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "PULO DO GATO",
-        "effect": "Ao usar seu salto de jogo e atacar no mesmo turno, recebe dado adicional de dano; a execução pode mudar contra alvo desprevenido."
+        "effect": "No mesmo turno, combinar salto e ataque concede um dado adicional de dano. A execução pode variar contra alvo desprevenido."
       }
     ]
   },
@@ -1883,12 +1883,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "PULO DO FELINO",
-        "effect": "O salto acrescenta +1d8 ao dano se a criatura usar a ação Agredir correspondente no mesmo turno."
+        "effect": "Salto seguido da ação Agredir correspondente no mesmo turno: +1d8 de dano."
       },
       {
         "type": "PADRÃO",
         "name": "CHICOTADA PERFURANTE",
-        "effect": "Aplica dano de Sangue, deslocamento forçado e caído a um alvo no cenário."
+        "effect": "Dano de Sangue, deslocamento forçado e condição caído no tabuleiro."
       }
     ]
   },
@@ -1940,17 +1940,17 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "PULO DO FELINO",
-        "effect": "O salto pode acrescentar +2d8 ao dano de seu ataque no mesmo turno."
+        "effect": "Salto: pode acrescentar +2d8 ao dano do ataque no mesmo turno."
       },
       {
         "type": "PADRÃO",
         "name": "BOCA DA LOUCURA",
-        "effect": "Reflexos DT 23 evita um efeito de agarrado e dano paranormal físico e mental."
+        "effect": "Reflexos DT 23 evita a condição agarrado e o dano paranormal físico e mental."
       },
       {
         "type": "PADRÃO",
         "name": "CHICOTADA PERFURANTE",
-        "effect": "Efeito de Sangue que provoca deslocamento forçado e as condições caído e sangrando."
+        "effect": "Dano de Sangue com deslocamento forçado e condições caído e sangrando no RPG."
       }
     ]
   },
@@ -2028,22 +2028,22 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "REVIDAR",
-        "effect": "Uma vez por rodada, pode reagir com um ataque de jogo quando um ataque contra ele erra."
+        "effect": "Uma vez por rodada, pode usar um ataque de RPG como reação à falha de um ataque contra ele."
       },
       {
         "type": "LIVRE",
         "name": "GOLPE",
-        "effect": "Uma vez por rodada, recebe +5 no teste de ataque e no dano da ação correspondente."
+        "effect": "Uma vez por rodada, +5 no teste de ataque e no dano da ação correspondente."
       },
       {
         "type": "PADRÃO",
         "name": "INTENÇÃO ASSASSINA",
-        "effect": "Ativa a forma alternativa Mutilador Noturno, com ficha própria."
+        "effect": "Alterna para Mutilador Noturno, que possui ficha própria."
       },
       {
         "type": "PADRÃO",
         "name": "PREDADOR DE SANGUE",
-        "effect": "Poder sobrenatural de identificação por odor que concede um dado adicional a testes relacionados ao alvo."
+        "effect": "Identificação paranormal por odor: concede um dado adicional nos testes associados ao alvo."
       }
     ]
   },
@@ -2095,22 +2095,22 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "IMPLOSÃO ATMOSFÉRICA",
-        "effect": "Uma vez por rodada, um acerto contra alvo agarrado acrescenta dano de Energia e pode causar atordoamento; Fortitude DT 24 evita a condição."
+        "effect": "Uma vez por rodada, acerto contra alvo agarrado acrescenta dano de Energia e pode causar atordoamento. Fortitude DT 24 evita a condição."
       },
       {
         "type": "LIVRE",
         "name": "GOLPES DE JAULA",
-        "effect": "Uma vez por rodada, após acertar, pode realizar ataque adicional ou manobra de combate de RPG."
+        "effect": "Uma vez por rodada, um acerto permite um ataque adicional ou uma manobra de RPG."
       },
       {
         "type": "PADRÃO",
         "name": "INTENÇÃO ASSASSINA",
-        "effect": "Encerra a forma Colosso e retorna à ficha Dalmo Magno; exige descanso antes de uma nova ativação."
+        "effect": "Retorna à ficha de Dalmo Magno; deve descansar antes de ativar Colosso novamente."
       },
       {
         "type": "REAÇÃO",
         "name": "CAMPO DE PRESSÃO",
-        "effect": "Uma vez por rodada, pode reagir ao dano recebendo RD 15 contra esse efeito."
+        "effect": "Uma vez por rodada, pode reagir a um efeito de dano com RD 15 contra ele."
       }
     ]
   },
@@ -2178,17 +2178,17 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "ESQUIVA TÁTICA",
-        "effect": "Uma vez por rodada, recebe +10 de Defesa como reação a um ataque."
+        "effect": "Uma vez por rodada, reação a um ataque: +10 na Defesa."
       },
       {
         "type": "REAÇÃO",
         "name": "PERITO",
-        "effect": "Uma vez por rodada, soma 1d8 ao resultado de um teste de perícia treinada."
+        "effect": "Uma vez por rodada, acrescenta 1d8 ao resultado de um teste de perícia treinada."
       },
       {
         "type": "LIVRE",
         "name": "ASSASSINATO FURTIVO",
-        "effect": "Uma vez por rodada, causa +3d8 de dano de RPG contra alvo desprevenido ou flanqueado."
+        "effect": "Uma vez por rodada, +3d8 de dano no RPG contra alvo desprevenido ou flanqueado."
       },
       {
         "type": "LIVRE",
@@ -2198,12 +2198,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "INTENÇÃO ASSASSINA",
-        "effect": "Ativa a forma alternativa X, representada por outra ficha."
+        "effect": "Alterna para X, que possui ficha própria."
       },
       {
         "type": "COMPLETA",
         "name": "ZONA DOS SUSSURROS",
-        "effect": "Estabelece uma zona fictícia em que recebe bônus de ataque e de movimentação furtiva previstos na ficha; há limite de três zonas."
+        "effect": "Cria uma zona no cenário de RPG com bônus de ataque e movimentação furtiva previstos na ficha. Limite: três zonas."
       }
     ]
   },
@@ -2293,22 +2293,22 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "GUARDIÃO",
-        "effect": "Uma vez por rodada, se estiver próximo de Escarlata, pode receber um dano que seria dirigido a ela."
+        "effect": "Uma vez por rodada, se estiver perto de Escarlata, pode receber o dano destinado a ela."
       },
       {
         "type": "PADRÃO",
         "name": "ERGUER MAÇA",
-        "effect": "Ação preparatória de RPG necessária para habilitar Golpe Arrasador."
+        "effect": "Preparação necessária para usar Golpe Arrasador no RPG."
       },
       {
         "type": "PADRÃO",
         "name": "GOLPE ARRASADOR",
-        "effect": "Ação de dano de perfuração que depende de Erguer Maça; Fortitude DT 21 reduz o resultado."
+        "effect": "Dano de perfuração no RPG; requer Erguer Maça. Fortitude DT 21 reduz o resultado."
       },
       {
         "type": "COMPLETA",
         "name": "ESMAGAR OSSOS",
-        "effect": "Ação completa de combate fictício que causa dano e pode impor fraco; Reflexos DT 21 reduz o efeito."
+        "effect": "Ação completa: dano no RPG e possível condição fraco. Reflexos DT 21 reduz o efeito."
       }
     ]
   },
@@ -2369,17 +2369,17 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "ACELERAR",
-        "effect": "Uma vez por rodada, recebe +5 de Defesa e nos testes de resistência contra o efeito que motivou a reação."
+        "effect": "Uma vez por rodada, reação: +5 na Defesa e nos testes de resistência contra o efeito que a motivou."
       },
       {
         "type": "PADRÃO",
         "name": "GRANADA FLAMEJANTE",
-        "effect": "Efeito fictício de dano de fogo em área; Reflexos DT 21 reduz e evita a condição em chamas."
+        "effect": "Dano de fogo em área no RPG. Reflexos DT 21 reduz o dano e evita a condição em chamas."
       },
       {
         "type": "COMPLETA",
         "name": "INVESTIDA COM LANÇA",
-        "effect": "Ação completa de combate de RPG que oferece ao alvo uma escolha de resistência."
+        "effect": "Ação completa de RPG; o alvo escolhe a opção de resistência."
       }
     ]
   },
@@ -2623,7 +2623,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "PERTURBAÇÃO DIGITAL",
-        "effect": "Influência paranormal sobre a percepção e as experiências digitais de um personagem dentro da narrativa."
+        "effect": "Efeito paranormal que altera a percepção e as experiências digitais do personagem na narrativa."
       }
     ]
   },
@@ -2715,12 +2715,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "DISPARADA ERRANTE",
-        "effect": "Percorre o dobro do deslocamento e deve passar em Acrobacia DT 20 para evitar caído."
+        "effect": "Movimenta-se pelo dobro do deslocamento; Acrobacia DT 20 evita a condição caído."
       },
       {
         "type": "PADRÃO",
         "name": "GUINCHO GUTURAL",
-        "effect": "Manifestação sonora de Conhecimento e Energia que causa dano em área; Hospedeiros e Alheios são imunes."
+        "effect": "Dano sonoro em área de Conhecimento e Energia no RPG. Hospedeiros e Alheios são imunes."
       }
     ]
   },
@@ -2780,12 +2780,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "CONTORCER PERTURBADOR",
-        "effect": "Durante a movimentação, manifesta uma perturbação sobrenatural que causa dano mental ao alvo."
+        "effect": "Durante o movimento, um efeito paranormal causa dano mental ao alvo."
       },
       {
         "type": "PADRÃO",
         "name": "GUINCHO GUTURAL",
-        "effect": "Efeito sonoro de área com dano misto de Conhecimento e Energia; Hospedeiros e Alheios são imunes."
+        "effect": "Dano sonoro em área de Conhecimento e Energia no RPG. Hospedeiros e Alheios são imunes."
       },
       {
         "type": "COMPLETA",
