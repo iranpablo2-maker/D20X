@@ -188,7 +188,7 @@ h2{font-size:18px;font-weight:600;margin:22px 0 9px}.skills{display:grid;gap:6px
 <div class="page" id="status"></div><div class="page" id="combat" hidden></div><div class="page" id="description" hidden></div></div>
 <div id="missing" class="card" hidden>Ameaça não encontrada. <a href="./ameacas.html">Voltar ao catálogo.</a></div>
 </div>
-<script src="./d20x-ameacas-complemento.js?v=20261129asSourceReview1"></script>
+<script src="./d20x-ameacas-complemento.js?v=20261129asSourceReview2"></script>
 <script src="./d20x-ameacas-livro-basico.js?v=20261129effectsFinal"></script>
 <script src="./d20x-ameacas-basico-completo.js?v=20261129effectsFinal"></script>
 <script src="./d20x-ameacas-imagens-principais.js?v=20261114sah1"></script>
@@ -196,11 +196,11 @@ h2{font-size:18px;font-weight:600;margin:22px 0 9px}.skills{display:grid;gap:6px
 <script src="./d20x-ameacas-imagens-arquivos.js?v=nov15assecla"></script>
 <script src="./d20x-arquivos-zip-imagens.js?v=20261115nov2"></script>
 <script src="./d20x-ameacas-ultimos-quatro.js?v=20261115ultimo1"></script>
-<script src="./d20x-ameacas-julho.js?v=20261129asEffectReview4"></script>
-<script src="./d20x-arquivos-ameacas-faltantes.js?v=20261129asSourceReview1"></script>
+<script src="./d20x-ameacas-julho.js?v=20261129asSourceReview2"></script>
+<script src="./d20x-arquivos-ameacas-faltantes.js?v=20261129asSourceReview2"></script>
 <script src="./d20x-sah-ameacas-faltantes.js?v=20261129sahThreatFinal"></script>
 <script src="./d20x-ameacas-realidade-basico.js?v=20261129effectsFinal"></script>
-<script src="./d20x-ameacas-setembro.js?v=20261129asEffectReview4"></script>
+<script src="./d20x-ameacas-setembro.js?v=20261129asSourceReview2"></script>
 <script src="./d20x-arquivos-atlas-uploads.js?v=nov14fotos3"></script>
 <script src="./d20x-arquivos-atlas-lote2.js?v=nov14lote2a"></script>
 <script src="./d20x-fevereiro-formas.js?v=20261114forms2"></script>
@@ -377,12 +377,15 @@ function basicThreatEffectSummary(record,kind){
  if(threat?.source!=='Livro Básico')return '';
  return basicThreatEffectNotes[basicEffectKey(threat.name)+'|'+kind+'|'+basicEffectKey(record?.name)]||'';
 }
-function threatSourceMoreInfo(data){
+function threatSourceMoreInfo(data,entry){
  const source=String(threat?.source||'');
  const page=data?.pdfPage||threat?.page;
  const label=source&&page?source+' · página da ficha: '+page:source;
+ const pages=Array.isArray(entry?.sourcePdfPages)?entry.sourcePdfPages.filter(p=>Number.isInteger(p)&&p>0):[];
+ const status=entry?.sourceReferenceStatus;
+ const specific=pages.length===1?'Ocorrência do título no PDF: '+pages[0]+'. Confira a regra e a variante.':pages.length>1?'Ocorrências candidatas no PDF: '+pages.join(', ')+'. Confira a variante correta.':status==='nao_localizado'?'Referência específica ainda não localizada.':'';
  const note='Consulte a publicação oficial para conferir as regras completas, condições e limitações.';
- return '<div>'+(label?'<strong>'+esc(label)+'</strong><br>':'')+esc(note)+'</div>';
+ return '<div>'+(label?'<strong>'+esc(label)+'</strong><br>':'')+(specific?esc(specific)+'<br>':'')+esc(note)+'</div>';
 }
 
 function actionSummary(a){
@@ -467,7 +470,7 @@ function render(){
  '<div class="threat-action-kind">'+esc(a.type||"Ação")+'</div>'+
  (test?'<div><strong>Teste:</strong> '+esc(test)+' '+threatRollButton(test,name+' · Teste',false,a.critical||'')+'</div>':'')+
  (dmg?'<div><strong>Dano:</strong> '+esc(dmg)+' '+threatRollButton(dmg,name+' · Dano')+'</div>':'')+
- '<p class="lines" style="margin:10px 0 0;color:#e5d8dd;line-height:1.7;font-size:13px">'+esc(actionSummary(a))+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary>'+threatSourceMoreInfo(d)+'</details></div></details>';
+ '<p class="lines" style="margin:10px 0 0;color:#e5d8dd;line-height:1.7;font-size:13px">'+esc(actionSummary(a))+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary>'+threatSourceMoreInfo(d,a)+'</details></div></details>';
  }).join(""):'';
  const statItems=[["Defesa",d.defense],["Deslocamento",d.movement],["PV máximos",d.pv]].filter(([name,value])=>hasValue(value));
  const stats=statItems.length?'<div class="stats">'+statItems.map(([name,value])=>'<div class="stat"><small>'+esc(name)+'</small><strong>'+esc(value)+'</strong></div>').join("")+'</div>':"";
@@ -509,7 +512,7 @@ function explainThreatAbility(ability,threatData){
  if(threatData?.weaknesses?.length&&/enigma de medo|vulner|fraqueza/.test(lower)){
   paragraphs.push('Vulnerabilidades registradas nesta ficha: '+threatData.weaknesses.join('; ')+'. Essas informações não substituem condições adicionais da habilidade.');
  }
- return paragraphs.filter(Boolean).map(p=>'<p class="lines" style="margin:8px 0 10px;line-height:1.65">'+esc(p)+'</p>').join('')+'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary>'+threatSourceMoreInfo(threatData)+'</details>';
+ return paragraphs.filter(Boolean).map(p=>'<p class="lines" style="margin:8px 0 10px;line-height:1.65">'+esc(p)+'</p>').join('')+'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary>'+threatSourceMoreInfo(threatData,ability)+'</details>';
 }
 
  const abilities=Array.isArray(d.abilities)?d.abilities.filter(a=>a&&hasValue(a.name)):[];
