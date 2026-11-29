@@ -357,13 +357,13 @@ function drawGrimoire(){
   const blocked=!accessible||(state.class==='Ocultista'&&Number(r.circle)>unlocked);
   const data=info(r);
   return '<article class="tk-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><div class="tk-row"><strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+esc(r.circle)+'º círculo · '+esc(r.source)+'</small></div>'+
-   '<details><summary>Ver informações</summary>'+
+   '<details><summary style="color:#f04455;font-weight:700">Mais informações</summary>'+
    '<p>Execução: '+esc(data.execution||'Não especificada')+' · Alcance: '+esc(data.range||'Não especificado')+'</p>'+
    '<p>Alvo: '+esc(data.target||'Conferir no livro')+' · Duração: '+esc(data.duration||'Conferir no livro')+'</p>'+
    '<p>Resistência: '+esc(data.resistance||'Não consta')+'</p>'+
    (data.discente?'<p>Discente: '+esc(data.discente)+'</p>':'')+
    (data.verdadeiro?'<p>Verdadeiro: '+esc(data.verdadeiro)+'</p>':'')+
-   '<p class="tk-sub">'+esc(data.description||'Consulte o livro para o efeito integral e suas condições.')+'</p>'+(window.NEX_RITUAL_PUBLICATION?.(data)?'<p class="tk-sub">Fonte: '+esc(window.NEX_RITUAL_PUBLICATION(data))+' · resumo de consulta</p>':'')+'</details>'+
+   '<p class="tk-sub">'+esc(window.NEX_RITUAL_PUBLICATION?.(data)?(window.NEX_COMPACT_ABILITY_TEXT?.(data.description||'Consulte o livro para o efeito integral e suas condições.')?.summary||(data.description||'Consulte o livro para o efeito integral e suas condições.')):(data.description||'Consulte o livro para o efeito integral e suas condições.'))+'</p>'+(window.NEX_RITUAL_PUBLICATION?.(data)?'<p class="tk-sub">Fonte: '+esc(window.NEX_RITUAL_PUBLICATION(data))+' · resumo de consulta</p><p class="tk-sub">Consulte a publicação oficial para as regras completas e limitações.</p>':'')+'</details>'+
    '<div class="tk-actions">'+(learnedItem?'<button type="button" class="tk-button" data-tk-cast="'+esc(learnedItem.id)+'">Conjurar</button>':
    '<button type="button" class="tk-button" data-tk-learn="'+esc(signature(r))+'" '+(blocked?'disabled':'')+'>'+(blocked?'Círculo indisponível':'Adicionar à ficha')+'</button>')+'</div></article>';
  }).join(''):'<p class="tk-sub">Nenhum ritual encontrado.</p>';
