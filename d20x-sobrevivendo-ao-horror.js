@@ -19,7 +19,7 @@ window.NEX_SAH={
         "Fortitude"
       ],
       "ability": "Acostumado ao Extremo",
-      "description": "Ao receber dano mental, de frio ou fogo, pode investir 1 PE para diminuir o dano em 5. Cada ativação posterior na mesma cena encarece o uso em 1 PE.",
+      "description": "Ao sofrer dano mental, de frio ou fogo no RPG, gaste 1 PE para reduzir o valor em 5. Aumente o custo em 1 PE a cada nova ativação durante a mesma cena.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -52,7 +52,7 @@ window.NEX_SAH={
         "Vontade"
       ],
       "ability": "Não é Fantasia, É Cosplay!",
-      "description": "Pode substituir Enganação por Artes nos testes de disfarce. Quando a fantasia usada tem relação com a perícia testada, recebe +2 no teste.",
+      "description": "Nos testes de disfarce, permite usar Artes no lugar de Enganação. Se o traje tiver relação com a perícia utilizada, aplique +2 ao teste.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -63,7 +63,7 @@ window.NEX_SAH={
         "Diplomacia"
       ],
       "ability": "Conexões",
-      "description": "+2 em Diplomacia. Se houver um NPC acessível capaz de ajudar, invista 10 minutos e 2 PE para substituir um teste ligado à especialidade desse contato por Diplomacia, até o fim da cena.",
+      "description": "Bônus permanente: +2 em Diplomacia. Quando houver um NPC acessível e apto a ajudar, gaste 10 minutos e 2 PE para usar Diplomacia no lugar de um teste de sua especialidade, até o encerramento da cena.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -74,7 +74,7 @@ window.NEX_SAH={
         "Sobrevivência"
       ],
       "ability": "Manual do Sobrevivente",
-      "description": "Por 2 PE, acrescenta +5 a um teste de resistência a armadilhas, clima, doença, fome, sede, fumaça, sono, sufocamento ou veneno, inclusive de origem paranormal. No interlúdio, sono em condições precárias conta como normal.",
+      "description": "Custo: 2 PE. Some +5 a uma resistência de RPG contra armadilhas, clima, doenças, fome, sede, fumaça, sono, sufocamento ou veneno, inclusive paranormal. Dormir em condições precárias no interlúdio conta como descanso normal.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -85,7 +85,7 @@ window.NEX_SAH={
         "Fortitude"
       ],
       "ability": "Mutação",
-      "description": "RD 2 e +2 em uma perícia escolhida cujo atributo original seja Força, Agilidade ou Vigor. Em contrapartida, perde 1d20 nos testes de Diplomacia.",
+      "description": "RD 2. Escolha uma perícia originalmente ligada a Força, Agilidade ou Vigor para receber +2. Em Diplomacia, aplique −1d20.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -96,7 +96,7 @@ window.NEX_SAH={
         "Ocultismo"
       ],
       "ability": "Conhecimento Oculto",
-      "description": "Evidências aceitas pelo mestre permitem identificar criatura com Ocultismo. Sucesso: +2 nos testes contra o ser identificado até terminar a missão. Identificar características não revela necessariamente a espécie. Anote o alvo do bônus, pois a ficha não o aplica automaticamente.",
+      "description": "Quando o mestre aceitar as evidências, faça um teste de Ocultismo para identificação. Sucesso concede +2 nos testes contra o ser identificado até o fim da missão; conhecer características não garante identificar a espécie. Registre manualmente o alvo.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -107,7 +107,7 @@ window.NEX_SAH={
         "Percepção"
       ],
       "ability": "Através da Lente",
-      "description": "Por 2 PE, acrescenta +5 ao teste de Investigação, Percepção ou busca de pistas realizado usando câmera ou fotografia. Na ficha de RPG, observar continuamente por uma lente reduz o deslocamento à metade.",
+      "description": "Custo: 2 PE. Some +5 a Investigação, Percepção ou busca de pistas quando a ação envolver câmera ou fotografia. Na ficha, o deslocamento fica pela metade enquanto observa continuamente pela lente.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -129,7 +129,7 @@ window.NEX_SAH={
         "Religião"
       ],
       "ability": "A Culpa é das Estrelas",
-      "description": "Escolha um número de 1 a 6. Ao iniciar cena, 1 PE permite rolar 1d6. Acerto de número escolhido concede +2 nas perícias pela cena e reinicia a lista em um número. Falha permite acrescentar outro número para a próxima utilização. Registre a lista manualmente.",
+      "description": "Selecione um número entre 1 e 6. No começo da cena, gaste 1 PE e role 1d6. Se sair um número da lista, obtenha +2 nas perícias pela cena e volte a uma única escolha. Caso contrário, acrescente um número para o próximo uso. A lista é acompanhada manualmente.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -140,7 +140,7 @@ window.NEX_SAH={
         "Medicina"
       ],
       "ability": "Luto Habitual",
-      "description": "Sofre metade do dano mental provocado por situações relacionadas ao trabalho de legista, conforme avaliação do mestre. Por 2 PE, recebe +5 em Medicina para primeiros socorros ou necropsia.",
+      "description": "Reduz pela metade o dano mental de jogo relacionado às atividades de legista, a critério do mestre. Gaste 2 PE para receber +5 em Medicina nos testes de primeiros socorros ou necropsia.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -151,7 +151,7 @@ window.NEX_SAH={
         "Sobrevivência"
       ],
       "ability": "Mapa Celeste",
-      "description": "Quando pode ver o céu, sabe a direção dos pontos cardeais e encontra locais que já visitou. Por 2 PE, repete um teste de Sobrevivência e usa o melhor resultado. Durante o interlúdio, sono precário conta como normal.",
+      "description": "Com visão do céu, reconhece os pontos cardeais e consegue localizar lugares visitados anteriormente. Por 2 PE, repita Sobrevivência e fique com o melhor resultado. Dormir em condições precárias no interlúdio conta como normal.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -162,7 +162,7 @@ window.NEX_SAH={
         "Fortitude"
       ],
       "ability": "Fôlego de Nadador",
-      "description": "Regra da ficha de RPG: +5 PV; o limite de rodadas sem respirar é duas vezes o Vigor. Sucesso no teste de Atletismo para natação permite deslocamento normal, em vez de metade.",
+      "description": "Bônus da ficha: +5 PV. A regra fictícia de natação permite movimento normal em um sucesso de Atletismo; o limite abstrato de rodadas da condição de respiração é o dobro de Vigor.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -173,7 +173,7 @@ window.NEX_SAH={
         "Reflexos"
       ],
       "ability": "Mãos no Volante",
-      "description": "No RPG, ignora penalidades de ataque por estar em veículo em movimento. Enquanto pilota, pode investir 2 PE para obter +5 em teste de Pilotagem ou resistência.",
+      "description": "No RPG, desconsidere as penalidades de ataque decorrentes do movimento de veículo. Ao pilotar, 2 PE concedem +5 em Pilotagem ou em um teste de resistência.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -184,7 +184,7 @@ window.NEX_SAH={
         "Tecnologia"
       ],
       "ability": "O Inteligentão",
-      "description": "Ao escolher a ação Ler no interlúdio, o bônus passa de 1d6 para 2d6.",
+      "description": "Na ação Ler do interlúdio, substitua o dado de bônus de 1d6 por 2d6.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -194,7 +194,7 @@ window.NEX_SAH={
         "Vontade"
       ],
       "ability": "Luta ou Fuga",
-      "description": "Recebe +2 em Vontade. Quando o mestre identifica um acontecimento relacionado à premonição do personagem, ele recebe 2 PE temporários até terminar a cena. A origem não concede PE por provocar deliberadamente referências à premonição.",
+      "description": "Bônus fixo de +2 em Vontade. Um acontecimento associado à premonição, reconhecido pelo mestre, concede 2 PE temporários até o fim da cena. Referências provocadas deliberadamente não concedem o benefício.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -205,7 +205,7 @@ window.NEX_SAH={
         "Profissão"
       ],
       "ability": "Terapia",
-      "description": "Na resolução ficcional de interações, Profissão (psicólogo) pode substituir Diplomacia. Uma vez por rodada, 2 PE permitem usar essa profissão no lugar de uma resistência fracassada contra dano mental do próprio personagem ou de aliado em alcance curto. Controle manual na ficha.",
+      "description": "Pode usar Profissão (psicólogo) em vez de Diplomacia nas interações do RPG. Uma vez por rodada, 2 PE permitem substituir um teste de resistência fracassado contra dano mental, próprio ou de aliado em alcance curto, por um teste da profissão. Registre manualmente.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -216,7 +216,7 @@ window.NEX_SAH={
         "Investigação"
       ],
       "ability": "Encontrar a Verdade",
-      "description": "Pode usar Investigação em vez de Diplomacia para persuadir ou mudar atitudes. Ao fazer um teste de Investigação, pode investir 2 PE para receber +5.",
+      "description": "Para persuadir ou alterar atitudes de NPCs, pode usar Investigação no lugar de Diplomacia. Gaste 2 PE para obter +5 em Investigação.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     }
@@ -233,123 +233,123 @@ window.NEX_SAH={
       ],
       [
         "Ciente das Cicatrizes",
-        "Para encontrar pistas sobre armas ou ferimentos, pode substituir a perícia original por Luta ou Pontaria. Exige treinamento em uma delas."
+        "Na busca de pistas sobre armas ou ferimentos fictícios, use Luta ou Pontaria no lugar da perícia exigida. É necessário treinamento em pelo menos uma dessas perícias."
       ],
       [
         "Correria Desesperada",
-        "+3m de deslocamento e +1d20 nos testes de fuga em cenas de perseguição."
+        "Deslocamento da ficha: +3m. Em cenas de perseguição, acrescente +1d20 aos testes de fuga."
       ],
       [
         "Engolir o Choro",
-        "Condições negativas não impõem penalidades nos testes de fuga ou Furtividade."
+        "Nos testes de fuga e Furtividade do RPG, ignore penalidades provenientes de condições negativas."
       ],
       [
         "Instinto de Fuga",
-        "Durante uma perseguição ou cena equivalente, todos os testes de perícia recebem +2. Exige Intuição treinada."
+        "Em perseguições ou cenas equivalentes, some +2 aos testes de perícia. Pré-requisito: Intuição treinada."
       ],
       [
         "Mochileiro",
-        "Limite de carga aumentado em 5 espaços; permite usar os benefícios de uma vestimenta extra. Requisito: Vig 2."
+        "Aumente a capacidade de carga em 5 espaços e libere o benefício de uma vestimenta adicional. Requisito: VIG 2."
       ],
       [
         "Paranoia Defensiva",
-        "Uma vez na cena, invista uma rodada e 3 PE. Cada integrante presente, inclusive você, escolhe +5 na Defesa contra o próximo ataque da cena ou +5 em um único teste de perícia antes do fim dela."
+        "Uma vez por cena, gaste uma rodada e 3 PE. Cada integrante presente, incluindo o usuário, escolhe um benefício: +5 de Defesa contra o próximo ataque de jogo ou +5 em um teste de perícia até o encerramento da cena."
       ],
       [
         "Sacrificar os Joelhos",
-        "Mecânica de perseguição do RPG: uma vez na cena, 2 PE garantem sucesso no teste da ação esforço extra. Exige Atletismo treinado."
+        "Em perseguições do RPG, uma vez por cena, pague 2 PE para obter sucesso automático na ação Esforço Extra. Exige Atletismo treinado."
       ],
       [
         "Sem Tempo, Irmão",
-        "Uma vez por investigação, a ação facilitar investigação tem sucesso automático, mas exige uma rolagem adicional de evento na tabela do suplemento."
+        "Uma vez por investigação, a ação Facilitar Investigação tem sucesso sem teste. Em contrapartida, faça uma rolagem extra na tabela de eventos do suplemento."
       ],
       [
         "Valentão",
-        "No RPG, Força pode ser o atributo-base de Intimidação. Uma vez por cena, 1 PE permite testar a ação assustar como ação livre."
+        "Na ficha, permite usar Força como atributo de Intimidação. Uma vez por cena, gaste 1 PE para resolver a ação Assustar como ação livre."
       ]
     ],
     "Especialista": [
       [
         "Acolher o Terror",
-        "Aumenta em uma utilização por sessão o limite da opção de jogo Entregar-se ao Medo."
+        "Acrescente uma utilização por sessão ao limite da opção fictícia Entregar-se ao Medo."
       ],
       [
         "Contatos Oportunos",
-        "Use uma ação de interlúdio para receber um aliado de tipo escolhido, sujeito à disponibilidade determinada pelo mestre. Ele permanece até ser dispensado ou a missão terminar. Limite de um aliado dessa habilidade. Exige Crime treinado."
+        "No interlúdio, use uma ação para recrutar um aliado de tipo escolhido, se o mestre confirmar a disponibilidade. Permanece até ser dispensado ou terminar a missão; máximo de um aliado desse poder. Requisito: Crime treinado."
       ],
       [
         "Disfarce Sutil",
-        "No jogo, 1 PE permite realizar o teste de Enganação para disfarçar a si mesmo em uma ação completa. Dispensa kit, mas, se utilizado, concede +5. Requisitos: Pre 2 e Enganação treinada."
+        "Custo: 1 PE. A ação de disfarçar a si mesmo no RPG passa a ser completa e usa Enganação. O kit é opcional; se usado, concede +5. Exige PRE 2 e Enganação treinada."
       ],
       [
         "Esconderijo Desesperado",
-        "Na mecânica de furtividade, deslocamento normal não impõe −1d20 em Furtividade; a ação esconder-se bem-sucedida reduz a visibilidade em 2, em vez de 1."
+        "Em furtividade, o deslocamento normal não aplica −1d20 à perícia. Um sucesso na ação Esconder-se diminui a visibilidade em 2, no lugar de 1."
       ],
       [
         "Especialista Diletante",
-        "Escolhe um poder de fora da própria classe, incluindo gerais, desde que cumpra os requisitos. Exclui poderes de trilha e paranormais. Exige NEX 30%."
+        "Permite selecionar um poder de outra classe ou geral, cumpridos os requisitos. Não inclui poderes paranormais ou de trilha. NEX mínimo: 30%."
       ],
       [
         "Flashback",
-        "Escolha uma origem que não seja a original e receba sua habilidade característica."
+        "Selecione uma origem diferente da sua e adicione a habilidade característica dela à ficha."
       ],
       [
         "Leitura Fria",
-        "Uma vez por interlúdio, após observar ou conversar com NPC, faça três perguntas pessoais ao mestre. Cada resposta que ele optar por omitir rende 2 PE temporários até terminar a missão. Limite de uma utilização por NPC; exige Intuição treinada."
+        "Uma vez por interlúdio, após conversar com ou observar um NPC, faça três perguntas pessoais ao mestre. Cada resposta omitida concede 2 PE temporários até o fim da missão. Uma utilização por NPC; exige Intuição treinada."
       ],
       [
         "Mãos Firmes",
-        "Em testes de Furtividade para esconder-se ou executar uma ação discreta envolvendo um objeto, 2 PE concedem +1d20. Exige Furtividade treinada."
+        "Pague 2 PE para acrescentar +1d20 a Furtividade na ação Esconder-se ou numa ação discreta envolvendo objeto do RPG. Exige Furtividade treinada."
       ],
       [
         "Plano de Fuga",
-        "Na regra de perseguição, pode usar Int em vez de For no teste da ação criar obstáculos. Uma vez por cena, 2 PE garantem sucesso nessa ação sem rolagem."
+        "Em perseguições, use INT em vez de FOR na ação Criar Obstáculos. Uma vez por cena, 2 PE garantem sucesso automático nessa ação."
       ],
       [
         "Remoer Memórias",
-        "Uma vez na cena, 2 PE substituem um teste de perícia baseada em Int ou Pre por um teste simples de Int contra DT 15. Requisito: Int 1."
+        "Uma vez por cena, 2 PE permitem trocar um teste de perícia de INT ou PRE por um teste simples de INT, DT 15. Requisito: INT 1."
       ],
       [
         "Resistir à Pressão",
-        "Uma vez por investigação, pague 5 PE para acrescentar uma rodada à urgência. Durante a rodada adicional, todos os personagens recebem +2 nas perícias. Exige Investigação treinada."
+        "Uma vez por investigação, gaste 5 PE para adicionar uma rodada à urgência. Todos recebem +2 nas perícias durante essa rodada. Exige Investigação treinada."
       ]
     ],
     "Ocultista": [
       [
         "Deixe os Sussurros Guiarem",
-        "Uma vez por cena, uma rodada e 2 PE concedem +2 nos testes de investigação até o fim da cena. Enquanto ativo, cada teste de perícia fracassado custa 1 SAN."
+        "Uma vez por cena, invista uma rodada e 2 PE para obter +2 nos testes de investigação até o fim da cena. Durante o efeito, cada teste de perícia falho consome 1 SAN da ficha."
       ],
       [
         "Domínio Esotérico",
-        "Uma conjuração pode combinar até dois catalisadores diferentes. Exige Int 3."
+        "Permite combinar até dois catalisadores distintos em uma conjuração. Requisito: INT 3."
       ],
       [
         "Estalos Macabros",
-        "Por 1 PE, use Ocultismo em vez da perícia de uma ação de distração ou finta do RPG. Contra pessoas ou animais, receba +5."
+        "Custo: 1 PE. Substitua pela perícia Ocultismo a perícia exigida na ação de distração ou finta do RPG. Contra pessoas ou animais, aplique +5."
       ],
       [
         "Minha Dor me Impulsiona",
-        "Regra exclusivamente da ficha: se o personagem tiver pelo menos 5 PV de dano, 1 PE acrescenta 1d6 ao teste de Acrobacia, Atletismo ou Furtividade. Requisito: Vig 2."
+        "Mecânica de RPG: com pelo menos 5 PV de dano registrado, gaste 1 PE para acrescentar 1d6 a Acrobacia, Atletismo ou Furtividade. Requisito: VIG 2."
       ],
       [
         "Nos Olhos do Monstro",
-        "Durante cena com criatura paranormal, uma rodada e 3 PE para observá-la diretamente concedem +5 nos testes contra ela, exceto ataques, até o fim da cena. O mestre determina se há um rosto ou equivalente visível."
+        "Em cena com uma criatura paranormal, use uma rodada e 3 PE para observá-la. Receba +5 nos testes contra ela, exceto ataques, até o fim da cena. O mestre confirma se há rosto ou equivalente visível."
       ],
       [
         "Olhar Sinistro",
-        "Usa Pre como atributo-base de Ocultismo e permite empregar Ocultismo na ação coagir do RPG. Exige Pre 1."
+        "Altera o atributo-chave de Ocultismo para PRE e permite empregar essa perícia na ação Coagir do RPG. Requisito: PRE 1."
       ],
       [
         "Sentido Premonitório",
-        "3 PE antecipam os acontecimentos de uma rodada em investigação, perseguição ou furtividade, inclusive eventos e urgência. Nas duas últimas, escolha ações após conhecer resultados dos demais. Não funciona em combate; manutenção de 1 PE no início de cada rodada. Outras aplicações dependem do mestre."
+        "Custo inicial: 3 PE. Antecipe eventos e urgência de uma rodada de investigação, perseguição ou furtividade. Nas duas últimas, escolha ações depois dos resultados dos demais. Não se aplica a combate; manutenção de 1 PE no início de cada rodada. Outras aplicações dependem do mestre."
       ],
       [
         "Sincronia Paranormal",
-        "Ação padrão e 2 PE vinculam aliados em alcance médio que sobreviveram juntos a evento paranormal. No início da rodada, distribua entre os outros vinculados tantos d20 extras quanto sua PRE, para perícias de INT ou PRE naquela rodada. Não transmite mensagens precisas. Manutenção 1 PE por rodada; exige PRE 2."
+        "Ação padrão, 2 PE: vincule aliados em alcance médio com experiência paranormal compartilhada. No início da rodada, distribua entre os demais vinculados uma quantidade de d20 extras igual à PRE, para testes de INT ou PRE naquela rodada. Não comunica mensagens precisas. Manutenção: 1 PE por rodada; requisito PRE 2."
       ],
       [
         "Traçado Conjuratório",
-        "Ação completa e 1 PE criam símbolo ficcional em um quadrado de 1,5m, válido até o fim da cena. Dentro dele, o conjurador ganha +2 em Ocultismo e resistências, além de +2 na DT de seus rituais."
+        "Ação completa e 1 PE: registre símbolo ficcional em uma casa de 1,5m até terminar a cena. Enquanto dentro, receba +2 em Ocultismo e resistências, e +2 na DT dos rituais."
       ]
     ]
   },
@@ -359,7 +359,7 @@ window.NEX_SAH={
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Acrobacia; se já treinado, recebe +2 nessa perícia. Terreno difícil não reduz o deslocamento nem impede investidas. Requisito: Agi 2.",
+      "description": "Acrobacia: treinamento ou +2 se já treinado. Ignore a redução de deslocamento e a restrição de investida por terreno difícil. Requisito: AGI 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -367,7 +367,7 @@ window.NEX_SAH={
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Pilotagem; caso já possua treinamento, a automatização soma +2.",
+      "description": "D20X: concede treinamento em Pilotagem ou +2 quando a perícia já estiver treinada.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -375,7 +375,7 @@ window.NEX_SAH={
       "attr": "for",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Atletismo; se já treinado, recebe +2 nessa perícia. +3m de deslocamento. Requisito: For 2.",
+      "description": "Atletismo: treinamento ou +2 se já treinado. Deslocamento +3m. Requisito: FOR 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -383,7 +383,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha de RPG, +5 em Artes, Diplomacia, Enganação e Intimidação contra NPCs cuja reação à presença do personagem seja favorável nos termos da habilidade. Requisito: Pre 2.",
+      "description": "Bônus de +5 em Artes, Diplomacia, Enganação e Intimidação contra NPCs elegíveis cuja reação à presença seja favorável. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -391,7 +391,7 @@ window.NEX_SAH={
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Crime; se já treinado, recebe +2 nessa perícia. Ações ficcionais de Crime: arrombar usa ação padrão; furtar, ação livre uma vez por rodada; sabotar, ação completa. Requisito: Agi 2.",
+      "description": "Crime: treinamento ou +2 se já treinado. Custos de ação exclusivamente no RPG: Arrombar — padrão; Furtar — livre, uma vez por rodada; Sabotar — completa. Requisito: AGI 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -399,7 +399,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Intuição; se já treinado, recebe +2 nessa perícia. Outros personagens sofrem −10 em Enganação ao mentir para você. Requisito: Pre 2.",
+      "description": "Intuição: treinamento ou +2 se já treinado. Personagens que mentem para você sofrem −10 em Enganação. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -407,7 +407,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Medicina; se já treinado, recebe +2 nessa perícia. Na economia de ações do jogo, usar medicamentos ou cicatrizantes custa movimento; sacar um deles é ação livre uma vez por rodada. Requisito: Int 2.",
+      "description": "Medicina: treinamento ou +2 se já treinado. Na ficha, uso de medicamento ou cicatrizante custa ação de movimento; sacar um deles é ação livre, uma vez por rodada. Requisito: INT 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -415,7 +415,7 @@ window.NEX_SAH={
       "attr": "",
       "threshold": 0,
       "minNex": 0,
-      "description": "Mecânica fictícia: dano mental decorrente de medo pode ser convertido em perda equivalente de PV.",
+      "description": "Na mecânica da ficha, pode converter dano mental associado ao medo em redução equivalente de PV.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -423,7 +423,7 @@ window.NEX_SAH={
       "attr": "trained",
       "threshold": 0,
       "minNex": 0,
-      "description": "Escolha uma perícia treinada que não seja Luta nem Pontaria. Seus testes nela ganham +1d20. Pode repetir a aquisição para outra perícia. Requisito: Treinamento na perícia escolhida.",
+      "description": "Escolha uma perícia treinada diferente de Luta ou Pontaria e some +1d20 a seus testes. Pode adquirir novamente para outra perícia treinada.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -431,7 +431,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Some Int ao limite de carga. Itens de 0,5 espaço passam a ocupar 0,25. Requisito: Int 2.",
+      "description": "Aumente a capacidade de carga pelo valor de INT. Itens de 0,5 espaço passam a consumir 0,25. Requisito: INT 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -439,7 +439,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Atualidades; se já treinado, recebe +2 nessa perícia. Com aprovação do mestre, use Atualidades no lugar de outras perícias para testes que envolvem informações. Requisito: Int 2.",
+      "description": "Atualidades: treinamento ou +2 se já treinado. Com autorização do mestre, utilize a perícia em testes de informação normalmente resolvidos por outra. Requisito: INT 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -447,7 +447,7 @@ window.NEX_SAH={
       "attr": "for",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Intimidação; se já treinado, recebe +2 nessa perícia. A ação coagir do RPG pode ser realizada como ação padrão, uma vez por cena contra cada NPC. Requisito: For 2.",
+      "description": "Intimidação: treinamento ou +2 se já treinado. A ação ficcional Coagir pode ser padrão, uma vez por cena contra cada NPC. Requisito: FOR 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -455,7 +455,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Enganação; se já treinado, recebe +2 nessa perícia. Penalidade em testes de mentiras muito implausíveis reduzida a −1d20. Requisito: Pre 2.",
+      "description": "Enganação: treinamento ou +2 se já treinado. Mentiras muito implausíveis recebem penalidade de −1d20. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -463,7 +463,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Investigação; se já treinado, recebe +2 nessa perícia. Acrescenta Int ao bônus de Intuição. Requisito: Int 2.",
+      "description": "Investigação: treinamento ou +2 se já treinado. Some INT ao bônus de Intuição. Requisito: INT 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -471,7 +471,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Adestramento; se já treinado, recebe +2 nessa perícia. Possui um animal aliado que concede +2 em duas perícias aprovadas pelo mestre, exceto Luta e Pontaria. Requisito: Pre 2.",
+      "description": "Adestramento: treinamento ou +2 se já treinado. Um animal aliado concede +2 em duas perícias aprovadas pelo mestre, exceto Luta e Pontaria. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -479,7 +479,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Religião; se já treinado, recebe +2 nessa perícia. Uma vez por cena, ação completa e 3 PE beneficiam até o dobro da Pre em pessoas; participantes ganham RD mental 5 até o fim da cena. Requisito: Pre 2.",
+      "description": "Religião: treinamento ou +2 se já treinado. Uma vez por cena, ação completa e 3 PE beneficiam até o dobro da PRE em pessoas, com RD mental 5 até o fim da cena. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -487,7 +487,7 @@ window.NEX_SAH={
       "attr": "trained:Diplomacia",
       "threshold": 30,
       "minNex": 30,
-      "description": "Escolha um aliado de um tipo previsto no livro. Ele acompanha as missões, mas pode deixar o grupo se maltratado. Para substituir aliado perdido, use uma folga da Ordem. Requisito: Diplomacia treinada, NEX 30%.",
+      "description": "Escolha um tipo de aliado previsto na publicação. Ele acompanha as missões e pode deixar o grupo se maltratado. Para substituir um aliado perdido, utilize uma folga da Ordem. Exige Diplomacia treinada e NEX 30%.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -495,7 +495,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Tática; caso já possua treinamento, a automatização soma +2.",
+      "description": "D20X: concede treinamento em Tática ou +2 se já treinado.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -503,7 +503,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Ocultismo; se já treinado, recebe +2 nessa perícia. +3 PE máximos. Requisito: Int 2.",
+      "description": "Ocultismo: treinamento ou +2 se já treinado. Aumente os PE máximos em +3. Requisito: INT 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -511,7 +511,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Diplomacia; se já treinado, recebe +2 nessa perícia. Reduz em 5 a penalidade de persuasão relativa a pedidos custosos ou perigosos. Requisito: Pre 2.",
+      "description": "Diplomacia: treinamento ou +2 se já treinado. Diminua em 5 a penalidade de persuasão para pedidos custosos ou perigosos. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -519,7 +519,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Ciências; se já treinado, recebe +2 nessa perícia. Pode identificar criaturas paranormais com Ciências em vez de Ocultismo e animais com Ciências em vez de Sobrevivência. Requisito: Int 2.",
+      "description": "Ciências: treinamento ou +2 se já treinado. Use Ciências no lugar de Ocultismo para identificação de criaturas paranormais, ou no lugar de Sobrevivência para identificação de animais. Requisito: INT 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -527,7 +527,7 @@ window.NEX_SAH={
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Iniciativa; se já treinado, recebe +2 nessa perícia. Se pelo menos um dos d20 da Iniciativa mostrar 19 ou 20, recebe uma ação padrão extra no primeiro turno. Requisito: Agi 2.",
+      "description": "Iniciativa: treinamento ou +2 se já treinado. Se algum d20 da Iniciativa resultar em 19 ou 20, obtenha uma ação padrão extra no primeiro turno. Requisito: AGI 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -535,7 +535,7 @@ window.NEX_SAH={
       "attr": "",
       "threshold": 0,
       "minNex": 0,
-      "description": "Uma vez por missão, uma ação de interlúdio recupera a reserva de equipamentos, pessoalmente ou por contato. Recebe nova seleção de equipamentos correspondente à patente no começo da missão.",
+      "description": "Uma vez por missão, use uma ação de interlúdio para renovar a reserva de equipamento pessoalmente ou por contato. Receba nova seleção de itens conforme a patente no início da missão.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -543,7 +543,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 3,
       "minNex": 0,
-      "description": "Pode utilizar Int em vez de Pre no cálculo de PE e como atributo-chave de Vontade. Requisito: Int 3.",
+      "description": "Permite usar INT no lugar de PRE tanto para calcular PE quanto como atributo-chave de Vontade. Requisito: INT 3.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -551,7 +551,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Tecnologia; caso já possua treinamento, a automatização soma +2.",
+      "description": "D20X: concede treinamento em Tecnologia ou +2 se já treinado.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -559,7 +559,7 @@ window.NEX_SAH={
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Reflexos; se já treinado, recebe +2 nessa perícia. Ao falhar no teste de Percepção que evitaria desprevenido, pague 2 PE para repetir usando Reflexos. Requisito: Agi 2.",
+      "description": "Reflexos: treinamento ou +2 se já treinado. Se falhar em Percepção para evitar Desprevenido, 2 PE permitem repetir usando Reflexos. Requisito: AGI 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -567,7 +567,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Artes; se já treinado, recebe +2 nessa perícia. Na ação impressionar, o bônus de perícias aumenta em 1 para cada 5 pontos pelos quais o resultado excede a DT. Requisito: Pre 2.",
+      "description": "Artes: treinamento ou +2 se já treinado. Na ação Impressionar, acrescente 1 ao bônus de perícias por cada 5 pontos acima da DT. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -575,7 +575,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Vontade; se já treinado, recebe +2 nessa perícia. Por 2 PE, +5 em Vontade contra condições mentais ou efeitos que alterem categorias de atitude. Requisito: Pre 2.",
+      "description": "Vontade: treinamento ou +2 se já treinado. Pague 2 PE para obter +5 em Vontade contra condição mental ou efeito que altera atitude. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -583,7 +583,7 @@ window.NEX_SAH={
       "attr": "vig",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Fortitude; caso já possua treinamento, a automatização soma +2.",
+      "description": "D20X: concede treinamento em Fortitude ou +2 se já treinado.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -591,7 +591,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Percepção; caso já possua treinamento, a automatização soma +2.",
+      "description": "D20X: concede treinamento em Percepção ou +2 se já treinado.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -599,7 +599,7 @@ window.NEX_SAH={
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Sobrevivência; se já treinado, recebe +2 nessa perícia. +2 nas resistências a efeitos climáticos. Terreno difícil natural não reduz deslocamento nem impede investidas. Requisito: Int 2.",
+      "description": "Sobrevivência: treinamento ou +2 se já treinado; +2 nas resistências climáticas. Ignore redução de deslocamento e impedimento de investidas por terreno difícil natural. Requisito: INT 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -607,7 +607,7 @@ window.NEX_SAH={
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Furtividade; caso já possua treinamento, a automatização soma +2.",
+      "description": "D20X: concede treinamento em Furtividade ou +2 se já treinado.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -615,7 +615,7 @@ window.NEX_SAH={
       "attr": "vig",
       "threshold": 2,
       "minNex": 0,
-      "description": "+1 PV a cada 5% de NEX (ou nível de experiência) e +2 em Fortitude. Requisito: Vig 2.",
+      "description": "A cada 5% de NEX ou nível de experiência, some +1 aos PV máximos. Fortitude +2. Requisito: VIG 2.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -623,7 +623,7 @@ window.NEX_SAH={
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "+1 PE a cada 10% de NEX (ou dois níveis de experiência) e +2 em Vontade. Requisito: Pre 2.",
+      "description": "A cada 10% de NEX ou dois níveis de experiência, some +1 aos PE máximos. Vontade +2. Requisito: PRE 2.",
       "source": "Sobrevivendo ao Horror"
     }
   ],
@@ -646,7 +646,7 @@ window.NEX_SAH={
       "name": "Antecipar Vitalidade",
       "element": "Morte",
       "prerequisite": "",
-      "description": "Em um teste, acrescente 1d20 e marque uma carga, até o limite de VIG. Com cargas, dormir no interlúdio remove uma carga em vez de recuperar PV. Afinidade: +2 no limite e remoção de duas cargas ao dormir.",
+      "description": "Acrescente 1d20 a um teste e registre uma carga, limitada a VIG. Enquanto houver cargas, dormir no interlúdio remove uma delas em vez de recuperar PV. Afinidade: limite +2 e remoção de duas cargas ao dormir.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -660,28 +660,28 @@ window.NEX_SAH={
       "name": "Absorver Conhecimento",
       "element": "Conhecimento",
       "prerequisite": "",
-      "description": "Ação completa · 1 PE. Permite localizar a resposta a uma pergunta em uma fonte escrita disponível. Afinidade: redução de 1 PE em ritual de Conhecimento sobre outra pessoa ao alcance de toque.",
+      "description": "Ação completa, custo 1 PE. Localize em fonte escrita disponível a resposta a uma pergunta. Afinidade: reduz em 1 PE o custo de ritual de Conhecimento sobre outra pessoa em alcance de toque.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Apatia Herege",
       "element": "Conhecimento",
       "prerequisite": "Conhecimento 1",
-      "description": "Por 2 PE, pode repetir um teste contra condição de medo, aceitando a segunda rolagem. Afinidade: pode ativar após conhecer o resultado do teste e ficar com a melhor rolagem. Requisito: Conhecimento 1.",
+      "description": "Gaste 2 PE para repetir um teste contra condição de medo e aceite a segunda rolagem. Afinidade: pode escolher após conhecer o resultado e conservar a melhor rolagem. Requisito: Conhecimento 1.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Conexão Empática",
       "element": "Energia",
       "prerequisite": "Energia 1",
-      "description": "Ação completa · 2 PE. Comunicação sobrenatural com dispositivo elétrico ligado, por contato, durante a cena. Afinidade: +5 em testes de Intelecto ou Presença relacionados ao dispositivo.",
+      "description": "Ação completa e 2 PE: comunique-se sobrenaturalmente, por contato, com um dispositivo elétrico ligado durante a cena de RPG. Afinidade: +5 nos testes de INT ou PRE relacionados ao dispositivo.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Valer-se do Caos",
       "element": "Energia",
       "prerequisite": "",
-      "description": "Pode acrescentar 1d20 identificado separadamente a um teste. Se falhar no teste ou o dado extra mostrar 1 a 5, perde 1d4 SAN. Afinidade: o intervalo de risco no dado extra cai para 1 ou 2; falhar no teste ainda provoca a perda.",
+      "description": "Some 1d20 separado a um teste. Uma falha no teste ou resultado de 1 a 5 nesse dado custa 1d4 SAN. Afinidade: o intervalo de risco do dado fica em 1 ou 2; a falha no teste continua causando a perda.",
       "source": "Sobrevivendo ao Horror"
     }
   ],
@@ -690,29 +690,29 @@ window.NEX_SAH={
       "Agente Secreto": [
         [
           "Carteirada",
-          "NEX 10%: escolha treinamento em Diplomacia ou Enganação, ou +2 se já treinada. No começo da missão registre credenciais operacionais fictícias sem espaços de carga; privilégios e validade na história dependem do mestre. Seleção e resolução manual."
+          "NEX 10% — escolha Diplomacia ou Enganação: treinamento ou +2 se já treinada. No começo da missão, registre credenciais ficcionais sem custo de espaços; validade e privilégios dependem do mestre. Escolha e resolução manuais."
         ],
         [
           "O Sorriso",
-          "NEX 40% — +2 em Diplomacia e Enganação. Uma vez por teste fracassado em uma dessas perícias, 2 PE permitem repetir a rolagem, aceitando o novo resultado. Uma vez por cena, pode usar Diplomacia para acalmar o próprio personagem."
+          "NEX 40% — Diplomacia e Enganação +2. Após falhar em uma delas, pode gastar 2 PE uma vez por teste para repetir e aceitar o novo resultado. Uma vez por cena, pode usar Diplomacia para acalmar o próprio personagem."
         ],
         [
           "Método Investigativo",
-          "NEX 65% — aumenta em uma rodada a urgência de investigações em que participa. Pode cancelar um evento da tabela pagando 2 PE, com acréscimo de 2 PE no custo a cada uso adicional na mesma cena."
+          "NEX 65% — adicione uma rodada à urgência das investigações das quais participa. Cancele um evento da tabela por 2 PE; cada uso adicional na mesma cena aumenta o custo em 2 PE."
         ],
         [
           "Multifacetado",
-          "NEX 99%: 5 SAN, uma vez por cena, habilitam habilidades até NEX 65% de outra trilha de Combatente ou Especialista, respeitando requisitos, pela cena. Cada trilha pode ser escolhida uma vez por missão; SAN gasta retorna somente ao fim da missão."
+          "NEX 99% — uma vez por cena, gaste 5 SAN para acessar, pela cena, habilidades até NEX 65% de outra trilha de Combatente ou Especialista, respeitando requisitos. Cada trilha só pode ser escolhida uma vez por missão. A SAN gasta retorna apenas no fim da missão."
         ]
       ],
       "Caçador": [
         [
           "Rastrear o Paranormal",
-          "NEX 10% — treinamento em Sobrevivência ou +2 se já treinado. No RPG, usa essa perícia no lugar de Ocultismo para identificar criaturas, e de Investigação ou Percepção para reconhecer pistas e vestígios paranormais."
+          "NEX 10% — Sobrevivência treinada ou +2 se já treinada. Para identificação de criaturas, substitui Ocultismo; para pistas e vestígios paranormais, pode substituir Investigação ou Percepção."
         ],
         [
           "Estudar Fraquezas",
-          "NEX 40%: uma ação de interlúdio e uma pista ligada ao ser escolhido fornecem uma informação do mestre e +1 nas perícias contra esse ser até terminar a missão. Cada pista fornece uma informação; algumas informações exigem evidência específica."
+          "NEX 40% — use uma ação de interlúdio e uma pista do ser escolhido: o mestre fornece uma informação, e você recebe +1 em perícias contra ele até o fim da missão. Uma informação por pista; certas informações exigem evidência específica."
         ],
         [
           "Atacar das Sombras",
@@ -746,55 +746,55 @@ window.NEX_SAH={
       "Bibliotecário": [
         [
           "Conhecimento Prático",
-          "NEX 10% — por 2 PE, utiliza Int como atributo-base de uma perícia, exceto Luta ou Pontaria. Se já possui Conhecimento Aplicado, em vez disso reduz seu custo em 1 PE."
+          "NEX 10% — por 2 PE, use INT como atributo-base de perícia, exceto Luta e Pontaria. Se já tiver Conhecimento Aplicado, reduza o custo dessa habilidade em 1 PE em vez disso."
         ],
         [
           "Leitor Contumaz",
-          "NEX 40% — cada dado da ação ler passa a d8 e pode ser utilizado em qualquer perícia. Ao aplicar o bônus, 2 PE acrescentam um d8."
+          "NEX 40% — cada dado da ação Ler vira d8 e pode beneficiar qualquer perícia. Ao aplicar o bônus, 2 PE acrescentam um d8."
         ],
         [
           "Rato de Biblioteca",
-          "NEX 65% — uma vez por cena, em local com muitos livros, alguns minutos (ou uma rodada de investigação) concedem os benefícios de ler ou revisar caso."
+          "NEX 65% — uma vez por cena, em local com muitos livros, alguns minutos ou uma rodada de investigação permitem receber os benefícios de Ler ou Revisar Caso."
         ],
         [
           "A Força do Saber",
-          "NEX 99% — Int +1; acrescenta Int ao total de PE e altera para Int o atributo-base de uma perícia escolhida."
+          "NEX 99% — INT +1. Some INT ao total de PE e selecione uma perícia para usar INT como atributo-base."
         ]
       ],
       "Perseverante": [
         [
           "Soluções Improvisadas",
-          "NEX 10% — 2 PE permitem repetir um dos dados do teste recém-realizado, uma vez por teste, e aproveitar o melhor resultado."
+          "NEX 10% — pague 2 PE para repetir um dado do teste recém-realizado e conservar o melhor resultado. Limite: uma vez por teste."
         ],
         [
           "Fuga Obstinada",
-          "NEX 40% — +1d20 nos testes de fuga, inclusive fora de perseguições. Como presa em uma perseguição, pode acumular até quatro falhas antes de ser alcançado."
+          "NEX 40% — +1d20 em testes de fuga, mesmo fora de perseguições. Como presa em perseguição, suporta até quatro falhas antes de ser alcançado."
         ],
         [
           "Determinação Inquestionável",
-          "NEX 65% — uma vez por cena, ação padrão e 5 PE removem uma condição de medo, mental ou de paralisia do próprio personagem, respeitando as exceções determinadas pelo mestre."
+          "NEX 65% — uma vez por cena, ação padrão e 5 PE removem do próprio personagem uma condição de medo, mental ou de paralisia, conforme exceções determinadas pelo mestre."
         ],
         [
           "Só Mais um Passo...",
-          "NEX 99% — uma vez por rodada, 5 PE permitem ficar com 1 PV quando o dano reduziria os PV a zero, exceto dano massivo."
+          "NEX 99% — uma vez por rodada, gaste 5 PE para manter 1 PV quando o dano de jogo reduziria sua vida a zero, exceto dano massivo."
         ]
       ],
       "Muambeiro": [
         [
           "Mascate",
-          "NEX 10% — treinamento em uma Profissão entre armeiro, engenheiro ou químico; carga +5 espaços. Na regra de fabricação improvisada do RPG, redução da DT passa de 5 para 10."
+          "NEX 10% — treinamento em Profissão (armeiro, engenheiro ou químico), à escolha; +5 espaços de carga. Na regra abstrata de fabricação do RPG, a redução da DT aumenta de 5 para 10."
         ],
         [
           "Fabricação Própria",
-          "NEX 40% — reduz à metade o tempo de fabricação de itens mundanos no RPG: duas unidades consumíveis por ação de manutenção, ou uma ação para equipamentos duráveis. Não beneficia itens modificados ou paranormais."
+          "NEX 40% — fabricação de itens mundanos no RPG leva metade do tempo: duas unidades de consumíveis por ação de manutenção, ou uma ação para equipamento durável. Não se aplica a itens modificados ou paranormais."
         ],
         [
           "Laboratório de Campo",
-          "NEX 65%: escolha Profissão (armeiro, engenheiro ou químico): treinamento, ou +5 se já treinada. A fabricação paranormal é resolvida apenas como mecânica abstrata de RPG, com três ações de interlúdio, que podem ser separadas. Controle manual."
+          "NEX 65% — escolha Profissão (armeiro, engenheiro ou químico): treinamento ou +5 se já treinada. A fabricação paranormal é uma mecânica abstrata de RPG resolvida em três ações de interlúdio, consecutivas ou separadas. Controle manual."
         ],
         [
           "Achado Conveniente",
-          "NEX 99% — ação completa e 5 PE permitem obter um item temporário até categoria III, exceto paranormal, com justificativa aprovada pelo mestre. O item fica inutilizável permanentemente no fim da cena."
+          "NEX 99% — ação completa e 5 PE: receba item temporário não paranormal até categoria III, mediante justificativa aceita pelo mestre. Torna-se permanentemente inutilizável ao terminar a cena."
         ]
       ]
     },
@@ -802,15 +802,15 @@ window.NEX_SAH={
       "Exorcista": [
         [
           "Revelação do Mal",
-          "NEX 10% — recebe treinamento em Religião ou +2 se já treinado. Pode usar Religião no lugar de Ocultismo, e no lugar de Investigação ou Percepção para identificar pistas, rastros e seres paranormais."
+          "NEX 10% — Religião treinada ou +2 se já treinada. Use Religião no lugar de Ocultismo e, para identificar pistas, rastros e seres paranormais, no lugar de Investigação ou Percepção."
         ],
         [
           "Poder da Fé",
-          "NEX 40% — torna-se veterano em Religião ou recebe +1d20 se já veterano. Após falhar em resistência, pode pagar 2 PE para repetir usando Religião, aceitando o novo resultado."
+          "NEX 40% — Religião passa a veterano, ou recebe +1d20 se já veterano. Após falhar em resistência, 2 PE permitem repetir usando Religião; aceite o novo resultado."
         ],
         [
           "Parareligiosidade",
-          "NEX 65% — por 2 PE extras na conjuração, acrescenta efeito equivalente ao de um catalisador ritualístico escolhido."
+          "NEX 65% — gaste 2 PE extras ao conjurar para adicionar o efeito equivalente a um catalisador ritualístico escolhido."
         ],
         [
           "Chagas da Resistência",
@@ -820,15 +820,15 @@ window.NEX_SAH={
       "Possuído": [
         [
           "Poder Não Desejado",
-          "NEX 10% — novos poderes de Ocultista são substituídos por Transcender. PP máximos = 3 + 2 por poder Transcender. Limite de gasto por turno = Pre. Cada PP recupera 10 PV ou 2 PE; dormir no interlúdio restaura 1 PP."
+          "NEX 10% — substitua novos poderes de Ocultista por Transcender. PP máximos: 3 + 2 por Transcender; limite por turno igual à PRE. Cada PP recupera 10 PV ou 2 PE. Dormir no interlúdio restaura 1 PP."
         ],
         [
           "As Sombras Dentro de Mim",
-          "NEX 40% — dormir recupera 2 PP. Por 2 PE, recebe +1d20 em Acrobacia, Atletismo e Furtividade por uma rodada; durante essa rodada, aumentos de visibilidade na cena furtiva diminuem em 1."
+          "NEX 40% — dormir recupera 2 PP. Por 2 PE, receba +1d20 em Acrobacia, Atletismo e Furtividade durante uma rodada; nessa rodada, reduza em 1 os aumentos de visibilidade da cena furtiva."
         ],
         [
           "Ele Me Ensina",
-          "NEX 65% — escolhe Transcender ou a primeira habilidade de outra trilha de Ocultista, respeitando requisitos."
+          "NEX 65% — escolha Transcender ou a primeira habilidade de outra trilha de Ocultista, desde que cumpra seus requisitos."
         ],
         [
           "Tornamo-nos Um",
@@ -838,19 +838,19 @@ window.NEX_SAH={
       "Parapsicólogo": [
         [
           "Terapia",
-          "NEX 10%: requer Profissão (psicólogo) treinada. Pode substituir Diplomacia por essa profissão. Uma vez por rodada, 2 PE permitem substituir resistência fracassada contra dano mental, própria ou de aliado em alcance curto, por teste da profissão. Se já possui Terapia, custo reduzido em 1 PE e +2 na profissão."
+          "NEX 10% — requer Profissão (psicólogo) treinada; permite substituir Diplomacia pela profissão. Uma vez por rodada, 2 PE permitem usar a profissão após falhar em resistência a dano mental do próprio personagem ou de aliado em alcance curto. Se já possui a habilidade da origem, reduza o custo em 1 PE e ganhe +2 na profissão."
         ],
         [
           "Palavras-chave",
-          "NEX 40% — após sucesso na ação acalmar, pode pagar PE até seu limite; cada PE recupera 1 SAN (ou PD, conforme a regra opcional) do personagem atendido."
+          "NEX 40% — após sucesso em Acalmar, pode gastar PE até o limite permitido; cada PE recupera 1 SAN ou PD do personagem atendido, conforme regra opcional."
         ],
         [
           "Reprogramação Mental",
-          "NEX 65% — 5 PE e uma ação de interlúdio de cada participante concedem a um voluntário em alcance curto um poder escolhido por ele até o próximo interlúdio: geral, da própria classe ou primeiro poder de outra trilha, respeitando requisitos."
+          "NEX 65% — gaste 5 PE e uma ação de interlúdio de cada participante. Um voluntário em alcance curto escolhe um poder geral, de sua classe ou a primeira habilidade de outra trilha, cumpridos os requisitos; o efeito dura até o próximo interlúdio."
         ],
         [
           "A Sanidade Está Lá Fora",
-          "NEX 99% — uma ação de movimento e 5 PE removem todas as condições mentais ou de medo de uma pessoa adjacente, inclusive do próprio personagem."
+          "NEX 99% — ação de movimento, custo 5 PE: remove todas as condições mentais ou de medo de uma pessoa adjacente, podendo escolher o próprio personagem."
         ]
       ]
     }
