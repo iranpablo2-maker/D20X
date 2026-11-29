@@ -167,7 +167,7 @@ h2{font-size:18px;font-weight:600;margin:22px 0 9px}.skills{display:grid;gap:6px
 <body>
 <div class="shell">
 <nav class="threat-sheet-brand"><span class="brand">D20X</span></nav>
-<div id="d20xDirectThreatLicense"><aside aria-label="Licença da comunidade" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;background:#19191b;border:1px solid #5d5055;border-radius:9px;color:#f1e9ec;font:13px/1.5 system-ui"><a href="https://ordemparanormal.com.br/licenca" target="_blank" rel="noopener noreferrer" style="display:block;flex:0 0 max(12%,90px)"><img src="./assets/selo-comunidade-branco.png" alt="Selo da comunidade" style="display:block;width:100%;height:auto;opacity:1"></a><div style="flex:1 1 190px"><strong>Material de fã não oficial e não canônico.</strong><div>Aviso: terror e violência fictícia.</div><a href="./licenca-d20x.html" style="color:#ffb1b9">Direitos e privacidade</a></div></aside></div>
+<div id="d20xDirectThreatLicense"><aside aria-label="Licença da comunidade" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;background:#19191b;border:1px solid #5d5055;border-radius:9px;color:#f1e9ec;font:13px/1.5 system-ui"><a href="https://ordemparanormal.com.br/licenca" target="_blank" rel="noopener noreferrer" style="display:block;flex:0 0 max(12%,90px)"><img src="./assets/selo-comunidade-branco.png" alt="Selo da comunidade" style="display:block;width:100%;height:auto;opacity:1"></a><div style="flex:1 1 190px"><strong>Material de fã não oficial e não canônico.</strong><div style="font-weight:700;opacity:1;color:inherit;margin:4px 0">Contém material gerado por inteligência artificial</div><div>Aviso: terror e violência fictícia.</div><a href="./licenca-d20x.html" style="color:#ffb1b9">Direitos e privacidade</a></div></aside></div>
 <div class="card" id="screen" hidden>
 <header class="hero" id="hero"><div><div class="eyebrow" id="source"></div><h1 id="name"></h1><div id="kind" class="muted"></div><div class="tags"><span id="element"></span><span id="vdBadge"></span></div><button id="formSwitch" class="form-switch" type="button" hidden aria-label="Mostrar outra forma" style="margin-top:12px">Mostrar outra ficha</button></div></header>
 <section class="hp" id="hpBar" hidden aria-label="Vida da ameaça">
@@ -378,7 +378,7 @@ function basicThreatEffectSummary(record,kind){
  return basicThreatEffectNotes[basicEffectKey(threat.name)+'|'+kind+'|'+basicEffectKey(record?.name)]||'';
 }
 function actionSummary(a){
- const own=basicThreatEffectSummary(a,'actions');if(own)return own;
+ const own=basicThreatEffectSummary(a,'actions');if(own){const hasEffect=String(a?.effect||a?.description||'').trim();return !hasEffect&&(a?.test||a?.damage)?own.replace(/\s*Efeito específico não cadastrado\.?/i,'')+' A ficha contém dados de rolagem; efeitos adicionais não foram conferidos no livro.':own;}
  const effect=String(a?.effect||a?.description||'').trim();
  const test=String(a?.test||'').trim();
  const damage=String(a?.damage||'').trim();

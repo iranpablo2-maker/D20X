@@ -31,12 +31,13 @@ const sections=['Armas','Munições','Proteções','Geral','Itens Amaldiçoados'
 const mapCategory={'Armas':'Arma','Munições':'Munição','Proteções':'Proteção','Geral':'Geral','Itens Amaldiçoados':'Item Amaldiçoado'};
 const items=[];
 // Procedência de consulta: não confundir uma referência cadastrada com autorização ou revisão do original.
+const basicCursedNameReferences={"Pérola de Sangue":148,"Coração Pulsante":148,"Coroa de Espinhos":148,"Seringa de Transfiguração":148,"Frasco de Vitalidade":148,"Amarras Mortais":148,"Vislumbre do Fim":149,"Casaco de Lodo":149,"Anéis do Elo Mental":149,"Lanterna Reveladora":149,"Crânio Espiral":149,"Frasco de Lodo":149,"Máscara das Pessoas nas Sombras":149,"Peitoral da Segunda Chance":150,"Pergaminho da Pertinácia":150,"Relógio de Arnaldo":150,"Talismã da Sorte":150,"Bateria Reversa":150,"Teclado de Conexão Neural":150,"Dedo Decepado":151,"Tela do Pesadelo":151,"Selos Paranormais":151,"Jaqueta de Veríssimo":151};
 function itemPublication(item){
  const source=String(item?.source||'').trim(), n=norm(source);
  if(item?.isHomebrew||/homebrew|personalizado/.test(n))return 'Homebrew · conteúdo do usuário';
  if(n.includes('arquivos secretos'))return source+' · referência a conferir';
  if(n.includes('sobrevivendo ao horror'))return 'Sobrevivendo ao Horror · referência a conferir';
- if(n.includes('ordem paranormal')&&n.includes('v1.2'))return 'Livro Básico · referência v1.2; conferir compatibilidade com v1.3';
+ if(n.includes('ordem paranormal')&&n.includes('v1.2')){const page=basicCursedNameReferences[item.name];return page?'Livro Básico · nome localizado na v1.3, p. '+page+' (PDF p. '+(page+10)+') · efeitos v1.2 ainda a conferir':'Livro Básico · referência v1.2; conferir compatibilidade com v1.3';}
  if(n.includes('ordem paranormal')&&n.includes('v1.3'))return 'Livro Básico · v1.3 · referência a conferir';
  if(source&&n!=='livro de regras')return source+' · referência a conferir';
  return 'Publicação de origem não confirmada';
