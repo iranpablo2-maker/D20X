@@ -18,3 +18,12 @@
 
 /version.json
   Cache-Control: no-cache, no-store, must-revalidate
+
+/ameacas.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/ameaca-ficha.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/licenca-d20x.html
+  Cache-Control: no-cache, no-store, must-revalidate
