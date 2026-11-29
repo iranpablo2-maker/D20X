@@ -2380,6 +2380,10 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #n16AbilityList .d20x-carteirada-control select:focus-visible{outline:2px solid #c53b4c;outline-offset:1px}
 @media(max-width:360px){#sheetScreen #n16AbilityList .d20x-carteirada-control>label,#n16AbilityList .d20x-carteirada-control>label{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}}
 </style>
+<style id="d20x-more-info-bottom">
+#n16AbilityList .nexv16-detail > .nex-ability-extra{margin:5px 0 0!important;padding:0!important;border:0!important;background:transparent!important}
+#n16AbilityList .nex-ability-extra > summary,.n215-description .nex-ability-extra > summary,#originDescription .nex-ability-extra > summary,.wizard-entry-detail .nex-ability-extra > summary{font-size:10px!important;font-weight:600!important;line-height:1.4!important;color:#f04455!important;padding:2px 0!important;min-height:0!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6247,6 +6251,9 @@ function abilityRecords(){
          if(note.textContent.length>155){const description=entry.querySelector('.nex-ability-description');if(description){const paragraph=document.createElement('p');paragraph.className='nex-ability-use-note';paragraph.textContent=note.textContent;description.insertBefore(paragraph,description.querySelector(':scope > .nex-ability-extra'));note.remove();}}
        }
      }
+     const abilityDetail=entry.querySelector(':scope > .nexv16-detail');
+     const moreInfo=abilityDetail?.querySelector('.nex-ability-extra');
+     if(moreInfo)abilityDetail.appendChild(moreInfo);
    }
  }
 
