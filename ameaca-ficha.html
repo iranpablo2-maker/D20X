@@ -450,7 +450,7 @@ function render(){
  '<div class="threat-action-kind">'+esc(a.type||"Ação")+'</div>'+
  (test?'<div><strong>Teste:</strong> '+esc(test)+' '+threatRollButton(test,name+' · Teste',false,a.critical||'')+'</div>':'')+
  (dmg?'<div><strong>Dano:</strong> '+esc(dmg)+' '+threatRollButton(dmg,name+' · Dano')+'</div>':'')+
- '<p class="lines" style="margin:10px 0 0;color:#e5d8dd;line-height:1.7;font-size:13px">'+esc(actionSummary(a))+'</p></div></details>';
+ '<p class="lines" style="margin:10px 0 0;color:#e5d8dd;line-height:1.7;font-size:13px">'+esc(actionSummary(a))+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details></div></details>';
  }).join(""):'';
  const statItems=[["Defesa",d.defense],["Deslocamento",d.movement],["PV máximos",d.pv]].filter(([name,value])=>hasValue(value));
  const stats=statItems.length?'<div class="stats">'+statItems.map(([name,value])=>'<div class="stat"><small>'+esc(name)+'</small><strong>'+esc(value)+'</strong></div>').join("")+'</div>':"";

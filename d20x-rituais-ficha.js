@@ -122,7 +122,7 @@ function renderChoices(){
  $('nexRitualChoices').innerHTML=options.length?options.map(r=>{
   const locked=state.class==='Ocultista'&&r.circle>circleAccess();
   const already=state.rituals.some(x=>x.catalogKey===r.key);
-  return '<div class="nex-ritual-option"><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+esc(r.circle)+'º círculo · '+esc(r.source)+'</small></div><button type="button" data-r-key="'+esc(r.key)+'" '+(locked||already?'disabled':'')+' class="btn sm">'+(already?'Adicionado':locked?'Bloqueado':'Adicionar')+'</button></div>';
+  return '<div class="nex-ritual-option"><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+esc(r.circle)+'º círculo · '+esc(r.source)+'</small>'+(window.NEX_RITUAL_PUBLICATION?.(r)?'<small>'+esc(window.NEX_COMPACT_ABILITY_TEXT?.(r.description||r.note||'')?.summary||r.description||r.note||'Consulte a publicação oficial.')+'</small>':'')+'</div><button type="button" data-r-key="'+esc(r.key)+'" '+(locked||already?'disabled':'')+' class="btn sm">'+(already?'Adicionado':locked?'Bloqueado':'Adicionar')+'</button></div>';
  }).join(''):'<p class="nex-ritual-hint">Nenhum ritual encontrado.</p>';
 }
 function openSelector(){$('nexRitualEditor').hidden=true;$('nexRitualSelector').hidden=false;$('nexRitualDialogTitle').textContent='Adicionar ritual';renderChoices();show();}
