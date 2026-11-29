@@ -2193,7 +2193,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "LIVRE",
         "name": "PUNHAL X",
-        "effect": "Uma vez por rodada, pode impor desprevenido durante o ataque e, em caso de dano, cegueira temporária conforme o limite da cena."
+        "effect": "Uma vez por rodada: aplica desprevenido durante o ataque. Se houver dano, também aplica cegueira temporária. A duração exata depende da regra da cena."
       },
       {
         "type": "PADRÃO",
@@ -2618,7 +2618,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "SALTAR",
-        "effect": "Teletransporta-se sobrenaturalmente para um aparelho eletrônico no cenário; o alcance varia conforme a forma do Simulacro."
+        "effect": "Teletransporte sobrenatural para um aparelho eletrônico do cenário. O alcance depende da forma utilizada; confira a regra dessa forma."
       },
       {
         "type": "PADRÃO",
@@ -2865,7 +2865,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "ACIONAR EXPLOSÃO",
-        "effect": "Poder sobrenatural que produz um efeito de dano de área conforme as regras do objeto no cenário fictício."
+        "effect": "Efeito paranormal de área no RPG. O valor, a área e as condições dependem das regras do objeto; consulte a referência."
       },
       {
         "type": "PADRÃO",
@@ -3077,7 +3077,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "ASSUMIR FORMA",
-        "effect": "Revela sua forma sobrenatural, conforme a ficha alternativa do Doppelganger."
+        "effect": "Permite assumir a forma alternativa do Doppelganger. Os dados dessa forma pertencem à ficha correspondente."
       }
     ]
   },
@@ -3190,7 +3190,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Padrão",
         "name": "Ritual — Enfeitiçar (normal ou discente)",
-        "effect": "Torna o alvo prestativo ou, na versão discente, sugere uma ação conforme os limites da narrativa; Vontade resiste."
+        "effect": "Versão normal: torna o alvo prestativo. Versão discente: sugere uma ação dentro dos limites narrativos do ritual. Resistência: Vontade."
       },
       {
         "type": "Padrão",
@@ -3909,7 +3909,7 @@ window.NEX_THREAT_DETAILS={
         "type": "MOVIMENTO",
         "name": "IMOBILIZAR",
         "test": "3d20+10",
-        "effect": "Contra alvo agarrado e caído, pode tentar uma manobra para impor paralisado, conforme as regras de RPG."
+        "effect": "Manobra de RPG que exige as condições agarrado e caído no alvo. Pode aplicar paralisado; confira a resolução na referência."
       }
     ]
   },
@@ -4480,7 +4480,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Reação",
         "name": "Faca Predadora",
-        "effect": "Recupera PV ao acertar ataques, conforme condições da ficha."
+        "effect": "Acertos em ataques podem recuperar PV. O valor recuperado e as condições adicionais não estão especificados neste resumo."
       },
       {
         "type": "Padrão",
