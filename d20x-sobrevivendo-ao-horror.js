@@ -690,7 +690,7 @@ window.NEX_SAH={
       "Agente Secreto": [
         [
           "Carteirada",
-          "NEX 10% — Escolha Diplomacia ou Enganação. Caso não seja treinado na perícia escolhida, adquira treinamento. Caso já seja, receba +2 nessa perícia. No início de cada missão, receba credenciais especiais que concedem privilégios narrativos definidos pelo mestre. A validade, a abrangência e o reconhecimento dessas credenciais dependem das circunstâncias da missão. Elas são consideradas itens operacionais de espaço 0."
+          "NEX 10% — Benefício de perícia: selecione Diplomacia ou Enganação na ficha. A seleção concede treinamento (+5) se a perícia estiver destreinada, ou um bônus de +2 se já houver treinamento. O benefício não se aplica à outra perícia. Recurso narrativo: a cada missão, o personagem dispõe de credenciais especiais (equipamento operacional, espaço 0). O mestre determina quais privilégios elas permitem em cada situação."
         ],
         [
           "O Sorriso",
