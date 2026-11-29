@@ -2193,7 +2193,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "LIVRE",
         "name": "PUNHAL X",
-        "effect": "Uma vez por rodada: aplica desprevenido durante o ataque. Se houver dano, também aplica cegueira temporária. A duração exata depende da regra da cena."
+        "effect": "Uma vez por rodada, pode aplicar desprevenido durante o ataque. Se houver dano, também aplica cegueira temporária. A duração depende do limite da cena."
       },
       {
         "type": "PADRÃO",
@@ -2865,7 +2865,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "ACIONAR EXPLOSÃO",
-        "effect": "Efeito paranormal de área no RPG. O valor, a área e as condições dependem das regras do objeto; consulte a referência."
+        "effect": "Efeito paranormal de dano em área no RPG. Consulte a regra do objeto para os detalhes não informados neste resumo."
       },
       {
         "type": "PADRÃO",
