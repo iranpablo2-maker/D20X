@@ -5829,7 +5829,7 @@ function abilityRecords(){
    if(name==='Fome do Outro Lado')return box(choice('Elemento',[['Sangue','Sangue'],['Morte','Morte'],['Conhecimento','Conhecimento'],['Energia','Energia']])+input('Resultado do teste de Profissão',0,100,15)+input('Dado secreto informado pelo mestre',1,20,10)+action('Resolver refeição fictícia'),'Registra a consequência de jogo e a RD condicional. Não envolve receita ou substância real.');
    if(name==='Multifacetado'){
      const options=Object.entries(N19_TRAIL_ABILITIES).filter(([cl])=>['Combatente','Especialista'].includes(cl)).flatMap(([cl,ts])=>Object.keys(ts).filter(t=>t!=='Agente Secreto').map(t=>[cl+'|'+t,cl+' · '+t])).filter(([k])=>!(M.b100MultiUsed||[]).includes(k));
-     return '<div class="nex-auto-effect d20x-multi-controls">'+(S.b100Multi?'<span class="d20x-multi-active">Trilha ativa: '+escape(S.b100Multi.trail)+'</span>':choice('Trilha temporária',options))+'<div class="d20x-multi-actions">'+action('Ativar · 5 SAN',!!S.b100Multi||!options.length||Number(state.sanCurrent)<5)+'<button type="button" class="btn sm d20x-multi-reset" data-nex-auto-resource="novaMissao" title="Nova missão — recuperar SAN e liberar trilhas" aria-label="Nova missão"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 4v8h8"/></svg></button></div></div>';
+     return '<div class="nex-auto-effect d20x-multi-controls">'+(S.b100Multi?'<span class="d20x-multi-active">Trilha ativa: '+escape(S.b100Multi.trail)+'</span>':choice('Trilha temporária',options))+'<div class="d20x-multi-actions">'+action('Ativar · 5 SAN',!!S.b100Multi||!options.length||Number(state.sanCurrent)<5)+'<button type="button" class="btn sm d20x-multi-reset" data-nex-auto-resource="multifacetadoReset" title="Reiniciar Multifacetado — fim da missão" aria-label="Reiniciar Multifacetado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 4v8h8"/></svg></button></div></div>';
    }
    if(name==='Treinamento com Arsenal')return box(choice('Perícias escolhidas',[['melee','Luta + Fortitude'],['distance','Pontaria + Reflexos']],C.b100Arsenal)+action('Aplicar treinamento'),'O treinamento é calculado sem sobrescrever as graduações originais. Proficiências adicionais: registre no campo da ficha conforme o mestre.');
    if(name==='Dominar Habilidade Ritualística'){
@@ -6811,6 +6811,14 @@ function abilityRecords(){
        state.peCurrent-=cost;l.rolls=after;l.used={...(l.used||{}),[key]:true};logResult('Repetição — '+l.name,'d20',before.join(', ')+' → '+after.join(', '),choose(after)+Number(l.bonus||0));
      }else if(key==='espiritoCivico'){
        if(state.origin!=='Servidor Público'||Number(state.peCurrent)<1)return;state.peCurrent--;logResult('Espírito Cívico','Auxílio','Bônus do aliado',2);
+     }else if(key==='multifacetadoReset'){
+       if(!nexTrailIs('Combatente','Agente Secreto',99))return;
+       const restored=Math.max(0,Number(state.nexAutoMissionUses?.b100MultiSAN)||0);
+       state.nexAutoSceneUses={...(state.nexAutoSceneUses||{})};
+       delete state.nexAutoSceneUses.b100Multi;
+       state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),b100MultiUsed:[],b100MultiSAN:0};
+       state.sanCurrent=Math.min(maxValues().san,Number(state.sanCurrent||0)+restored);
+       save();renderStats();if(typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();return;
      }else if(key==='novaMissao'){const restored=Number(state.nexAutoMissionUses?.b100MultiSAN||0);if(restored>0)state.sanCurrent=Math.min(maxValues().san,Number(state.sanCurrent||0)+restored);state.nexAutoMissionUses={};if(state.nexAutoMissionTempBase!==undefined&&state.temporaryResources)state.temporaryResources.pe=Math.min(Number(state.temporaryResources.pe||0),Number(state.nexAutoMissionTempBase||0));delete state.nexAutoMissionTempBase;state.nexAutoReadNPCs=[];state.nexAutoChoices={...(state.nexAutoChoices||{}),contatos:''};}
      else if(['provisoes','conhecoCara'].includes(key)){
        if(key==='provisoes'?!nexHasSheetPower('Provisões de Emergência'):!nexTrailIs('Especialista','Negociador',65))return;
