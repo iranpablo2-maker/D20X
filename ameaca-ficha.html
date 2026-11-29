@@ -162,7 +162,7 @@ h2{font-size:18px;font-weight:600;margin:22px 0 9px}.skills{display:grid;gap:6px
   #hero .portrait-switch{width:96px!important;min-width:96px!important;max-width:96px!important;flex-basis:96px!important}
   #hero .portrait{width:96px!important;height:96px!important;min-width:96px!important;max-width:96px!important;min-height:96px!important;max-height:96px!important;flex-basis:96px!important}
 }
-</style><script src="./d20x-roll-popup.js?v=20261121transparentd20"></script>
+</style><script src="./d20x-roll-popup.js?v=20261129rollfix1"></script>
 </head>
 <body>
 <div class="shell">
@@ -355,11 +355,10 @@ function senseEntries(data){
  return {rolls:output,other};
 }
 const nexPublicLibrary=new URLSearchParams(location.search).get('publicLibrary')==='1';
-function threatRollButton(expression,label,low=false,critical=''){
+function threatRollButton(expression,label,low=false,critical='',pool){
  if(nexPublicLibrary)return '';
- const match=String(expression||'').match(/(\d{0,2})\s*d\s*(100|20|12|10|8|6|4)(?:\s*[+-]\s*\d+)?/i);
- if(!match)return '';
- return '<button type="button" class="nex-roll20-btn" data-nex-roll-expression="'+esc(expression)+'" data-nex-roll-title="'+esc(label)+'"'+(low?' data-nex-roll-low="true"':'')+(critical?' data-nex-roll-critical="'+esc(String(critical).slice(0,20))+'"':'')+'><img class="nex-dice20-icon" src="./d20x-d20-icon.svg?v=20261120geometricd20v1" alt=""><span class="sr-only">Rolar</span></button>';
+ if(!window.NEX_DICE_UI?.parse?.(expression))return '';
+ return '<button type="button" class="nex-roll20-btn" data-nex-roll-expression="'+esc(expression)+'" data-nex-roll-title="'+esc(label)+'"'+(typeof pool==='boolean'?' data-nex-roll-pool="'+pool+'"':'')+(low?' data-nex-roll-low="true"':'')+(critical?' data-nex-roll-critical="'+esc(String(critical).slice(0,20))+'"':'')+'><img class="nex-dice20-icon" src="./d20x-d20-icon.svg?v=20261120geometricd20v1" alt=""><span class="sr-only">Rolar</span></button>';
 }
 function renderSenses(data){
  if(!hasValue(data))return "";
@@ -468,8 +467,8 @@ function render(){
  const name=a.name||"Ação",test=String(a.test||""),dmg=String(a.damage||"");
  return '<details class="action threat-action-fold"><summary class="threat-action-heading"><span class="threat-action-name">'+esc(name)+'</span><span class="threat-action-arrow" aria-hidden="true">⌄</span></summary><div class="threat-action-content">'+
  '<div class="threat-action-kind">'+esc(a.type||"Ação")+'</div>'+
- (test?'<div><strong>Teste:</strong> '+esc(test)+' '+threatRollButton(test,name+' · Teste',false,a.critical||'')+'</div>':'')+
- (dmg?'<div><strong>Dano:</strong> '+esc(dmg)+' '+threatRollButton(dmg,name+' · Dano')+'</div>':'')+
+ (test?'<div><strong>Teste:</strong> '+esc(test)+' '+threatRollButton(test,name+' · Teste',false,a.critical||'',true)+'</div>':'')+
+ (dmg?'<div><strong>Dano:</strong> '+esc(dmg)+' '+threatRollButton(dmg,name+' · Dano',false,'',false)+'</div>':'')+
  '<p class="lines" style="margin:10px 0 0;color:#e5d8dd;line-height:1.7;font-size:13px">'+esc(actionSummary(a))+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary>'+threatSourceMoreInfo(d,a)+'</details></div></details>';
  }).join(""):'';
  const statItems=[["Defesa",d.defense],["Deslocamento",d.movement],["PV máximos",d.pv]].filter(([name,value])=>hasValue(value));
