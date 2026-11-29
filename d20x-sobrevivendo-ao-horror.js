@@ -8,7 +8,7 @@ window.NEX_SAH={
         "Percepção"
       ],
       "ability": "Companheiro Animal",
-      "description": "Pode usar Adestramento para influenciar a atitude de animais, cujas intenções e emoções consegue compreender. Seu companheiro conta como aliado e concede +2 em uma perícia aprovada pelo mestre; em NEX 35% acrescenta o bônus de um tipo de aliado e, em 70%, a habilidade correspondente. Se perder o companheiro, reduz a SAN máxima em 10 e fica perturbado até a cena terminar. A substituição depende do mestre.",
+      "description": "Adestramento permite alterar atitudes de animais e compreender suas emoções e intenções. Registre um companheiro como aliado: +2 em uma perícia aprovada pelo mestre. NEX 35%: acrescente o bônus de um tipo de aliado; NEX 70%: adicione sua habilidade. Se perder o companheiro, SAN máxima −10 e condição Perturbado até o fim da cena. Um substituto depende de aprovação do mestre.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -30,7 +30,7 @@ window.NEX_SAH={
         "Profissão"
       ],
       "ability": "Fome do Outro Lado",
-      "description": "Interlúdio: use um ingrediente paranormal (categoria I, 0,5 espaço; criaturas Pequenas ou maiores derrotadas fornecem uma unidade) e teste Profissão (cozinheiro), DT 15 + 1d20 secreta do mestre. Sucesso concede RD 10 ao elemento; falha, vulnerabilidade, até fim da próxima cena. Cada refeição reduz SAN máxima em 1. Na experiência separada, cada tipo diferente de ingrediente aumenta NEX em 3%.",
+      "description": "Mecânica de interlúdio do RPG: consuma um ingrediente paranormal de categoria I, 0,5 espaço (uma unidade por criatura Pequena ou maior derrotada). Resolva Profissão (cozinheiro) contra DT 15 + 1d20 sorteado em segredo pelo mestre. Sucesso: RD 10 do elemento; falha: vulnerabilidade ao elemento. Ambos duram até o fim da cena seguinte. Cada uso reduz a SAN máxima em 1; na regra de experiência separada, cada tipo inédito de ingrediente acrescenta 3% de NEX.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -41,7 +41,7 @@ window.NEX_SAH={
         "Tecnologia"
       ],
       "ability": "Poder da Amizade",
-      "description": "Escolha um personagem como melhor amigo. Enquanto estiverem em alcance médio um do outro e puderem se ver, recebe +2 nos testes de perícia. Se o amigo morrer, perde 1 PE máximo por cada 5% de NEX até o fim da missão. Pode escolher outro amigo no início da missão seguinte. Controle essas condições na ficha.",
+      "description": "Vincule a habilidade a outro personagem escolhido como melhor amigo. Enquanto houver contato visual e distância de até alcance médio, aplique +2 aos testes de perícia. Se esse personagem morrer na história, reduza os PE máximos em 1 por 5% de NEX até terminar a missão. A escolha pode ser renovada no início da missão seguinte. Registre as condições na ficha.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -118,7 +118,7 @@ window.NEX_SAH={
         "Vontade"
       ],
       "ability": "Invenção Paranormal",
-      "description": "Associe ao invento fictício um ritual básico de 1º círculo. Categoria 0, 1 espaço, sem custo em PE. Use a ação mais longa entre padrão e execução do ritual; teste Profissão (engenheiro), DT inicial 15, +5 a cada ativação anterior na missão. Falha bloqueia novas ativações; interlúdio restaura o invento e a DT inicial. Troque o ritual no começo da missão. Controle manual.",
+      "description": "Registre um dispositivo ficcional associado a um ritual básico de 1º círculo: categoria 0, carga de 1 espaço, ativação sem PE. Ação: a mais longa entre padrão e execução do ritual. Teste de Profissão (engenheiro), DT 15 +5 por ativação anterior na missão. Em caso de falha, o item fica indisponível até um interlúdio restaurar seu uso e a DT inicial. Pode trocar o ritual ao iniciar a missão. Resolução manual.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
@@ -225,11 +225,11 @@ window.NEX_SAH={
     "Combatente": [
       [
         "Apego Angustiado",
-        "No RPG, a condição morrendo não deixa o personagem inconsciente. Cada rodada encerrada nessa condição enquanto consciente custa 2 SAN."
+        "Na ficha fictícia, a condição Morrendo não provoca inconsciência por si só. Ao encerrar uma rodada nessa condição, se ainda estiver consciente, o personagem perde 2 SAN."
       ],
       [
         "Caminho para Forca",
-        "Regra de perseguição: ao escolher sacrifício, 1 PE aumenta o auxílio dos companheiros de +1d20 para +2d20. Na furtividade, 1 PE ao chamar atenção reduz a visibilidade dos aliados próximos em 2, em vez de 1."
+        "Nas cenas abstratas do RPG, a opção Sacrifício em perseguição permite pagar 1 PE para trocar o auxílio dos aliados de +1d20 por +2d20. Em furtividade, a opção Chamar Atenção, por 1 PE, diminui a visibilidade dos aliados próximos em 2 em vez de 1."
       ],
       [
         "Ciente das Cicatrizes",
@@ -632,14 +632,14 @@ window.NEX_SAH={
       "name": "Espreitar da Besta",
       "element": "Sangue",
       "prerequisite": "",
-      "description": "Na ficha, +5 em Furtividade. Nas perseguições, quando o personagem ocupa o papel de caçador, pode substituir Atletismo por Furtividade; nas cenas de furtividade, ações discretas não sofrem −1d20. Afinidade: o bônus numérico passa a +10.",
+      "description": "Furtividade +5. Na mecânica de perseguição, quando estiver no papel de caçador, pode usar Furtividade no lugar de Atletismo. Em furtividade, ações discretas não recebem a penalidade de −1d20. Afinidade: substitua o bônus de Furtividade por +10.",
       "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Instintos Sanguinários",
       "element": "Sangue",
       "prerequisite": "",
-      "description": "Adquire faro e visão no escuro. Afinidade: não fica flanqueado ou desprevenido e recebe +5 em resistências contra armadilhas, inclusive paranormais.",
+      "description": "Registre faro e visão no escuro como capacidades do personagem. Afinidade: imunidade a Flanqueado e Desprevenido; +5 nos testes de resistência a armadilhas da ficção, inclusive paranormais.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -653,7 +653,7 @@ window.NEX_SAH={
       "name": "Aura de Pavor",
       "element": "Morte",
       "prerequisite": "",
-      "description": "Ação de movimento e 2 PE: aplique apavorado a uma pessoa ou animal em alcance médio, sem exigir contato visual. Vontade (DT PRE) troca a condição por abalado. Encerra ao fim da cena, fora do alcance ou ao trocar de alvo. Limite de uma aplicação por alvo ao dia. Afinidade: DT +5 e seleção de alvos no alcance.",
+      "description": "Ação de movimento, custo 2 PE. No RPG, escolha pessoa ou animal em alcance médio; contato visual não é necessário. Aplique Apavorado, ou Abalado se o alvo passar em Vontade (DT PRE). O efeito termina ao fim da cena, se o alvo sair do alcance ou for substituído. Uma aplicação por alvo ao dia. Afinidade: DT +5 e escolha de alvos no alcance.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -716,29 +716,29 @@ window.NEX_SAH={
         ],
         [
           "Atacar das Sombras",
-          "NEX 65%: ignore a penalidade de Furtividade por deslocamento normal. A penalidade da rodada por ataque com item classificado como silencioso na ficha passa a −1d20. Visibilidade inicial −1 em cenas de furtividade, inclusive abaixo de zero."
+          "NEX 65% — em cenas de furtividade do RPG, o deslocamento normal não penaliza Furtividade. A penalidade da rodada associada à ação de ataque com item de classificação Silencioso na ficha torna-se −1d20. Visibilidade inicial: −1, permitindo valor negativo."
         ],
         [
           "Estudar a Presa",
-          "NEX 99% — ao utilizar Estudar Fraquezas, pode designar o tipo do inimigo como presa. Contra esse tipo, recebe +1d20 em perícias, +1 na margem de ameaça e multiplicador de crítico e RD 5. Apenas um tipo de presa por vez."
+          "NEX 99% — na ação Estudar Fraquezas, pode selecionar um tipo de inimigo ficcional como presa. Contra esse tipo, a ficha aplica +1d20 às perícias, +1 à margem de ameaça e ao multiplicador de crítico, e RD 5. Mantenha apenas um tipo selecionado de cada vez."
         ]
       ],
       "Monstruoso": [
         [
           "Ser Amaldiçoado",
-          "NEX 10%: Ocultismo treinado ou +2 se já treinado; escolha o elemento da futura afinidade. Registre a ativação paranormal ficcional uma vez por dia; os benefícios duram até o fim do dia. Sem ativação, aplique as condições de fome e sede exclusivamente à ficha do personagem. Sangue: RD 5 balístico/Sangue, faro, VIG ao dano do contra-ataque, −1d20 Ciências/Intuição. Morte: RD 5 perfuração/Morte, imunidade a fadiga, FOR aos PV, −1d20 Diplomacia/Enganação. Conhecimento: RD 5 balístico/Conhecimento, visão no escuro, INT à Defesa, −1d20 Atletismo/Acrobacia. Energia: RD 5 corte/eletricidade/fogo/Energia, AGI à RD do bloqueio, −1d20 Investigação/Percepção. A progressão opcional de NEX vale mesmo sem experiência separada; quando esta estiver ativa, dobre o NEX por exposição."
+          "NEX 10% — Ocultismo treinado ou +2 se já treinado. Selecione o elemento da futura afinidade. Ativação paranormal diária na ficção: benefícios até o fim do dia; sem ativação, aplique Fome e Sede apenas como condições de ficha. Sangue: RD 5 a balístico e Sangue; faro; VIG ao dano do contra-ataque; −1d20 em Ciências e Intuição. Morte: RD 5 a perfuração e Morte; imunidade a fadiga; acrescente FOR aos PV; −1d20 em Diplomacia e Enganação. Conhecimento: RD 5 a balístico e Conhecimento; visão no escuro; some INT à Defesa; −1d20 em Atletismo e Acrobacia. Energia: RD 5 a corte, eletricidade, fogo e Energia; AGI à RD do bloqueio; −1d20 em Investigação e Percepção. A progressão opcional de NEX se aplica mesmo sem experiência separada; com essa opção, duplique o NEX por exposição."
         ],
         [
           "Ser Macabro",
-          "NEX 40%: RD da trilha 10, penalidades −2d20. Sangue: FOR pode substituir PRE para PE; movimento e até FOR PE recuperam 1d8 PV por PE. Morte: +1d20 Intimidação, VIG pode substituir PRE para PE, tolera quatro inícios de turno morrendo em vez de três; dispensa alimentação comum na ficção, não a etapa paranormal. Conhecimento: INT +1, pode usar INT em Enganação e para PE. Energia: AGI pode substituir PRE para PE; ao acertar corpo a corpo, até AGI PE acrescentam 1d6 Energia por PE."
+          "NEX 40% — RD da trilha passa a 10 e penalidades a −2d20. Sangue: FOR pode substituir PRE no cálculo de PE; ação de movimento e gasto de até FOR PE recuperam 1d8 PV por PE. Morte: +1d20 em Intimidação; VIG pode substituir PRE para PE; condição Morrendo tolera quatro inícios de turno em vez de três; alimentação comum deixa de ser exigida na ficção, mas não a ativação paranormal. Conhecimento: INT +1; pode usar INT para Enganação e PE. Energia: AGI pode substituir PRE no cálculo de PE; em acerto corpo a corpo do RPG, gasto de até AGI PE concede 1d6 Energia por PE."
         ],
         [
           "Ser Assustador",
-          "NEX 65%: RD da trilha 15, PRE −1 permanente. Sangue: 50% de chance de ignorar dano extra de crítico ou Ataque Furtivo; ataque natural 1d8 perfuração, crítico ×2; uma vez por rodada, 1 PE adiciona ataque natural ao agredir com outra arma. Morte: início de turno morrendo, teste VIG DT 15 para recuperar 1 PV e encerrar condição; crítico ou inimigo reduzido a 0 PV rende 2 PE. Conhecimento: suspenda treinamento de uma perícia para reservar INT dados, cada um concede +1d20 em teste até fim da cena; restaure treinamento no interlúdio. Energia: RD também contra químico; ação de movimento e efeito sobrenatural sobre fonte do cenário recuperam 1d4, 2d4 ou 4d4 PE conforme porte ficcional, inutilizando a fonte."
+          "NEX 65% — RD 15 da trilha; PRE −1 permanente. Sangue: chance de 50% de ignorar dano extra de crítico ou Ataque Furtivo; ataque natural ficcional 1d8 de perfuração, crítico ×2; uma vez por rodada, 1 PE inclui esse ataque ao agredir com outra arma no RPG. Morte: no começo do turno com Morrendo, teste VIG DT 15 para recuperar 1 PV e encerrar a condição; crítico ou inimigo a 0 PV concede 2 PE. Conhecimento: suspenda um treinamento de perícia para obter reserva de INT dados; cada dado acrescenta +1d20 a um teste até acabar a cena; restaure o treinamento no interlúdio. Energia: RD inclui químico; ação de movimento sobre fonte sobrenatural do cenário concede 1d4, 2d4 ou 4d4 PE, conforme porte ficcional, e torna a fonte indisponível."
         ],
         [
           "Ser Aterrorizante",
-          "NEX 99%: RD 20, benefícios diários permanentes, mantenha o registro diário da ativação paranormal para evitar as condições de privação na ficha; conta como criatura. Sangue: INT −1, FOR +1, ataque natural recupera 5 PV ao causar dano (multiplica no crítico); aprende Forma Monstruosa, sujeita a Vontade DT 10 + dano recebido para evitar ativação compulsória na próxima ação padrão. Morte: PRE −1, VIG +1, imunidade a Morte, retorno no dia seguinte salvo 0 PV por fogo ou Energia; aprende Fim Inevitável. Conhecimento: FOR −1, INT +1, percepção às cegas e ritual de Conhecimento de 4º círculo que apaga lembranças da cena. Energia: FOR −1, AGI +1, flutua 1,5 m com deslocamento 12 m, ignora terreno difícil e queda, passa por espaços Minúsculos, imunidade a paralisia física, aprende Deflagração de Energia; sem benefícios de itens vestidos, manipula telecineticamente um item de carga de duas mãos por vez. Aos 75%: perturbado permanente, perde apoio da Ordem e começa missões com equipamento de uma patente inferior. Aos 99%: SAN 1; confuso substitui o efeito de enlouquecendo e termina normalmente ou ao sair dessa condição. Se enlouquecer nesse NEX, passa definitivamente a criatura. Na variante sem SAN, permanece perturbado; qualquer perda de PD que não seja pagamento de habilidade ou item ativa enlouquecendo e confuso."
+          "NEX 99% — RD 20; benefícios diários tornam-se permanentes, mas a ativação paranormal ainda deve ser registrada diariamente para evitar as condições de privação da ficha. O personagem conta como criatura. Sangue: INT −1, FOR +1; ataque natural que cause dano recupera 5 PV (multiplicado no crítico); aprende Forma Monstruosa, com Vontade DT 10 + dano recebido para evitar ativação obrigatória na ação padrão seguinte. Morte: PRE −1, VIG +1; imunidade a Morte; retorna no dia seguinte, exceto quando chega a 0 PV por fogo ou Energia; aprende Fim Inevitável. Conhecimento: FOR −1, INT +1; percepção às cegas; ritual de Conhecimento de 4º círculo que remove lembranças da cena. Energia: FOR −1, AGI +1; flutuação de 1,5 m, deslocamento 12 m; ignora queda e terreno difícil; passa por espaços Minúsculos; imunidade a paralisia física; aprende Deflagração de Energia. Não recebe benefícios de itens vestidos; pode manipular telecineticamente um item de duas mãos por vez. Aos 75%: Perturbado permanente, perde apoio da Ordem, começa missões com equipamento de uma patente inferior. Aos 99%: SAN 1; Confuso substitui Enlouquecendo e termina normalmente ou quando a condição original termina. Se enlouquecer nesse NEX, passa definitivamente a criatura. Variante sem SAN: Perturbado permanente; perda de PD que não seja custo de habilidade ou item ativa Enlouquecendo e Confuso."
         ]
       ]
     },
@@ -814,7 +814,7 @@ window.NEX_SAH={
         ],
         [
           "Chagas da Resistência",
-          "NEX 99% — conversão de recursos da ficha: quando SAN seria reduzida a zero, permite gastar 10 PV para ficar com 1 SAN."
+          "NEX 99% — conversão abstrata dos recursos de RPG: se a SAN fosse chegar a zero, pode debitar 10 PV da ficha para conservar 1 SAN."
         ]
       ],
       "Possuído": [
@@ -832,7 +832,7 @@ window.NEX_SAH={
         ],
         [
           "Tornamo-nos Um",
-          "NEX 99%: Sangue, 6 PE uma vez por rodada recuperam 50 PV e mudam bônus de treinamento das perícias físicas e Intimidação para +35, outras de PRE para −10 até o próximo turno, inclusive se inconsciente. Morte: 6 PE, uma vez por rodada, turno extra ao fim da iniciativa, inclusive inconsciente. Conhecimento: 6 PE uma vez por cena concedem poder elegível pela cena, exceto habilidade de trilha NEX 99%; Vontade DT 15 + 5 por uso anterior na missão; falha perde 1d6 SAN por utilização na missão. Energia: 6 PE uma vez por rodada, teletransporte ficcional em alcance médio; se destino ocupado, use espaço livre mais próximo."
+          "NEX 99% — Sangue: uma vez por rodada, 6 PE restauram 50 PV e alteram temporariamente os bônus de treinamento para +35 nas perícias físicas e Intimidação e −10 nas outras perícias de PRE, até o próximo turno, mesmo inconsciente. Morte: uma vez por rodada, 6 PE concedem turno adicional no final da iniciativa, inclusive inconsciente. Conhecimento: uma vez por cena, 6 PE concedem um poder elegível pela cena, salvo habilidades de trilha de NEX 99%; Vontade DT 15 + 5 por uso anterior na missão, falha custa 1d6 SAN por utilização na missão. Energia: uma vez por rodada, 6 PE permitem teletransporte fictício em alcance médio; se o destino estiver ocupado, selecione o espaço livre mais próximo."
         ]
       ],
       "Parapsicólogo": [
@@ -959,7 +959,7 @@ window.NEX_SAH={
       "element": "Morte",
       "category": "II",
       "spaces": 1,
-      "description": "Enquanto empunhada, 5 PE concedem imediatamente o benefício de uma ação de interlúdio escolhida. Para reutilizar, é necessário gastar uma ação de interlúdio sem receber seu benefício, devolvendo o tempo emprestado.",
+      "description": "Empunhada: gaste 5 PE para receber imediatamente o benefício de uma ação de interlúdio escolhida. Antes de outra ativação, use uma ação de interlúdio sem obter seu benefício, compensando o tempo emprestado.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -967,7 +967,7 @@ window.NEX_SAH={
       "element": "Energia",
       "category": "II",
       "spaces": 1,
-      "description": "Na mecânica de RPG, enquanto equipado, cada ocorrência de dano elétrico ou de Energia de pelo menos 5 pontos recupera 1 PE. O total recuperado por dia não pode ultrapassar duas vezes o Vigor.",
+      "description": "Equipado na ficha: cada evento de dano elétrico ou de Energia de pelo menos 5 pontos restaura 1 PE. Limite diário de recuperação: dobro do Vigor.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -975,7 +975,7 @@ window.NEX_SAH={
       "element": "Conhecimento",
       "category": "III",
       "spaces": 1,
-      "description": "Câmera de aura paranormal com Lente de Revelação. A DT de resistência à lente aumenta em 10. Uma criatura com invisibilidade, incorporeidade ou camuflagem que falhe na resistência também sofre 6d6 de frio.",
+      "description": "Artefato com Lente de Revelação: DT da resistência à lente +10. Se uma criatura invisível, incorpórea ou camuflada falhar nessa resistência, aplique também 6d6 de frio no RPG.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -983,7 +983,7 @@ window.NEX_SAH={
       "element": "Energia",
       "category": "III",
       "spaces": 1,
-      "description": "Energia, categoria III, 1 espaço. Ação padrão e 3 PE geram uma cópia ficcional e turno extra ao final da iniciativa da rodada. Sorteie a cópia que desaparece ao fim dela; efeitos das duas persistem conforme aplicável, sem contar pessoa adicional. Ocultismo DT 15 + 5 por uso adicional no dia; falha reduz atributos à metade (arredonde para baixo). Cada interlúdio recupera 1 ponto de cada atributo.",
+      "description": "Energia, categoria III, 1 espaço. Ação padrão, 3 PE: registre uma duplicata paranormal e um turno adicional no fim da iniciativa desta rodada. Ao encerrá-la, sorteie a duplicata que desaparece; os efeitos de ambas permanecem quando aplicável, sem adicionar outra pessoa. Ocultismo DT 15 + 5 por uso adicional no dia; falha reduz atributos à metade, arredondando para baixo. Cada interlúdio restaura 1 ponto por atributo.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -991,7 +991,7 @@ window.NEX_SAH={
       "element": "Sangue",
       "category": "III",
       "spaces": 1,
-      "description": "Sangue, categoria III, 1 espaço. Efeito paranormal de restauração na ficha: ação padrão, até três rodadas após o evento; não restaura PV normalmente, mas condição morrendo ou morto passa a inconsciente com 1 PV. Remover o item reverte o efeito e impede repetir na mesma parte. 25% de chance de complicação: lento, −1d20 em testes correspondentes ou 25% de chance de confuso em cena tensa, conforme determinação do mestre.",
+      "description": "Sangue, categoria III, 1 espaço. Efeito de restauração exclusivamente na ficha: ação padrão, até três rodadas depois do evento. Não recupera PV de forma comum; Morrendo ou Morto muda para Inconsciente com 1 PV. Retirar o artefato desfaz o efeito e impede reutilização na mesma parte. Chance de 25% de complicação, definida pelo mestre: Lento, −1d20 nos testes pertinentes ou chance de 25% de Confuso em cena tensa.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -999,7 +999,7 @@ window.NEX_SAH={
       "element": "Sangue",
       "category": "III",
       "spaces": 1,
-      "description": "Consumível ficcional de Sangue, categoria III, 1 espaço. Ação padrão concede Arma de Sangue, Sangue de Ferro e Sangue Vivo ao usuário ou alvo adjacente pela cena. Ao terminar, Fortitude DT 20 + 5 por uso anterior desde interlúdio. Falha: 2d4 dano mental; poderes continuam pela cena seguinte junto com Ódio Incontrolável.",
+      "description": "Consumível de RPG, Sangue, categoria III, 1 espaço. Ação padrão: registre Arma de Sangue, Sangue de Ferro e Sangue Vivo no usuário ou personagem adjacente pela cena. Ao terminar, Fortitude DT 20 + 5 por uso anterior desde o interlúdio. Falha: 2d4 de dano mental e manutenção dos poderes na próxima cena, acompanhados de Ódio Incontrolável.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1007,7 +1007,7 @@ window.NEX_SAH={
       "element": "Conhecimento",
       "category": "III",
       "spaces": 1,
-      "description": "Enquanto vestido, concede invisibilidade. No início de cada turno, causa 1 de dano mental ao usuário, ignorando RD.",
+      "description": "Enquanto equipado como vestimenta, concede Invisível ao personagem. No início de cada turno, registre 1 de dano mental, sem aplicar RD.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1015,7 +1015,7 @@ window.NEX_SAH={
       "element": "Energia",
       "category": "II",
       "spaces": 1,
-      "description": "Energia, categoria II, 1 espaço. Ação de movimento permite perceber um ponto ou ser em alcance médio fora do campo visual, inclusive sob cobertura total; +1d20 Percepção. Consuma o artefato para anular dano de Energia recebido e refletir o mesmo valor à origem.",
+      "description": "Energia, categoria II, 1 espaço. Ação de movimento: permite perceber um ponto ou personagem em alcance médio fora do campo de visão, inclusive sob cobertura total; +1d20 em Percepção. Consumir o item no RPG anula dano de Energia recebido e devolve valor igual à sua origem.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1023,7 +1023,7 @@ window.NEX_SAH={
       "element": "Energia",
       "category": "IV",
       "spaces": 2,
-      "description": "Equipamento ficcional de Energia equivalente ao fuzil de precisão com mira telescópica e laser, sem consumo de munição. Dano do elemento Energia. Use as estatísticas da ficha de jogo.",
+      "description": "Item ficcional de Energia. Utilize o modelo de fuzil de precisão da ficha, incluindo os modificadores cadastrados de mira telescópica e laser. Não consome munição no jogo; o tipo de dano é Energia.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1031,7 +1031,7 @@ window.NEX_SAH={
       "element": "Morte",
       "category": "II",
       "spaces": 0.5,
-      "description": "Consumível paranormal fictício. Ação padrão; um personagem voluntário adjacente ou o próprio usuário. Pela cena, vulnerabilidade a balístico e Energia; na primeira vez em que os PV seriam reduzidos a zero, permanece com 1 PV.",
+      "description": "Consumível exclusivamente ficcional. Ação padrão: selecione o próprio personagem ou voluntário adjacente. Até o fim da cena, registre vulnerabilidade a balístico e Energia. Na primeira ocasião em que chegaria a zero PV, conserve 1 PV.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1039,7 +1039,7 @@ window.NEX_SAH={
       "element": "Morte",
       "category": "II",
       "spaces": 0.5,
-      "description": "Com a fotografia paranormal empunhada, pode pagar 1 PE durante busca de pistas para receber +1d20, desde que a perícia tenha relação com o acontecimento retratado. O mestre determina a relação.",
+      "description": "Com o artefato fotográfico empunhado, 1 PE concede +1d20 durante busca de pistas, quando a perícia tem relação com o evento retratado. O mestre confirma a relação.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1047,7 +1047,7 @@ window.NEX_SAH={
       "element": "Sangue",
       "category": "II",
       "spaces": 1,
-      "description": "Sangue, categoria II, 1 espaço. Ação padrão, escolha ponto em alcance médio; efeito sonoro paranormal de raio 30 m pela cena. Em furtividade, a ação distrair tem sucesso automático. Criaturas de Sangue resistem à atração com Vontade DT 35. Reutilizável após uma cena de descanso.",
+      "description": "Sangue, categoria II, 1 espaço. Ação padrão: escolha ponto em alcance médio, com manifestação sonora ficcional de raio 30 m até acabar a cena. A opção Distrair em furtividade tem sucesso automático. Criaturas de Sangue resistem ao efeito com Vontade DT 35. Exige uma cena de descanso para reutilização.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1055,7 +1055,7 @@ window.NEX_SAH={
       "element": "Medo",
       "category": "III",
       "spaces": 1,
-      "description": "Como componente de ritual no jogo, combina os efeitos dos catalisadores ampliador, perturbador, potencializador e prolongador. A conjuração passa a durar uma rodada. Custo ficcional: metade dos PV máximos, contado para dano massivo.",
+      "description": "Catalisador ficcional: reúne os efeitos Ampliador, Perturbador, Potencializador e Prolongador. A conjuração ocupa uma rodada; o custo abstrato registrado é metade dos PV máximos, considerado na regra de dano massivo do RPG.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1063,7 +1063,7 @@ window.NEX_SAH={
       "element": "Morte",
       "category": "I",
       "spaces": 1,
-      "description": "Munição sobrenatural de categoria I. Converte integralmente o tipo de dano do ataque para Morte. Ao fim da cena, o equipamento utilizado é destruído pelo efeito paranormal.",
+      "description": "Munição ficcional de categoria I: substitua todo o tipo de dano da rolagem por Morte. Ao terminar a cena, o item de ataque utilizado torna-se destruído pelo efeito paranormal no RPG.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1071,7 +1071,7 @@ window.NEX_SAH={
       "element": "Morte",
       "category": "II",
       "spaces": 1,
-      "description": "Munição sobrenatural de categoria II. Converte integralmente o tipo de dano do ataque para Morte. Ao fim da cena, o equipamento utilizado é destruído pelo efeito paranormal.",
+      "description": "Munição ficcional de categoria II: converta integralmente o dano da rolagem para Morte. O item de ataque utilizado fica destruído por efeito paranormal no encerramento da cena.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1079,7 +1079,7 @@ window.NEX_SAH={
       "element": "Morte",
       "category": "II",
       "spaces": 1,
-      "description": "Morte, categoria II, 1 espaço. Ligado, detecta seres paranormais em alcance extremo; intensidade permite estimar direção e faixa de alcance. Carga de 12 horas; pode desligar. Criaturas que percebem o som podem ser atraídas. Não substitui rádio gravador comum.",
+      "description": "Morte, categoria II, 1 espaço. Ativo, detecta criaturas paranormais em alcance extremo; a intensidade do sinal indica direção e faixa aproximada. Carga de 12 horas, com opção de desligar. O sinal pode atrair criaturas que o percebam. Não funciona como substituto de gravador comum.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1087,7 +1087,7 @@ window.NEX_SAH={
       "element": "Conhecimento",
       "category": "II",
       "spaces": 1,
-      "description": "Recebe uma carga para cada d20 com resultado 1 em testes de criatura paranormal em alcance médio, até seis cargas. Uma vez por rodada, consome uma para recuperar 1d4 PE. Cada consumo impõe −1 cumulativo em Vontade até o próximo interlúdio.",
+      "description": "Cada d20 com resultado 1 em teste de criatura paranormal em alcance médio adiciona uma carga (máximo de seis). Uma vez por rodada, gaste uma carga para recuperar 1d4 PE; cada gasto acumula −1 em Vontade até o próximo interlúdio.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1095,7 +1095,7 @@ window.NEX_SAH={
       "element": "Sangue",
       "category": "II",
       "spaces": 1,
-      "description": "Sangue, categoria II, 1 espaço. Vestir por ação padrão: faro, visão no escuro, vulnerabilidade a Morte e −2d20 em interações sociais. +1 cumulativo no dano por dia consecutivo equipado. No fim do dia, Fortitude DT 15 + 5 por teste adicional consecutivo; falha perde 1d6 PV. Remover exige ação padrão e mesmo teste; falha perde 1d6 PV. PV perdidos assim só retornam após remoção; efeito encerra com morte do personagem.",
+      "description": "Sangue, categoria II, 1 espaço. Equipar com ação padrão: faro, visão no escuro, vulnerabilidade a Morte e −2d20 em interações sociais. Some +1 cumulativo ao dano do RPG por dia consecutivo equipado. Ao fim de cada dia, Fortitude DT 15 + 5 por teste consecutivo adicional; falha custa 1d6 PV. Retirar exige ação padrão e o mesmo teste, com perda de 1d6 PV em caso de falha. PV perdidos por esse efeito só podem ser recuperados depois da remoção; termina se o personagem morrer.",
       "source": "Sobrevivendo ao Horror"
     },
     {
@@ -1103,7 +1103,7 @@ window.NEX_SAH={
       "element": "Conhecimento",
       "category": "II",
       "spaces": 1,
-      "description": "Também chamado Tábula do Saber Custoso. Enquanto empunhado, permite aplicar o benefício de treinamento em uma perícia a um único teste, perdendo SAN igual ao atributo-chave correspondente.",
+      "description": "Também cadastrado como Tábula do Saber Custoso. Enquanto empunhado, aplica o benefício de treinamento de uma perícia a um único teste; o custo em SAN da ficha é igual ao atributo-chave da perícia.",
       "source": "Sobrevivendo ao Horror"
     }
   ]
