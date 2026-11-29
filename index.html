@@ -5829,7 +5829,7 @@ function abilityRecords(){
    }
    if(name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma'),favorite=opts.find(i=>String(i.id)===String(C.favoriteItem));
-     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title">★ Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(String(C.favoriteItem)===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label></div>';
+     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title"><span class="d20x-favorite-star">★</span> Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(String(C.favoriteItem)===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label></div>';
    }
    if(name==='Lâmina Maldita'){
      const learned=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma');
@@ -6057,7 +6057,7 @@ function abilityRecords(){
    }
    if(a.name==='A Favorita'||a.name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma');
-     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title">★ Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(state.nexAutoChoices?.favoriteItem===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label></div>';
+     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title"><span class="d20x-favorite-star">★</span> Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(state.nexAutoChoices?.favoriteItem===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label></div>';
    }
    if(['Improvisar','Preparado para Tudo','Achado Conveniente'].includes(a.name)&&a.source.startsWith('Trilha:')){
      const key=a.name==='Improvisar'?'improvisarItem':a.name==='Preparado para Tudo'?'preparadoItem':'achadoItem';
@@ -8711,5 +8711,11 @@ root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const
 #sheetScreen .nex-combat-equipped .nex-combat-weapon > button.nex-combat-weapon-toggle[aria-expanded="true"]::before{transform:rotate(225deg)!important}
 #sheetScreen #inventoryList details.nex-item-card-new > summary[data-d20x-arrow-only] > .nex-item-equipped-label{top:50%!important;right:14px!important;transform:translateY(-50%)!important}
 #sheetScreen .nex-combat-equipped .nex-combat-weapon{display:flex!important;align-items:center!important;gap:12px!important;padding-left:10px!important;box-sizing:border-box!important}
+</style>
+<style id="d20x-favorite-final-override">
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry .nex-auto-effect.d20x-favorite-card{display:block!important;background:none!important;border:none!important;outline:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:8px 0!important}
+#sheetScreen #overview #n16AbilityList .d20x-favorite-card>label{display:flex!important;flex-direction:column!important;gap:5px!important;background:none!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+#sheetScreen #overview #n16AbilityList .d20x-favorite-star{color:#e44855!important;font-size:14px!important}
+#sheetScreen #overview #n16AbilityList .d20x-favorite-card select{width:100%!important;max-width:none!important}
 </style>
 </body></html>
