@@ -3015,11 +3015,11 @@ function nexB100WeaponEffects(item,d){
  const tactical=/t[aá]tic/i.test(String(d.proficiency||''));
  const unarmed=/^(desarmado|ataque desarmado|golpe desarmado)$/i.test(String(d.name||item.name||'').trim());
  const skill=state.skills?.Tática||{};
- let margin=(nexHasSheetPower('Golpe de Sorte')?1:0)+(melee&&nexTrailIs('Combatente','Guerreiro',10)?2:0)+(favorite&&nexTrailIs('Combatente','Aniquilador',99)?2:0)+(aimed?2:0)+(selected?.letais===2?5:selected?.letais===1?2:0);
+ let margin=(nexHunterPreyActive()?1:0)+(nexHasSheetPower('Golpe de Sorte')?1:0)+(melee&&nexTrailIs('Combatente','Guerreiro',10)?2:0)+(favorite&&nexTrailIs('Combatente','Aniquilador',99)?2:0)+(aimed?2:0)+(selected?.letais===2?5:selected?.letais===1?2:0);
  const intuitive=ranged&&nexHasSheetPower('Tiro Intuitivo')&&Boolean(R['b189:Tiro Intuitivo']),intuitiveEnhanced=intuitive&&R['b189:Tiro Intuitivo']?.enhanced===true;
  const unarmedBuff=unarmed&&nexHasSheetPower('Ácido Corrosivo')&&S['b189:Ácido Corrosivo'];
  const improvised=nexHasSheetPower('Especialista em Armas Improvisadas')&&/improvisad/i.test(String(d.kind||'')+' '+String(d.name||item.name||''));
- const multiplier=(nexPowerAffinity('Golpe de Sorte')?1:0)+(selected?.destruidores||0)+(intuitiveEnhanced?1:0);
+ const multiplier=(nexHunterPreyActive()?1:0)+(nexPowerAffinity('Golpe de Sorte')?1:0)+(selected?.destruidores||0)+(intuitiveEnhanced?1:0);
  if(intuitive)margin+=2;
  const extraDice=(improvised?1:0)+(melee&&nexHasSheetPower('Golpe Pesado')?1:0)+(favorite&&nexTrailIs('Combatente','Aniquilador',99)?1:0);
  const flatDamage=(unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?10:5):0)+(item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?nexB150Attribute('pre'):0)+(firearm&&nexHasSheetPower('Balística Avançada')?2:0)+(!firearm&&tactical&&(melee||ranged)&&nexHasSheetPower('Ninja Urbano')?2:0)+(ranged&&nexHasSheetPower('Tiro Certeiro')?Math.max(0,Number(state.attributes?.agi)||0):0)+(firearm&&nexTrailIs('Combatente','Incursor',10)?Number(skill.training||0)+Number(skill.other||0)+nexOfficialGrantedSkillBonus('Tática',skill.training)+nexOfficialSkillBonus('Tática'):0);
@@ -3126,12 +3126,13 @@ function nexFocusSelectedSkills(){
  const picks=state.nexAutoChoices?.focoPericiaById||{},rows=nexFocusRecords();
  return [...new Set(rows.map((r,i)=>picks[r.key]??(i===0?state.nexAutoChoices?.focoPericia:'')).filter(Boolean))];
 }
+function nexHunterPreyActive(){return nexHasSheetPower('Estudar a Presa')&&['Sangue','Morte','Conhecimento','Energia','Medo','Realidade','Transmissão'].includes(state.nexAutoChoices?.hunterPrey)&&state.nexAutoSceneUses?.hunterPreyTarget===state.nexAutoChoices.hunterPrey;}
 function nexOfficialExtraSkillDie(name){
  const focus=nexFocusSelectedSkills().includes(name)&&name!=='Luta'&&name!=='Pontaria'&&Number(state.skills?.[name]?.training||0)>0?1:0;
  const ownSpeech=nexTrailIs('Especialista','Negociador',40)?Math.min(nexTrailIs('Especialista','Negociador',65)?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
  const alliedSpeech=Math.max(0,...(Array.isArray(state.nexVttAbilityEffects)?state.nexVttAbilityEffects:[]).filter(e=>e?.kind==='motivatorDice'&&Number(e.remaining)>0).map(e=>Math.min(2,Math.max(0,Number(e.value)||0))));
  const speech=Math.max(ownSpeech,alliedSpeech);
- return nexVttAbilityBonus('dice',name)+nexB150Dice(name)-(['Luta','Pontaria'].includes(name)?nexB189PairPenalty():0)+focus+speech+(nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0)+(name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0);
+ return (nexHunterPreyActive()?1:0)+nexVttAbilityBonus('dice',name)+nexB150Dice(name)-(['Luta','Pontaria'].includes(name)?nexB189PairPenalty():0)+focus+speech+(nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0)+(name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0);
 }
 /* Resistencias automaticas separadas das resistencias manuais para nao duplicar efeitos ao salvar. */
 function nexOfficialInquebravelActive(maxPv){
@@ -3219,6 +3220,7 @@ function nexRitualPotentBonus(){return (nexHasSheetPower('Ritual Potente')?Math.
 function nexOfficialActionPeBonus(){return nexHasSheetPower('Encarar a Morte')&&state.nexAutoChoices?.actionScene===true?(nexPowerAffinity('Encarar a Morte')?3:1):0;}
 function nexOfficialResistances(){
  const result=[];
+ if(nexHunterPreyActive())result.push({kind:'Outro',bonus:5,source:'Trilha: Estudar a Presa · '+state.nexAutoChoices.hunterPrey});
  const p=nexB150Profile();
  if(p?.active&&p.cls==='Combatente'){
   const types={Sangue:['Balístico','Sangue'],Morte:['Perfuração','Morte'],Conhecimento:['Balístico','Conhecimento'],Energia:['Corte','Eletricidade','Fogo','Energia',...(p.stage>=3?['Químico']:[])]}[p.element];
@@ -5563,7 +5565,7 @@ function abilityRecords(){
    if(a.name==='Deixe os Sussurros Guiarem'&&state.nexAutoSceneUses?.sussurros)return {id:'sussurrosTeste',name:a.name,cost:0,bonus:2,mode:'any',note:'Apenas teste de investigação; se falhar, registre a perda de SAN pelo botão da habilidade.'};
    if(a.name==='Rastrear o Paranormal'&&/^Trilha: Caçador/.test(origin))return {id:'rastrearParanormal',name:a.name,cost:0,bonus:0,mode:'revelacao',replaceWith:'Sobrevivência',note:'Apenas testes elegíveis de identificação paranormal no RPG.'};
    if(a.name==='Estudar Fraquezas'&&/^Trilha: Caçador/.test(origin))return {id:'estudarFraquezas',name:a.name,cost:0,bonus:1,mode:'any',note:'Confirme o bônus acumulado e o alvo estudado na mesa; aplica uma unidade do bônus.'};
-   if(a.name==='Estudar a Presa'&&/^Trilha: Caçador/.test(origin))return {id:'estudarPresa',name:a.name,cost:0,bonus:0,extraDice:1,mode:'any',note:'Somente teste contra o tipo de criatura designado.'};
+   if(a.name==='Estudar a Presa'&&/^Trilha: Caçador/.test(origin))return null;
    if(a.name==='Leitor Contumaz'&&/^Trilha: Bibliotecário/.test(origin))return {id:'leitorContumaz',name:a.name,cost:2,bonus:0,bonusDie:8,mode:'any',note:'Ao aplicar o bônus de leitura, acrescenta o dado comprado; o bônus original continua separado.'};
    if(a.name==='Correria Desesperada')return {id:'correria',name:a.name,cost:0,bonus:0,extraDice:1,mode:'any',note:'Somente testes de fuga no RPG; deslocamento extra ainda manual.'};
    if(a.name==='Quem Não Arrisca, Não Petisca'&&origin==='Origem: Caçador de Recompensas')return {id:'quemNaoArrisca',name:a.name,cost:0,bonus:0,extraDice:1,mode:'any',note:'Ative após falha em resistência mental ou de medo; o próximo teste recebe o dado.'};
@@ -5837,7 +5839,7 @@ function abilityRecords(){
    if(name==='Gladiador Paranormal')return box(action('Registrar evento elegível · +2 PE temporários',Number(S.b100Gladiador||0)>=maxValues().peLimit),'Total concedido na cena: '+Number(S.b100Gladiador||0)+'/'+maxValues().peLimit+'.');
    if(name==='Só Mais um Passo...')return box(action('Registrar benefício de RPG · 5 PE',Number(state.pvCurrent)>0),'Somente quando a ficha estiver em 0 PV e o mestre confirmar a condição elegível.');
    if(name==='Remendão')return box(choice('Equipamento da ficha',(state.items||[]).map(i=>[String(i.id),i.name]))+action('Marcar como reparado temporariamente · 1 PE')+ (S.b100Repair?.length?'<small>Itens registrados: '+escape((state.items||[]).filter(i=>S.b100Repair.includes(String(i.id))).map(i=>i.name).join(', '))+'</small>':''),'O registro de estado dura até o fim da cena. Não modifica o item-base.');
-   if(name==='Sombra Fugaz'||name==='Engolir o Choro'||name==='Esconderijo Desesperado'||name==='Atacar das Sombras')return box(input('Total de dados do teste antes da penalidade',0,9,2)+input('Penalidade elegível (dados)',0,9,1)+action('Rolar teste de Furtividade'+(name==='Sombra Fugaz'?' · 3 PE':'')),'Rola com a penalidade indicada dispensada pela habilidade. Não altera valores-base.');
+   if(name==='Sombra Fugaz'||name==='Engolir o Choro'||name==='Esconderijo Desesperado')return box(input('Total de dados do teste antes da penalidade',0,9,2)+input('Penalidade elegível (dados)',0,9,1)+action('Rolar teste de Furtividade'+(name==='Sombra Fugaz'?' · 3 PE':'')),'Rola com a penalidade indicada dispensada pela habilidade. Não altera valores-base.');
    if(name==='Manual do Sobrevivente')return nexBatchSkillControl(a)+box(choice('Condição do descanso',[['precaria','Precária'],['normal','Normal'],['confortavel','Confortável'],['luxuosa','Luxuosa']])+action('Calcular condição de descanso'),'Somente a regra de interlúdio da ficha.');
    if(name==='Através da Lente')return nexBatchSkillControl(a)+box(action('Calcular deslocamento reduzido'),'Deslocamento de RPG enquanto usa o recurso: '+(Number(state.speed||0)/2)+' m.');
    if(name==='Fome do Outro Lado')return box(choice('Elemento',[['Sangue','Sangue'],['Morte','Morte'],['Conhecimento','Conhecimento'],['Energia','Energia']])+input('Resultado do teste de Profissão',0,100,15)+input('Dado secreto informado pelo mestre',1,20,10)+action('Resolver refeição fictícia'),'Registra a consequência de jogo e a RD condicional. Não envolve receita ou substância real.');
@@ -5976,6 +5978,11 @@ function abilityRecords(){
  }
  function nexOfficialAbilityControls(a){
    if(a.homebrew||/homebrew/i.test(a.source))return '';
+   if(a.name==='Atacar das Sombras'&&/^Trilha: Caçador/.test(a.source))return '<small style="display:block;color:var(--muted);margin:8px 0">Efeito passivo · Furtividade</small>';
+   if(a.name==='Estudar a Presa'&&/^Trilha: Caçador/.test(a.source)){
+     const types=['Sangue','Morte','Conhecimento','Energia','Medo','Realidade','Transmissão'],chosen=state.nexAutoChoices?.hunterPrey||'',active=nexHunterPreyActive();
+     return '<div class="nex-auto-effect"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center;margin-bottom:8px"><span>+1d20 · Perícias</span><span>+1 · Margem</span><span>+1 · Multiplicador</span><span>RD 5</span></div><label>Tipo de presa <select data-nex-auto-resource-kind><option value="">Selecione</option>'+types.map(t=>'<option '+(t===chosen?'selected':'')+' value="'+escape(t)+'">'+escape(t)+'</option>').join('')+'</select></label><div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn sm nex-activation-red" data-nex-auto-resource="hunterPrey" style="flex:1">Ativar</button><button type="button" class="btn sm" data-nex-auto-resource="hunterPreyReset" aria-label="Resetar presa" title="Resetar presa" style="width:40px;max-width:40px;color:#e34a58;font-size:20px">↻</button></div><small>'+(active?'Ativo: '+escape(chosen)+' · ':'')+'Ative somente enquanto os testes e efeitos se referirem à presa selecionada. Reinicie ao trocar de alvo.</small></div>';
+   }
    if(/^Trilha: /.test(a.source)){
      const integrated={'Ampliar Ritual':'Escolher alcance ou área na conjuração · +2 PE','Acelerar Ritual':'Escolher execução rápida na conjuração · +4 PE','Rituais Eficientes':'DT dos rituais: +5, calculada na conjuração.','Presença Poderosa':'Limite de PE para conjurar: +'+nexB150Attribute('pre')+' (Presença).','Parareligiosidade':'Selecionar o efeito de catalisador na conjuração · +2 PE'}[a.name];
      if(integrated)return '<div class="nex-auto-effect"><small>'+escape(integrated)+'</small><button type="button" class="btn sm" data-nex-trail-view="casting">Abrir Conjurar</button></div>';
@@ -6390,6 +6397,15 @@ function abilityRecords(){
    if(nextScene){state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.nexAutoTaticaReserve=0;state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;}
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
+     if(key==='hunterPrey'||key==='hunterPreyReset'){
+       if(!nexHasSheetPower('Estudar a Presa'))return;
+       const selected=box?.querySelector('select[data-nex-auto-resource-kind]')?.value;
+       if(key==='hunterPrey'&&!['Sangue','Morte','Conhecimento','Energia','Medo','Realidade','Transmissão'].includes(selected))return toast('Selecione o tipo de presa.');
+       state.nexAutoChoices={...(state.nexAutoChoices||{}),hunterPrey:key==='hunterPrey'?selected:''};
+       state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),hunterPreyTarget:key==='hunterPrey'?selected:''};
+       if(state.nexAutoPending?.id==='estudarPresa')state.nexAutoPending=null;
+       save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
+     }
      const roll=faces=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;};
      if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop'].includes(key)){
        const entry=box?.closest('[data-nex-ability-id]')?.dataset.nexAbilityId,a=abilityRecords().find(x=>x.name+'|'+x.source===entry&&!x.homebrew&&!/homebrew/i.test(x.source||''));
@@ -6538,7 +6554,7 @@ function abilityRecords(){
          if(Number(state.pvCurrent)>0||!confirmed()||!pay(5))return;state.pvCurrent=Math.min(1,maxValues().pv);set('nexAutoRoundUses',mark,true);record('PV da ficha',state.pvCurrent);
        }else if(name==='Remendão'){
          const i=(state.items||[]).find(i=>String(i.id)===select);if(!i||(S.b100Repair||[]).includes(select)||!confirmed()||!pay(1))return;set('nexAutoSceneUses','b100Repair',[...(S.b100Repair||[]),select]);record('Equipamento de jogo reparado temporariamente: '+i.name,1);
-       }else if(['Sombra Fugaz','Engolir o Choro','Esconderijo Desesperado','Atacar das Sombras'].includes(name)){
+       }else if(['Sombra Fugaz','Engolir o Choro','Esconderijo Desesperado'].includes(name)){
          if(!integer(nums[0],0,9)||!integer(nums[1],0,9)||!confirmed()||name==='Sombra Fugaz'&&!pay(3))return;
          const sk=state.skills?.Furtividade||{},pool=nums[0],rolls=Array.from({length:pool||2},()=>roll(20)),b=Number(sk.training||0)+Number(sk.other||0)+nexOfficialSkillBonus('Furtividade')+nexOfficialGrantedSkillBonus('Furtividade',sk.training)+(nexItemBonuses().skills?.Furtividade||0);
          record('Dados: '+rolls.join(', ')+'; penalidade elegível ignorada: '+nums[1],(pool?Math.max(...rolls):Math.min(...rolls))+b);
