@@ -5686,11 +5686,9 @@ function abilityRecords(){
    if(name==='Técnica Secreta'||name==='Técnica Sublime'){
      const options=name==='Técnica Secreta'?[['amplo','Amplo'],['destruidor','Destruidor']]:[['amplo','Amplo'],['destruidor','Destruidor'],['letal','Letal'],['perfurante','Perfurante']];
      const favorite=(state.items||[]).find(i=>String(i.id)===String(C.favoriteItem)&&i.category==='Arma');
-     const active=R.b100FavoriteOptions;
      if(!favorite)return box('','Escolha a arma em A Favorita.');
      const descriptions={amplo:'Alvo extra (mestre)',destruidor:'+1 crítico',letal:'+2 margem',perfurante:'Ignora 5 RD'};
-     const activeKeys={amplo:'amplo',destruidor:'destruidores',letal:'letais',perfurante:'perfurantes'};
-     return box('<div class="nex-favorite-effects">'+options.map(([k,v])=>'<label title="'+escape(descriptions[k])+'"><input type="checkbox" data-b100-effect value="'+k+'" '+(active?(active[activeKeys[k]]?'checked ':'')+'disabled':'')+'>'+escape(v)+' · 2 PE</label>').join('')+'</div>'+action(active?'Ativado':'Ativar',!!active||Number(state.peCurrent)<2),active?'Efeito ativo até a próxima rolagem da favorita · '+favorite.name+'.':'Escolha até 2 efeitos · '+favorite.name+'.');
+     return box('<div class="nex-favorite-effects">'+options.map(([k,v])=>'<label title="'+escape(descriptions[k])+'"><input type="checkbox" data-b100-effect value="'+k+'">'+escape(v)+' · 2 PE</label>').join('')+'</div>'+action('Ativar',true),'Escolha até 2 efeitos · '+favorite.name+'.');
    }
    if(name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma'),favorite=opts.find(i=>String(i.id)===String(C.favoriteItem));
@@ -6150,7 +6148,6 @@ function abilityRecords(){
     const favorite=box.querySelector('[data-nex-auto-resource="b100Action"]');
     if(effects.length&&favorite){
       const selected=effects.filter(x=>x.checked).length,cost=selected*2;
-      if(state.nexAutoRoundUses?.b100FavoriteOptions){favorite.textContent='Ativado';favorite.disabled=true;favorite.classList.add('nex-activation-red');effects.forEach(x=>{x.disabled=true;});return;}
       favorite.textContent='Ativar · '+cost+' PE';
       favorite.disabled=selected<1||selected>2||Number(state.peCurrent)<cost;
       favorite.classList.add('nex-activation-red');
@@ -6348,9 +6345,10 @@ function abilityRecords(){
          const k=name==='Disparo Letal'?'b100Aim':'b100Sneak';if(R[k]||!(state.items||[]).some(i=>i.equipped&&i.category==='Arma'&&String(i.id)===select)||!confirmed()||!pay(1))return;set('nexAutoRoundUses',k,{item:select});
        }else if(name==='Técnica Secreta'||name==='Técnica Sublime'){
          const selected=[...box.querySelectorAll('[data-b100-effect]:checked')].map(x=>x.value),allowed=name==='Técnica Secreta'?['amplo','destruidor']:['amplo','destruidor','letal','perfurante'];
-         if(R.b100FavoriteOptions||!C.favoriteItem||!selected.length||selected.length>2||selected.some(x=>!allowed.includes(x)))return toast('Escolha até dois efeitos.');
+         if(!C.favoriteItem||!selected.length||selected.length>2||selected.some(x=>!allowed.includes(x)))return toast('Escolha até dois efeitos.');
          if(!pay(2*selected.length))return;
          set('nexAutoRoundUses','b100FavoriteOptions',{item:String(C.favoriteItem),letais:selected.filter(x=>x==='letal').length,destruidores:selected.filter(x=>x==='destruidor').length,perfurantes:selected.filter(x=>x==='perfurante').length,amplo:selected.filter(x=>x==='amplo').length});
+         box.querySelectorAll('[data-b100-effect]').forEach(x=>{x.checked=false;x.disabled=false;});nexSyncTrailCost(box);
        }else if(name==='Máquina de Matar'){if(!(state.items||[]).some(i=>i.category==='Arma'&&String(i.id)===select))return;set('nexAutoChoices','favoriteItem',select);}
        else if(name==='Lâmina Maldita'){
          if(!nexTrailIs('Ocultista','Lâmina Paranormal',10))return;const t=(window.NEX_RITUAL_CATALOG?.()||[]).find(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1);if(!t||!window.NEX_LEARN_POWER_RITUAL?.(t.key,1))return toast('Ritual indisponível ou já conhecido.');record('Ritual aprendido',1);
