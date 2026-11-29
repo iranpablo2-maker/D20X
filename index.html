@@ -3190,7 +3190,8 @@ function logResult(label,expression,rolls,total){
   catch(error){console.warn('NEX: falha ao mostrar rolagem no Tabletop',error);}
  }
 }
-function dice(expr,label,extra=0){const clean=String(expr).replace(/\s/g,'').toLowerCase();if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)||clean.length>90){toast('Expressão inválida. Use, por exemplo, 2d6+3.');return;}const tokens=clean.match(/[+-]?(?:\d*d\d+|\d+)/g)||[];let total=extra;let parts=[];let rolled=0,luckUsed=false;for(let token of tokens){const sign=token.startsWith('-')?-1:1;const core=token.replace(/^[+-]/,'');if(core.includes('d')){let [count,faces]=core.split('d').map(Number);if(!count)count=1;if(count>50||faces>1000||faces<2||count<1||rolled+count>70){toast('Limite: 50 dados por termo, até d1000.');return;}let results=[];for(let j=0;j<count;j++){const rand=new Uint32Array(1);crypto.getRandomValues(rand);let value=rand[0]%faces+1;if(!luckUsed&&value===1&&state.nexAutoChoices?.luckEnabled&&nexHasSheetPower('Afortunado')&&(faces!==20||nexPowerAffinity('Afortunado'))){crypto.getRandomValues(rand);value=rand[0]%faces+1;luckUsed=true;}results.push(value);total+=sign*value;}rolled+=count;parts.push(`${sign<0?'-':''}[${results.join(', ')}]`);}else{total+=sign*Number(core);parts.push(token);}}if(extra)parts.push(`bônus ${extra>=0?'+':''}${extra}`);logResult(label,clean+(extra?(extra>=0?'+':'')+extra:''),parts.join(' '),total);}
+function nexValidDiceExpression(expr){const clean=String(expr).replace(/\s/g,'').toLowerCase();if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)||clean.length>90)return false;let rolled=0;for(const token of clean.match(/[+-]?(?:\d*d\d+|\d+)/g)||[]){const core=token.replace(/^[+-]/,'');if(!core.includes('d'))continue;const [raw,faces]=core.split('d');const count=raw===''?1:Number(raw);if(!Number.isInteger(count)||count<1||count>50||!Number.isInteger(Number(faces))||Number(faces)<2||Number(faces)>1000||rolled+count>70)return false;rolled+=count;}return true;}
+function dice(expr,label,extra=0){const clean=String(expr).replace(/\s/g,'').toLowerCase();if(!nexValidDiceExpression(expr)){toast('Expressão de dados inválida ou fora do limite.');return;}if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)||clean.length>90){toast('Expressão inválida. Use, por exemplo, 2d6+3.');return;}const tokens=clean.match(/[+-]?(?:\d*d\d+|\d+)/g)||[];let total=extra;let parts=[];let rolled=0,luckUsed=false;for(let token of tokens){const sign=token.startsWith('-')?-1:1;const core=token.replace(/^[+-]/,'');if(core.includes('d')){let [count,faces]=core.split('d').map(Number);if(!count)count=1;if(count>50||faces>1000||faces<2||count<1||rolled+count>70){toast('Limite: 50 dados por termo, até d1000.');return;}let results=[];for(let j=0;j<count;j++){const rand=new Uint32Array(1);crypto.getRandomValues(rand);let value=rand[0]%faces+1;if(!luckUsed&&value===1&&state.nexAutoChoices?.luckEnabled&&nexHasSheetPower('Afortunado')&&(faces!==20||nexPowerAffinity('Afortunado'))){crypto.getRandomValues(rand);value=rand[0]%faces+1;luckUsed=true;}results.push(value);total+=sign*value;}rolled+=count;parts.push(`${sign<0?'-':''}[${results.join(', ')}]`);}else{total+=sign*Number(core);parts.push(token);}}if(extra)parts.push(`bônus ${extra>=0?'+':''}${extra}`);logResult(label,clean+(extra?(extra>=0?'+':'')+extra:''),parts.join(' '),total);}
 function nexOfficialAttackDamageBonus(a){
   if(!a||typeof a!=='object')return 0;
   if(state.origin==='Lutador'&&a.attackKind==='melee')return 2;
@@ -3229,6 +3230,7 @@ function nexAutoAttackCommit(preview,kind){
 }
 function nexAutoAttackConsume(kind,attackId){
  const target=(state.attacks||[]).find(a=>String(a.id)===String(attackId));
+ if(target&&!nexValidDiceExpression(kind==='attack'?target.test:target.damage))return 0;
  const melee=target?.attackKind==='melee';
  const skill=target?.attackKind?(melee?'Luta':'Pontaria'):'';
  const preview=nexAutoAttackPreview(attackId,skill,melee);
@@ -3257,20 +3259,20 @@ function nexRollAttackDamage(a,extra=0,onlySecondary=false){
  const secondaryType=['Normal','Sangue','Morte','Energia','Conhecimento','Medo'].includes(a.secondaryType)?a.secondaryType:'Normal';
  const secondary=String(a.secondary||'').trim();
  const main=String(a.damage||'').trim();
- const before=log.length;
+ const before=log[0];
  if(onlySecondary){
   if(!secondary){toast('Cadastre o dano secundário antes de rolar.');return;}
   dice(secondary,label+' — dano secundário ('+secondaryType+')');
-  if(log.length>before)toast(label+' · dano secundário ('+secondaryType+'): '+log[0].total);
+  if(log[0]!==before)toast(label+' · dano secundário ('+secondaryType+'): '+log[0].total);
   return;
  }
  dice(main,label+' — dano principal',extra+nexOfficialAttackDamageBonus(a));
- if(log.length===before)return;
+ if(log[0]===before)return;
  const mainResult=log[0];
  if(!secondary){window.NEX_TRAIL_LAST_MELEE(a.attackKind==='melee',mainResult.total);toast(label+' · dano: '+mainResult.total);return;}
- const count=log.length;
+ const previous=log[0];
  dice(secondary,label+' — dano secundário ('+secondaryType+')');
- if(log.length===count)return;
+ if(log[0]===previous)return;
  const secondaryResult=log[0];
  const total=Number(mainResult.total)+Number(secondaryResult.total);
  window.NEX_TRAIL_LAST_MELEE(a.attackKind==='melee',total);
