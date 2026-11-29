@@ -380,7 +380,7 @@ function basicThreatEffectSummary(record,kind){
 function threatSourceMoreInfo(data){
  const source=String(threat?.source||'');
  const page=data?.pdfPage||threat?.page;
- const label=source&&page?source+' · página '+page:source;
+ const label=source&&page?source+' · página da ficha: '+page:source;
  const note='Consulte a publicação oficial para conferir as regras completas, condições e limitações.';
  return '<div>'+(label?'<strong>'+esc(label)+'</strong><br>':'')+esc(note)+'</div>';
 }
