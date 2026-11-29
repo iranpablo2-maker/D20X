@@ -3239,8 +3239,9 @@ function nexAutoAttackPreview(attackId,skill,melee){
  const p=state.nexAutoPending,id=nexAutoAttackIdentity(attackId);
  if(!p||p.kind!=='attack'||(p.targetAttackId&&nexAutoAttackIdentity(p.targetAttackId)!==id)||(p.targetSkill&&p.targetSkill!==skill))return null;
  const amounts=nexAutoAttackValues(p);
- const scale=p.id==='ataqueEspecial'&&melee&&nexTrailIs('Combatente','Guerreiro',99)?2:1;
- return {p,id,skill,attack:amounts.attack*scale,damage:amounts.damage*scale};
+ const isMelee=melee===true||(melee==null&&skill==='Luta');
+ const scale=p.id==='ataqueEspecial'&&isMelee&&nexTrailIs('Combatente','Guerreiro',99)?2:1;
+ return {p,id,skill,scale,attack:amounts.attack*scale,damage:amounts.damage*scale};
 }
 function nexAutoAttackCommit(preview,kind){
  if(!preview||state.nexAutoPending!==preview.p)return;
@@ -5801,8 +5802,8 @@ function abilityRecords(){
   const box=(html,note)=>'<div class="nex-auto-effect">'+html+'<small>'+escape(note)+'</small></div>';
   const act=(label,disabled=false)=>btn('b189Action',label,disabled),note='Confirme a condição da regra de RPG com o mestre. O registro não aplica efeitos a outra ficha.';
   if(n==='Força Opressora'){
-    const last=state.nexTrailLastMelee,ready=last&&!last.used,bonus=ready?5*Math.floor(last.total/10):0;
-    return box(sel('Manobra',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',Number(state.peCurrent)<1),(ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'.':'Rola Luta diretamente. Sem rolagem anterior, o bônus adicional é +0.')+' Se o teste de Derrubar atingir a DT, você pode gastar mais 1 PE para realizar um ataque adicional.');
+    const last=state.nexTrailLastMelee,damage=Math.max(0,Math.floor(Number(last?.total)||0)),bonus=5*Math.floor(damage/10);
+    return box(sel('Manobra',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+'<label>Dano causado <input type="number" min="0" max="999999" step="1" value="'+damage+'" data-nex-forca-damage></label><small data-nex-forca-bonus>Empurrar: +'+bonus+' no teste de Luta</small>'+act('Ativar · 1 PE',Number(state.peCurrent)<1),'Para Empurrar, some +5 por cada 10 de dano confirmado. Se vencer o teste oposto de Derrubar, pode gastar 1 PE para uma rolagem adicional.');
   }
   if(s.skill)return box(sel('Perícia',s.skill.map(v=>[v,v]))+(s.offset?num('Modificador elegível confirmado pelo mestre',0,20,0):'')+(s.skill.some(v=>['Luta','Pontaria'].includes(v))?'<label><input type="checkbox" data-nex-b189-equipment> Aplicar em rolagem de equipamento elegível</label>':'')+act('Preparar próximo teste · '+s.cost+' PE',!!state.nexAutoPending)+nexBatchCancelControl(key),note);
   if(s.toggle)return box(act(R[key]?'Encerrar modo de RPG':'Ativar modo de RPG'), 'Modificador de −1d20 na rolagem de perícias de ataque até a próxima rodada.');
@@ -6084,13 +6085,14 @@ function abilityRecords(){
        }
      }
      const blocked=Boolean(pending)||Number(state.peCurrent)<2;
+     const potencia=nexTrailIs('Combatente','Guerreiro',99);
      const attackLeft=Number(pending?.attackBonus??(pending?.attackTarget==='attack'?pending?.bonus:0))||0;
      const damageLeft=Number(pending?.damageBonus??(pending?.attackTarget==='damage'?pending?.bonus:0))||0;
      return '<div class="nex-auto-effect"><label>Distribuir bônus no próximo ataque <select data-nex-auto-attack-target aria-label="Distribuir Ataque Especial">'+
        options.join('')+'</select></label><div class="actions">'+
-       (active?'<button type="button" class="btn sm" data-nex-auto-cancel>'+(pending.used?'Encerrar efeito':'Cancelar e devolver PE')+'</button><strong>Pendente: +'+attackLeft+' ataque, +'+damageLeft+' dano</strong>':
+       (active?'<button type="button" class="btn sm" data-nex-auto-cancel>'+(pending.used?'Encerrar efeito':'Cancelar e devolver PE')+'</button><strong>Pendente: +'+attackLeft+' ataque, +'+damageLeft+' dano</strong>'+(potencia?'<small>Potência Máxima (corpo a corpo): +'+(attackLeft*2)+' ataque / +'+(damageLeft*2)+' dano</small>':''):
        '<button type="button" class="btn sm primary" data-nex-auto-activate="'+escape(spec.id)+'" '+(blocked?'disabled':'')+'>Ativar Ataque Especial</button>')+
-       '</div><small>Distribua os bônus de +5 entre ataque e dano. O efeito acompanha o mesmo ataque; gastar PE não altera a ficha permanentemente.</small></div>';
+       '</div><small>Distribua os bônus de +5 entre ataque e dano. '+(potencia?'Potência Máxima duplica ambos os bônus no corpo a corpo, sem aumentar o custo. ':'')+'O efeito acompanha o mesmo ataque.</small></div>';
    }
    const options=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec.id;
    const blocked=Boolean(pending)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||options.length===0;
@@ -6226,7 +6228,9 @@ function abilityRecords(){
         if(!nexTrailIs('Combatente','Guerreiro',65))return;
         const last=state.nexTrailLastMelee,button=document.querySelector('button[data-nex-skill-roll="Luta"]');
         if(!button||!['derrubar','empurrar'].includes(select)||!pe(1))return;
-        const bonus=select==='empurrar'&&last&&!last.used?5*Math.floor(last.total/10):0;
+        const entered=Number(box.querySelector('[data-nex-forca-damage]')?.value??last?.total??0);
+        if(select==='empurrar'&&(!Number.isInteger(entered)||entered<0||entered>999999)){state.peCurrent+=1;toast('Informe um valor de dano válido.');return;}
+        const bonus=select==='empurrar'?5*Math.floor(entered/10):0;
         state.nexTrailForcaPending={id:mark,name:n,skill:'Luta',kind:'skill',cost:1,resource:'pe',bonus,equipmentEligible:false,used:false,manobra:select};
         const before=log[0];button.click();
         if(log[0]===before||state.nexTrailForcaPending){state.nexTrailForcaPending=null;state.peCurrent+=1;toast('Não foi possível rolar Luta.');}
@@ -6805,7 +6809,12 @@ function abilityRecords(){
      kind:spec.mode==='attack'?'attack':'skill',attackBonus,damageBonus,used:false,equipmentEligible:spec.mode!=='attack'&&['Luta','Pontaria'].includes(target)&&!spec.replaceWith&&!spec.attributeOverride,
      bonus:spec.bonus,extraDice:spec.extraDice||0,bonusDie,cost,replaceWith:spec.replaceWith||'',attributeOverride:spec.attributeOverride||'',onceScene:!!spec.onceScene,onceSession:!!spec.onceSession,
      source:spec.id,resource:spec.resource||'pe'};
-   save();renderStats();toast('Efeito preparado: '+spec.name+'.');
+   save();renderStats();if(spec.mode==='attack'&&typeof renderAttacks==='function')renderAttacks();toast('Efeito preparado: '+spec.name+'.');
+ });
+ document.addEventListener('input',event=>{
+   if(!event.target.matches('[data-nex-forca-damage]'))return;
+   const value=Math.max(0,Math.floor(Number(event.target.value)||0)),note=event.target.closest('.nex-auto-effect')?.querySelector('[data-nex-forca-bonus]');
+   if(note)note.textContent='Empurrar: +'+(5*Math.floor(value/10))+' no teste de Luta';
  });
  document.addEventListener('change',event=>{
    if(event.target.matches('.nex-estrategista-effect select[data-nex-auto-resource-kind]')){const btn=event.target.closest('.nex-estrategista-effect')?.querySelector('[data-nex-auto-resource="estrategista"]');if(btn)btn.textContent='Ativar · '+Number(event.target.value)+' PE';return;}
@@ -7042,9 +7051,9 @@ function abilityRecords(){
    if(paranoiaSkill===true||paranoiaSkill===calculationName)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),paranoiaSkill:false};
    if(caosActive){const risk=nexPowerAffinity('Valer-se do Caos')?2:5;delete state.nexAutoChoices.caosDT;logResult('Valer-se do Caos','Dado adicional','Resultado separado',caosRoll);if(result<caosDT||caosRoll<=risk){const v=new Uint32Array(1);crypto.getRandomValues(v);const loss=v[0]%4+1;state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-loss);logResult('Valer-se do Caos','1d4 SAN','Custo de RPG',loss);}}
    const expression=pool<=0?(2-pool)+'d20 (menor)':pool+'d20 (maior)';
-   const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+' · Outros '+others+(bonusRoll?' · Dado de habilidade: '+bonusRoll:'')+(pending?' · Habilidade: '+pending.name:'')+(specialAttack?' · Ataque Especial: +'+specialAttack.attack:'')+(firstImpression?' · Primeira Impressão':'');
-   const label=pending?.replaceWith?name+' (usando '+calculationName+')':name;
-   logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),'['+rolls.join(', ')+'] → '+chosen+(specialAttack?' · Ataque Especial +'+specialAttack.attack:''),result);
+   const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+' · Outros '+others+(bonusRoll?' · Dado de habilidade: '+bonusRoll:'')+(pending?' · Habilidade: '+pending.name+(forcaPending?' (+'+Number(forcaPending.bonus||0)+')':''):'')+(specialAttack?' · Ataque Especial: +'+specialAttack.attack:'')+(firstImpression?' · Primeira Impressão':'');
+   const label=forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
+   logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),'['+rolls.join(', ')+'] → '+chosen+(specialAttack?' · Ataque Especial +'+specialAttack.attack:'')+(forcaPending?' · Força Opressora +'+Number(forcaPending.bonus||0):''),result);
    nexAutoSpecialSkillCommit(specialAttack);
    show(button,label,expression,detail,result,false,chosen);
    if(firstImpression){state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),firstImpression:true};save();}
