@@ -6055,9 +6055,9 @@ function abilityRecords(){
      const eligible=Object.keys(NEX_POWER_DETAILS||{}).filter(n=>n!==a.name&&!nexHasSheetPower(n));
      return '<div class="nex-auto-effect">'+selector('Poder emprestado (catálogo paranormal)',eligible.map(n=>[n,n]))+makeButton('transmitirPoder','Ativar · 3 PE',!!state.nexAutoSceneUses?.transmittedPower)+'<small>Confirme que o portador e o personagem cumprem os requisitos. Efeitos passivos que usam o catálogo de poderes são habilitados até o fim da cena.</small></div>';
    }
-   if(a.name==='A Favorita'||a.name==='Técnica Secreta'||a.name==='Máquina de Matar'){
+   if(a.name==='A Favorita'||a.name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma');
-     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title">★ Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(state.nexAutoChoices?.favoriteItem===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label><div class="d20x-favorite-benefit"><span>Redução de categoria</span><strong>−'+(Number(state.nex)>=99?3:Number(state.nex)>=40?2:1)+'</strong></div><small>Outros efeitos de combate ainda manuais.</small></div>';
+     return '<div class="nex-auto-effect d20x-favorite-card"><label><span class="d20x-favorite-title">★ Item favorito</span><select data-nex-auto-origin-choice="favoriteItem"><option value="">Selecione</option>'+opts.map(i=>'<option value="'+escape(String(i.id))+'" '+(state.nexAutoChoices?.favoriteItem===String(i.id)?'selected':'')+'>'+escape(i.name)+'</option>').join('')+'</select></label></div>';
    }
    if(['Improvisar','Preparado para Tudo','Achado Conveniente'].includes(a.name)&&a.source.startsWith('Trilha:')){
      const key=a.name==='Improvisar'?'improvisarItem':a.name==='Preparado para Tudo'?'preparadoItem':'achadoItem';
