@@ -230,7 +230,7 @@ function render(){
  results.innerHTML=list.length?list.map(item=>{
    const index=list.indexOf(item);
    const categoryStat=String((item.stats||[]).find(x=>norm(x[0])==='categoria')?.[1]||'0');
-   const preview={name:item.name,quantity:1,spaces:item.spaces,nexInfo:{tier:categoryStat}};
+   const preview={name:item.name,category:mapCategory[item.section],quantity:1,spaces:item.spaces,nexInfo:{tier:categoryStat}};
    const itemProficiency=weaponTraining(item);
    const lacksProficiency=item.section==='Armas'&&!itemProficiency.allowed;
    const blocked=Boolean(item.missingParameters||lacksProficiency||(window.NEX_CARRY && !window.NEX_CARRY.canAddItem(preview)));
@@ -269,7 +269,7 @@ function add(index){
    range:getStat('Alcance')||'—',tier:getStat('Categoria')||'0',upgrades:'',
    description:String(item.description||''),image:'',catalogSource:String(item.source||''),catalogSection:String(item.section||'')
  };
- if(!window.NEX_CARRY?.canAddItem({...nexInfo,quantity:1})){toast('Este item está bloqueado pelo limite de carga ou de categoria da patente.');render();return;}
+ if(!window.NEX_CARRY?.canAddItem({name:item.name,category:mapCategory[item.section],quantity:1,spaces:item.spaces,nexInfo})){toast('Este item está bloqueado pelo limite de carga ou de categoria da patente.');render();return;}
  state.items.push({id:'nexitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),name:item.name,quantity:1,category:mapCategory[item.section],spaces:item.spaces,description:nexInfo.description,nexInfo,detail:[item.description,...item.stats.map(m=>m.join(': '))].filter(Boolean).join(' · ').slice(0,2000)});
  renderInventory();save();render();toast(item.name+' adicionado ao inventário.');
 }
