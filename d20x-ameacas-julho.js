@@ -388,7 +388,7 @@ window.NEX_JULY_THREAT_DETAILS={
       {
         "name": "Titereira de Sangue",
         "type": "Completa",
-        "effect": "Domina ser em alcance longo que tenha consumido ou recebido seu sangue; Fortitude DT 23 impede ou encerra o controle."
+        "effect": "Controle paranormal sobre ser em alcance longo que recebeu ou consumiu o sangue da personagem. Fortitude DT 23 impede ou encerra o efeito; duração a conferir."
       },
       {
         "name": "Transferir Sangue",
@@ -651,7 +651,7 @@ window.NEX_JULY_THREAT_DETAILS={
       },
       {
         "name": "Alimentar as Chamas",
-        "effect": "Recupera PV quando alvos próximos sofrem dano pela condição em chamas."
+        "effect": "Recupera PV quando alvos próximos sofrem dano pela condição em chamas no RPG. Quantidade e alcance a conferir."
       }
     ],
     "actions": [
@@ -687,11 +687,11 @@ window.NEX_JULY_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Absorver Essência",
-        "effect": "Ganha vantagem progressiva contra alvos de quem se alimentou repetidas vezes."
+        "effect": "Vantagem progressiva de RPG contra alvos dos quais se alimentou repetidamente. Progressão e limites a conferir."
       },
       {
         "name": "Ecos de Essência",
-        "effect": "Utiliza vestígios de memórias para reconhecer vínculos entre seus alvos."
+        "effect": "Reconhece vínculos entre os alvos por vestígios de memórias. A resolução de jogo precisa ser conferida."
       }
     ],
     "actions": [
@@ -705,7 +705,7 @@ window.NEX_JULY_THREAT_DETAILS={
         "name": "Imitar Voz",
         "type": "Livre",
         "damage": "4d6 mental",
-        "effect": "Imita vozes conhecidas para afetar emocionalmente alvos próximos; Vontade pode reduzir o dano."
+        "effect": "Imita vozes conhecidas para afetar emocionalmente alvos próximos. Vontade pode reduzir o dano; DT a conferir."
       }
     ],
     "pdfPage": 67,
@@ -752,15 +752,15 @@ window.NEX_JULY_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Mentem Corrumpere",
-        "effect": "Sua presença pode impor uma influência mental progressiva ligada aos seus ritos."
+        "effect": "A presença pode causar influência mental progressiva ligada aos ritos. Estágios e resolução a conferir."
       },
       {
         "name": "Murus Idolorum",
-        "effect": "Manifesta uma parede de ídolos com efeitos de Conhecimento, relacionada à sua proteção."
+        "effect": "Parede paranormal de ídolos, associada a efeitos de Conhecimento e à proteção da criatura. Efeitos específicos a conferir."
       },
       {
         "name": "Enigma de Medo",
-        "effect": "A proteção depende de ritos; interrompê-los é essencial para enfraquecer a criatura."
+        "effect": "A proteção depende de ritos; interrompê-los enfraquece a criatura. Condições de interrupção e efeitos a conferir."
       }
     ],
     "actions": [
@@ -774,7 +774,7 @@ window.NEX_JULY_THREAT_DETAILS={
       {
         "name": "Gnosis Absoluta",
         "type": "Reação",
-        "effect": "Pode aumentar a resistência ao tipo de dano recebido quando está em estágio elevado."
+        "effect": "Pode aumentar a resistência ao tipo de dano recebido quando está em estágio elevado. Estágios e valores a conferir."
       }
     ],
     "pdfPage": 70,
@@ -892,7 +892,7 @@ window.NEX_JULY_THREAT_DETAILS={
       {
         "name": "Olhar da Curiosidade Mórbida",
         "type": "Padrão",
-        "effect": "Alvo em alcance médio deve resistir com Reflexos ou Vontade DT 21, ou fica fascinado até a condição terminar."
+        "effect": "Alvo em alcance médio: Reflexos ou Vontade DT 21. Falha causa fascinado até o término da condição; duração a conferir."
       }
     ],
     "pdfPage": 44,
