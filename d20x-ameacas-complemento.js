@@ -53,23 +53,23 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — DEDOS ÓSSEOS",
         "test": "3d20+5",
         "damage": "1d6+5 corte",
-        "effect": "Três ataques; alcance natural de 3m."
+        "effect": "Ação de RPG: três rolagens de ataque, com alcance natural de 3m."
       },
       {
         "type": "LIVRE",
         "name": "AGARRÃO",
         "test": "3d20+5",
-        "effect": "Após acertar dedos ósseos, pode tentar a manobra agarrar."
+        "effect": "Acerto na ação Dedos Ósseos libera uma tentativa da manobra Agarrar."
       },
       {
         "type": "PADRÃO",
         "name": "BATER DESESPERADO",
-        "effect": "Pessoas e animais a até 9m ficam atordoados por uma rodada; Vontade DT 14 reduz a abalado. Sucesso torna imune até fim da cena."
+        "effect": "Área de 9m: pessoas e animais recebem Atordoado por uma rodada. Sucesso em Vontade (DT 14) troca por Abalado e concede imunidade ao efeito até o fim da cena."
       },
       {
         "type": "COMPLETA",
         "name": "TRAGAR",
-        "effect": "Alvo agarrado Médio ou menor permanece agarrado e imóvel. Na aplicação e no início de cada turno do alvo, 2d4 mental; Vontade DT 14 reduz à metade. Limite de um alvo; termina quando a criatura é derrotada."
+        "effect": "Alvo Agarrado de tamanho Médio ou menor conserva a condição e fica imóvel. A aplicação e cada início de turno do alvo causam 2d4 de dano mental; Vontade (DT 14) reduz à metade. Máximo de um alvo; termina com a derrota da criatura."
       }
     ],
     "abilities": [
@@ -79,7 +79,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Parte do cenário",
-        "effect": "+10 em Furtividade em ambientes adequados quando na forma de caixão. Personagem treinado que procura ameaças pode usar reação para Ocultismo DT 20 e detectar presença paranormal."
+        "effect": "Na forma de caixão, em cenário adequado, Furtividade +10. Personagem treinado que busca ameaças pode usar reação e Ocultismo (DT 20) para detectar presença paranormal."
       }
     ]
   },
@@ -148,46 +148,46 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — GARRAS",
         "test": "3d20+10",
         "damage": "2d6+5 corte",
-        "effect": "Dois ataques."
+        "effect": "A ação possui duas rolagens de ataque."
       },
       {
         "type": "PADRÃO",
         "name": "AGREDIR — CUSPE ÁCIDO",
         "test": "3d20+10",
         "damage": "3d12 Sangue",
-        "effect": "Alcance curto."
+        "effect": "Alcance da ação na ficha: curto."
       },
       {
         "type": "LIVRE",
         "name": "VOMITAR ÁCIDO",
-        "effect": "Se acertar ambos os ataques de garra na mesma ação Agredir contra um alvo, causa 1d12 Sangue adicional."
+        "effect": "Dois acertos de Garras contra o mesmo alvo na ação Agredir acrescentam 1d12 de Sangue ao dano de RPG."
       },
       {
         "type": "REAÇÃO",
         "name": "AGARRÃO",
         "test": "3d20+12",
-        "effect": "Se ambos os ataques de garra atingirem o mesmo alvo na ação Agredir, pode tentar agarrá-lo."
+        "effect": "Dois acertos de Garras no mesmo alvo durante Agredir liberam tentativa de Agarrar."
       },
       {
         "type": "COMPLETA",
         "name": "CAMUFLAGEM SOBRENATURAL",
-        "effect": "Se nenhuma pessoa a observa, fica imóvel e recebe camuflagem total e +10 Furtividade."
+        "effect": "Enquanto não observada por pessoas, permanece imóvel, com camuflagem total e Furtividade +10."
       },
       {
         "type": "COMPLETA",
         "name": "INCUBAR OVOS",
-        "effect": "Contra alvo agarrado, teste 3d20+10. Acerto aplica efeito paranormal com 1d4 marcadores; Fortitude DT 5 + 5 por marcador evita. Usa a progressão da doença Sangue Quente com estágio IV adicional."
+        "effect": "Contra alvo Agarrado, teste 3d20+10. Sucesso aplica 1d4 marcadores paranormais; Fortitude (DT 5 + 5 por marcador) evita. Consulte a progressão ficcional de Sangue Quente, incluindo estágio IV."
       },
       {
         "type": "COMPLETA",
         "name": "INVESTIDA INSECTOIDE",
-        "effect": "Em posição elevada em relação a alvo em alcance médio, resolve investida e dois ataques de garra com o bônus correspondente."
+        "effect": "Ação de RPG condicionada a posição elevada e alvo em alcance médio; resolva Investida e duas rolagens de Garras com o bônus previsto."
       }
     ],
     "abilities": [
       {
         "name": "Fluidos repugnantes",
-        "effect": "Ser que causa dano corpo a corpo ou em alcance curto à Mescla, ou sofre dano de Sangue dela, fica enjoado por uma rodada; Fortitude DT 20 evita."
+        "effect": "Recebe Enjoado por uma rodada quem causar dano corpo a corpo ou em alcance curto à criatura ou receber dela dano de Sangue. Fortitude (DT 20) evita."
       },
       {
         "name": "Percepção multifacetada",
@@ -273,14 +273,14 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — LÂMINA ESPECTRAL",
         "test": "2d20+10",
         "damage": "1d4+31 Energia",
-        "effect": "Crítico 19."
+        "effect": "Margem de crítico registrada: 19."
       },
       {
         "type": "PADRÃO",
         "name": "AGREDIR — PISTOLA SINALIZADORA ESPECTRAL",
         "test": "3d20+15",
         "damage": "2d6+32 Energia",
-        "effect": "Alcance curto."
+        "effect": "Parâmetro de alcance no RPG: curto."
       },
       {
         "type": "LIVRE",
@@ -325,13 +325,13 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "COMPLETA",
         "name": "ATERRORIZAR",
-        "effect": "Pessoas e animais em alcance curto sofrem 2d8 mental; Vontade DT 15 reduz à metade."
+        "effect": "Pessoas e animais em alcance curto recebem 2d8 de dano mental; Vontade (DT 15) reduz à metade."
       }
     ],
     "abilities": [
       {
         "name": "Balística avançada",
-        "effect": "+2 no dano com armas táticas de fogo, já aplicado no ataque à distância."
+        "effect": "Bônus de dano de RPG +2 para a categoria de equipamento indicada; já incluído no ataque à distância da ficha."
       }
     ],
     "pe": 66
@@ -394,33 +394,33 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "ARRASTAR REPULSIVO",
-        "effect": "Até o próximo turno, durante seu deslocamento, seres e objetos escolhidos em sua área podem ser movidos junto. Atletismo DT 20 evita; seres afetados recebem 4d6 Sangue e caído."
+        "effect": "Até o próximo turno, durante movimento, seres e objetos selecionados na área podem acompanhar a criatura. Atletismo (DT 20) evita; personagens afetados recebem 4d6 de Sangue e Caído."
       },
       {
         "type": "PADRÃO",
         "name": "RASTRO CORROSIVO",
-        "effect": "Até o próximo turno, os espaços percorridos tornam-se terreno difícil; entrar ou começar turno na área causa 1d6 ácido, uma vez por rodada por ser."
+        "effect": "Até o próximo turno, as casas percorridas contam como terreno difícil. Entrar ou iniciar turno na área causa 1d6 de ácido no RPG, limitado a uma aplicação por ser por rodada."
       },
       {
         "type": "PADRÃO",
         "name": "SIMULAR CORPO",
-        "effect": "Pode assumir silhueta de pessoa, animal ou objeto. Em penumbra ou escuridão, +10 Furtividade para esconder-se e Enganação para disfarce."
+        "effect": "Pode representar a silhueta de pessoa, animal ou objeto. Sob penumbra ou escuridão, +10 em Furtividade para esconder-se e em Enganação para disfarce no jogo."
       },
       {
         "type": "COMPLETA",
         "name": "CONSUMIR",
-        "effect": "Efeito ficcional contra ser inconsciente com 0 PV em sua área: recupera 20 PV."
+        "effect": "Efeito de RPG condicionado a ser inconsciente com 0 PV na área; restaure 20 PV da criatura."
       },
       {
         "type": "COMPLETA",
         "name": "DESLIZAR NOJENTO",
-        "effect": "Percorre três vezes o deslocamento padrão se não estiver atravessando espaço apertado."
+        "effect": "Deslocamento ficcional igual ao triplo do padrão, exceto ao passar por espaços apertados."
       }
     ],
     "abilities": [
       {
         "name": "Matéria nociva",
-        "effect": "Entrar ou começar turno em sua área causa 6d6 Sangue, lento e enjoado por uma rodada; Fortitude DT 20 reduz dano à metade e evita lento. Uma aplicação por rodada."
+        "effect": "Entrada ou início de turno na área: 6d6 de Sangue, Lento e Enjoado por uma rodada. Fortitude (DT 20) reduz o dano à metade e evita Lento. Uma aplicação por rodada."
       },
       {
         "name": "Amorfo",
@@ -472,17 +472,17 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "CONGELAR",
-        "effect": "Área de 90m: 2d8 frio; Fortitude DT 20 reduz à metade. Altera iluminação e condições ambientais conforme o mestre, até fim da cena ou missão."
+        "effect": "Área de 90m: 2d8 de frio; Fortitude (DT 20) reduz à metade. Iluminação e condições ambientais do cenário mudam a critério do mestre, até o fim da cena ou missão."
       },
       {
         "type": "PADRÃO",
         "name": "BEIJO GÉLIDO",
-        "effect": "Efeito paranormal de Energia que causa dano e impõe lento ao personagem; Fortitude DT 20 reduz o dano."
+        "effect": "Manifestação de Energia com dano de jogo e condição Lento; Fortitude (DT 20) reduz o dano."
       },
       {
         "type": "MOVIMENTO",
         "name": "GRANIZO PERFURANTE",
-        "effect": "Se combinar com Congelar na mesma rodada, seres sem cobertura na área recebem 2d8 perfuração; Reflexos DT 20 reduz à metade."
+        "effect": "Se usada com Congelar na mesma rodada, aplica 2d8 de perfuração no RPG a seres da área sem cobertura. Reflexos (DT 20) reduz à metade."
       }
     ],
     "abilities": [
@@ -539,7 +539,7 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Parasita invisível",
-        "effect": "A entidade é normalmente imperceptível e incorpórea; Vontade DT 25 evita a infecção."
+        "effect": "Entidade normalmente imperceptível e Incorpórea; Vontade (DT 25) evita a condição paranormal."
       },
       {
         "name": "Parasitose melancólica",
@@ -613,46 +613,46 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — GARRAS",
         "test": "4d20+20",
         "damage": "2d6+10 corte",
-        "effect": "Quatro ataques."
+        "effect": "Quantidade de rolagens na ação: quatro."
       },
       {
         "type": "REAÇÃO",
         "name": "AGARRÃO",
         "test": "4d20+22",
-        "effect": "Pode tentar agarrar após acertar uma garra."
+        "effect": "Acerto de Garras permite tentar a manobra Agarrar."
       },
       {
         "type": "LIVRE",
         "name": "DILACERAR",
-        "effect": "Uma vez por rodada, dois acertos de garra no mesmo alvo acrescentam 1d12+10 perfuração."
+        "effect": "Uma vez por rodada, dois acertos de Garras no mesmo alvo adicionam 1d12+10 de perfuração no RPG."
       },
       {
         "type": "REAÇÃO",
         "name": "INSTINTOS BESTIAIS",
-        "effect": "Uma vez por rodada, evita integralmente dano de ataque à distância ou efeito de área."
+        "effect": "Uma vez por rodada, anula o dano de um ataque à distância ou de um efeito de área da ficha."
       },
       {
         "type": "COMPLETA",
         "name": "BOCARRA TORTURADORA",
-        "effect": "Ação completa sobre um alvo já agarrado; mantém essa condição, estabelece cobertura e aplica dano recorrente de jogo."
+        "effect": "Ação completa: exige alvo Agarrado, mantém a condição, estabelece cobertura e aplica dano recorrente no RPG."
       },
       {
         "type": "COMPLETA",
         "name": "INVESTIDA BRUTAL",
-        "effect": "Mecânica de combate: até o dobro do deslocamento, não exige linha reta; resolve investida com dois ataques de garra."
+        "effect": "Ação de tabuleiro com até o dobro do deslocamento, sem exigência de linha reta; resolva Investida e duas rolagens de Garras."
       },
       {
         "type": "PADRÃO",
         "name": "AGREDIR — MORDIDA",
         "test": "4d20+20",
         "damage": "3d12+10 perfuração",
-        "effect": "Ataque corpo a corpo."
+        "effect": "Tipo de ação na ficha: ataque corpo a corpo."
       }
     ],
     "abilities": [
       {
         "name": "Besta da mata",
-        "effect": "Em mata fechada, +10 Furtividade e camuflagem total contra seres além de 9m."
+        "effect": "Em cenário de mata fechada, Furtividade +10 e camuflagem total perante seres a mais de 9m."
       },
       {
         "name": "Regeneração acelerada",
@@ -713,42 +713,42 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — MORDIDA",
         "test": "4d20+25",
         "damage": "4d10+20 perfuração",
-        "effect": "Ataque corpo a corpo."
+        "effect": "Ação cadastrada como ataque corpo a corpo."
       },
       {
         "type": "REAÇÃO",
         "name": "AGARRÃO",
         "test": "4d20+30",
-        "effect": "Após acerto de tentáculo, teste 4d20+30. Mantém um alvo agarrado sem perder os ataques de tentáculo."
+        "effect": "Acerto de Tentáculo libera teste de Agarrar (4d20+30). Pode manter um alvo na condição sem perder as ações de Tentáculos."
       },
       {
         "type": "LIVRE",
         "name": "MASTIGAR",
-        "effect": "Uma vez por rodada, após dois acertos de tentáculo no mesmo alvo, ataque adicional de mordida."
+        "effect": "Uma vez por rodada, dois acertos de Tentáculos no mesmo alvo permitem a ação adicional Mordida."
       },
       {
         "type": "COMPLETA",
         "name": "ENGOLIR",
         "test": "4d20+30",
-        "effect": "Se começa o turno com um alvo agarrado, realiza nova manobra; o sucesso aprisiona o personagem, enquanto a falha o libera."
+        "effect": "Ao iniciar turno com alvo Agarrado, resolva uma nova manobra. Sucesso mantém o personagem aprisionado pelo efeito paranormal; falha o libera."
       },
       {
         "type": "COMPLETA",
         "name": "ONDA ENERGÉTICA",
-        "effect": "Dispositivos eletrônicos em raio de 90m sofrem efeito paranormal conforme decisão do mestre; Vontade DT 25 do portador protege item."
+        "effect": "Efeito sobrenatural sobre dispositivos eletrônicos num raio de 90m, conforme decisão do mestre. Vontade (DT 25) do portador protege o item."
       },
       {
         "type": "PADRÃO",
         "name": "AGREDIR — TENTÁCULOS",
         "test": "4d20+25",
         "damage": "2d10+10 impacto",
-        "effect": "Seis ataques; no máximo dois por alvo em uma ação Agredir."
+        "effect": "Resolva seis ataques da ficha, limitados a dois por alvo na mesma ação Agredir."
       }
     ],
     "abilities": [
       {
         "name": "Camuflagem submersa",
-        "effect": "Submerso: camuflagem a 1,5m, total além disso e +10 Furtividade."
+        "effect": "Submerso no cenário: camuflagem a 1,5m, camuflagem total além desse alcance e Furtividade +10."
       },
       {
         "name": "Regeneração acelerada",
@@ -806,7 +806,7 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — GARRAS",
         "test": "5d20+30",
         "damage": "4d10+30 corte",
-        "effect": "Dois ataques corpo a corpo."
+        "effect": "Duas rolagens de ataque corpo a corpo no RPG."
       },
       {
         "type": "MOVIMENTO",
@@ -816,12 +816,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "ENCARAR O ABISMO",
-        "effect": "Alvo em alcance curto sofre 4d10+30 Morte e revela memórias e pensamentos; Vontade DT 35 reduz à metade e evita revelação."
+        "effect": "Alvo em alcance curto: 4d10+30 de Morte e revelação sobrenatural de pensamentos e lembranças. Vontade (DT 35) reduz o dano à metade e impede a revelação."
       },
       {
         "type": "PADRÃO",
         "name": "REVELAR A AMPULHETA",
-        "effect": "Pessoas até 36m que vejam a ampulheta sofrem 8d6 mental; Vontade DT 35 reduz à metade."
+        "effect": "Pessoas a até 36m que percebam visualmente a ampulheta recebem 8d6 de dano mental; Vontade (DT 35) reduz à metade."
       },
       {
         "type": "COMPLETA",
@@ -886,23 +886,23 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "POSSUIR OBJETO",
-        "effect": "Uma vez por rodada, quando não observado, efeito telecinético contra ser em alcance médio causa 4d6 impacto; Reflexos DT 35 reduz à metade. Dano dobra para objeto de grande porte."
+        "effect": "Uma vez por rodada, enquanto não observado, manifestação telecinética contra alvo em alcance médio: 4d6 de impacto no RPG; Reflexos (DT 35) reduz à metade. Dobre o dano para objeto de grande porte."
       },
       {
         "type": "PADRÃO",
         "name": "ATERRORIZAR",
-        "effect": "Seres escolhidos a até 9m recebem 7d8 mental; Vontade DT 35 reduz à metade."
+        "effect": "Alvos escolhidos até 9m recebem 7d8 de dano mental; Vontade (DT 35) reduz à metade."
       },
       {
         "type": "COMPLETA",
         "name": "PISCAR",
-        "effect": "Até três vezes por cena, teletransporte a espaço livre em alcance extremo, sem exigir visão. Se adjacente a um ser ao surgir, pode usar Aterrorizar contra ele como ação livre."
+        "effect": "Até três usos por cena: teletransporte sobrenatural para espaço livre em alcance extremo, mesmo sem visão. Ao aparecer adjacente a um ser, pode usar Aterrorizar como ação livre contra ele."
       }
     ],
     "abilities": [
       {
         "name": "Ele não existe",
-        "effect": "Enquanto observado diretamente, inclusive por reflexo, é invisível, inaudível, incorpóreo e tem sucesso automático em Furtividade; sem observação, perde essas características. Combater sem olhar aplica penalidades de cego."
+        "effect": "Sob observação direta ou por reflexo, possui Invisível, Inaudível, Incorpóreo e sucesso automático em Furtividade. Sem observação, perde esses benefícios. Ações de combate sem visão seguem as penalidades de Cego."
       },
       {
         "name": "Vulnerabilidade à luz",
@@ -967,53 +967,53 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — GARRAS",
         "test": "5d20+35",
         "damage": "8d8+20 corte",
-        "effect": "Dois ataques."
+        "effect": "Resolva duas rolagens de ataque."
       },
       {
         "type": "PADRÃO",
         "name": "AGREDIR — JATO VENENOSO",
         "test": "5d20+35",
         "damage": "8d12 Morte",
-        "effect": "Alcance longo; aplica Veneno Mortal."
+        "effect": "Alcance longo no RPG; aplique o efeito Veneno Mortal da ficha."
       },
       {
         "type": "REAÇÃO",
         "name": "AGARRÃO",
         "test": "5d20+37",
-        "effect": "Após acerto de cauda, pode tentar agarrar."
+        "effect": "Acerto da ação Cauda libera tentativa de Agarrar."
       },
       {
         "type": "LIVRE",
         "name": "DILACERAR",
-        "effect": "Se ambos os ataques de garra acertarem, acrescenta 8d8 corte."
+        "effect": "Dois acertos de Garras acrescentam 8d8 de corte ao dano de jogo."
       },
       {
         "type": "PADRÃO",
         "name": "SUSSURRAR MALÉFICO",
-        "effect": "Ser em alcance médio recebe 6d10 mental; Vontade DT 40 reduz à metade."
+        "effect": "Alvo em alcance médio recebe 6d10 de dano mental. Vontade (DT 40) reduz à metade."
       },
       {
         "type": "PADRÃO",
         "name": "SUGESTÕES IRRESISTÍVEIS",
-        "effect": "Ser em alcance médio testa Vontade DT 40; falha obriga olhar para a Medusa até começo do próximo turno."
+        "effect": "Alvo em alcance médio: Vontade (DT 40). Falha aplica compulsão paranormal de olhar para a Medusa até o início do próximo turno."
       },
       {
         "type": "COMPLETA",
         "name": "RASTEJAR IMPARÁVEL",
-        "effect": "Até dobro do deslocamento, ignorando terreno difícil. Se terminar adjacente a ser, pode realizar ataque de garras ou cauda como ação livre."
+        "effect": "Movimento de RPG de até o dobro do deslocamento, sem penalidade de terreno difícil. Se terminar adjacente a um ser, pode resolver Garras ou Cauda como ação livre."
       },
       {
         "type": "PADRÃO",
         "name": "AGREDIR — CAUDA",
         "test": "5d20+35",
         "damage": "8d8+40 impacto",
-        "effect": "Alcance curto."
+        "effect": "Alcance cadastrado: curto."
       }
     ],
     "abilities": [
       {
         "name": "Camuflagem sombria",
-        "effect": "Penumbra/escuridão: camuflagem e +10 Furtividade."
+        "effect": "Em penumbra ou escuridão, recebe camuflagem e Furtividade +10."
       },
       {
         "name": "Conhecimento de eras",
@@ -1021,15 +1021,15 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Olhar petrificante",
-        "effect": "Contato visual direto exige Reflexos DT 40; falha aplica petrificado. Derrotar a Medusa desfaz a condição. Combater sem olhar aplica penalidades de cego."
+        "effect": "Contato visual direto: Reflexos (DT 40); falha aplica Petrificado. A derrota da criatura encerra a condição. Combate sem visão segue penalidades de Cego."
       },
       {
         "name": "Recuperação acelerada",
-        "effect": "Cura Acelerada 20, exceto dano de críticos ou ataque de corte contra localização específica (Defesa 60)."
+        "effect": "Cura Acelerada 20; não se aplica ao dano de críticos ou ao efeito de corte na localização especial da ficha (Defesa 60)."
       },
       {
         "name": "Veneno mortal",
-        "effect": "Acerto de garras ou jato aplica envenenado. No início de cada turno do alvo, Fortitude DT 40; falha causa 4d10 Morte, sucesso encerra o efeito."
+        "effect": "Acerto de Garras ou Jato aplica Envenenado como condição ficcional. No início de cada turno do alvo, Fortitude (DT 40): falha causa 4d10 de Morte; sucesso encerra a condição."
       }
     ]
   },
@@ -1089,46 +1089,46 @@ window.NEX_THREAT_DETAILS={
         "name": "AGREDIR — GARRAS",
         "test": "5d20+40",
         "damage": "4d10+10 corte",
-        "effect": "Dois ataques corpo a corpo."
+        "effect": "Ação com duas rolagens de ataque corpo a corpo."
       },
       {
         "type": "REAÇÃO",
         "name": "AGARRÃO",
         "test": "5d20+42",
-        "effect": "Após acerto de tentáculo, pode tentar agarrar. O efeito termina se o tentáculo for destruído (Defesa 30, 50 PV, imunidade Morte e Sangue, vulnerabilidade Energia); a criatura também perde 50 PV."
+        "effect": "Acerto de Tentáculo libera Agarrar. Destruir o tentáculo na ficha encerra a condição: Defesa 30, 50 PV, imunidade a Morte e Sangue, vulnerabilidade a Energia. A criatura perde também 50 PV."
       },
       {
         "type": "PADRÃO",
         "name": "AGREDIR — TENTÁCULOS",
         "test": "5d20+40",
         "damage": "4d10+20 impacto",
-        "effect": "Alcance médio."
+        "effect": "Alcance da ação de RPG: médio."
       },
       {
         "type": "COMPLETA",
         "name": "DERRETER",
         "damage": "4d10+10 Morte + 4d10+10 Sangue",
-        "effect": "Contra alvo agarrado; Fortitude DT 40 reduz à metade."
+        "effect": "Exige alvo Agarrado; Fortitude (DT 40) reduz o dano de jogo à metade."
       },
       {
         "type": "COMPLETA",
         "name": "DISSOLVER",
         "damage": "4d10+20 químico",
-        "effect": "Contra alvo agarrado; Fortitude DT 40 reduz à metade. Recupera PV iguais ao dano causado."
+        "effect": "Contra alvo Agarrado, Fortitude (DT 40) reduz o dano à metade. A criatura recupera PV em valor igual ao dano aplicado."
       }
     ],
     "abilities": [
       {
         "name": "Quadros",
-        "effect": "Observar uma das sete pinturas pode exigir Vontade DT 40 e produzir o efeito narrativo Entrar no Quadro; 8d8 mental, Vontade DT 40 evita. A manifestação deteriora a Membrana."
+        "effect": "Observar uma das sete pinturas pode exigir Vontade (DT 40) e acionar Entrar no Quadro. Efeito de 8d8 de dano mental, evitado por Vontade (DT 40). A manifestação enfraquece a Membrana."
       },
       {
         "name": "O sino",
-        "effect": "A manifestação sonora pode impedir que o personagem se afaste da criatura até o fim da cena; repete-se no início de seus turnos."
+        "effect": "Efeito sonoro ficcional pode restringir o afastamento do personagem até acabar a cena; repete-se a cada início de turno do personagem."
       },
       {
         "name": "Frenesi de Sangue",
-        "effect": "Machucado: Vig 5, Fortitude 5d20+30, escalada 15m, duas ações padrão e duas de movimento. O sino aplica compulsão ficcional em vez de pasmo; novo teste de Vontade e imunidade pela cena após sucesso."
+        "effect": "Quando Machucado: VIG 5, Fortitude 5d20+30, escalada 15m, duas ações padrão e duas de movimento. O sino substitui Pasmo por compulsão ficcional; novo teste de Vontade, com imunidade pela cena em caso de sucesso."
       }
     ]
   },
