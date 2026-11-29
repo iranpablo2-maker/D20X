@@ -2425,6 +2425,12 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-activation-unboxed>.actions,#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-activation-unboxed>.d20x-reduction-actions{background:transparent!important;border:0!important;box-shadow:none!important}
 #sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-activation-unboxed button.nex-activation-red{justify-self:start;max-width:100%}
 </style>
+<style id="d20x-sorriso-actions">
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-sorriso-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+#n16AbilityList .d20x-sorriso-row{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#sheetScreen #n16AbilityList .d20x-sorriso-row>button{width:auto!important;max-width:100%;white-space:normal;background:#b72b3d!important;border:1px solid #dc4354!important;color:#fff!important}
+#n16AbilityList .d20x-sorriso-row>small{font-size:11px;line-height:1.4}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6029,7 +6035,8 @@ function abilityRecords(){
    if(a.name==='Turno Invertido'&&a.source==='Origem: Funcionário de Beira de Estrada')return '<div class="nex-auto-effect">'+makeButton('turnoDescanso','Registrar descanso sem gastar ação',!!state.nexAutoMissionUses?.turnoDescanso)+' '+makeButton('novaMissao','Nova missão')+'<small>Uma vez por missão; aplique as condições de descanso aprovadas pela mesa.</small></div>'+nexBatchSkillControl(a);
    if(a.name==='O Sorriso'&&isTrail('Agente Secreto')){
      const last=state.nexLastSkillRoll,valid=last&&['Diplomacia','Enganação'].includes(last.name)&&!last.used?.sorriso;
-     return '<div class="nex-auto-effect">'+makeButton('sorrisoRepetir','Repetir teste fracassado · 2 PE',!valid||Number(state.peCurrent)<2)+'<small>Último teste elegível: '+escape(valid?last.name:'nenhum')+'. O novo resultado substitui o anterior.</small></div>'+nexBatchSkillControl(a);
+     const pending=state.nexAutoPending,active=pending?.id==='sorrisoCalma',used=!!state.nexAutoSceneUses?.sorrisoCalma;
+     return '<div class="nex-auto-effect d20x-sorriso-actions"><div class="d20x-sorriso-row">'+makeButton('sorrisoRepetir','Repetir teste fracassado · 2 PE',!valid||Number(state.peCurrent)<2)+'<small>Último teste elegível: '+escape(valid?last.name:'nenhum')+'. O novo resultado substitui o anterior.</small></div><div class="d20x-sorriso-row"><input type="hidden" data-nex-auto-skill value="Religião">'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar efeito</button>':'<button type="button" class="btn sm primary" data-nex-auto-activate="sorrisoCalma" '+(pending||used?'disabled':'')+'>Acalmar com Diplomacia</button>')+'<small>Uma vez por cena, use Diplomacia no lugar de Religião para acalmar o próprio personagem.</small></div></div>';
    }
    if(a.name==='Sangue Vivo'){
      const cap=Math.floor(maxValues().pv/2),pv=Number(state.pvCurrent)||0,active=!!state.nexAutoSceneUses?.sangueVivo;
