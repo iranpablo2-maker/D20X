@@ -383,7 +383,7 @@ window.NEX_JULY_THREAT_DETAILS={
       {
         "name": "Ritual — Vampirismo",
         "type": "Completa",
-        "effect": "Ritual de Sangue de 2º círculo. Consulte as opções do ritual na referência de julho."
+        "effect": "Ritual de Sangue de 2º círculo. As opções de uso não estão detalhadas neste resumo; consulte a edição de julho."
       },
       {
         "name": "Titereira de Sangue",
