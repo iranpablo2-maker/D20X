@@ -2704,7 +2704,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 </section>
 <div id="n16AbilityList" class="nexv16-list" aria-live="polite"></div>
 <span id="nexMirror" hidden>5%</span>
-<details class="ability" open><summary>Veterano de Combate <span style="font-size:10px;color:#da8b96">(Ex-Militar)</span></summary><div class="inside">Você recebe <strong>+1 PV a cada 5% de NEX</strong>. Além disso, seus ataques com armas de fogo ou corpo a corpo causam <strong>+2 de dano</strong>. <p id="bonusDetails" style="margin-top:8px;color:#dea3ab"></p></div></details>
+<details class="ability"><summary>Veterano de Combate <span style="font-size:10px;color:#da8b96">(Ex-Militar)</span></summary><div class="inside">Você recebe <strong>+1 PV a cada 5% de NEX</strong>. Além disso, seus ataques com armas de fogo ou corpo a corpo causam <strong>+2 de dano</strong>. <p id="bonusDetails" style="margin-top:8px;color:#dea3ab"></p></div></details>
 
 <details class="ability"><summary>Observações da ficha</summary><div class="inside">Cálculos básicos conferidos com o livro de regras v1.3 (capítulo 1). Poderes, trilhas e exceções ainda precisam de implementação específica. A origem Ex-Militar é conteúdo Homebrew.</div></details>
 <details class="ability hide" id="n19LegacyTrail"><summary>Trilhas e poderes por NEX</summary><div class="inside"><div class="right-head"><strong>Trilhas e poderes por NEX</strong><span class="v12-badge" id="progressionNex">5%</span></div>
@@ -4002,6 +4002,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   $('agentsPanel').classList.toggle('hide',which!=='agents');
   $('campaignPanel').classList.toggle('hide',which!=='campaigns'&&!sheetOverlay);
   $('threatsPanel').classList.toggle('hide',which!=='threats');
+  if(which==='sheet')document.querySelectorAll('#sheetScreen details[open]').forEach(card=>card.open=false);
   $('sheetScreen').classList.toggle('hide',which!=='sheet');
   $('wizardScreen').classList.toggle('hide',which!=='wizard');
   $('homebrewScreen').classList.toggle('hide',which!=='homebrew');
@@ -8026,7 +8027,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=20261129archivesItems"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261129compact2"></script>
+<script src="d20x-ritual-tools.js?v=20261129closedCards3"></script>
 <script src="d20x-livros-itens.js?v=2076"></script>
 <script src="d20x-armas-livro-basico.js?v=2082"></script>
 <script src="d20x-complementos-itens.js?v=20261129sahCommonFinal"></script>
@@ -8036,7 +8037,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261129inventoryfix1"></script>
 <script src="d20x-item-modifiers.js?v=20261129basicFinal"></script>
-<script src="d20x-item-editor.js?v=20261129singleProtection"></script>
+<script src="d20x-item-editor.js?v=20261129closedCards3"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -8665,6 +8666,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
 #sheetScreen summary[data-d20x-arrow-only]::marker{content:""!important}
 #sheetScreen .d20x-toggle-arrow{display:inline-flex!important;flex:0 0 24px!important;width:24px!important;min-height:26px;align-items:center;justify-content:center;cursor:pointer!important;color:#e44855!important;font-size:19px;line-height:1}
 #sheetScreen details[open]>summary>.d20x-new-arrow{transform:rotate(180deg)}
+#sheetScreen details:not([open]) > :not(summary){display:none!important}
 </style><script id="d20x-arrow-only-script">
 (()=>{const root=document.getElementById('sheetScreen');if(!root)return;
 const selector='summary[data-d20x-arrow-only]';
@@ -8675,7 +8677,7 @@ arrow.classList.add('d20x-toggle-arrow');arrow.removeAttribute('aria-hidden');ar
 }
 function scan(){root.querySelectorAll('details > summary').forEach(prepare);}
 scan();new MutationObserver(scan).observe(root,{childList:true,subtree:true});
-root.addEventListener('click',e=>{const t=e.target;if(!(t instanceof Element))return;const summary=t.closest(selector);if(!summary||t.closest('summary')!==summary)return;const arrow=t.closest('.d20x-toggle-arrow');if(arrow){e.preventDefault();e.stopPropagation();summary.parentElement.open=!summary.parentElement.open;return;}if(t.closest('button,input,select,textarea,label,a,[role="button"],.nex-item-equipped-label'))return;e.preventDefault();},true);
+window.addEventListener('click',e=>{const t=e.target;if(!(t instanceof Element)||!root.contains(t))return;const summary=t.closest('summary');if(!summary)return;prepare(summary);if(!summary.matches(selector))return;const arrow=t.closest('.d20x-toggle-arrow');if(arrow){e.preventDefault();e.stopPropagation();summary.parentElement.open=!summary.parentElement.open;return;}if(t.closest('button,input,select,textarea,label,a,[role="button"],.nex-item-equipped-label'))return;e.preventDefault();},true);
 root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target;if(!(t instanceof Element))return;const arrow=t.closest('.d20x-toggle-arrow');if(!arrow)return;const summary=arrow.closest(selector);if(!summary)return;e.preventDefault();e.stopPropagation();summary.parentElement.open=!summary.parentElement.open;},true);
 })();
 </script>
