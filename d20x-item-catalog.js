@@ -30,6 +30,17 @@ function catalogSection(item){return cursedGroup(item)?cursedSection:item.sectio
 const sections=['Armas','Munições','Proteções','Geral','Itens Amaldiçoados'];
 const mapCategory={'Armas':'Arma','Munições':'Munição','Proteções':'Proteção','Geral':'Geral','Itens Amaldiçoados':'Item Amaldiçoado'};
 const items=[];
+// Procedência de consulta: não confundir uma referência cadastrada com autorização ou revisão do original.
+function itemPublication(item){
+ const source=String(item?.source||'').trim(), n=norm(source);
+ if(item?.isHomebrew||/homebrew|personalizado/.test(n))return 'Homebrew · conteúdo do usuário';
+ if(n.includes('arquivos secretos'))return source+' · referência a conferir';
+ if(n.includes('sobrevivendo ao horror'))return 'Sobrevivendo ao Horror · referência a conferir';
+ if(n.includes('ordem paranormal')&&n.includes('v1.2'))return 'Livro Básico · referência v1.2; conferir compatibilidade com v1.3';
+ if(n.includes('ordem paranormal')&&n.includes('v1.3'))return 'Livro Básico · v1.3 · referência a conferir';
+ if(source&&n!=='livro de regras')return source+' · referência a conferir';
+ return 'Publicação de origem não confirmada';
+}
 function put(name,section,description,stats,spaces){
  if(items.some(x=>norm(x.name)===norm(name)&&x.section===section))return;
  items.push({name,section,description:String(description||''),subtitle:/^Arma\s+(?:simples|t[aá]tica|pesada)\s*·/i.test(String(description||''))?String(description):'',stats:stats||[],spaces:spaces||1});
@@ -58,7 +69,7 @@ for(const model of (typeof NEX12_CATALOG!=='undefined'?NEX12_CATALOG:[])){
 }
 for(const record of [...(window.NEX_ITEM_BOOKS||[]),...(window.NEX_BASE_WEAPONS||[]),...(window.NEX_ITEM_COMPLEMENTS?.items||[]),...(window.NEX_ITEM_VARIANTS||[]),...(window.NEX_MISSING_EQUIPMENT||[]),...(window.NEX_BASE_CURSED||[])]){
  const existingSubtitle=items.find(x=>norm(x.name)===norm(record.name)&&x.section===record.section)?.subtitle||'';
- const item={name:record.name,section:record.section,description:record.description||'',subtitle:record.subtitle||existingSubtitle,stats:record.stats||[],spaces:record.spaces??1,source:record.source||'Livro de regras'};
+ const item={name:record.name,section:record.section,description:record.description||'',subtitle:record.subtitle||existingSubtitle,stats:record.stats||[],spaces:record.spaces??1,source:record.source||''};
  const existing=items.find(x=>norm(x.name)===norm(item.name)&&x.section===item.section);
  if(existing)Object.assign(existing,item);
  else items.push(item);
@@ -223,7 +234,7 @@ function render(){
    '<div><span class="nex-item-name">'+escape(item.name)+'</span><span class="nex-item-desc">'+escape(item.subtitle||item.source||'Item')+' · '+escape(item.source||'')+'</span>'+ 
    '<div class="nex-item-meta">'+(item.stats.length?item.stats.map(m=>'<span><b>'+escape(m[0])+':</b> '+escape(m[1])+'</span>').join(''):'<span><b>Espaços:</b> '+item.spaces+'</span>')+'</div></div>'+
    '<button type="button" class="nex-item-plus" data-add="'+index+'" '+(blocked?'disabled title="'+(lacksProficiency?(itemProficiency.required?'Exige proficiência: '+itemProficiency.required:'Proficiência da arma não cadastrada'):(blockedByTier?'Categoria indisponível nesta patente':'Limite de categoria ou carga atingido'))+'"':'')+' aria-label="'+(blocked?'Bloqueado: ':'Adicionar ')+escape(item.name)+'">'+(blocked?'<svg class="nex-lock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':'+')+'</button></div>'+
-   '<div class="nex-item-detail" hidden><div class="nex-item-detail-source">'+escape(item.source||'Equipamento')+'</div><div>'+escape(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')+'</div>'+(window.NEX_LOCAL_RULE_NOTE?.('item:'+String(item.source||'')+'|'+item.name,escape)||'')+'</div></article>';
+   '<div class="nex-item-detail" hidden><div class="nex-item-detail-source">Fonte: '+escape(itemPublication(item))+'</div><div>'+escape(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')+'</div>'+(window.NEX_LOCAL_RULE_NOTE?.('item:'+String(item.source||'')+'|'+item.name,escape)||'')+'</div></article>';
  }).join(''):'<div class="nex-item-empty">'+(selectedSource==='Itens Homebrew'?'Nenhum item homebrew nesta categoria. Cadastre um na biblioteca Homebrew.':'Nenhum item encontrado nesta categoria.')+'</div>';
 }
 function open(){lastFocus=document.activeElement;selectedSource='Itens';selected='Armas';selectedCursed='Todos';search.value='';render();modal.hidden=false;document.body.classList.add('nex-item-modal-open');search.focus();}
