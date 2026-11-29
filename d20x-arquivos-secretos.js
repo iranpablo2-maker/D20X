@@ -1706,7 +1706,7 @@ window.NEX_ARQUIVOS={
       "role": "Proteção de aliados e combate defensivo",
       "kind": "NPC",
       "status": "referência",
-      "description": "Protetor da equipe Hell Hunters, especializado em defender companheiros. Na ficha de RPG: VD 140, Defesa 30 e 200 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 140, Defesa 30, PV 200. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 21."
     },
     {
       "name": "Karen Brown",
@@ -1719,7 +1719,7 @@ window.NEX_ARQUIVOS={
       "role": "Atiradora de precisão e chefe de Confronto",
       "kind": "NPC",
       "status": "referência",
-      "description": "Integrante da Hell Hunters responsável pela coordenação de confrontos. Na ficha de RPG: VD 160, Defesa 33 e 240 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 160, Defesa 33, PV 240. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 23."
     },
     {
       "name": "Troy Walker",
@@ -1732,7 +1732,7 @@ window.NEX_ARQUIVOS={
       "role": "Combatente de linha de frente",
       "kind": "NPC",
       "status": "referência",
-      "description": "Integrante da linha de frente da Hell Hunters. Na ficha de RPG: VD 140, Defesa 29 e 180 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 140, Defesa 29, PV 180. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 25."
     },
     {
       "name": "Roy Stevens",
@@ -1745,7 +1745,7 @@ window.NEX_ARQUIVOS={
       "role": "Médico de campo e suporte",
       "kind": "NPC",
       "status": "referência",
-      "description": "Responsável pelo atendimento e suporte aos integrantes da equipe. Na ficha de RPG: VD 160, Defesa 32 e 250 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 160, Defesa 32, PV 250. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 27."
     },
     {
       "name": "Stella Green",
@@ -1758,7 +1758,7 @@ window.NEX_ARQUIVOS={
       "role": "Piloto e mecânica",
       "kind": "NPC",
       "status": "referência",
-      "description": "Piloto e mecânica da Hell Hunters. Na ficha de RPG: VD 140, Defesa 29 e 190 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 140, Defesa 29, PV 190. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 29."
     },
     {
       "name": "Arnold Strolley",
@@ -1771,7 +1771,7 @@ window.NEX_ARQUIVOS={
       "role": "Especialista em engenharia e equipamentos",
       "kind": "NPC",
       "status": "referência",
-      "description": "Especialista da equipe em engenharia e equipamentos. Na ficha de RPG: VD 140, Defesa 30 e 200 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 140, Defesa 30, PV 200. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 31."
     },
     {
       "name": "Chloe Grey",
@@ -1784,7 +1784,7 @@ window.NEX_ARQUIVOS={
       "role": "Administração, investigação e apoio",
       "kind": "NPC",
       "status": "referência",
-      "description": "Responsável por investigação, administração e apoio à equipe. Na ficha de RPG: VD 140, Defesa 29 e 170 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 140, Defesa 29, PV 170. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 33."
     },
     {
       "name": "Ryder Staten",
@@ -1797,7 +1797,7 @@ window.NEX_ARQUIVOS={
       "role": "Líder e coordenador do grupo",
       "kind": "NPC",
       "status": "referência",
-      "description": "Líder da Hell Hunters e responsável pela coordenação do grupo. Na ficha de RPG: VD 200, Defesa 34 e 320 PV. As habilidades e ações cadastradas ficam na ficha de ameaça correspondente."
+      "description": "Ficha de consulta: VD 200, Defesa 34, PV 320. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 34."
     }
   ]
 };
