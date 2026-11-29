@@ -6074,24 +6074,25 @@ function abilityRecords(){
      const pending=state.nexAutoPending,active=pending?.id===spec.id;
      const nex=Number(state.nex)||0;
      const maxTier=nex>=85?4:nex>=55?3:nex>=25?2:1;
+     const potencia=nexTrailIs('Combatente','Guerreiro',99);
+     const displayStep=potencia?10:5;
      const options=[];
      for(let tier=1;tier<=maxTier;tier++){
        for(let attack=tier;attack>=0;attack--){
          const damage=tier-attack;
-         const label=(attack?'+'+(attack*5)+' ataque':'')+(attack&&damage?' / ':'')+
-           (damage?'+'+(damage*5)+' dano':'')+' · '+(tier+1)+' PE';
+         const label=(attack?'+'+(attack*displayStep)+' ataque':'')+(attack&&damage?' / ':'')+
+           (damage?'+'+(damage*displayStep)+' dano':'')+' · '+(tier+1)+' PE';
          options.push('<option value="'+tier+':'+attack+'">'+label+'</option>');
        }
      }
      const blocked=Boolean(pending)||Number(state.peCurrent)<2;
-     const potencia=nexTrailIs('Combatente','Guerreiro',99);
      const attackLeft=Number(pending?.attackBonus??(pending?.attackTarget==='attack'?pending?.bonus:0))||0;
      const damageLeft=Number(pending?.damageBonus??(pending?.attackTarget==='damage'?pending?.bonus:0))||0;
-     return '<div class="nex-auto-effect"><label>Distribuir bônus no próximo ataque <select data-nex-auto-attack-target aria-label="Distribuir Ataque Especial">'+
+     return '<div class="nex-auto-effect"><label>Distribuir bônus '+(potencia?'(corpo a corpo)':'no próximo ataque')+' <select data-nex-auto-attack-target aria-label="Distribuir Ataque Especial">'+
        options.join('')+'</select></label><div class="actions">'+
-       (active?'<button type="button" class="btn sm" data-nex-auto-cancel>'+(pending.used?'Encerrar efeito':'Cancelar e devolver PE')+'</button><strong>Pendente: +'+attackLeft+' ataque, +'+damageLeft+' dano</strong>'+(potencia?'<small>Potência Máxima (corpo a corpo): +'+(attackLeft*2)+' ataque / +'+(damageLeft*2)+' dano</small>':''):
+       (active?'<button type="button" class="btn sm" data-nex-auto-cancel>'+(pending.used?'Encerrar efeito':'Cancelar e devolver PE')+'</button><strong>Pendente'+(potencia?' (corpo a corpo)':'')+': +'+(attackLeft*(potencia?2:1))+' ataque, +'+(damageLeft*(potencia?2:1))+' dano</strong>'+(potencia?'<small>À distância: +'+attackLeft+' ataque / +'+damageLeft+' dano</small>':''):
        '<button type="button" class="btn sm primary" data-nex-auto-activate="'+escape(spec.id)+'" '+(blocked?'disabled':'')+'>Ativar Ataque Especial</button>')+
-       '</div><small>Distribua os bônus de +5 entre ataque e dano. '+(potencia?'Potência Máxima duplica ambos os bônus no corpo a corpo, sem aumentar o custo. ':'')+'O efeito acompanha o mesmo ataque.</small></div>';
+       '</div><small>'+(potencia?'Potência Máxima: os valores exibidos já estão dobrados para corpo a corpo. À distância, os bônus são reduzidos à metade. O custo em PE não muda. ':'Distribua os bônus de +5 entre ataque e dano. ')+'O efeito acompanha o mesmo ataque.</small></div>';
    }
    const options=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec.id;
    const blocked=Boolean(pending)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||options.length===0;
