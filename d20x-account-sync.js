@@ -1,10 +1,10 @@
 /* D20X: autenticação, armazenamento local e importação legada somente leitura. */
 import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,updateProfile} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
-import {getFirestore,collection,getDocsFromServer} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import {getFirestore,collection,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 const cfg=window.NEX_FIREBASE_CONFIG;
 const panel=document.createElement('dialog');panel.id='nexAccountDialog';
-panel.innerHTML=`<div class="nex-account-heading"><strong>Conta D20X</strong><button type="button" id="nexAccountClose" aria-label="Fechar">×</button></div><p id="nexAccountStatus">Conectando ao serviço de contas…</p><div id="nexAccountGuest"><p style="font-size:12px;line-height:1.5">O Firebase autentica a conta. Fichas pessoais são salvas neste navegador; dados antigos podem ser importados da nuvem. Use um apelido em vez de nome completo e não inclua dados pessoais nas fichas. <a href="./licenca-d20x.html#direitos-dados" style="color:inherit;text-decoration:underline">Conheça o tratamento de dados e as limitações atuais</a>.</p><button type="button" id="nexAccountGoogle" class="nex-account-google"><span aria-hidden="true">G</span> Continuar com Google</button><div class="nex-account-separator">ou usar e-mail</div><div class="nex-account-modes" role="group" aria-label="Acesso à conta"><button type="button" id="nexAccountModeLogin" aria-pressed="true">Entrar</button><button type="button" id="nexAccountModeCreate" aria-pressed="false">Criar conta</button></div><form id="nexAccountForm"><div id="nexAccountRegistration" hidden><label>Apelido para exibição<input id="nexAccountName" autocomplete="nickname" type="text" maxlength="60"></label></div><label>E-mail<input id="nexAccountEmail" autocomplete="email" type="email" required></label><label>Senha<input id="nexAccountPassword" autocomplete="current-password" type="password" minlength="6" required></label><div id="nexAccountConfirmation" hidden><label>Confirmar senha<input id="nexAccountConfirm" autocomplete="new-password" type="password" minlength="6"></label><small>Use um nome de exibição e confirme sua senha para criar a conta.</small></div><div class="nex-account-actions"><button type="submit" id="nexAccountSubmit">Entrar na conta</button><button type="button" id="nexAccountReset">Recuperar senha</button></div></form></div><div id="nexAccountConnected" hidden><p id="nexAccountWho"></p><p class="nex-account-help">Suas fichas pessoais ficam neste navegador. Faça cópias antes de limpar os dados do site. Campanhas compartilhadas e links de homebrew usam serviços remotos próprios.</p><div class="nex-account-actions"><button id="nexAccountLogout" type="button">Sair da conta</button><button id="nexAccountRecover" type="button">Importar dados antigos da nuvem</button></div></div><small id="nexAccountMessage" role="status"></small>`;
+panel.innerHTML=`<div class="nex-account-heading"><strong>Conta D20X</strong><button type="button" id="nexAccountClose" aria-label="Fechar">×</button></div><p id="nexAccountStatus">Conectando ao serviço de contas…</p><div id="nexAccountGuest"><p style="font-size:12px;line-height:1.5">O Firebase autentica a conta. Fichas pessoais são salvas neste navegador; dados antigos podem ser importados da nuvem. Use um apelido em vez de nome completo e não inclua dados pessoais nas fichas. <a href="./licenca-d20x.html#direitos-dados" style="color:inherit;text-decoration:underline">Conheça o tratamento de dados e as limitações atuais</a>.</p><button type="button" id="nexAccountGoogle" class="nex-account-google"><span aria-hidden="true">G</span> Continuar com Google</button><div class="nex-account-separator">ou usar e-mail</div><div class="nex-account-modes" role="group" aria-label="Acesso à conta"><button type="button" id="nexAccountModeLogin" aria-pressed="true">Entrar</button><button type="button" id="nexAccountModeCreate" aria-pressed="false">Criar conta</button></div><form id="nexAccountForm"><div id="nexAccountRegistration" hidden><label>Apelido para exibição<input id="nexAccountName" autocomplete="nickname" type="text" maxlength="60"></label></div><label>E-mail<input id="nexAccountEmail" autocomplete="email" type="email" required></label><label>Senha<input id="nexAccountPassword" autocomplete="current-password" type="password" minlength="6" required></label><div id="nexAccountConfirmation" hidden><label>Confirmar senha<input id="nexAccountConfirm" autocomplete="new-password" type="password" minlength="6"></label><small>Use um nome de exibição e confirme sua senha para criar a conta.</small></div><div class="nex-account-actions"><button type="submit" id="nexAccountSubmit">Entrar na conta</button><button type="button" id="nexAccountReset">Recuperar senha</button></div></form></div><div id="nexAccountConnected" hidden><p id="nexAccountWho"></p><p class="nex-account-help">Suas fichas pessoais ficam neste navegador. Faça cópias antes de limpar os dados do site. Campanhas compartilhadas e links de homebrew usam serviços remotos próprios.</p><div class="nex-account-actions"><button id="nexAccountLogout" type="button">Sair da conta</button><button id="nexAccountRecover" type="button">Importar dados antigos da nuvem</button><button id="nexAccountPrivacy" type="button">Gerenciar dados antigos</button></div></div><small id="nexAccountMessage" role="status"></small>`;
 const css=document.createElement('style');css.textContent=`
 #nexAccountOpen{border:1px solid #9d3543;border-radius:8px;background:#32171d;color:#fff;padding:8px 13px;font-weight:700;cursor:pointer}
 #nexAccountDialog{width:min(94vw,460px);max-height:88vh;overflow:auto;border:1px solid #a34250;border-radius:12px;padding:20px;background:#141114;color:#fff;box-shadow:0 20px 70px #000a}
@@ -32,7 +32,7 @@ if(!open.isConnected)(document.querySelector('.topinner')||document.body).append
 const menu=document.createElement('div');
 menu.id='nexAccountMenu';
 menu.hidden=true;
-menu.innerHTML='<button type="button" id="nexAccountMenuProfile"><span class="nex-account-menu-icon">◉</span>Ver Perfil</button><button type="button" id="nexAccountMenuRecover"><span class="nex-account-menu-icon">↓</span>Importar dados antigos</button><button type="button" id="nexAccountMenuLogout"><span class="nex-account-menu-icon">↪</span>Desconectar</button>';
+menu.innerHTML='<button type="button" id="nexAccountMenuProfile"><span class="nex-account-menu-icon">◉</span>Ver Perfil</button><button type="button" id="nexAccountMenuPrivacy"><span class="nex-account-menu-icon">▣</span>Gerenciar dados antigos</button><button type="button" id="nexAccountMenuRecover"><span class="nex-account-menu-icon">↓</span>Importar dados antigos</button><button type="button" id="nexAccountMenuLogout"><span class="nex-account-menu-icon">↪</span>Desconectar</button>';
 document.body.append(menu);
 css.textContent+=`
 #nexAccountMenu{position:fixed;z-index:100000;right:14px;top:60px;width:215px;max-width:calc(100vw - 28px);padding:6px;background:#151416;border:1px solid #8c3644;border-radius:8px;box-shadow:0 12px 28px #0009;display:flex;flex-direction:column;gap:3px}
@@ -237,6 +237,73 @@ else{
      console.warn('D20X armazenamento local',error);
    }
  }
+ // Export and delete only the authenticated owner's legacy collections.
+ const privacy=document.createElement('dialog');privacy.id='nexLegacyPrivacyDialog';
+ privacy.style.cssText='width:min(92vw,470px);background:#141114;color:white;border:1px solid #a34250;border-radius:12px;padding:18px';
+ privacy.innerHTML='<h2>Dados antigos na nuvem</h2><p>Esta opção trata somente das cópias antigas de personagens, homebrews, campanhas locais e perfil no banco de contas. Não exclui sua conta, campanhas compartilhadas nem dados do navegador.</p><p>Importe as fichas e baixe o backup antes de excluir. Confira o arquivo baixado e guarde-o com segurança.</p><button type="button" id="nexLegacyExport">Baixar backup dos dados antigos</button><label style="display:block;margin:14px 0"><input type="checkbox" id="nexLegacyConfirm"> Conferi e guardei o backup. Quero excluir os registros antigos.</label><button type="button" id="nexLegacyDelete" disabled>Excluir dados antigos da nuvem</button> <button type="button" id="nexLegacyClose">Fechar</button><p id="nexLegacyStatus" role="status"></p>';
+ document.body.append(privacy);
+ let exported=null,privacyBusy=false;
+ const privacyStatus=t=>{$('nexLegacyStatus').textContent=t;};
+ function updateDeleteButton(){
+   $('nexLegacyDelete').disabled=privacyBusy||!exported||exported.uid!==current?.uid||!$('nexLegacyConfirm').checked||!localStorage.getItem(migrationKey(current.uid));
+ }
+ function openPrivacy(){
+   if(!current||!ready)return;
+   exported=null;$('nexLegacyConfirm').checked=false;privacyStatus('');updateDeleteButton();
+   menu.hidden=true;if(panel.open)panel.close();privacy.showModal();
+ }
+ $('nexAccountPrivacy').onclick=openPrivacy;
+ $('nexAccountMenuPrivacy').onclick=openPrivacy;
+ $('nexLegacyConfirm').onchange=updateDeleteButton;
+ $('nexLegacyClose').onclick=()=>privacy.close();
+ async function legacyRecords(uid){
+   const collections=['nex_v3','characters'];
+   const result=[];
+   for(const name of collections){
+     const snap=await getDocsFromServer(collection(db,'users',uid,name));
+     for(const row of snap.docs)result.push({collection:name,id:row.id,ref:row.ref,data:row.data()});
+   }
+   return result;
+ }
+ const fingerprint=rows=>JSON.stringify(rows.map(x=>[x.collection,x.id,x.data]).sort((a,b)=>(a[0]+'/'+a[1]).localeCompare(b[0]+'/'+b[1])));
+ $('nexLegacyExport').onclick=async()=>{
+   if(!current||!ready||privacyBusy)return;
+   const uid=current.uid,token=generation;
+   privacyBusy=true;exported=null;updateDeleteButton();
+   $('nexLegacyConfirm').checked=false;
+   try{
+     const records=await legacyRecords(uid);
+     if(current?.uid!==uid||generation!==token)return;
+     const body=JSON.stringify({format:'d20x-legacy-backup-v1',exportedAt:new Date().toISOString(),records:records.map(({collection,id,data})=>({collection,id,data}))},null,2);
+     const url=URL.createObjectURL(new Blob([body],{type:'application/json'}));
+     const link=document.createElement('a');link.href=url;link.download='d20x-dados-antigos.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+     exported={uid,signature:fingerprint(records)};
+     privacyStatus(records.length+' registros encontrados. Confira o arquivo de backup. '+(localStorage.getItem(migrationKey(uid))?'':'Importe os dados antigos pelo menu antes de excluir.'));
+   }catch(error){privacyStatus('Não foi possível baixar os dados. Nenhum registro foi excluído.');}
+   finally{privacyBusy=false;updateDeleteButton();}
+ };
+ $('nexLegacyDelete').onclick=async()=>{
+   if(!current||!exported||privacyBusy||exported.uid!==current.uid||!$('nexLegacyConfirm').checked||!localStorage.getItem(migrationKey(current.uid)))return;
+   if(!confirm('Excluir definitivamente os registros antigos desta conta? O backup e as fichas locais não serão apagados.'))return;
+   const uid=current.uid,token=generation,signature=exported.signature;
+   privacyBusy=true;updateDeleteButton();
+   let deleted=0;
+   try{
+     const records=await legacyRecords(uid);
+     if(current?.uid!==uid||generation!==token)return;
+     if(fingerprint(records)!==signature)throw new Error('Os dados mudaram. Baixe um novo backup.');
+     for(let i=0;i<records.length;i+=400){
+       if(current?.uid!==uid||generation!==token)throw new Error('A conta foi alterada.');
+       const batch=writeBatch(db);
+       for(const row of records.slice(i,i+400))batch.delete(row.ref);
+       await batch.commit();deleted+=Math.min(400,records.length-i);
+     }
+     if(current?.uid!==uid||generation!==token)return;
+     const remaining=await legacyRecords(uid);
+     privacyStatus(remaining.length?'Ainda existem registros antigos. Baixe um novo backup para revisar.':deleted+' registros antigos excluídos. Nenhum registro encontrado nas duas coleções legadas.');
+   }catch(error){privacyStatus('Exclusão não concluída. Registros removidos nesta tentativa: '+deleted+'. '+(error?.code==='permission-denied'?'As regras atualizadas precisam estar publicadas no Firebase.':error?.message||'Tente novamente.'));}
+   finally{exported=null;privacyBusy=false;$('nexLegacyConfirm').checked=false;updateDeleteButton();}
+ };
  $('nexAccountRecover').onclick=()=>void importLegacy();
  $('nexAccountMenuRecover').onclick=()=>{menu.hidden=true;panel.showModal();void importLegacy();};
  $('nexAccountLogout').onclick=async()=>{try{await signOut(auth);menu.hidden=true;}catch(e){message('Falha ao sair da conta.');}};
@@ -498,6 +565,7 @@ else{
  onAuthStateChanged(auth,user=>{
   const previousUser=current?.uid||null;
   generation++;
+  exported=null;if(privacy.open)privacy.close();
   ready=false;
   window.NEX_ACCOUNT_SYNC_READY=false;
   const bridge=getBridge();
