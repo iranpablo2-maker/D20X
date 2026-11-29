@@ -5805,7 +5805,7 @@ function abilityRecords(){
   const act=(label,disabled=false)=>btn('b189Action',label,disabled),note='Confirme a condição da regra de RPG com o mestre. O registro não aplica efeitos a outra ficha.';
   if(n==='Força Opressora'){
     const last=state.nexTrailLastMelee,ready=last&&!last.used,bonus=ready?5*Math.floor(last.total/10):0;
-    return box(sel('Manobra',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',Number(state.peCurrent)<1),ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'.':'Rola Luta diretamente. Sem rolagem anterior, o bônus adicional é +0.');
+    return box(sel('Manobra',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',Number(state.peCurrent)<1),(ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'.':'Rola Luta diretamente. Sem rolagem anterior, o bônus adicional é +0.')+' Se o teste de Derrubar atingir a DT, você pode gastar mais 1 PE para realizar um ataque adicional.');
   }
   if(s.skill)return box(sel('Perícia',s.skill.map(v=>[v,v]))+(s.offset?num('Modificador elegível confirmado pelo mestre',0,20,0):'')+(s.skill.some(v=>['Luta','Pontaria'].includes(v))?'<label><input type="checkbox" data-nex-b189-equipment> Aplicar em rolagem de equipamento elegível</label>':'')+act('Preparar próximo teste · '+s.cost+' PE',!!state.nexAutoPending)+nexBatchCancelControl(key),note);
   if(s.toggle)return box(act(R[key]?'Encerrar modo de RPG':'Ativar modo de RPG'), 'Modificador de −1d20 na rolagem de perícias de ataque até a próxima rodada.');
