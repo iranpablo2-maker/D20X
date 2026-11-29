@@ -2330,6 +2330,16 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 .nex-auto-effect.d20x-special-attack-layout>label>select,.nex-auto-effect.d20x-special-attack-layout>.actions>button[data-nex-auto-activate]{box-sizing:border-box!important;height:36px!important;min-height:36px!important;max-height:none!important;margin:0!important;width:100%!important}
 .nex-auto-effect.d20x-special-attack-layout>.actions>button[data-nex-auto-activate]{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.15!important;padding:4px 6px!important}
 .nex-auto-effect.d20x-special-attack-layout>small{grid-column:1/-1!important}
+
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-special-distribution,.nex-auto-effect.d20x-special-distribution{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+.d20x-special-distribution>.d20x-special-cost{grid-column:1/-1!important}
+.d20x-special-distribution>.d20x-special-split{grid-column:1/-1;min-width:0}
+.d20x-special-values{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.d20x-special-values span{display:flex;flex-direction:column;gap:3px}
+.d20x-special-values span:last-child{text-align:right}
+.d20x-special-values b{font-size:20px;color:#e4e4e4}
+#sheetScreen .d20x-special-distribution input[type=range],.d20x-special-distribution input[type=range]{width:100%!important;min-height:24px!important;height:24px!important;padding:0!important;margin:4px 0 0!important;accent-color:#c53b4c;box-shadow:none!important;background:transparent!important;cursor:pointer}
+.d20x-special-distribution>.actions{grid-column:1/-1!important}
 </style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
@@ -6084,20 +6094,16 @@ function abilityRecords(){
      const maxTier=nex>=85?4:nex>=55?3:nex>=25?2:1;
      const potencia=nexTrailIs('Combatente','Guerreiro',99);
      const displayStep=potencia?10:5;
-     const options=[];
-     for(let tier=1;tier<=maxTier;tier++){
-       for(let attack=tier;attack>=0;attack--){
-         const damage=tier-attack;
-         const label=(attack?'+'+(attack*displayStep)+' ataque':'')+(attack&&damage?' / ':'')+
-           (damage?'+'+(damage*displayStep)+' dano':'')+' · '+(tier+1)+' PE';
-         options.push('<option value="'+tier+':'+attack+'">'+label+'</option>');
-       }
-     }
+     const selectedTier=Math.max(1,Math.min(maxTier,Number(state.nexAutoChoices?.specialTier)||1));
+     const selectedAttack=Math.max(0,Math.min(selectedTier,Number(state.nexAutoChoices?.specialAttack??selectedTier)||0));
+     const options=Array.from({length:maxTier},(_,i)=>'<option value="'+(i+1)+'" '+(selectedTier===i+1?'selected':'')+'>'+(i+2)+' PE</option>').join('');
      const blocked=Boolean(pending)||Number(state.peCurrent)<2;
      const attackLeft=Number(pending?.attackBonus??(pending?.attackTarget==='attack'?pending?.bonus:0))||0;
      const damageLeft=Number(pending?.damageBonus??(pending?.attackTarget==='damage'?pending?.bonus:0))||0;
-     return '<div class="nex-auto-effect d20x-special-attack-layout"><label>Distribuir bônus '+(potencia?'(corpo a corpo)':'no próximo ataque')+' <select data-nex-auto-attack-target aria-label="Distribuir Ataque Especial">'+
-       options.join('')+'</select></label><div class="actions">'+
+     return '<div class="nex-auto-effect d20x-special-attack-layout d20x-special-distribution" data-special-step="'+displayStep+'">'+
+       '<label class="d20x-special-cost">Gasto de PE<select data-special-tier aria-label="Gasto de PE">'+options+'</select></label>'+
+       '<div class="d20x-special-split"><div class="d20x-special-values"><span>Ataque <b data-special-attack>+'+(selectedAttack*displayStep)+'</b></span><span>Dano <b data-special-damage>+'+((selectedTier-selectedAttack)*displayStep)+'</b></span></div>'+
+       '<input type="range" min="0" max="'+selectedTier+'" step="1" value="'+selectedAttack+'" data-special-slider aria-label="Distribuir bônus entre ataque e dano"><input type="hidden" data-nex-auto-attack-target value="'+selectedTier+':'+selectedAttack+'"></div><div class="actions">'+
        (active?'<button type="button" class="btn sm" data-nex-auto-cancel>'+(pending.used?'Encerrar efeito':'Cancelar e devolver PE')+'</button><strong>Pendente'+(potencia?' (corpo a corpo)':'')+': +'+(attackLeft*(potencia?2:1))+' ataque, +'+(damageLeft*(potencia?2:1))+' dano</strong>'+(potencia?'<small>À distância: +'+attackLeft+' ataque / +'+damageLeft+' dano</small>':''):
        '<button type="button" class="btn sm primary" data-nex-auto-activate="'+escape(spec.id)+'" '+(blocked?'disabled':'')+'>Ativar Ataque Especial</button>')+
        '</div><small>'+(potencia?'Potência Máxima: os valores exibidos já estão dobrados para corpo a corpo. À distância, os bônus são reduzidos à metade. O custo em PE não muda. ':'Distribua os bônus de +5 entre ataque e dano. ')+'O efeito acompanha o mesmo ataque.</small></div>';
@@ -6817,6 +6823,20 @@ function abilityRecords(){
      bonus:spec.bonus,extraDice:spec.extraDice||0,bonusDie,cost,replaceWith:spec.replaceWith||'',attributeOverride:spec.attributeOverride||'',onceScene:!!spec.onceScene,onceSession:!!spec.onceSession,
      source:spec.id,resource:spec.resource||'pe'};
    save();renderStats();if(spec.mode==='attack'&&typeof renderAttacks==='function')renderAttacks();toast('Efeito preparado: '+spec.name+'.');
+ });
+ document.addEventListener('input',event=>{
+   const el=event.target;
+   if(!el.matches('[data-special-slider],[data-special-tier]'))return;
+   const box=el.closest('.d20x-special-distribution');if(!box)return;
+   const tier=Number(box.querySelector('[data-special-tier]').value);
+   const slider=box.querySelector('[data-special-slider]');
+   slider.max=String(tier);
+   if(el.matches('[data-special-tier]'))slider.value='0';
+   const attack=Math.max(0,Math.min(tier,Number(slider.value)||0)),step=Number(box.dataset.specialStep)||5;
+   box.querySelector('[data-special-attack]').textContent='+'+(attack*step);
+   box.querySelector('[data-special-damage]').textContent='+'+((tier-attack)*step);
+   box.querySelector('[data-nex-auto-attack-target]').value=tier+':'+attack;
+   state.nexAutoChoices={...(state.nexAutoChoices||{}),specialTier:tier,specialAttack:attack};
  });
  document.addEventListener('change',event=>{
    if(event.target.matches('.nex-estrategista-effect select[data-nex-auto-resource-kind]')){const btn=event.target.closest('.nex-estrategista-effect')?.querySelector('[data-nex-auto-resource="estrategista"]');if(btn)btn.textContent='Ativar · '+Number(event.target.value)+' PE';return;}
