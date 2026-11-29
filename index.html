@@ -5804,9 +5804,8 @@ function abilityRecords(){
   const box=(html,note)=>'<div class="nex-auto-effect">'+html+'<small>'+escape(note)+'</small></div>';
   const act=(label,disabled=false)=>btn('b189Action',label,disabled),note='Confirme a condição da regra de RPG com o mestre. O registro não aplica efeitos a outra ficha.';
   if(n==='Força Opressora'){
-    const last=state.nexTrailLastMelee,ready=last&&!last.used,bonus=ready?5*Math.floor(last.total/10):0,weapons=nexGuerreiroItems();
-    const extra=state.nexTrailForcaExtra?'<label><input type="checkbox" data-nex-forca-success> Derrubada confirmada na mesa</label><label>Item equipado <select data-nex-forca-item>'+weapons.map(i=>'<option value="'+escape(String(i.id))+'">'+escape(i.name)+'</option>').join('')+'</select></label>'+btn('b189ForcaExtra','Ataque adicional · 1 PE',!weapons.length||Number(state.peCurrent)<1):'';
-    return box(sel('Manobra',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',Number(state.peCurrent)<1)+extra,ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'.':'Rola Luta diretamente. Sem rolagem anterior, o bônus adicional é +0.');
+    const last=state.nexTrailLastMelee,ready=last&&!last.used,bonus=ready?5*Math.floor(last.total/10):0;
+    return box(sel('Manobra',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',Number(state.peCurrent)<1),ready?'Última rolagem elegível: '+last.total+' · bônus de Empurrar: +'+bonus+'.':'Rola Luta diretamente. Sem rolagem anterior, o bônus adicional é +0.');
   }
   if(s.skill)return box(sel('Perícia',s.skill.map(v=>[v,v]))+(s.offset?num('Modificador elegível confirmado pelo mestre',0,20,0):'')+(s.skill.some(v=>['Luta','Pontaria'].includes(v))?'<label><input type="checkbox" data-nex-b189-equipment> Aplicar em rolagem de equipamento elegível</label>':'')+act('Preparar próximo teste · '+s.cost+' PE',!!state.nexAutoPending)+nexBatchCancelControl(key),note);
   if(s.toggle)return box(act(R[key]?'Encerrar modo de RPG':'Ativar modo de RPG'), 'Modificador de −1d20 na rolagem de perícias de ataque até a próxima rodada.');
@@ -6212,7 +6211,7 @@ function abilityRecords(){
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
      const roll=faces=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;};
-     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189ForcaExtra'].includes(key)){
+     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop'].includes(key)){
        const entry=box?.closest('[data-nex-ability-id]')?.dataset.nexAbilityId,a=abilityRecords().find(x=>x.name+'|'+x.source===entry&&!x.homebrew&&!/homebrew/i.test(x.source||''));
        const s=a&&nexB189Spec(a.name);if(!s)return;
        const n=a.name,mark='b189:'+n,R=state.nexAutoRoundUses||{},S=state.nexAutoSceneUses||{},M=state.nexAutoMissionUses||{},I=state.nexAutoInterludeUses||{};
@@ -6228,18 +6227,13 @@ function abilityRecords(){
        else if(key==='b189RescueLoad'){if(!s.rescue||!valid(nums[0],0,999)||!yes())return;set('nexAutoChoices','b189RescueLoad',nums[0]);record(nums[0]/2,'Espaços de carga de personagem');}
        else if(n==='Força Opressora'){
         if(!nexTrailIs('Combatente','Guerreiro',65))return;
-        if(key==='b189ForcaExtra'){
-         if(!state.nexTrailForcaExtra||!box.querySelector('[data-nex-forca-success]')?.checked){toast('Confirme o sucesso da manobra na mesa.');return;}
-         const id=box.querySelector('[data-nex-forca-item]')?.value;
-         if(nexGuerreiroRollItem(id,1)){state.nexTrailForcaExtra=false;save();renderStats();}return;
-        }
         const last=state.nexTrailLastMelee,button=document.querySelector('button[data-nex-skill-roll="Luta"]');
         if(!button||!['derrubar','empurrar'].includes(select)||!pe(1))return;
         const bonus=select==='empurrar'&&last&&!last.used?5*Math.floor(last.total/10):0;
         state.nexTrailForcaPending={id:mark,name:n,skill:'Luta',kind:'skill',cost:1,resource:'pe',bonus,equipmentEligible:false,used:false,manobra:select};
         const before=log[0];button.click();
         if(log[0]===before||state.nexTrailForcaPending){state.nexTrailForcaPending=null;state.peCurrent+=1;toast('Não foi possível rolar Luta.');}
-        else{if(last)last.used=true;state.nexTrailForcaExtra=select==='derrubar';}
+        else{if(last)last.used=true;state.nexTrailForcaExtra=false;}
        }
        else if(s.skill){
         if(state.nexAutoPending||!s.skill.includes(select)||s.offset&&!valid(nums[0],0,20)||!yes()||!pe(s.cost))return;
