@@ -3415,7 +3415,7 @@ document.addEventListener('nex-advanced-homebrew-library-changed',()=>{
 const nex12BaseMax=maxValues;
 maxValues=function(){const m=nex12BaseMax();const o=nex12Orig();if(o&&o.name!=='Ex-Militar'&&o.pvStep){const steps=LEVELS.indexOf(int(state.nex))+1;const extra=Math.max(0,Math.min(20,int(o.pvStep)))*steps;m.pv+=extra;m.bonus+=extra;}return m;};
 const nex12OriginalStats=renderStats;
-renderStats=function(){nex12OriginalStats();const o=nex12Orig();const m=maxValues();$('originDescription').innerHTML=o?`<strong>${escapeHtml(o.ability||o.name)}</strong><p style="margin:7px 0">${escapeHtml(o.description||(o.official?'Habilidade oficial. Consulte a descrição e as condições no livro v1.3.':'Sem descrição.'))}</p>${o.official?`<details class="nex-ability-extra"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas e limitações.</div></details>`:''}<span class="muted">${o.official?'Origem oficial':'Homebrew'} • Perícias: ${escapeHtml(o.skills.join(', ')||'Definidas pelo mestre')} • Bônus automático de PV: +${m.bonus}</span>`:'Origem sem dados registrados.';
+renderStats=function(){nex12OriginalStats();const o=nex12Orig();const m=maxValues();$('originDescription').innerHTML=o?`<strong>${escapeHtml(o.ability||o.name)}</strong><p style="margin:7px 0">${escapeHtml(o.official?(window.NEX_COMPACT_ABILITY_TEXT?.(o.description)?.summary||o.description||'Consulte a publicação oficial.'):o.description||'Sem descrição.')}</p>${o.official?`<details class="nex-ability-extra"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas e limitações.</div></details>`:''}<span class="muted">${o.official?'Origem oficial':'Homebrew'} • Perícias: ${escapeHtml(o.skills.join(', ')||'Definidas pelo mestre')} • Bônus automático de PV: +${m.bonus}</span>`:'Origem sem dados registrados.';
  const hb=o&&!o.official; $('originPvBonus').value='+'+m.bonus;
  $('bonusDetails').textContent=hb?'Bônus da origem: +'+m.bonus+' PV máximos e +'+int(o.damage)+' de dano.':'Habilidade oficial: confira efeitos e limites no livro.';
  const ability=document.querySelector('#overview .ability');if(ability){ability.style.display=hb?'block':'none';const title=ability.querySelector('summary');if(title&&hb){title.childNodes[0].textContent=o.ability+' ';const label=title.querySelector('span');if(label)label.textContent='('+o.name+')';}const inside=ability.querySelector('.inside');if(inside&&hb){inside.innerHTML=escapeHtml(o.description||'Habilidade personalizada')+'<p id="bonusDetails" style="margin-top:8px;color:#dea3ab"></p>'; $('bonusDetails').textContent='Bônus atual: +'+m.bonus+' PV e +'+int(o.damage)+' de dano.';}}
@@ -4508,7 +4508,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   $('wBudget').textContent=`${wPoints()} ponto(s) disponíveis`;
   $('wNexStart').value=int(wDraft.nex)===0?'0':'5';
  }
- function wRenderOrigins(){const panel=$('wSkillsPanel');if(panel)$('wOriginChoice').after(panel);wRenderOriginSkills();const a=wAvail(wCategory),q=$('wSearch').value.trim().toLowerCase();$('wCategories').innerHTML=W_CATEGORIES.map(([k,label])=>`<button type="button" class="${k===wCategory?'selected':''}" data-wcat="${k}">${label}</button>`).join('');$('wOriginChoice').textContent='Selecionada: '+(wDraft.origin||'Nenhuma');const filtered=a.filter(o=>o.name.toLowerCase().includes(q));$('wOriginList').innerHTML=filtered.length?filtered.map(o=>`<div class="wizard-entry"><div class="wizard-entry-head"><button class="expander" type="button" data-wexpand="${escapeHtml(o.name)}"><span>${wOpen===o.name?'⌄':'›'}</span>${escapeHtml(o.name)}</button><button type="button" class="wizard-choose ${wDraft.origin===o.name?'selected':''}" data-wchoose="${escapeHtml(o.name)}">${wDraft.origin===o.name?'✓ Selecionado':'Escolher'}</button></div>${wOpen===o.name?`<div class="wizard-entry-detail"><p><b>Perícias:</b> ${escapeHtml((o.skills||[]).join(', ')||'A definir com o mestre')}</p><p><b>Habilidade:</b> ${escapeHtml(o.ability||'A definir')}</p><p>${escapeHtml(o.description|| (o.official?'Consulte a descrição completa desta habilidade no livro.':'Habilidade criada por você.'))}</p>${o.official?`<details class="nex-ability-extra"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas e limitações.</div></details>`:''}</div>`:''}</div>`).join(''):'<div class="wizard-panel"><p>Nenhuma origem cadastrada nesta categoria. Você pode escolher outra categoria ou criar uma origem no editor Homebrew da ficha.</p></div>';
+ function wRenderOrigins(){const panel=$('wSkillsPanel');if(panel)$('wOriginChoice').after(panel);wRenderOriginSkills();const a=wAvail(wCategory),q=$('wSearch').value.trim().toLowerCase();$('wCategories').innerHTML=W_CATEGORIES.map(([k,label])=>`<button type="button" class="${k===wCategory?'selected':''}" data-wcat="${k}">${label}</button>`).join('');$('wOriginChoice').textContent='Selecionada: '+(wDraft.origin||'Nenhuma');const filtered=a.filter(o=>o.name.toLowerCase().includes(q));$('wOriginList').innerHTML=filtered.length?filtered.map(o=>`<div class="wizard-entry"><div class="wizard-entry-head"><button class="expander" type="button" data-wexpand="${escapeHtml(o.name)}"><span>${wOpen===o.name?'⌄':'›'}</span>${escapeHtml(o.name)}</button><button type="button" class="wizard-choose ${wDraft.origin===o.name?'selected':''}" data-wchoose="${escapeHtml(o.name)}">${wDraft.origin===o.name?'✓ Selecionado':'Escolher'}</button></div>${wOpen===o.name?`<div class="wizard-entry-detail"><p><b>Perícias:</b> ${escapeHtml((o.skills||[]).join(', ')||'A definir com o mestre')}</p><p><b>Habilidade:</b> ${escapeHtml(o.ability||'A definir')}</p><p>${escapeHtml(o.official?(window.NEX_COMPACT_ABILITY_TEXT?.(o.description)?.summary||o.description||'Consulte a publicação oficial.'):o.description||'Habilidade criada por você.')}</p>${o.official?`<details class="nex-ability-extra"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas e limitações.</div></details>`:''}</div>`:''}</div>`).join(''):'<div class="wizard-panel"><p>Nenhuma origem cadastrada nesta categoria. Você pode escolher outra categoria ou criar uma origem no editor Homebrew da ficha.</p></div>';
    const row=[...$('wOriginList').querySelectorAll('.wizard-entry')].find(el=>el.querySelector('[data-wchoose]')?.dataset.wchoose===wDraft.origin);
    if(row)row.appendChild($('wSkillsPanel'));
    else $('wOriginChoice').after($('wSkillsPanel'));
@@ -5233,13 +5233,14 @@ function nexDetailedDescription(name,detail='',source='',extra={}){
 window.NEX_DETAILED_DESCRIPTION=nexDetailedDescription;
  // Apresentação concisa: preserva os dados de regras e evita cortar frases no meio.
  window.NEX_COMPACT_ABILITY_TEXT=function(full){
-   const parts=String(full||'').split(/\n\n+/).map(p=>p.trim()).filter(Boolean);
+   const parts=[...new Set(String(full||'').split(/\n\n+/).map(p=>p.trim()).filter(Boolean))];
    const metadata=/^(Aplicação na ficha|Progressão|Referência|Fonte cadastrada|Requisito de classe|Pré-requisito(?: de atributo)?|NEX mínimo registrado(?: para este poder)?|Perícias de origem):/i;
    const main=parts.filter(p=>!metadata.test(p));
    const first=main[0]||'Efeito específico não cadastrado. Consulte a publicação de referência.';
    const sentences=first.split(/(?<=[.!?])\s+(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ])/u);
    const summary=sentences.length>1&&sentences.slice(0,2).join(' ').length<=320?sentences.slice(0,2).join(' '):sentences[0];
-   return {summary,metadata:parts.filter(p=>metadata.test(p)&&!/^Aplicação na ficha:/i.test(p))};
+   const meta=[...new Set(parts.filter(p=>metadata.test(p)&&!/^Aplicação na ficha:/i.test(p)))];
+   return {summary,metadata:meta};
  };
 
 /* Notas locais de consulta: não são incluídas em fichas, campanhas ou catálogos compartilhados. */
@@ -7865,7 +7866,7 @@ const PARANORMAL=[
 <script src="d20x-homebrew-advanced.js?v=20261121deleteSync2"></script>
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129ritualfontes1"></script>
-<script src="d20x-ritual-guides.js?v=20261127descricao8"></script>
+<script src="d20x-ritual-guides.js?v=20261129compact3"></script>
 <script src="d20x-rituais-ficha.js?v=20261129compact2"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
 <script src="d20x-ritual-tools.js?v=20261129compact2"></script>
