@@ -368,7 +368,7 @@ function showModifierChoices(){
  if(modMenu){
   const old=modMenu.value;
   const modChoices=eligible.improvements.filter(x=>!picked.includes(x.id));
-  modMenu.innerHTML='<option value="">'+(modChoices.length?'Selecione uma melhoria':'Nenhuma melhoria oficial compatível')+'</option>'+modChoices.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' — '+safe(x.note)+'</option>').join('');
+  modMenu.innerHTML='<option value="">'+(modChoices.length?'Selecione uma melhoria':'Nenhuma melhoria oficial compatível')+'</option>'+modChoices.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' — '+safe(window.NEX_ITEM_MODIFIER_SUMMARY?.(x,'improvement')||x.note)+'</option>').join('');
   if([...modMenu.options].some(x=>x.value===old))modMenu.value=old;
   modMenu.disabled=!modChoices.length;
   const add=by('nexEditorFields').querySelector('[data-nex-add-modifier]');if(add)add.disabled=modMenu.disabled;
@@ -384,14 +384,14 @@ function showModifierChoices(){
  }
  const list=by('nexEditorModifiersList');
  if(list)list.innerHTML=picked.map(id=>{const x=rules.improvements.find(y=>y.id===id);
-  return '<span class="nex-editor-upgrade">'+safe(x?.name||id)+' · '+safe(x?.note||'Remover opção antiga')+' <button type="button" data-nex-remove-modifier="'+safe(id)+'">×</button></span>';
+  return '<span class="nex-editor-upgrade">'+safe(x?.name||id)+' · '+safe(window.NEX_ITEM_MODIFIER_SUMMARY?.(x,'improvement')||x?.note||'Remover opção antiga')+' <button type="button" data-nex-remove-modifier="'+safe(id)+'">×</button></span>';
  }).join('');
  const customList=by('nexEditorCustomImprovementsList');
  if(customList)customList.innerHTML=custom.map((x,i)=>'<span class="nex-editor-upgrade">'+safe(x)+' (Homebrew) <button type="button" data-nex-remove-custom-improvement="'+i+'">×</button></span>').join('');
  const curseList=by('nexEditorCursesList');
- if(curseList)curseList.innerHTML=curses.map((x,i)=>{const entry=rules.curses.find(y=>y.id===x.id||y.name===x.name);return '<div class="nex-editor-upgrade"><b>'+safe(x.name)+' · '+safe(x.element)+'</b> <button type="button" data-nex-remove-curse="'+i+'" aria-label="Remover '+safe(x.name)+'">×</button><div class="nex-curse-description">'+safe(entry?(window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição indisponível para esta maldição.')?.summary||(entry.description||'Descrição indisponível para esta maldição.')):'Descrição indisponível para esta maldição.')+'</div>'+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('');
+ if(curseList)curseList.innerHTML=curses.map((x,i)=>{const entry=rules.curses.find(y=>y.id===x.id||y.name===x.name);return '<div class="nex-editor-upgrade"><b>'+safe(x.name)+' · '+safe(x.element)+'</b> <button type="button" data-nex-remove-curse="'+i+'" aria-label="Remover '+safe(x.name)+'">×</button><div class="nex-curse-description">'+safe(entry?(window.NEX_ITEM_MODIFIER_SUMMARY?.(entry,'curse')||window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição indisponível para esta maldição.')?.summary||(entry.description||'Descrição indisponível para esta maldição.')):'Descrição indisponível para esta maldição.')+'</div>'+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('');
  const info=by('nexEditorCurseDescription');
- if(info){const choice=rules.curses.find(x=>x.id===curseMenu?.value);info.textContent=choice?(window.NEX_COMPACT_ABILITY_TEXT?.(choice.description)?.summary||choice.description)+' · Consulte o livro oficial para as condições completas.':'Selecione uma maldição compatível para consultar sua descrição.';}
+ if(info){const choice=rules.curses.find(x=>x.id===curseMenu?.value);info.textContent=choice?(window.NEX_ITEM_MODIFIER_SUMMARY?.(choice,'curse')||window.NEX_COMPACT_ABILITY_TEXT?.(choice.description)?.summary||choice.description)+' · Consulte o livro oficial para as condições completas.':'Selecione uma maldição compatível para consultar sua descrição.';}
  const calc=rules.calculate(item),target=by('nexEditorCategoryPreview');
  const names={melee:'Arma corpo a corpo',ranged:'Arma de disparo',firearm:'Arma de fogo',ammo:'Munição',armorLight:'Proteção leve',armorHeavy:'Proteção pesada',accessory:'Acessório',unsupported:'Sem modificações oficiais nessa categoria'};
  if(target){
@@ -443,7 +443,9 @@ function card(item,expanded=false){
  const savedSource=String(item.nexInfo?.catalogSource||'');
  const possibleSources=new Set(models.filter(x=>norm(x.name)===norm(item.name)&&x.section===sec[item.category]).map(x=>String(x.source||'')));
  const eligibleBasicSource=savedSource?savedSource==='Ordem Paranormal RPG v1.3':possibleSources.size===1&&possibleSources.has('Ordem Paranormal RPG v1.3');
- const summaryItem={name:item.name,section:item.nexInfo?.catalogSection||sec[item.category],source:eligibleBasicSource?'Ordem Paranormal RPG v1.3':'',isHomebrew:/homebrew|personalizado/i.test(savedSource)};
+ const legacySource='Ordem Paranormal RPG (referência v1.2)';
+ const eligibleLegacy=savedSource?savedSource===legacySource:possibleSources.size===1&&possibleSources.has(legacySource);
+ const summaryItem={name:item.name,section:item.nexInfo?.catalogSection||sec[item.category],source:eligibleBasicSource?'Ordem Paranormal RPG v1.3':eligibleLegacy?legacySource:'',isHomebrew:/homebrew|personalizado/i.test(savedSource)};
  const basicSummary=isOfficial?window.NEX_BASIC_ITEM_SUMMARY?.(summaryItem)||'':'';
  const shownDescription=descriptionText(isOfficial?(basicSummary||window.NEX_COMPACT_ABILITY_TEXT?.(displayText)?.summary||displayText):displayText);
  const consultation=isOfficial?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'';
@@ -489,7 +491,7 @@ function card(item,expanded=false){
      '<div class="nex-ref-fields">'+weaponInfo.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='').map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
      '<p class="nex-ref-description">'+shownDescription+'</p>'+consultation+ 
      (d.modifiers?.length||d.customImprovements?.length?'<div class="nex-ref-description">Melhorias: '+safe([...(d.modifiers||[]).map(id=>window.NEX_ITEM_MODS?.improvements.find(x=>x.id===id)?.name||id),...(d.customImprovements||[])].join(', '))+'</div>':'')+
-     (d.curses?.length?'<div class="nex-ref-description"><b>Maldições</b>'+d.curses.map(c=>{const entry=window.NEX_ITEM_MODS?.curses.find(x=>x.id===c.id||x.name===c.name);return '<div><b>'+safe(c.name)+' ('+safe(c.element)+'):</b> '+safe(entry?(window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição não disponível.')?.summary||(entry.description||'Descrição não disponível.')):'Descrição não disponível.')+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('')+'</div>':'')+
+     (d.curses?.length?'<div class="nex-ref-description"><b>Maldições</b>'+d.curses.map(c=>{const entry=window.NEX_ITEM_MODS?.curses.find(x=>x.id===c.id||x.name===c.name);return '<div><b>'+safe(c.name)+' ('+safe(c.element)+'):</b> '+safe(entry?(window.NEX_ITEM_MODIFIER_SUMMARY?.(entry,'curse')||window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição não disponível.')?.summary||(entry.description||'Descrição não disponível.')):'Descrição não disponível.')+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('')+'</div>':'')+
      '<div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button>'+
      '<button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div>'+
     '</div></details>';
@@ -504,7 +506,7 @@ function card(item,expanded=false){
  '<div class="nex-item-card-stats">'+stats.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='').map(x=>'<div>'+safe(x[0])+': <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
  (d.upgrades?'<div class="nex-item-card-description"><b>Anotações:</b> '+descriptionText(d.upgrades)+'</div>':'')+img+
  (d.modifiers?.length||d.customImprovements?.length?'<div class="nex-item-card-description">Melhorias: '+safe([...(d.modifiers||[]),...(d.customImprovements||[])].join(', '))+'</div>':'')+
- (d.curses?.length?'<div class="nex-item-card-description"><b>Maldições</b>'+d.curses.map(c=>{const entry=window.NEX_ITEM_MODS?.curses.find(x=>x.id===c.id||x.name===c.name);return '<div><b>'+safe(c.name)+' ('+safe(c.element)+'):</b> '+safe(entry?(window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição não disponível.')?.summary||(entry.description||'Descrição não disponível.')):'Descrição não disponível.')+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('')+'</div>':'')+
+ (d.curses?.length?'<div class="nex-item-card-description"><b>Maldições</b>'+d.curses.map(c=>{const entry=window.NEX_ITEM_MODS?.curses.find(x=>x.id===c.id||x.name===c.name);return '<div><b>'+safe(c.name)+' ('+safe(c.element)+'):</b> '+safe(entry?(window.NEX_ITEM_MODIFIER_SUMMARY?.(entry,'curse')||window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição não disponível.')?.summary||(entry.description||'Descrição não disponível.')):'Descrição não disponível.')+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('')+'</div>':'')+
  '<div class="nex-item-card-description">'+shownDescription+'</div>'+consultation+
  '<div class="nex-item-card-buttons"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button>'+
  '<button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
