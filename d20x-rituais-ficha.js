@@ -82,11 +82,11 @@ function catalogue(){
 }
 function metadata(record){
  const src=record.source||'Personalizado';
- const isCustom=/^(?:Homebrew|Personalizado)$/i.test(src)&&!String(record.catalogKey||'').startsWith('base:')&&!String(record.catalogKey||'').startsWith('sah:');
+ const isCustom=/^(?:Homebrew|Personalizado)$/i.test(src)&&! /^(?:base:|sah:|arquivos:)/.test(String(record.catalogKey||''));
  const catalog=catalogue();
  const match=catalog.find(x=>x.key===record.catalogKey)||(!isCustom?catalog.find(x=>x.source===src&&x.name===record.name&&x.element===record.element&&x.circle===Number(record.circle)):undefined);
  const official=!!match&&!/^(?:Homebrew|Personalizado)$/i.test(match.source||'');
- const resolved={...match,...record,source:record.source||match?.source||src};
+ const resolved={...match,...record,source:official?match.source:(record.source||match?.source||src)};
  for(const field of ['execution','range','target','duration','resistance','discente','verdadeiro']){
   if(official&&Object.prototype.hasOwnProperty.call(match,field))resolved[field]=match[field]||'';
   else if(!String(resolved[field]??'').trim())resolved[field]=match?.[field]||'';

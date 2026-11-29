@@ -80,10 +80,11 @@ function supplementDescription(item){
 function describe(item){
  if(!item)return '';
  if(item.isHomebrew)return String(item.description||'');
- const revised=window.NEX_BASIC_ITEM_SUMMARY?.(item);if(revised)return revised;
  const key=norm(item.name);
  const supplemental=supplementDescription(item);
  if(supplemental)return supplemental;
+ if(norm(item.source||'').includes('arquivos secretos'))return 'Referência da edição a conferir; não foi localizado um registro correspondente.';
+ const revised=window.NEX_BASIC_ITEM_SUMMARY?.(item);if(revised)return revised;
  if(verifiedCursed.has(key))return verifiedCursed.get(key);
  const verified=verifiedParanormal.find(([pattern])=>pattern.test(key));
  if(verified)return verified[1];

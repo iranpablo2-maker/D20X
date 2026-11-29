@@ -39,7 +39,8 @@ let book=months.find(m=>s.includes("arquivos secretos")&&s.includes(m))||(/sobre
 const explicitSource=/livro basico|livro de regras|ordem paranormal|sobrevivendo|arquivos secretos/.test(s);
 if(!explicitSource&&kind!=="threat"){
  const same=x=>[x?.name,x?.ability].some(v=>norm(v)===n);
- const matches=allArchives().filter(same),h=allSah().find(same);const a=matches.length===1&&!h?matches[0]:null;
+ const as=window.NEX_ARQUIVOS||{};const archivePool=kind==='item'?(as.items||[]):kind==='ritual'?(as.rituals||[]):kind==='rule'?(as.rules||[]):allArchives();
+ const matches=archivePool.filter(same),h=allSah().find(same);const a=matches.length===1&&!h?matches[0]:null;
  if(a?.source){src=a.source;s=norm(src);book=months.find(m=>s.includes(m))||book;}
  else if(h&&!matches.length){book="sah";src="Sobrevivendo ao Horror";s=norm(src);}else if(matches.length){return {name,book:"arquivos",page:0,exact:false};}
 }

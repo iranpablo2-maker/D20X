@@ -75,16 +75,21 @@ for(const record of [...(window.NEX_ITEM_BOOKS||[]),...(window.NEX_BASE_WEAPONS|
  if(existing)Object.assign(existing,item);
  else items.push(item);
 }
-// Referências de itens que aparecem nos seis pacotes de Arquivos Secretos.
+// Referências de itens dos oito pacotes cadastrados de Arquivos Secretos.
 // Não preenche estatísticas ausentes com valores arbitrários.
 for(const entry of window.NEX_ARQUIVOS?.items||[]){
  if(!sections.includes(entry.section))continue;
- const existing=items.find(x=>norm(x.name)===norm(entry.name)&&x.section===entry.section);
- const september=entry.month==='Setembro';
- if(existing&&!september)continue;
- const stats=[...(entry.tier!=null?[['Categoria',String(entry.tier)]]:[]),...(entry.spaces!=null?[['Espaços',String(entry.spaces)]]:[]),...(Array.isArray(entry.stats)?entry.stats:[]),['Fonte',entry.source]];
- const record={name:entry.name,section:entry.section,description:entry.description||'',subtitle:entry.subtitle||'Arquivos Secretos',stats,spaces:entry.spaces??1,source:entry.source,sourceMonth:entry.month};
- if(existing){const merged=new Map((existing.stats||[]).map(row=>[norm(row[0]),row]));for(const row of stats)merged.set(norm(row[0]),row);Object.assign(existing,record,{stats:[...merged.values()]});}
+ const existing=items.find(x=>norm(x.name)===norm(entry.name)&&x.section===entry.section&&norm(x.source)===norm(entry.source));
+ const tier=entry.tier??entry.category;
+ const missingParameters=tier==null||entry.spaces==null;
+ const statsByKey=new Map((Array.isArray(entry.stats)?entry.stats:[]).map(row=>[norm(row[0]),row]));
+ if(tier!=null)statsByKey.set('categoria',['Categoria',String(tier)]);
+ if(entry.spaces!=null)statsByKey.set('espacos',['Espaços',String(entry.spaces)]);
+ if(tier==null)statsByKey.set('categoria',['Categoria','A conferir']);
+ if(entry.spaces==null)statsByKey.set('espacos',['Espaços','A conferir']);
+ statsByKey.set('fonte',['Fonte',entry.source]);
+ const record={name:entry.name,section:entry.section,description:entry.description||'',subtitle:entry.subtitle||'Arquivos Secretos',stats:[...statsByKey.values()],spaces:entry.spaces??null,source:entry.source,sourceMonth:entry.month,missingParameters};
+ if(existing)Object.assign(existing,record);
  else items.push(record);
 }
 // Preenche cada descrição com seu texto específico; só gera resumo quando faltar conteúdo.
@@ -92,14 +97,14 @@ const bookDescriptions=window.NEX_ITEM_COMPLEMENTS?.descriptions||{};
 for(const item of items){
  const key=Object.keys(bookDescriptions).find(k=>norm(k)===norm(item.name));
  if(key && !item.description)item.description=bookDescriptions[key];
- if(item.sourceMonth!=='Setembro')item.description=window.NEX_ITEM_DESCRIBE?.(item)||item.description||'';
+ item.description=window.NEX_ITEM_DESCRIBE?.(item)||item.description||'';
 }
 items.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
 // Proficiências aplicadas ao catálogo; também usadas pelo inventário ao equipar armas.
 function weaponTraining(item){
  if(!item||!['Armas','Arma'].includes(String(item.section||item.category||'')))return {required:'',allowed:true};
  const normalized=s=>norm(s||'').replace(/[\u0300-\u036f]/g,'');
- const model=(window.NEX_BASE_WEAPONS||[]).find(x=>norm(x.name)===norm(item.name));
+ const model=item.sourceMonth?null:(window.NEX_BASE_WEAPONS||[]).find(x=>norm(x.name)===norm(item.name));
  const meta=[item.nexInfo?.proficiency,item.proficiency,
  (item.stats||[]).find(x=>norm(x[0])==='proficiencia')?.[1],
  model?.subtitle,item.subtitle,item.description].filter(Boolean).join(' · ');
@@ -228,13 +233,13 @@ function render(){
    const preview={name:item.name,quantity:1,spaces:item.spaces,nexInfo:{tier:categoryStat}};
    const itemProficiency=weaponTraining(item);
    const lacksProficiency=item.section==='Armas'&&!itemProficiency.allowed;
-   const blocked=Boolean(lacksProficiency||(window.NEX_CARRY && !window.NEX_CARRY.canAddItem(preview)));
+   const blocked=Boolean(item.missingParameters||lacksProficiency||(window.NEX_CARRY && !window.NEX_CARRY.canAddItem(preview)));
    const blockedByTier=window.NEX_CARRY && !window.NEX_CARRY.isMundane() && window.NEX_CARRY.tier(preview)>0 && (window.NEX_CARRY.prestige().limits[window.NEX_CARRY.tier(preview)-1]||0)<=0;
    return '<article class="nex-item-card" data-item-index="'+index+'"><div class="nex-item-card-header">'+
    '<button type="button" class="nex-item-expand" data-expand="'+index+'" aria-expanded="false" aria-label="Detalhes do item">⌄</button>'+
    '<div><span class="nex-item-name">'+escape(item.name)+'</span><span class="nex-item-desc">'+escape(item.subtitle||item.source||'Item')+' · '+escape(item.source||'')+'</span>'+ 
    '<div class="nex-item-meta">'+(item.stats.length?item.stats.map(m=>'<span><b>'+escape(m[0])+':</b> '+escape(m[1])+'</span>').join(''):'<span><b>Espaços:</b> '+item.spaces+'</span>')+'</div></div>'+
-   '<button type="button" class="nex-item-plus" data-add="'+index+'" '+(blocked?'disabled title="'+(lacksProficiency?(itemProficiency.required?'Exige proficiência: '+itemProficiency.required:'Proficiência da arma não cadastrada'):(blockedByTier?'Categoria indisponível nesta patente':'Limite de categoria ou carga atingido'))+'"':'')+' aria-label="'+(blocked?'Bloqueado: ':'Adicionar ')+escape(item.name)+'">'+(blocked?'<svg class="nex-lock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':'+')+'</button></div>'+
+   '<button type="button" class="nex-item-plus" data-add="'+index+'" '+(blocked?'disabled title="'+(item.missingParameters?'Categoria ou espaços a conferir':lacksProficiency?(itemProficiency.required?'Exige proficiência: '+itemProficiency.required:'Proficiência da arma não cadastrada'):(blockedByTier?'Categoria indisponível nesta patente':'Limite de categoria ou carga atingido'))+'"':'')+' aria-label="'+(blocked?'Bloqueado: ':'Adicionar ')+escape(item.name)+'">'+(blocked?'<svg class="nex-lock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':'+')+'</button></div>'+
    '<div class="nex-item-detail" hidden><div class="nex-item-detail-source">Fonte: '+escape(itemPublication(item))+'</div><div>'+escape(selectedSource==='Itens'?(window.NEX_BASIC_ITEM_SUMMARY?.(item)||window.NEX_COMPACT_ABILITY_TEXT?.(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')?.summary||(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')):(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.'))+'</div>'+(selectedSource==='Itens'?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+(window.NEX_LOCAL_RULE_NOTE?.('item:'+String(item.source||'')+'|'+item.name,escape)||'')+'</div></article>';
  }).join(''):'<div class="nex-item-empty">'+(selectedSource==='Itens Homebrew'?'Nenhum item homebrew nesta categoria. Cadastre um na biblioteca Homebrew.':'Nenhum item encontrado nesta categoria.')+'</div>';
 }
@@ -242,6 +247,7 @@ function open(){lastFocus=document.activeElement;selectedSource='Itens';selected
 function close(){modal.hidden=true;document.body.classList.remove('nex-item-modal-open');lastFocus?.focus?.();}
 function add(index){
  const item=renderedItems[index];if(!item)return;
+ if(item.missingParameters){toast('Categoria ou espaços não cadastrados. Confira a publicação antes de adicionar.');return;}
  const requirement=weaponTraining(item);
  if(item.section==='Armas'&&!requirement.allowed){
   toast(requirement.required?'Exige proficiência: '+requirement.required+'.':'A proficiência desta arma não está cadastrada. Configure-a antes de adicionar.');
@@ -251,7 +257,7 @@ function add(index){
  if(state.items.length>=100){toast('Limite de 100 itens no inventário.');return;}
  
  const getStat=(name)=>String((item.stats||[]).find(x=>norm(x[0])===norm(name))?.[1]||'');
- const bestWeapon=(window.NEX_BASE_WEAPONS||[]).find(x=>norm(x.name)===norm(item.name));
+ const bestWeapon=item.sourceMonth?null:(window.NEX_BASE_WEAPONS||[]).find(x=>norm(x.name)===norm(item.name));
  const s=String(bestWeapon?.subtitle||item.subtitle||'').split('·').map(x=>x.trim());
  const crit=getStat('Crítico').replace(/\s/g,'');
  const nexInfo={
