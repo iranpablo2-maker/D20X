@@ -5597,7 +5597,7 @@ function abilityRecords(){
    if(c==='Nos Olhos do Monstro')return box(btn('b50Olhos','Ativar efeito na cena · 3 PE',!!period.b50Olhos)+note('Confirme o alvo fictício com o mestre.'))+nexBatchSkillControl(a);
    if(c==='Sincronia Paranormal'){
      const pool=Number(state.nexAutoRoundUses?.b50SincroniaLeft??(period.b50Sincronia&&state.nexAutoRoundUses?.b50SincroniaPaid?Math.max(0,Number(state.attributes?.pre)||0):0));
-     return box(btn('b50Sincronia','Ativar vínculo · 2 PE',!!period.b50Sincronia)+' '+btn('b50SincroniaManter','Manter na nova rodada · 1 PE',!period.b50Sincronia||!!state.nexAutoRoundUses?.b50SincroniaPaid)+note('Dados disponíveis nesta rodada: '+(period.b50Sincronia?pool:0))+
+     return box(btn('b50Sincronia','Ativar vínculo · 2 PE',!!period.b50Sincronia)+' '+btn('b50SincroniaManter','Manter na nova rodada · 1 PE',!period.b50Sincronia)+note('Dados disponíveis nesta rodada: '+(period.b50Sincronia?pool:0))+
      num('Dados de bônus para aliado',1,Math.max(1,pool),1)+btn('b50SincroniaDar','Registrar dados destinados ao aliado',!period.b50Sincronia||pool<1||!state.nexAutoRoundUses?.b50SincroniaPaid)+btn('b50SincroniaFim','Encerrar vínculo',!period.b50Sincronia));
    }
    if(c==='Espreitar da Besta')return aff+box(note('Bônus de Furtividade já calculado: +'+(nexPowerAffinity(c)?10:5)))+nexBatchSkillControl(a);
@@ -5653,13 +5653,13 @@ function abilityRecords(){
    const choice=(label,values,selected='')=>sel(label,values,selected);
    const items=()=> (state.items||[]).filter(i=>i.equipped&&i.category==='Arma').map(i=>[String(i.id),i.name]);
    const fixed=nexB100Fixed()[name],used=R['b100:'+name];
-   if(name==='Brecha na Guarda')return box(action(used?'Utilizada nesta rodada':'Ativar · 2 PE',!!used||Number(state.peCurrent)<2)+(used?btn('novaRodada','Nova rodada'):''),used?'Uso registrado · aguarde a próxima rodada.':'1 reação · 1 ataque adicional no RPG · 1 vez por rodada. Confirme o beneficiário com o mestre.');
-   if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',!!(fixed.period==='round'&&used)||Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
+   if(name==='Brecha na Guarda')return box(action('Ativar · 2 PE',Number(state.peCurrent)<2),'1 reação · 1 ataque adicional no RPG. Confirme o beneficiário e o limite de uso com o mestre.');
+   if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
    if(name==='Inabalável')return box(choice('Resultado da resistência de Vontade',[['rd','Aplicar RD 10'],['sucesso','Sucesso elegível que anula o dano']])+input('Valor recebido na ficha',0,999,10)+'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>'+action('Calcular valor final'),'Informe o valor antes da redução. Marque para atualizar os PV do personagem; caso contrário, apenas calcula.');
    if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name))return box((name==='Duro de Matar'?choice('Tipo de evento de RPG',[['normal','Normal'],['paranormal','Paranormal']]):'')+input('Valor recebido na ficha',0,999,10)+(['Duro de Matar','Abraçar a Dor'].includes(name)?'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>':'')+action('Calcular valor final'+(['Duro de Matar','Abraçar a Dor'].includes(name)?' · 2 PE':'')),'Informe o valor antes da redução. Marque para aplicar na ficha, quando disponível.');
    if(name==='Absorver Agonia')return box(input('Círculo do ritual elegível',1,4,1)+action('Adicionar PE temporários'),'Confirme o evento de RPG. Expira ao fim da cena.');
    if(name==='Gladiador Paranormal')return box(action('Registrar evento elegível · +2 PE temporários',Number(S.b100Gladiador||0)>=maxValues().peLimit),'Total concedido na cena: '+Number(S.b100Gladiador||0)+'/'+maxValues().peLimit+'.');
-   if(name==='Só Mais um Passo...')return box(action('Registrar benefício de RPG · 5 PE',!!used||Number(state.pvCurrent)>0),'Somente quando a ficha estiver em 0 PV e o mestre confirmar a condição elegível.');
+   if(name==='Só Mais um Passo...')return box(action('Registrar benefício de RPG · 5 PE',Number(state.pvCurrent)>0),'Somente quando a ficha estiver em 0 PV e o mestre confirmar a condição elegível.');
    if(name==='Remendão')return box(choice('Equipamento da ficha',(state.items||[]).map(i=>[String(i.id),i.name]))+action('Marcar como reparado temporariamente · 1 PE')+ (S.b100Repair?.length?'<small>Itens registrados: '+escape((state.items||[]).filter(i=>S.b100Repair.includes(String(i.id))).map(i=>i.name).join(', '))+'</small>':''),'O registro de estado dura até o fim da cena. Não modifica o item-base.');
    if(name==='Sombra Fugaz'||name==='Engolir o Choro'||name==='Esconderijo Desesperado'||name==='Atacar das Sombras')return box(input('Total de dados do teste antes da penalidade',0,9,2)+input('Penalidade elegível (dados)',0,9,1)+action('Rolar teste de Furtividade'+(name==='Sombra Fugaz'?' · 3 PE':'')),'Rola com a penalidade indicada dispensada pela habilidade. Não altera valores-base.');
    if(name==='Manual do Sobrevivente')return nexBatchSkillControl(a)+box(choice('Condição do descanso',[['precaria','Precária'],['normal','Normal'],['confortavel','Confortável'],['luxuosa','Luxuosa']])+action('Calcular condição de descanso'),'Somente a regra de interlúdio da ficha.');
@@ -5682,7 +5682,7 @@ function abilityRecords(){
    if(name==='Dead Man Switch')return aff+box(choice('Perícia emprestada',skills.filter(([n])=>Number(state.skills?.[n]?.training||0)>=5))+action('Registrar graduação elegível'),'O resultado é exibido para o aliado. Não sobrescreve outra ficha.');
    if(name==='Arte da Música Macabra')return box(choice('Benefício de RPG',[['dano','+5 dano'],['margem','+2 margem'],['teste','+5 teste'],['alcance','+9m alcance']])+action('Registrar benefício · 2 PE'),'Seleção numérica para o próximo efeito elegível do aliado.');
    if(name==='Combate Defensivo')return box(action(R.b100Defensive?'Encerrar postura':'Ativar postura de RPG'),'Defesa +5 e modificador de dados −1 até nova rodada. Aplica à ficha e à rolagem de item equipado.');
-   if(name==='Disparo Letal'||name==='Ataque Furtivo')return box(choice('Item equipado do RPG',items())+action('Preparar próximo teste · 1 PE',!items().length||!!R[name==='Disparo Letal'?'b100Aim':'b100Sneak']||name==='Ataque Furtivo'&&!!R['b100:Ataque Furtivo']),'Confirme a condição prevista no jogo. O efeito é consumido na próxima rolagem do item.');
+   if(name==='Disparo Letal'||name==='Ataque Furtivo')return box(choice('Item equipado do RPG',items())+action('Preparar próximo teste · 1 PE',!items().length||!!R[name==='Disparo Letal'?'b100Aim':'b100Sneak']),'Confirme a condição prevista no jogo. O efeito é consumido na próxima rolagem do item.');
    if(name==='Técnica Secreta'||name==='Técnica Sublime'){
      const options=name==='Técnica Secreta'?[['amplo','Amplo'],['destruidor','Destruidor']]:[['amplo','Amplo'],['destruidor','Destruidor'],['letal','Letal'],['perfurante','Perfurante']];
      const favorite=(state.items||[]).find(i=>String(i.id)===String(C.favoriteItem)&&i.category==='Arma');
@@ -5719,9 +5719,9 @@ function abilityRecords(){
    return box('','Modificadores numéricos da trilha registrados na ficha. Demais efeitos requerem resolução manual.');
   }
   if(['Compreensão de Maldições','Reproduzir Maldição','Maldição Suprema'].includes(name))return box(sel('Categoria do item fictício',cats)+(name==='Maldição Suprema'?'':num('Total do teste de Ocultismo',0,100,15))+act(name==='Maldição Suprema'?'Calcular DT reduzida':'Resolver teste · 3 PE'),'Calcula DT e consequências de recursos. A alteração do item depende do mestre.');
-  if(name==='Tornamo-nos Um')return box(sel('Elemento',elements)+act('Ativar efeito de RPG · 6 PE',!!R.b150Possuido),'Recuperação de PV ou registro de efeito confirmado pelo mestre.');
+  if(name==='Tornamo-nos Um')return box(sel('Elemento',elements)+act('Ativar efeito de RPG · 6 PE',Number(state.peCurrent)<6),'Recuperação de PV ou registro de efeito confirmado pelo mestre.');
   if(name==='Eloquência')return box(num('Total do teste',0,100,15)+num('DT definida pelo mestre',0,100,15)+act('Comparar teste e DT'),'Resolução numérica; custo e duração continuam manuais.');
-  if(name==='Escudo Espiral Temporal')return aff+box(sel('RD elegível',[['20','20'],['10','10']])+num('Valor de efeito recebido',0,999,20)+act('Calcular redução · 2 PE',!!R['b150:'+name]&&!nexPowerAffinity(name)),'A mesa confirma a elegibilidade.');
+  if(name==='Escudo Espiral Temporal')return aff+box(sel('RD elegível',[['20','20'],['10','10']])+num('Valor de efeito recebido',0,999,20)+act('Calcular redução · 2 PE',Number(state.peCurrent)<2),'A mesa confirma a elegibilidade.');
   if(name==='Grilhões de Lodo')return aff+box(act('Rolar efeito paranormal · 2 PE'),'Dados e DT de jogo; aplique ao alvo com o mestre.');
   if(name==='Salto de Dados')return aff+box(act(C.b150Checkpoint?'Restaurar marcador · 3 PE':'Criar marcador · 2 PE')+(C.b150Checkpoint?btn('b150ClearMark','Excluir marcador'):''),'Restaura apenas valores numéricos PV, PE e SAN; não restaura história ou inventário.');
   if(name==='Especialista Tático')return box(num('Dados da reserva',1,20,1)+sel('Tipo de dado',[['6','d6'],['8','d8 · 3 PE'],['10','d10 · 6 PE'],['12','d12 · 9 PE']])+act('Rolar dados de tática'),'Requisitos de aquisição confirmados pela mesa.');
@@ -5782,7 +5782,7 @@ function abilityRecords(){
   if(s.dice)return box(num('Faces do dado do efeito de RPG',2,100,6)+act('Rolar dados adicionais · '+s.cost+' PE'),note);
   if(s.extra)return box(num('Quantidade de ações já registradas no turno',1,20,1)+act('Registrar ação adicional'), 'O custo é calculado pela quantidade informada. A condição de acerto e o limite de PE dependem da mesa.');
   if(s.opposed)return box(num('Total do teste informado',0,150,10)+(s.dt?'':num('Total da oposição informada',0,150,10))+act('Resolver comparação · '+s.cost+' PE'),note);
-  if(s.prepare)return box(act('Preparar bônus de dados do RPG · '+s.cost+' PE',!!R[key]||!!S.b189Prepared),'O próximo uso elegível de Ataque Furtivo recebe o bônus de dados; confirme alvo e prazo na mesa.');
+  if(s.prepare)return box(act('Preparar bônus de dados do RPG · '+s.cost+' PE',!!S.b189Prepared),'O próximo uso elegível de Ataque Furtivo recebe o bônus de dados; confirme alvo e prazo na mesa.');
   if(s.dtBonus)return box(num('DT-base informada',0,150,15)+act('Calcular DT de RPG'), 'Usa Intelecto e o multiplicador da aquisição elegível. Resolução externa permanece manual.');
   if(s.mission)return box(act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'), 'Reserva de recursos fictícios: '+Number(M[key]||0)+'. Não cria equipamento nem modifica carga automaticamente.');
   if(s.resourceToken)return box(act('Registrar recurso fictício · '+s.cost+' PE'),note);
@@ -5792,11 +5792,11 @@ function abilityRecords(){
   if(s.passive)return box('', 'O bônus de dado é calculado quando o item está classificado como improvisado na ficha.');
   if(s.interlude)return box(act('Rolar reserva de recursos de jogo',Object.prototype.hasOwnProperty.call(state.nexAutoInterludeUses||{},key))+btn('novoInterludio','Novo interlúdio'), 'Reserva abstrata: '+Number(state.nexAutoInterludeUses?.[key]||0)+'. Não altera automaticamente os itens.');
   if(s.pairedRolls){const items=(state.items||[]).filter(i=>i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0),opts=[['','Selecione'],...items.map(i=>[String(i.id),i.name])],p=R[key];return box(sel('Primeiro equipamento',opts,p?.items?.[0]||'')+sel('Segundo equipamento',opts,p?.items?.[1]||'')+act(p?'Encerrar benefício de jogo':'Ativar benefício de jogo',!p&&items.length<2)+btn('novaRodada','Nova rodada'),'Selecione dois equipamentos distintos. O mestre confirma a elegibilidade; as rolagens individuais conservam as regras da ficha.');}
-  if(s.rescue)return box(btn('b189RescueMove','Registrar ação livre',!!R.b189RescueMove)+btn('b189RescueDefense','Registrar auxílio a aliado',!!R.b189RescueDefense)+num('Espaços de transporte antes do benefício',0,999,Number(state.nexAutoChoices?.b189RescueLoad)||0)+btn('b189RescueLoad','Atualizar carga')+btn('novaRodada','Nova rodada'),'Defesa própria temporária: '+(R.b189RescueDefense?'+5':'inativa')+'. Carga de personagem: '+((Number(state.nexAutoChoices?.b189RescueLoad)||0)/2)+' espaços. O mestre confirma alcance e efeito no aliado.');
+  if(s.rescue)return box(btn('b189RescueMove','Registrar ação livre')+btn('b189RescueDefense','Registrar auxílio a aliado')+num('Espaços de transporte antes do benefício',0,999,Number(state.nexAutoChoices?.b189RescueLoad)||0)+btn('b189RescueLoad','Atualizar carga')+btn('novaRodada','Nova rodada'),'Defesa própria temporária: '+(R.b189RescueDefense?'+5':'inativa')+'. Carga de personagem: '+((Number(state.nexAutoChoices?.b189RescueLoad)||0)/2)+' espaços. O mestre confirma alcance e efeito no aliado.');
   if(s.inventoryEffect){const opts=[['','Selecione'],...(state.items||[]).filter(i=>i.category==='Munição'&&Number(i.quantity)>0).map(i=>[String(i.id),i.name])],active=state.nexAutoChoices?.b189InventoryDuration||{};return box(sel('Pacote de recurso de RPG',opts)+btn('b189InventoryStart','Marcar pacote em uso')+btn('b189InventoryStop','Cancelar acompanhamento')+'<small>'+escape(Object.entries(active).map(([id,n])=>((state.items||[]).find(i=>String(i.id)===id)?.name||'Pacote')+': '+n+' cena(s)').join(' · ')||'Nenhum pacote em acompanhamento')+'</small>','A duração é contada ao encerrar cada cena. Apenas o pacote marcado é consumido ao expirar.');}
   if(s.roundResource)return box(act(S[key]?'Desativar condição de jogo':'Ativar condição de jogo')+btn('novaRodada','Encerrar rodada'), 'Quando a condição elegível estiver ativa, o sistema desconta 2 SAN por rodada. Confirme o estado do personagem na mesa; a condição é encerrada quando os PV voltam acima de zero.');
-  if(s.defense)return box(act('Preparar Defesa temporária · '+s.cost+' PE',!!R[key])+btn('b189End','Encerrar efeito'), 'Bônus de +5 Defesa até resolver o evento elegível ou iniciar nova rodada.');
-  if(s.critical)return box(sel('Modificador de jogo',[['0','Bônus básico · 0 PE'],['2','Bônus aprimorado · 2 PE']])+act('Preparar modificador de crítico',!!R[key]),'Aplica ao próximo teste elegível confirmado na mesa.');
+  if(s.defense)return box(act('Preparar Defesa temporária · '+s.cost+' PE',Number(state.peCurrent)<s.cost)+btn('b189End','Encerrar efeito'), 'Bônus de +5 Defesa até resolver o evento elegível ou iniciar nova rodada.');
+  if(s.critical)return box(sel('Modificador de jogo',[['0','Bônus básico · 0 PE'],['2','Bônus aprimorado · 2 PE']])+act('Preparar modificador de crítico'),'Aplica ao próximo teste elegível confirmado na mesa.');
   if(s.record)return box(act('Registrar efeito confirmado · '+s.cost+' PE'),note+' Condições e efeitos não numéricos continuam manuais.');
   return box(num('Valor de jogo definido pela mesa',0,999,0)+act('Registrar resultado'), 'O catálogo não permite determinar automaticamente todas as condições. Registra apenas o valor confirmado, sem modificar recursos.');
  }
@@ -5827,7 +5827,7 @@ function abilityRecords(){
    if(a.name==='Vislumbres do Passado'&&a.source==='Origem: Amnésico')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="vislumbres" '+(state.nexAutoSessionUses?.vislumbres?'disabled':'')+'>Rolar Intelecto · DT 10</button><small>Em sucesso, rola e acrescenta 1d4 PE temporários.</small></div>';
    if(a.name==='Minha Teoria Absurda'&&a.source==='Origem: Ufólogo')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="teoria">Confirmar hipótese correta · +3 PE</button><small>Use apenas ao final de uma missão em que a hipótese tenha sido confirmada pelo mestre.</small></div>';
    if(a.name==='Saúde Sobrenatural')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="saude" '+(state.nexAutoSceneUses?.saude?'disabled':'')+'>Ativar · 3 PE</button><small>PV temporários: 10 × Presença; expiram no fim da cena.</small></div>';
-   if(a.name==='Potencial Reaproveitado')return affinityControl+'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="reaproveitado" '+(state.nexAutoRoundUses?.reaproveitado?'disabled':'')+'>Registrar resistência bem-sucedida · +'+(nexPowerAffinity(a.name)?3:2)+' PE temporários</button><small>Uma vez por rodada. Reserva expira no fim da cena.</small></div>';
+   if(a.name==='Potencial Reaproveitado')return affinityControl+'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="reaproveitado" '+''+'>Registrar resistência bem-sucedida · +'+(nexPowerAffinity(a.name)?3:2)+' PE temporários</button><small>Uma vez por rodada. Reserva expira no fim da cena.</small></div>';
    if(a.name==='Antecipar Vitalidade'){
      const cap=Math.max(0,Number(state.attributes?.vig)||0)+(nexPowerAffinity(a.name)?2:0),n=Number(state.nexAutoChoices?.vitalityCharges||0);
      return affinityControl+'<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+SKILL_DATA.map(([n])=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label><button type="button" class="btn sm" data-nex-auto-activate="anteciparVitalidade" '+(n>=cap||state.nexAutoPending?'disabled':'')+'>Preparar +1d20</button> <button type="button" class="btn sm" data-nex-auto-resource="dormirVitalidade" '+(n===0?'disabled':'')+'>Registrar descanso</button><small>Cargas: '+n+' / '+cap+'</small></div>';
@@ -5859,7 +5859,7 @@ function abilityRecords(){
      const spec=nexAutoActivationSpec(a),key=a.name==='Presteza Atlética'?'prestezaAttr':'comunicativaCount',opts=key==='prestezaAttr'?['for','agi']:Array.from({length:11},(_,i)=>String(i));
      return '<div class="nex-auto-effect"><label>'+escape(key==='prestezaAttr'?'Atributo':'Outros portadores presentes')+' <select data-nex-auto-origin-choice="'+key+'">'+opts.map(v=>'<option value="'+v+'" '+(String(state.nexAutoChoices?.[key]??opts[0])===v?'selected':'')+'>'+escape(v==='for'?'Força':v==='agi'?'Agilidade':v)+'</option>').join('')+'</select></label><label>Próximo teste <select data-nex-auto-skill>'+nexAutoTargetSkills(spec).map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label><button type="button" class="btn sm" data-nex-auto-activate="'+spec.id+'" '+(state.nexAutoPending||Number(state.peCurrent)<spec.cost?'disabled':'')+'>Preparar · '+spec.cost+' PE</button><small>'+escape(spec.note)+'</small></div>';
    }
-   if(a.name==='Sobrepor Imprevisível')return affinityControl+'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="sobrepor" '+(state.nexAutoRoundUses?.sobrepor?'disabled':'')+'>Rolar ajuste de Iniciativa · 2 PE</button><small>Resultado registrado; reordenar no Tabletop ainda é manual.</small></div>';
+   if(a.name==='Sobrepor Imprevisível')return affinityControl+'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="sobrepor" '+(Number(state.peCurrent)<2?'disabled':'')+'>Rolar ajuste de Iniciativa · 2 PE</button><small>Resultado registrado; reordenar no Tabletop ainda é manual.</small></div>';
    if(a.name==='Afortunado')return affinityControl+'<div class="nex-auto-effect"><label><input type="checkbox" data-nex-auto-luck '+(state.nexAutoChoices?.luckEnabled?'checked':'')+'> Repetir automaticamente um resultado 1 nas rolagens elegíveis</label></div>';
    if(a.name==='Criar Selo'||a.name==='Método Intuitivo'||a.name==='Selo Supremo'){
      const seals=Array.isArray(state.nexAutoSeals)?state.nexAutoSeals:[];
@@ -5883,7 +5883,7 @@ function abilityRecords(){
    if(extraBatch!==null)return extraBatch;
    if(a.source==='Origem: Cosplayer')return nexBatchSkillControl(a)+'<div class="nex-auto-effect"><label>Perícia relacionada à fantasia <select data-nex-auto-skill>'+skillOpts.map(([n])=>'<option>'+escape(n)+'</option>').join('')+'</select></label>'+makeButton('cosplayBonus','Preparar +2 no teste',!!state.nexAutoPending)+nexBatchCancelControl('cosplayBonus')+'<small>Somente se a mesa confirmar a relação com o figurino.</small></div>';
    if(a.source==='Origem: Repórter Investigativo')return nexBatchSkillControl(a)+'<div class="nex-auto-effect">'+makeButton('reporterPersuadir','Preparar Diplomacia com Investigação',!!state.nexAutoPending)+nexBatchCancelControl('reporterPersuadir')+'<small>Somente para persuasão e mudança de atitude no RPG.</small></div>';
-   if(a.source==='Origem: Psicólogo')return nexBatchSkillControl(a)+'<div class="nex-auto-effect"><label>Resistência elegível <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+makeButton('psicologoResistir','Preparar repetição usando Profissão · 2 PE',!!state.nexAutoPending||!!state.nexAutoRoundUses?.psicologoResistir||Number(state.peCurrent)<2)+nexBatchCancelControl('psicologoResistir')+'<small>Somente após falhar em resistência mental da própria ficha.</small></div>';
+   if(a.source==='Origem: Psicólogo')return nexBatchSkillControl(a)+'<div class="nex-auto-effect"><label>Resistência elegível <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+makeButton('psicologoResistir','Preparar repetição usando Profissão · 2 PE',!!state.nexAutoPending||Number(state.peCurrent)<2)+nexBatchCancelControl('psicologoResistir')+'<small>Somente após falhar em resistência mental da própria ficha.</small></div>';
    // Controles adicionais: somente recursos e dados da ficha de RPG.
    if(a.name==='Luta ou Fuga'&&a.source==='Origem: Profetizado')return '<div class="nex-auto-effect">'+makeButton('profeciaTemp','Confirmar premonição · +2 PE temporários')+'<small>Use somente quando o mestre confirmar o acontecimento previsto. Expira no fim da cena.</small></div>';
    if(a.name==='Turno Invertido'&&a.source==='Origem: Funcionário de Beira de Estrada')return '<div class="nex-auto-effect">'+makeButton('turnoDescanso','Registrar descanso sem gastar ação',!!state.nexAutoMissionUses?.turnoDescanso)+' '+makeButton('novaMissao','Nova missão')+'<small>Uma vez por missão; aplique as condições de descanso aprovadas pela mesa.</small></div>'+nexBatchSkillControl(a);
@@ -5893,7 +5893,7 @@ function abilityRecords(){
    }
    if(a.name==='Sangue Vivo'){
      const cap=Math.floor(maxValues().pv/2),pv=Number(state.pvCurrent)||0,active=!!state.nexAutoSceneUses?.sangueVivo;
-     return affinityControl+'<div class="nex-auto-effect">'+makeButton('sangueVivoAtivar','Registrar primeira condição elegível',active||state.nexAutoSceneUses?.sangueVivoUsed||pv<=0||pv>cap)+' '+makeButton('sangueVivoCura','Recuperar '+(nexPowerAffinity(a.name)?5:2)+' PV nesta rodada',!active||state.nexAutoRoundUses?.sangueVivo||pv<=0||pv>=cap)+'<small>Cura limitada a '+cap+' PV; uma aplicação por rodada de RPG.</small></div>';
+     return affinityControl+'<div class="nex-auto-effect">'+makeButton('sangueVivoAtivar','Registrar primeira condição elegível',active||state.nexAutoSceneUses?.sangueVivoUsed||pv<=0||pv>cap)+' '+makeButton('sangueVivoCura','Recuperar '+(nexPowerAffinity(a.name)?5:2)+' PV nesta rodada',!active||pv<=0||pv>=cap)+'<small>Cura limitada a '+cap+' PV; uma aplicação por rodada de RPG.</small></div>';
    }
    if(a.name==='Sangue Prazeroso')return affinityControl+'<div class="nex-auto-effect"><small>RD 5 enquanto a condição da ficha estiver ativa.</small>'+(nexPowerAffinity(a.name)?makeButton('prazerosoTemp','Receber 20 PV temporários',!!state.nexAutoSceneUses?.prazerosoTemp||Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)):'')+'</div>';
    if(a.name==='Anatomia Insana')return affinityControl+'<div class="nex-auto-effect">'+makeButton('anatomiaTeste',nexPowerAffinity(a.name)?'Registrar proteção por afinidade':'Rolar 1d4 de proteção')+'<small>Somente após o evento de RPG elegível; resultado par ignora os dados adicionais.</small></div>';
@@ -6003,7 +6003,7 @@ function abilityRecords(){
    }
    if(a.name==='Paramédico'&&/^Trilha: Médico de Campo/.test(a.source)){
      const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2;
-     return '<div class="nex-auto-effect"><label>Cura <select data-nex-auto-paramedic-dice>'+Array.from({length:max-1},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'d'+(nexHasSheetPower('Médico da Salvação')?12:10)+' · '+(i+2)+' PE</option>').join('')+'</select></label><button type="button" class="btn sm" data-nex-auto-paramedic>Rolar cura</button>'+(nexHasSheetPower('Médico da Salvação')?'<label><input type="checkbox" data-nex-auto-paramedic-move '+(state.nexAutoRoundUses?.medicoSalvacao?'disabled':'')+'> Ação de movimento · +3 PE</label>':'')+'<label><input type="checkbox" data-nex-auto-paramedic-self> Aplicar na própria ficha</label>'+(nexTrailIs('Especialista','Médico de Campo',65)?'<label><input type="checkbox" data-nex-b189-rescue-confirm> Confirmar atendimento a aliado para Resgate</label>':'')+'<small>Confirme kit, treinamento e alvo elegível conforme a mesa. Sem seleção, apenas registra a cura.</small></div>';
+     return '<div class="nex-auto-effect"><label>Cura <select data-nex-auto-paramedic-dice>'+Array.from({length:max-1},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'d'+(nexHasSheetPower('Médico da Salvação')?12:10)+' · '+(i+2)+' PE</option>').join('')+'</select></label><button type="button" class="btn sm" data-nex-auto-paramedic>Rolar cura</button>'+(nexHasSheetPower('Médico da Salvação')?'<label><input type="checkbox" data-nex-auto-paramedic-move '+''+'> Ação de movimento · +3 PE</label>':'')+'<label><input type="checkbox" data-nex-auto-paramedic-self> Aplicar na própria ficha</label>'+(nexTrailIs('Especialista','Médico de Campo',65)?'<label><input type="checkbox" data-nex-b189-rescue-confirm> Confirmar atendimento a aliado para Resgate</label>':'')+'<small>Confirme kit, treinamento e alvo elegível conforme a mesa. Sem seleção, apenas registra a cura.</small></div>';
    }
    if(a.name==='Potencial Aprimorado'||a.name==='Sangue de Ferro')return affinityControl;
    if(a.name==='Resistir a Elemento'){
@@ -6158,7 +6158,7 @@ function abilityRecords(){
     const strategist=box.querySelector('[data-nex-auto-resource="estrategista"]');
     if(strategist){const cost=Number(box.querySelector('select[data-nex-auto-resource-kind]')?.value)||0;strategist.textContent='Ativar · '+cost+' PE';strategist.disabled=cost<1||cost>Number(state.peCurrent);strategist.classList.add('nex-activation-red');}
     const paramedic=box.querySelector('[data-nex-auto-paramedic]');
-    if(paramedic){const dice=Number(box.querySelector('[data-nex-auto-paramedic-dice]')?.value)||0;const movement=!!box.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação')&&!state.nexAutoRoundUses?.medicoSalvacao;const cost=dice+(movement?3:0);paramedic.textContent='Ativar · '+cost+' PE';paramedic.disabled=cost<1||cost>Number(state.peCurrent);paramedic.classList.add('nex-activation-red');}
+    if(paramedic){const dice=Number(box.querySelector('[data-nex-auto-paramedic-dice]')?.value)||0;const movement=!!box.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação');const cost=dice+(movement?3:0);paramedic.textContent='Ativar · '+cost+' PE';paramedic.disabled=cost<1||cost>Number(state.peCurrent);paramedic.classList.add('nex-activation-red');}
   }
   document.addEventListener('change',event=>{
     if(event.target.matches('[data-b100-effect],[data-nex-auto-resource-kind],[data-nex-auto-paramedic-dice],[data-nex-auto-paramedic-move]')){
@@ -6192,8 +6192,8 @@ function abilityRecords(){
        const yes=()=>true;
        if(key==='b189End'){if(!s.defense)return;set('nexAutoRoundUses',mark,false);}
        else if(key==='b189InventoryStart'||key==='b189InventoryStop'){if(!s.inventoryEffect||!select)return;const item=(state.items||[]).find(i=>String(i.id)===select&&i.category==='Munição'&&Number(i.quantity)>0);const active={...(state.nexAutoChoices?.b189InventoryDuration||{})};if(key==='b189InventoryStart'){if(!item||active[select]||!yes())return;active[select]=2;}else{delete active[select];}set('nexAutoChoices','b189InventoryDuration',active);}
-       else if(key==='b189RescueMove'){if(!s.rescue||R.b189RescueMove||!yes())return;set('nexAutoRoundUses','b189RescueMove',true);record(1,'Ação de jogo registrada');}
-       else if(key==='b189RescueDefense'){if(!s.rescue||R.b189RescueDefense||!yes())return;set('nexAutoRoundUses','b189RescueDefense',true);record(5,'Defesa própria temporária; confirme o efeito no aliado');}
+       else if(key==='b189RescueMove'){if(!s.rescue||!yes())return;set('nexAutoRoundUses','b189RescueMove',true);record(1,'Ação de jogo registrada');}
+       else if(key==='b189RescueDefense'){if(!s.rescue||!yes())return;set('nexAutoRoundUses','b189RescueDefense',true);record(5,'Defesa própria temporária; confirme o efeito no aliado');}
        else if(key==='b189RescueLoad'){if(!s.rescue||!valid(nums[0],0,999)||!yes())return;set('nexAutoChoices','b189RescueLoad',nums[0]);record(nums[0]/2,'Espaços de carga de personagem');}
        else if(n==='Força Opressora'){
         const last=state.nexTrailLastMelee;
@@ -6209,7 +6209,7 @@ function abilityRecords(){
        else if(s.dice){if(!valid(nums[0],2,100)||!yes()||!pe(s.cost))return;const rolls=Array.from({length:s.dice},()=>roll(nums[0]));record(rolls.reduce((v,x)=>v+x,0),rolls.join(', '));}
        else if(s.extra){if(!valid(nums[0],1,20)||!yes()||!pe(nums[0]*2))return;record(1,'Ação de RPG registrada');}
        else if(s.opposed){const dt=s.dt?10+maxValues().peLimit+nexB150Attribute(s.dt):nums[1];if(!valid(nums[0],0,150)||!valid(dt,0,150)||!yes()||!pe(s.cost))return;record(nums[0],(nums[0]>=dt?'Teste atingiu o valor':'Teste abaixo do valor')+' · '+dt);}
-       else if(s.prepare){if(R[mark]||S.b189Prepared||!yes()||!pe(s.cost))return;set('nexAutoRoundUses',mark,true);set('nexAutoSceneUses','b189Prepared',2);record(1,'Bônus de RPG preparado');}
+       else if(s.prepare){if(S.b189Prepared||!yes()||!pe(s.cost))return;set('nexAutoRoundUses',mark,true);set('nexAutoSceneUses','b189Prepared',2);record(1,'Bônus de RPG preparado');}
        else if(s.dtBonus){if(!valid(nums[0],0,150)||!yes())return;const mult=n==='Fogo Amigo'&&nexHasDirectPower('Perito em Explosivos')?2:1;record(nums[0]+mult*nexB150Attribute('int'),'DT de jogo calculada');}
        else if(s.mission){if(M[mark]||!yes())return;const level=Number(state.nex),total=level>=99?4:level>=65?3:level>=40?2:1;set('nexAutoMissionUses',mark,total);record(total,'Reserva de recursos fictícios');}
        else if(s.resourceToken){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,Number(S[mark]||0)+1);record(1,'Recurso abstrato do RPG registrado');}
@@ -6217,7 +6217,7 @@ function abilityRecords(){
        else if(s.sceneDice){if(!S[mark]){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,true);record(1);}else{if(!yes())return;const rolls=Array.from({length:nexPowerAffinity(n)?2:1},()=>roll(10));record(rolls.reduce((v,x)=>v+x,0),rolls.join(', '));}}
        else if(s.instrument){if((state.items||[]).some(i=>i.nexB189Instrument)||!yes())return;const id='b189-instrument-'+Date.now();state.items=[...(state.items||[]),{id,name:'Instrumento Elétrico de Combate',category:'Arma',quantity:1,spaces:2,equipped:false,nexB189Instrument:true,nexInfo:{name:'Instrumento Elétrico de Combate',category:'Arma',kind:'Paranormal',proficiency:'Armas Táticas',wield:'Duas mãos',tier:'II',spaces:2,damage:'2d8',critical:'20',multiplier:'2',damageType:'Energia',range:'Curto'}}];record(1,'Item fictício vinculado');}
        else if(s.interlude){if(Object.prototype.hasOwnProperty.call(I,mark)||!yes())return;const rolls=Array.from({length:nexB150Attribute('int')},()=>roll(6)),total=rolls.reduce((v,x)=>v+x,0);set('nexAutoInterludeUses',mark,total);record(total,'Reserva abstrata · '+rolls.join(', '));}
-       else if(s.defense||s.critical){const cost=s.critical?Number(select):s.cost;if(s.critical&&!['0','2'].includes(select)||R[mark]||!yes()||!pe(cost))return;set('nexAutoRoundUses',mark,s.critical?{enhanced:cost===2}:true);record(1,'Modificador de ficha preparado');}
+       else if(s.defense||s.critical){const cost=s.critical?Number(select):s.cost;if(s.critical&&!['0','2'].includes(select)||!yes()||!pe(cost))return;set('nexAutoRoundUses',mark,s.critical?{enhanced:cost===2}:true);record(1,'Modificador de ficha preparado');}
        else if(s.pairedRolls){if(R[mark]){set('nexAutoRoundUses',mark,false);record(0);}else{const ids=[...box.querySelectorAll('select[data-nex-auto-resource-kind]')].map(x=>x.value);const picked=ids.map(id=>(state.items||[]).find(i=>String(i.id)===id&&i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0));if(ids.length!==2||!ids[0]||ids[0]===ids[1]||picked.some(i=>!i)){toast('Selecione dois equipamentos distintos e equipados.');return;}if(!yes())return;set('nexAutoRoundUses',mark,{items:ids});record(1,'Dois equipamentos vinculados ao benefício de RPG');}}
        else if(s.roundResource){if(!S[mark]&&(Number(state.pvCurrent)>0||!yes()))return;set('nexAutoSceneUses',mark,!S[mark]);record(S[mark]?0:1,'Condição de jogo registrada');}
        else if(s.record){if(!yes()||!pe(s.cost))return;record(1);}
@@ -6253,11 +6253,11 @@ function abilityRecords(){
          if(name==='Maldição Suprema')record('DT efetiva',dt);
          else{if(!valid(nums[0],0,100)||!ok()||!pay(3))return;const success=nums[0]>=dt,loss=sum(success?1:2,name==='Compreensão de Maldições'?4:8)+(success?1:2);state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-loss);record('DT '+dt+' · '+(success?'Sucesso':'Falha')+' · SAN descontada',loss);}
        }else if(name==='Tornamo-nos Um'){
-         if(R.b150Possuido||!['Sangue','Morte','Conhecimento','Energia'].includes(select)||select==='Conhecimento'&&S.b150Possuido||!ok()||!pay(6))return;
+         if(!['Sangue','Morte','Conhecimento','Energia'].includes(select)||select==='Conhecimento'&&S.b150Possuido||!ok()||!pay(6))return;
          set('nexAutoRoundUses','b150Possuido',select);if(select==='Conhecimento')set('nexAutoSceneUses','b150Possuido',true);
          if(select==='Sangue'){const gain=Math.max(0,Math.min(50,maxValues().pv-Number(state.pvCurrent||0)));state.pvCurrent=Number(state.pvCurrent||0)+gain;record('PV recuperados',gain);}else record('Efeito de RPG registrado: '+select,1);
        }else if(name==='Eloquência'){if(!valid(nums[0],0,100)||!valid(nums[1],0,100)||!ok())return;record('DT '+nums[1]+' · '+(nums[0]>=nums[1]?'Sucesso':'Falha'),nums[0]);}
-       else if(name==='Escudo Espiral Temporal'){if(!['10','20'].includes(select)||!valid(nums[0],0,999)||R[mark]&&!nexPowerAffinity(name)||!ok()||!pay(2))return;set('nexAutoRoundUses',mark,true);record('Valor restante de jogo',Math.max(0,nums[0]-Number(select)));}
+       else if(name==='Escudo Espiral Temporal'){if(!['10','20'].includes(select)||!valid(nums[0],0,999)||!ok()||!pay(2))return;set('nexAutoRoundUses',mark,true);record('Valor restante de jogo',Math.max(0,nums[0]-Number(select)));}
        else if(name==='Grilhões de Lodo'){if(!ok()||!pay(2))return;const n=nexPowerAffinity(name)?6:3,dt=10+maxValues().peLimit+Math.max(...Object.keys(state.attributes||{}).map(nexB150Attribute));record(n+'d6 · DT '+dt,sum(n,6));}
        else if(name==='Salto de Dados'){
          const old=C.b150Checkpoint;if(!ok())return;
@@ -6300,7 +6300,7 @@ function abilityRecords(){
        const record=(what,v)=>logResult(name,'Efeito de RPG',what,v);
        const confirmed=()=>confirm('Confirme a condição elegível da regra com o mestre.');
        const mark='b100:'+name,fixed=nexB100Fixed()[name];
-       if(fixed){if(fixed.period==='round'&&R[mark]||!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
+       if(fixed){if(!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
        else if(name==='Inabalável'){
          if(!integer(nums[0],0,999)||!['rd','sucesso'].includes(select)||!confirmed())return;const result=select==='sucesso'?0:Math.max(0,nums[0]-10);if(box.querySelector('[data-nex-apply-reduced-pv]')?.checked)window.NEX_TEMP_RESOURCE_CHANGE?.('pv',-result);record('Resultado final do evento de jogo',result);
        }else if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name)){
@@ -6311,7 +6311,7 @@ function abilityRecords(){
        }else if(name==='Gladiador Paranormal'){
          const gain=Math.min(2,Math.max(0,maxValues().peLimit-Number(S.b100Gladiador||0)));if(!gain||!confirmed())return;nexAbilityTempGrant('pe',gain,true);set('nexAutoSceneUses','b100Gladiador',Number(S.b100Gladiador||0)+gain);record('PE temporários',gain);
        }else if(name==='Só Mais um Passo...'){
-         if(R[mark]||Number(state.pvCurrent)>0||!confirmed()||!pay(5))return;state.pvCurrent=Math.min(1,maxValues().pv);set('nexAutoRoundUses',mark,true);record('PV da ficha',state.pvCurrent);
+         if(Number(state.pvCurrent)>0||!confirmed()||!pay(5))return;state.pvCurrent=Math.min(1,maxValues().pv);set('nexAutoRoundUses',mark,true);record('PV da ficha',state.pvCurrent);
        }else if(name==='Remendão'){
          const i=(state.items||[]).find(i=>String(i.id)===select);if(!i||(S.b100Repair||[]).includes(select)||!confirmed()||!pay(1))return;set('nexAutoSceneUses','b100Repair',[...(S.b100Repair||[]),select]);record('Equipamento de jogo reparado temporariamente: '+i.name,1);
        }else if(['Sombra Fugaz','Engolir o Choro','Esconderijo Desesperado','Atacar das Sombras'].includes(name)){
@@ -6344,7 +6344,7 @@ function abilityRecords(){
        else if(name==='Arte da Música Macabra'){const values={dano:5,margem:2,teste:5,alcance:9};if(!Object.hasOwn(values,select)||!confirmed()||!pay(2))return;record('Benefício selecionado: '+select,values[select]);}
        else if(name==='Combate Defensivo'){set('nexAutoRoundUses','b100Defensive',!R.b100Defensive);record('Postura de RPG',R.b100Defensive?0:5);}
        else if(name==='Disparo Letal'||name==='Ataque Furtivo'){
-         const k=name==='Disparo Letal'?'b100Aim':'b100Sneak';if(R[k]||name==='Ataque Furtivo'&&R['b100:Ataque Furtivo']||!(state.items||[]).some(i=>i.equipped&&i.category==='Arma'&&String(i.id)===select)||!confirmed()||!pay(1))return;set('nexAutoRoundUses',k,{item:select});
+         const k=name==='Disparo Letal'?'b100Aim':'b100Sneak';if(R[k]||!(state.items||[]).some(i=>i.equipped&&i.category==='Arma'&&String(i.id)===select)||!confirmed()||!pay(1))return;set('nexAutoRoundUses',k,{item:select});
        }else if(name==='Técnica Secreta'||name==='Técnica Sublime'){
          const selected=[...box.querySelectorAll('[data-b100-effect]:checked')].map(x=>x.value),allowed=name==='Técnica Secreta'?['amplo','destruidor']:['amplo','destruidor','letal','perfurante'];
          if(R.b100FavoriteOptions||!C.favoriteItem||!selected.length||selected.length>2||selected.some(x=>!allowed.includes(x)))return toast('Escolha até dois efeitos.');
@@ -6387,7 +6387,7 @@ function abilityRecords(){
        }else if(['b50Sincronia','b50SincroniaManter','b50SincroniaDar','b50SincroniaFim'].includes(key)){
          if(!has('Sincronia Paranormal'))return;const p=Math.max(0,Number(state.attributes?.pre)||0);
          if(key==='b50Sincronia'){if(S.b50Sincronia||!pay(2))return;setS('b50Sincronia',true);setR('b50SincroniaPaid',true);setR('b50SincroniaLeft',p);}
-         else if(key==='b50SincroniaManter'){if(!S.b50Sincronia||R.b50SincroniaPaid||!pay(1))return;setR('b50SincroniaPaid',true);setR('b50SincroniaLeft',p);}
+         else if(key==='b50SincroniaManter'){if(!S.b50Sincronia||!pay(1))return;setR('b50SincroniaPaid',true);setR('b50SincroniaLeft',p);}
          else if(key==='b50SincroniaFim'){setS('b50Sincronia',false);setR('b50SincroniaLeft',0);}
          else{const left=Number(R.b50SincroniaLeft)||0;if(!S.b50Sincronia||!R.b50SincroniaPaid||!integer(nums[0],1,left))return;setR('b50SincroniaLeft',left-nums[0]);record('Sincronia Paranormal','Dados de bônus destinados ao aliado',nums[0]);}
        }else if(key==='b50Absorver'){
@@ -6446,7 +6446,7 @@ function abilityRecords(){
      }else if(['cosplayBonus','reporterPersuadir','psicologoResistir'].includes(key)){
        const cfg={cosplayBonus:['Cosplayer','Não é Fantasia, É Cosplay!',0,2,''],reporterPersuadir:['Repórter Investigativo','Encontrar a Verdade',0,0,'Investigação'],psicologoResistir:['Psicólogo','Terapia',2,0,'Profissão']}[key];
        const skill=key==='reporterPersuadir'?'Diplomacia':box.querySelector('[data-nex-auto-skill]')?.value;
-       if(state.origin!==cfg[0]||state.nexAutoPending||!state.skills?.[skill]||Number(state.peCurrent)<cfg[2]||(key==='psicologoResistir'&&(!['Fortitude','Reflexos','Vontade'].includes(skill)||state.nexAutoRoundUses?.psicologoResistir||!confirm('Confirme a falha na resistência mental elegível.'))))return;
+       if(state.origin!==cfg[0]||state.nexAutoPending||!state.skills?.[skill]||Number(state.peCurrent)<cfg[2]||(key==='psicologoResistir'&&(!['Fortitude','Reflexos','Vontade'].includes(skill)||!confirm('Confirme a falha na resistência mental elegível.'))))return;
        state.peCurrent-=cfg[2];state.nexAutoPending={id:key,name:cfg[1],skill,kind:'skill',bonus:cfg[3],cost:cfg[2],resource:'pe',replaceWith:cfg[4],used:false};
      }else if(key==='turnoDescanso'){
        if(state.origin!=='Funcionário de Beira de Estrada'||state.nexAutoMissionUses?.turnoDescanso)return;
@@ -6459,7 +6459,7 @@ function abilityRecords(){
        const pv=Number(state.pvCurrent)||0,cap=Math.floor(maxValues().pv/2);
        if(!nexHasSheetPower('Sangue Vivo')||pv<=0||pv>cap)return;
        if(key==='sangueVivoAtivar'){if(state.nexAutoSceneUses?.sangueVivo||state.nexAutoSceneUses?.sangueVivoUsed)return;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),sangueVivo:true,sangueVivoUsed:true};}
-       else{if(!state.nexAutoSceneUses?.sangueVivo||state.nexAutoRoundUses?.sangueVivo||pv>=cap)return;
+       else{if(!state.nexAutoSceneUses?.sangueVivo||pv>=cap)return;
          const recovered=Math.min(cap-pv,nexPowerAffinity('Sangue Vivo')?5:2);state.pvCurrent=pv+recovered;state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),sangueVivo:true};logResult('Sangue Vivo','PV recuperados','Cura da ficha de RPG',recovered);}
      }else if(key==='prazerosoTemp'){
        if(!nexPowerAffinity('Sangue Prazeroso')||state.nexAutoSceneUses?.prazerosoTemp||Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2))return;
@@ -6630,7 +6630,7 @@ function abilityRecords(){
        for(const n of names)state.skills[n].training=Math.min(cap,Math.max(0,Number(state.skills[n].training)||0)+5);
        state.nexAutoTrainingApplied={...(state.nexAutoTrainingApplied||{}),[id]:names};
      }else if(key==='sobrepor'){
-       if(!nexHasSheetPower('Sobrepor Imprevisível')||state.nexAutoRoundUses?.sobrepor||Number(state.peCurrent)<2)return;
+       if(!nexHasSheetPower('Sobrepor Imprevisível')||Number(state.peCurrent)<2)return;
        const rolls=[roll(20)];if(nexPowerAffinity('Sobrepor Imprevisível'))rolls.push(roll(20));
        const v=rolls.length===2&&confirm('Escolher o segundo dado ('+rolls[1]+') em vez do primeiro ('+rolls[0]+')?')?rolls[1]:rolls[0];
        const bonus=v%2===0?v:-v;state.peCurrent-=2;state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),sobrepor:true};
@@ -6676,7 +6676,7 @@ function abilityRecords(){
        const n=10*Math.max(0,Number(state.attributes?.pre)||0);state.peCurrent-=3;nexAbilityTempGrant('pv',n,true);state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),saude:true};
        logResult('Saúde Sobrenatural — PV temporários','10 × PRE','Reserva de cena',n);
      }else if(key==='reaproveitado'){
-       if(!nexHasSheetPower('Potencial Reaproveitado')||state.nexAutoRoundUses?.reaproveitado)return;
+       if(!nexHasSheetPower('Potencial Reaproveitado'))return;
        const n=nexPowerAffinity('Potencial Reaproveitado')?3:2;nexAbilityTempGrant('pe',n,true);state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),reaproveitado:true};logResult('Potencial Reaproveitado — PE temporários',String(n),'Resistência bem-sucedida',n);
      }else if(key==='dormirVitalidade'){
        if(!nexHasSheetPower('Antecipar Vitalidade'))return;
@@ -6743,7 +6743,7 @@ function abilityRecords(){
      save();renderStats();return;
    }
    if(motivate){const n=Number(motivate.dataset.nexAutoMotivate);if(!nexTrailIs('Especialista','Negociador',40)||![1,2].includes(n)||(n===2&&!nexTrailIs('Especialista','Negociador',65))||state.nexAutoSceneUses?.motivatorDice||Number(state.peCurrent)<4*n)return;state.peCurrent-=4*n;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),motivatorDice:n};save();renderStats();return;}
-   if(paramedic){const n=Number(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-dice]')?.value);const movement=!!paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação')&&!state.nexAutoRoundUses?.medicoSalvacao;const cost=n+(movement?3:0),faces=nexHasSheetPower('Médico da Salvação')?12:10;const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2;if(!nexTrailIs('Especialista','Médico de Campo',10)||!Number.isInteger(n)||n<2||n>max||Number(state.peCurrent)<cost)return toast('PE insuficientes ou opção inválida.');const rolls=Array.from({length:n},()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;});const extra=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes?.int)||0):0;const total=rolls.reduce((a,b)=>a+b,extra);state.peCurrent-=cost;if(movement)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),medicoSalvacao:true};if(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-self]')?.checked)state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+total);else if(nexTrailIs('Especialista','Médico de Campo',65)&&paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-b189-rescue-confirm]')?.checked)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};logResult('Paramédico — Cura',n+'d'+faces+(extra?'+'+extra:''),rolls.join(', '),total);save();renderStats();toast('Cura rolada: '+total+' PV.');return;}
+   if(paramedic){const n=Number(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-dice]')?.value);const movement=!!paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação');const cost=n+(movement?3:0),faces=nexHasSheetPower('Médico da Salvação')?12:10;const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2;if(!nexTrailIs('Especialista','Médico de Campo',10)||!Number.isInteger(n)||n<2||n>max||Number(state.peCurrent)<cost)return toast('PE insuficientes ou opção inválida.');const rolls=Array.from({length:n},()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;});const extra=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes?.int)||0):0;const total=rolls.reduce((a,b)=>a+b,extra);state.peCurrent-=cost;if(movement)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),medicoSalvacao:true};if(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-self]')?.checked)state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+total);else if(nexTrailIs('Especialista','Médico de Campo',65)&&paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-b189-rescue-confirm]')?.checked)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};logResult('Paramédico — Cura',n+'d'+faces+(extra?'+'+extra:''),rolls.join(', '),total);save();renderStats();toast('Cura rolada: '+total+' PV.');return;}
    if(sceneAction){const spec=abilityRecords().map(nexExtraSceneAction).find(x=>x?.id===sceneAction.dataset.nexAutoSceneAction);const period=spec?.period==='round'?'nexAutoRoundUses':'nexAutoSceneUses';if(!spec||Number(state.peCurrent)<spec.cost)return;state.peCurrent-=spec.cost;if(!spec.repeat)state[period]={...(state[period]||{}),[spec.id]:true};if(spec.roundBonus)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),[spec.roundBonus]:true};if(spec.id==='equipeTrauma'&&nexTrailIs('Especialista','Médico de Campo',65))state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};save();renderStats();if(spec.id!=='inspirarConfianca')toast(spec.label+' registrada.');return;}
    if(cancel){
      const pending=state.nexAutoPending;
