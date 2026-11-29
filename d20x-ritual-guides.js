@@ -14,7 +14,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Suporte"
   },
   "perturbacao|conhecimento|1": {
-    "description": "Interfere na percepção e nas ações de um alvo por meio do Conhecimento.",
+    "description": "Afeta a percepção e as ações de uma pessoa por uma rodada. Um teste bem-sucedido de Vontade cancela o efeito.",
     "kind": "Suporte"
   },
   "ouvir os sussurros|conhecimento|1": {
@@ -130,7 +130,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Suporte"
   },
   "invadir mente|conhecimento|2": {
-    "description": "Atinge a mente de um alvo com uma influência paranormal.",
+    "description": "Interage com a mente por meio do Conhecimento. Os modos cadastrados incluem um ser ou duas pessoas voluntárias; consulte a regra de cada modo.",
     "kind": "Dano"
   },
   "localizacao|conhecimento|2": {
@@ -138,11 +138,11 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Suporte"
   },
   "chamas do caos|energia|2": {
-    "description": "Manipula o fogo por meio de Energia paranormal.",
+    "description": "Manifestação fictícia de Energia que permite controlar chamas durante uma cena. Consulte as opções previstas na regra.",
     "kind": "Suporte"
   },
   "contencao fantasmagorica|energia|2": {
-    "description": "Cria um efeito de Energia que restringe a movimentação.",
+    "description": "Restringe o deslocamento de um ser durante a cena; Reflexos bem-sucedido evita o efeito.",
     "kind": "Suporte"
   },
   "dissonancia acustica|energia|2": {
@@ -150,7 +150,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Suporte"
   },
   "sopro do caos|energia|2": {
-    "description": "Provoca manifestações imprevisíveis de Energia sobre o ambiente.",
+    "description": "Mantém uma manifestação variável de Energia enquanto o ritual for sustentado. Consulte as opções de área e resistência na fonte.",
     "kind": "Suporte"
   },
   "tela de ruido|energia|2": {
@@ -282,7 +282,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Dano"
   },
   "possessao|conhecimento|4": {
-    "description": "Permite interferir no controle de outro corpo por meio do Conhecimento.",
+    "description": "Interfere no controle de outro corpo por até um dia. Vontade bem-sucedida anula o efeito.",
     "kind": "Suporte"
   },
   "alterar destino|energia|4": {
@@ -294,7 +294,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Dano"
   },
   "teletransporte|energia|4": {
-    "description": "Desloca instantaneamente um alvo entre posições.",
+    "description": "Transporta instantaneamente até cinco seres voluntários. Consulte as condições de destino e alcance na fonte.",
     "kind": "Suporte"
   },
   "convocar o algoz|morte|4": {
@@ -302,7 +302,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Dano"
   },
   "distorcao temporal|morte|4": {
-    "description": "Altera a percepção ou passagem do tempo em determinada região.",
+    "description": "Modifica a passagem do tempo a partir do conjurador; a duração e as condições específicas dependem da regra oficial.",
     "kind": "Suporte"
   },
   "fim inevitavel|morte|4": {
@@ -314,7 +314,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Suporte"
   },
   "involucro de carne|sangue|4": {
-    "description": "Forma uma proteção ou estrutura de carne paranormal.",
+    "description": "Cria uma duplicata paranormal do conjurador durante a cena. Consulte o livro para as regras de controle e funcionamento.",
     "kind": "Suporte"
   },
   "vinculo de sangue|sangue|4": {
@@ -334,7 +334,7 @@ window.NEX_RITUAL_GUIDES= {
     "kind": "Dano"
   },
   "medo tangivel|medo|4": {
-    "description": "Dá forma perceptível a manifestações de Medo.",
+    "description": "Manifestação pessoal de Medo que permanece pela cena. Os efeitos específicos devem ser conferidos na publicação.",
     "kind": "Suporte"
   },
   "presenca do medo|medo|4": {
