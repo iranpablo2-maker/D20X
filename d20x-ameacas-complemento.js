@@ -2790,12 +2790,20 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "COMPLETA",
         "name": "INCUBAR",
-        "effect": "Uso diário: reduz a SAN máxima do hospedeiro. A quantidade reduzida e o limite de manifestações não constam neste resumo."
+        "effect": "Uso diário: reduz a SAN máxima do hospedeiro. A quantidade reduzida e o limite de manifestações não constam neste resumo.",
+        "sourcePdfPages": [
+          39
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "COMPLETA",
         "name": "INVESTIDA SUFOCANTE",
-        "effect": "Deslocamento especial no tabuleiro, seguido de tentativa de Agarrar um personagem ou animal do cenário. Distância a conferir."
+        "effect": "Deslocamento especial no tabuleiro, seguido de tentativa de Agarrar um personagem ou animal do cenário. Distância a conferir.",
+        "sourcePdfPages": [
+          39
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -2870,7 +2878,11 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "CHAMA VIRIDENTE",
-        "effect": "Dano de fogo paranormal e possível condição em chamas. Reflexos DT 21 reduz o efeito; valor do dano a conferir."
+        "effect": "Dano de fogo paranormal e possível condição em chamas. Reflexos DT 21 reduz o efeito; valor do dano a conferir.",
+        "sourcePdfPages": [
+          41
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -3195,17 +3207,29 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Padrão",
         "name": "Ritual — Invadir Mente (discente)",
-        "effect": "Permite escolher dano mental paranormal ou ligação telepática. Os valores e as condições de cada opção precisam de consulta."
+        "effect": "Permite escolher dano mental paranormal ou ligação telepática. Os valores e as condições de cada opção precisam de consulta.",
+        "sourcePdfPages": [
+          45
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "Padrão",
         "name": "Ritual — Perturbação (discente)",
-        "effect": "Ordem paranormal que dura uma rodada. Vontade pode impedir o efeito; DT a conferir."
+        "effect": "Ordem paranormal que dura uma rodada. Vontade pode impedir o efeito; DT a conferir.",
+        "sourcePdfPages": [
+          45
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "Padrão",
         "name": "Ritual — Tela de Ruído (discente)",
-        "effect": "Recebe 60 PV temporários aplicáveis aos tipos físicos de dano previstos pelo ritual durante a cena."
+        "effect": "Recebe 60 PV temporários aplicáveis aos tipos físicos de dano previstos pelo ritual durante a cena.",
+        "sourcePdfPages": [
+          45
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ],
     "abilities": [
@@ -3281,12 +3305,20 @@ window.NEX_THREAT_DETAILS={
         "type": "LIVRE",
         "name": "AGARRÃO CORROSIVO",
         "test": "2d20+17",
-        "effect": "Uma vez por rodada, após acertar seu toque paranormal, pode tentar Agarrar; o alvo sofre dano químico de jogo."
+        "effect": "Uma vez por rodada, após acertar seu toque paranormal, pode tentar Agarrar; o alvo sofre dano químico de jogo.",
+        "sourcePdfPages": [
+          49
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "LIVRE",
         "name": "RASTRO PESTILENTO",
-        "effect": "Durante o movimento, cria uma zona paranormal de efeito químico por uma rodada. Área e efeito específico a conferir."
+        "effect": "Durante o movimento, cria uma zona paranormal de efeito químico por uma rodada. Área e efeito específico a conferir.",
+        "sourcePdfPages": [
+          49
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "MOVIMENTO",
@@ -3296,12 +3328,20 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "FUMOCINESE",
-        "effect": "Altera uma área de fumaça por efeito paranormal, afetando mentalmente os personagens presentes. Resolução a conferir."
+        "effect": "Altera uma área de fumaça por efeito paranormal, afetando mentalmente os personagens presentes. Resolução a conferir.",
+        "sourcePdfPages": [
+          49
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "PADRÃO",
         "name": "TELECINESE DE PLASMA",
-        "effect": "Efeito paranormal sobre alvo elegível, permitindo deslocá-lo em rodadas seguintes. Critérios de elegibilidade e distância a conferir."
+        "effect": "Efeito paranormal sobre alvo elegível, permitindo deslocá-lo em rodadas seguintes. Critérios de elegibilidade e distância a conferir.",
+        "sourcePdfPages": [
+          49
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -3363,7 +3403,11 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "MANIPULAÇÃO PSICÔNICA",
-        "effect": "Permite escolher entre efeitos mentais sobre um personagem, incluindo dano mental. Opções e valores a conferir."
+        "effect": "Permite escolher entre efeitos mentais sobre um personagem, incluindo dano mental. Opções e valores a conferir.",
+        "sourcePdfPages": [
+          51
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -3434,7 +3478,11 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "REENCONTRO",
-        "effect": "Ao chegar a zero PV, ativa dano em área no RPG. Reflexos DT 15 reduz o efeito. Valor e alcance a conferir."
+        "effect": "Ao chegar a zero PV, ativa dano em área no RPG. Reflexos DT 15 reduz o efeito. Valor e alcance a conferir.",
+        "sourcePdfPages": [
+          28
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "MOVIMENTO",
@@ -3444,7 +3492,11 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RECURSOS HUMANOS",
-        "effect": "Evento narrativo de área associado à perda de um aliado NPC. Consulte a ficha para resolver o efeito."
+        "effect": "Evento narrativo de área associado à perda de um aliado NPC. Consulte a ficha para resolver o efeito.",
+        "sourcePdfPages": [
+          28
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -3525,7 +3577,11 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "ATIRAR E FATIAR",
-        "effect": "Dois tipos de ataque contra o mesmo alvo na rodada: um dado adicional de dano no ataque correspondente. Tipos e dado a conferir."
+        "effect": "Dois tipos de ataque contra o mesmo alvo na rodada: um dado adicional de dano no ataque correspondente. Tipos e dado a conferir.",
+        "sourcePdfPages": [
+          33
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "REAÇÃO",
@@ -3670,7 +3726,11 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "VENENO NA SERINGA",
-        "effect": "Perda recorrente de PV no RPG. Fortitude DT 15 reduz a duração; quantidade e duração exata a conferir."
+        "effect": "Perda recorrente de PV no RPG. Fortitude DT 15 reduz a duração; quantidade e duração exata a conferir.",
+        "sourcePdfPages": [
+          41
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "PADRÃO",
@@ -3743,7 +3803,11 @@ window.NEX_THREAT_DETAILS={
         "type": "PADRÃO",
         "name": "AGREDIR — INJETAR",
         "test": "1d20+5",
-        "effect": "Ataque de RPG com o teste cadastrado e efeito de veneno fictício. Consulte a regra da condição para os detalhes."
+        "effect": "Ataque de RPG com o teste cadastrado e efeito de veneno fictício. Consulte a regra da condição para os detalhes.",
+        "sourcePdfPages": [
+          56
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -3824,7 +3888,11 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "SOU MAIS IMPORTANTE",
-        "effect": "Uma vez por rodada, pode redirecionar um efeito negativo para um subalterno elegível na cena."
+        "effect": "Uma vez por rodada, pode redirecionar um efeito negativo para um subalterno elegível na cena.",
+        "sourcePdfPages": [
+          57
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "PADRÃO",
@@ -3967,7 +4035,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "LIVRE",
         "name": "INFECÇÃO",
-        "effect": "O dano dos ataques indicados pode aplicar a doença fictícia do Infecticídio; Fortitude DT 14 evita e concede imunidade pela cena."
+        "effect": "O dano dos ataques indicados pode aplicar a doença fictícia do Infecticídio; Fortitude DT 14 evita e concede imunidade pela cena.",
+        "sourcePdfPages": [
+          60,
+          61
+        ],
+        "sourceReferenceStatus": "multiplas"
       },
       {
         "type": "LIVRE",
@@ -4024,12 +4097,20 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "FRENESI ELETRÔNICO",
-        "effect": "Reação à Energia paranormal ou a um recurso eletrônico próximo. Inclui deslocamento paranormal e um efeito de jogo; resolução a conferir."
+        "effect": "Reação à Energia paranormal ou a um recurso eletrônico próximo. Inclui deslocamento paranormal e um efeito de jogo; resolução a conferir.",
+        "sourcePdfPages": [
+          61
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "LIVRE",
         "name": "INFECÇÃO DE EQUIPAMENTO",
-        "effect": "Após o dano correspondente, 1d100 pode transformar equipamento em item amaldiçoado de Energia. Faixas da rolagem a conferir."
+        "effect": "Após o dano correspondente, 1d100 pode transformar equipamento em item amaldiçoado de Energia. Faixas da rolagem a conferir.",
+        "sourcePdfPages": [
+          61
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -4085,17 +4166,29 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RODAR SIMULAÇÃO",
-        "effect": "Troca o maior e o menor atributo do alvo apenas para testes, durante a cena. Vontade pode impedir; DT a conferir."
+        "effect": "Troca o maior e o menor atributo do alvo apenas para testes, durante a cena. Vontade pode impedir; DT a conferir.",
+        "sourcePdfPages": [
+          62
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "COMPLETA",
         "name": "IMERGIR",
-        "effect": "Avança um estágio do Infecticídio fictício e causa dano de Energia. Teste de resistência e valores a conferir."
+        "effect": "Avança um estágio do Infecticídio fictício e causa dano de Energia. Teste de resistência e valores a conferir.",
+        "sourcePdfPages": [
+          62
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "COMPLETA",
         "name": "SEQUESTRO DE ATENÇÃO",
-        "effect": "Manifestação hipnótica paranormal que restringe as ações de personagens infectados; Vontade DT 35 resiste."
+        "effect": "Manifestação hipnótica paranormal que restringe as ações de personagens infectados; Vontade DT 35 resiste.",
+        "sourcePdfPages": [
+          62
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -4153,12 +4246,20 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "SOFRIMENTO DURADOURO",
-        "effect": "Efeito temporal de Morte: recupera parte dos PV atuais do alvo, mas reduz seus PV máximos. Quantidades a conferir."
+        "effect": "Efeito temporal de Morte: recupera parte dos PV atuais do alvo, mas reduz seus PV máximos. Quantidades a conferir.",
+        "sourcePdfPages": [
+          63
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "COMPLETA",
         "name": "GIRO DE CAUDA",
-        "effect": "Dano de impacto em seres adjacentes e possível condição caído. Reflexos DT 28 reduz o efeito; dano a conferir."
+        "effect": "Dano de impacto em seres adjacentes e possível condição caído. Reflexos DT 28 reduz o efeito; dano a conferir.",
+        "sourcePdfPages": [
+          63
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -4227,7 +4328,11 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Sangue Maldito",
-        "effect": "No RPG, munição afetada por seu poder de Sangue recebe dano adicional de Sangue em um uso. Valor a conferir."
+        "effect": "No RPG, munição afetada por seu poder de Sangue recebe dano adicional de Sangue em um uso. Valor a conferir.",
+        "sourcePdfPages": [
+          38
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -4287,17 +4392,32 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Reação",
         "name": "Corpo Fechado",
-        "effect": "Pode reduzir o dano recebido uma vez por rodada. Valor da redução a conferir."
+        "effect": "Pode reduzir o dano recebido uma vez por rodada. Valor da redução a conferir.",
+        "sourcePdfPages": [
+          44,
+          46
+        ],
+        "sourceReferenceStatus": "multiplas"
       },
       {
         "type": "Reação",
         "name": "Pressão Atmosférica",
-        "effect": "Contra alvos agarrados, os golpes podem acrescentar dano de Energia e atordoamento no RPG. Valores e condições a conferir."
+        "effect": "Contra alvos agarrados, os golpes podem acrescentar dano de Energia e atordoamento no RPG. Valores e condições a conferir.",
+        "sourcePdfPages": [
+          44,
+          46
+        ],
+        "sourceReferenceStatus": "multiplas"
       },
       {
         "type": "Livre",
         "name": "Golpes de Arena",
-        "effect": "Pode fazer um ataque ou manobra adicional após acertar um ataque."
+        "effect": "Pode fazer um ataque ou manobra adicional após acertar um ataque.",
+        "sourcePdfPages": [
+          44,
+          46
+        ],
+        "sourceReferenceStatus": "multiplas"
       },
       {
         "type": "Padrão",
@@ -4405,7 +4525,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Livre",
         "name": "Disparo da Morte",
-        "effect": "Pode ampliar a margem de ameaça dos ataques à distância no RPG. Valor a conferir."
+        "effect": "Pode ampliar a margem de ameaça dos ataques à distância no RPG. Valor a conferir.",
+        "sourcePdfPages": [
+          56,
+          58
+        ],
+        "sourceReferenceStatus": "multiplas"
       },
       {
         "type": "Padrão",
@@ -4416,7 +4541,12 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Sniper da Morte",
-        "effect": "Efeito especial de RPG contra alvos derrotados. A resolução específica não consta neste resumo."
+        "effect": "Efeito especial de RPG contra alvos derrotados. A resolução específica não consta neste resumo.",
+        "sourcePdfPages": [
+          56,
+          57
+        ],
+        "sourceReferenceStatus": "multiplas"
       }
     ]
   },
@@ -4490,23 +4620,42 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Padrão",
         "name": "Ritual — Descarnar Discente",
-        "effect": "Ritual ofensivo de Sangue. Consulte a referência para o efeito específico."
+        "effect": "Ritual ofensivo de Sangue. Consulte a referência para o efeito específico.",
+        "sourcePdfPages": [
+          92
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "type": "Padrão",
         "name": "Ritual — Perturbação Discente",
-        "effect": "Ritual de Conhecimento que impõe comandos. Consulte a referência para os limites e a resistência."
+        "effect": "Ritual de Conhecimento que impõe comandos. Consulte a referência para os limites e a resistência.",
+        "sourcePdfPages": [
+          90,
+          91
+        ],
+        "sourceReferenceStatus": "multiplas"
       },
       {
         "type": "Padrão",
         "name": "Ritual — Vínculo de Sangue",
-        "effect": "Parte do dano é transferida entre seres vinculados. Proporção e condições a conferir."
+        "effect": "Parte do dano é transferida entre seres vinculados. Proporção e condições a conferir.",
+        "sourcePdfPages": [
+          90,
+          91
+        ],
+        "sourceReferenceStatus": "multiplas"
       }
     ],
     "abilities": [
       {
         "name": "Poder de Intenção",
-        "effect": "Pode obter sucesso automático se cumprir a vontade de sua entidade. Consulte a referência para as condições de uso."
+        "effect": "Pode obter sucesso automático se cumprir a vontade de sua entidade. Consulte a referência para as condições de uso.",
+        "sourcePdfPages": [
+          90,
+          91
+        ],
+        "sourceReferenceStatus": "multiplas"
       }
     ]
   }
