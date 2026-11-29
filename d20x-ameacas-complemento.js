@@ -75,7 +75,7 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Membros longos",
-        "effect": "Alcance natural de 3m."
+        "effect": "Alcance natural na ficha: 3m."
       },
       {
         "name": "Parte do cenário",
@@ -191,7 +191,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Percepção multifacetada",
-        "effect": "Não pode ser flanqueada ou surpreendida."
+        "effect": "Imunidade às condições Flanqueado e Surpreendido."
       }
     ]
   },
@@ -285,42 +285,42 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "LIVRE",
         "name": "CONHECIMENTO APLICADO",
-        "effect": "Por 2 PE, usa Intelecto como atributo-base de uma perícia, exceto Luta e Pontaria."
+        "effect": "Custo: 2 PE. Use Intelecto como atributo-base de uma perícia de RPG, exceto Luta e Pontaria."
       },
       {
         "type": "LIVRE",
         "name": "ECLÉTICO",
-        "effect": "2 PE conferem treinamento para um teste, ou 4 PE conferem grau veterano."
+        "effect": "Para um único teste, 2 PE concedem treinamento ou 4 PE concedem grau veterano."
       },
       {
         "type": "LIVRE",
         "name": "INVESTIGAÇÃO CIENTÍFICA",
-        "effect": "Uma vez por investigação, usa Ciências em substituição à perícia exigida para buscar uma pista."
+        "effect": "Uma vez por investigação, substitua por Ciências a perícia exigida em uma busca de pista."
       },
       {
         "type": "LIVRE",
         "name": "NA TRILHA CERTA",
-        "effect": "Sucesso ao procurar pistas permite gastar 1 PE para +1d20 no próximo teste. Custos e bônus acumulam em sucessos consecutivos."
+        "effect": "Após sucesso em busca de pista, 1 PE acrescenta +1d20 ao próximo teste. Custo e bônus acumulam a cada sucesso consecutivo."
       },
       {
         "type": "LIVRE",
         "name": "PENSAMENTO ÁGIL",
-        "effect": "Uma vez por rodada de investigação, 2 PE concedem uma ação adicional de busca."
+        "effect": "Uma vez por rodada de investigação, gaste 2 PE para obter uma ação adicional de busca."
       },
       {
         "type": "LIVRE",
         "name": "PERITO",
-        "effect": "Ciências ou Medicina: soma 1d6 por 2 PE, 1d8 por 3 PE ou 1d10 por 4 PE ao resultado."
+        "effect": "Em Ciências ou Medicina, acrescente ao resultado o dado escolhido: 1d6 por 2 PE, 1d8 por 3 PE ou 1d10 por 4 PE."
       },
       {
         "type": "PADRÃO",
         "name": "EQUIPE DE TRAUMA",
-        "effect": "2 PE removem uma condição negativa de aliado adjacente, exceto morrendo."
+        "effect": "Por 2 PE, retire uma condição negativa de aliado adjacente, exceto Morrendo."
       },
       {
         "type": "PADRÃO",
         "name": "PARAMÉDICO",
-        "effect": "2 PE curam 2d10 PV ou 3 PE curam 3d10 PV, no próprio espectro ou aliado adjacente."
+        "effect": "Cura de RPG: restaure 2d10 PV por 2 PE ou 3d10 PV por 3 PE, no espectro ou em aliado adjacente."
       },
       {
         "type": "COMPLETA",
@@ -424,11 +424,11 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Amorfo",
-        "effect": "Atravessa aberturas adequadas à sua forma líquida; fica lento ao atravessá-las."
+        "effect": "Pode passar por aberturas compatíveis com sua forma líquida sobrenatural; durante a passagem, recebe Lento."
       },
       {
         "name": "Liberdade de espaço",
-        "effect": "Pode compartilhar quadrados com outras criaturas mantendo continuidade de sua forma. Sua área conta como terreno difícil."
+        "effect": "Pode ocupar casas de outras criaturas se mantiver sua forma contínua. A área ocupada é terreno difícil."
       }
     ]
   },
@@ -488,11 +488,11 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Alterações climáticas",
-        "effect": "Raio de 90m de frio extremo e condições climáticas adversas."
+        "effect": "Efeito ambiental ficcional de frio extremo e clima adverso num raio de 90m."
       },
       {
         "name": "Vibrações térmicas",
-        "effect": "Invisível e incorpóreo."
+        "effect": "Condições da criatura: Invisível e Incorpóreo."
       }
     ]
   },
@@ -543,11 +543,11 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Parasitose melancólica",
-        "effect": "Produz uma condição paranormal progressiva, com testes de Vontade de dificuldade crescente; ver regras detalhadas na página 140."
+        "effect": "Condição paranormal progressiva, resolvida por testes de Vontade com dificuldade crescente. Regras de referência: página 140."
       },
       {
         "name": "Enigma de Medo",
-        "effect": "Perceber a manifestação e obter ajuda paranormal permite reduzir gradualmente a dificuldade e superar sua proteção."
+        "effect": "O Enigma de Medo pode ser superado ao perceber a manifestação e obter auxílio paranormal, reduzindo gradualmente sua dificuldade."
       }
     ]
   },
@@ -656,7 +656,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Regeneração acelerada",
-        "effect": "Cura Acelerada 10/Morte."
+        "effect": "Registre Cura Acelerada 10/Morte."
       }
     ]
   },
@@ -752,7 +752,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Regeneração acelerada",
-        "effect": "Cura Acelerada 20/Morte e fogo."
+        "effect": "Registre Cura Acelerada 20/Morte e fogo."
       }
     ]
   },
@@ -811,7 +811,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "VISAGEM",
-        "effect": "Até três usos por cena: teletransporte para espaço livre em alcance extremo ou invisibilidade até realizar ação que não seja deslocamento."
+        "effect": "Até três ativações por cena. Escolha teletransporte ficcional a espaço livre em alcance extremo ou Invisível até executar ação diferente de deslocamento."
       },
       {
         "type": "PADRÃO",
@@ -826,21 +826,21 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "COMPLETA",
         "name": "ATRAIR A AMPULHETA",
-        "effect": "Em alcance curto, recupera sobrenaturalmente a ampulheta mesmo sem vê-la."
+        "effect": "Recuperação sobrenatural da ampulheta em alcance curto, mesmo sem contato visual."
       }
     ],
     "abilities": [
       {
         "name": "A ampulheta da Morte",
-        "effect": "Item indestrutível de 1 espaço, ligado a alvo definido. Ação padrão, 2 PE e 2 SAN revelam nome e estimativa de tempo restante."
+        "effect": "Artefato ficcional indestrutível, 1 espaço, associado a alvo específico. Ação padrão, 2 PE e 2 SAN: revela nome e estimativa de tempo restante."
       },
       {
         "name": "Ininterrupto",
-        "effect": "Uma ação de deslocamento por rodada; imune a efeitos que reduzam ou impeçam movimento."
+        "effect": "Uma ação de deslocamento por rodada; não sofre efeitos de jogo que diminuam ou impeçam o movimento."
       },
       {
         "name": "Inevitável fim",
-        "effect": "A 0 PV desaparece até o fim da cena, podendo retornar futuramente."
+        "effect": "Ao atingir 0 PV, desaparece até terminar a cena; pode retornar depois na narrativa."
       }
     ]
   },
@@ -906,7 +906,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Vulnerabilidade à luz",
-        "effect": "Quando completamente iluminado, Defesa −10, perde RD e tenta fugir."
+        "effect": "Sob iluminação completa, Defesa −10 e perda de RD; a criatura tenta deixar o encontro."
       }
     ]
   },
@@ -1017,7 +1017,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "Conhecimento de eras",
-        "effect": "Expert em todas as perícias; não listadas usam 4d20+20. Pode comunicar-se normalmente."
+        "effect": "Grau expert em todas as perícias. Nas não listadas, use 4d20+20; possui comunicação normal."
       },
       {
         "name": "Olhar petrificante",
