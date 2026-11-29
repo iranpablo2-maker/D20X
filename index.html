@@ -2323,6 +2323,14 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #n16AbilityList .nex-trail-compact .nex-auto-effect>label:has(input[type=checkbox]){display:flex!important;align-items:center!important;gap:6px!important}
 #n16AbilityList .nex-trail-compact .nex-auto-effect select,#n16AbilityList .nex-trail-compact .nex-auto-effect input:not([type=checkbox]):not([type=radio]){height:30px!important;min-height:30px!important;font-size:12px!important;padding:4px 6px!important}
 </style>
+<style id="d20x-special-attack-alignment">
+.nex-auto-effect.d20x-special-attack-layout{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:end!important;gap:6px 8px!important}
+.nex-auto-effect.d20x-special-attack-layout>label{align-self:end!important;margin:0!important;padding:0!important}
+.nex-auto-effect.d20x-special-attack-layout>.actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-end!important;align-self:end!important;margin:0!important;padding:0!important;gap:4px!important}
+.nex-auto-effect.d20x-special-attack-layout>label>select,.nex-auto-effect.d20x-special-attack-layout>.actions>button[data-nex-auto-activate]{box-sizing:border-box!important;height:36px!important;min-height:36px!important;max-height:none!important;margin:0!important;width:100%!important}
+.nex-auto-effect.d20x-special-attack-layout>.actions>button[data-nex-auto-activate]{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.15!important;padding:4px 6px!important}
+.nex-auto-effect.d20x-special-attack-layout>small{grid-column:1/-1!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129sahAbilitiesItems"></script>
@@ -6088,7 +6096,7 @@ function abilityRecords(){
      const blocked=Boolean(pending)||Number(state.peCurrent)<2;
      const attackLeft=Number(pending?.attackBonus??(pending?.attackTarget==='attack'?pending?.bonus:0))||0;
      const damageLeft=Number(pending?.damageBonus??(pending?.attackTarget==='damage'?pending?.bonus:0))||0;
-     return '<div class="nex-auto-effect"><label>Distribuir bônus '+(potencia?'(corpo a corpo)':'no próximo ataque')+' <select data-nex-auto-attack-target aria-label="Distribuir Ataque Especial">'+
+     return '<div class="nex-auto-effect d20x-special-attack-layout"><label>Distribuir bônus '+(potencia?'(corpo a corpo)':'no próximo ataque')+' <select data-nex-auto-attack-target aria-label="Distribuir Ataque Especial">'+
        options.join('')+'</select></label><div class="actions">'+
        (active?'<button type="button" class="btn sm" data-nex-auto-cancel>'+(pending.used?'Encerrar efeito':'Cancelar e devolver PE')+'</button><strong>Pendente'+(potencia?' (corpo a corpo)':'')+': +'+(attackLeft*(potencia?2:1))+' ataque, +'+(damageLeft*(potencia?2:1))+' dano</strong>'+(potencia?'<small>À distância: +'+attackLeft+' ataque / +'+damageLeft+' dano</small>':''):
        '<button type="button" class="btn sm primary" data-nex-auto-activate="'+escape(spec.id)+'" '+(blocked?'disabled':'')+'>Ativar Ataque Especial</button>')+
