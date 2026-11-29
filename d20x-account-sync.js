@@ -110,6 +110,7 @@ else{
  const OWNER='nex_account_last_uid',HIDDEN='nex_account_local_hidden_v1',ADVANCED_KEY='nex_homebrew_advanced_v2051',DELETED_ADVANCED_KEY=ADVANCED_KEY+'_deleted_ids_v1';
  const snapshotKey=uid=>'nex_account_local_snapshot_v1_'+uid;
  const migrationKey=uid=>'nex_account_local_import_v1_'+uid;
+ const initializedKey=uid=>'nex_account_local_initialized_v1_'+uid;
  function readJson(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}}
  const list=v=>Array.isArray(v)?v:[];
  function writeChecked(key,value){
@@ -143,9 +144,9 @@ else{
    // Old versions cleared the roster at logout; recover their existing backup only
    // before the new local migration has been completed.
    const saved=readJson(snapshotKey(uid),null);
-   const legacy=!localStorage.getItem(migrationKey(uid))?readJson('nex_account_recovery_'+uid,null):null;
+   const legacy=!localStorage.getItem(initializedKey(uid))?readJson('nex_account_recovery_'+uid,null):null;
    if(owner===uid&&!hidden&&!saved&&!legacy)return;
-   if(owner===uid&&!hidden&&localStorage.getItem(migrationKey(uid)))return;
+   if(owner===uid&&!hidden&&localStorage.getItem(initializedKey(uid)))return;
    const source=saved||legacy||{};
    const removed=new Set([...list(source.deletedAgentIds),...(owner===uid&&!hidden?list(before.deletedAgentIds):[])]);
    const agents=list(source.agents).filter(a=>a?.id&&!removed.has(a.id));
@@ -227,6 +228,7 @@ else{
    const uid=current.uid;
    try{
      restoreAgents(bridge,uid);
+     writeChecked(initializedKey(uid),'1');
      localReady(uid);
      if(!localStorage.getItem(migrationKey(uid)))void importLegacy();
    }catch(error){
