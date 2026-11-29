@@ -1705,8 +1705,7 @@ window.NEX_ARQUIVOS={
       "pv": 200,
       "role": "Proteção de aliados e combate defensivo",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 140, Defesa 30, PV 200. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 21."
+      "status": "referência"
     },
     {
       "name": "Karen Brown",
@@ -1718,8 +1717,7 @@ window.NEX_ARQUIVOS={
       "pv": 240,
       "role": "Atiradora de precisão e chefe de Confronto",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 160, Defesa 33, PV 240. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 23."
+      "status": "referência"
     },
     {
       "name": "Troy Walker",
@@ -1731,8 +1729,7 @@ window.NEX_ARQUIVOS={
       "pv": 180,
       "role": "Combatente de linha de frente",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 140, Defesa 29, PV 180. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 25."
+      "status": "referência"
     },
     {
       "name": "Roy Stevens",
@@ -1744,8 +1741,7 @@ window.NEX_ARQUIVOS={
       "pv": 250,
       "role": "Médico de campo e suporte",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 160, Defesa 32, PV 250. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 27."
+      "status": "referência"
     },
     {
       "name": "Stella Green",
@@ -1757,8 +1753,7 @@ window.NEX_ARQUIVOS={
       "pv": 190,
       "role": "Piloto e mecânica",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 140, Defesa 29, PV 190. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 29."
+      "status": "referência"
     },
     {
       "name": "Arnold Strolley",
@@ -1770,8 +1765,7 @@ window.NEX_ARQUIVOS={
       "pv": 200,
       "role": "Especialista em engenharia e equipamentos",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 140, Defesa 30, PV 200. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 31."
+      "status": "referência"
     },
     {
       "name": "Chloe Grey",
@@ -1783,8 +1777,7 @@ window.NEX_ARQUIVOS={
       "pv": 170,
       "role": "Administração, investigação e apoio",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 140, Defesa 29, PV 170. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 33."
+      "status": "referência"
     },
     {
       "name": "Ryder Staten",
@@ -1796,8 +1789,10 @@ window.NEX_ARQUIVOS={
       "pv": 320,
       "role": "Líder e coordenador do grupo",
       "kind": "NPC",
-      "status": "referência",
-      "description": "Ficha de consulta: VD 200, Defesa 34, PV 320. Referência: Arquivos Secretos · Setembro/2026 · v1.1 · p. 34."
+      "status": "referência"
     }
   ]
 };
+
+// As referências dos membros são geradas dos campos já cadastrados, sem manter texto duplicado.
+for(const member of window.NEX_ARQUIVOS.members){member.description=`Ficha de consulta: VD ${member.vd}, Defesa ${member.defense}, PV ${member.pv}. Referência: ${member.source}.`;}

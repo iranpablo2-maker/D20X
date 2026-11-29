@@ -32,18 +32,18 @@ basico:{ritual:134,origin:26,ability:34,power:124,threat:188,item:61,curse:154,m
 sah:{ritual:49,origin:8,ability:15,power:47,threat:125,item:38,curse:58}
 };
 const allSah=()=>{const s=window.NEX_SAH||{};return [s.origins,s.generalPowers,s.paranormal,s.items,s.rituals].flatMap(x=>Array.isArray(x)?x:[]);};
-const allArchives=()=>{const s=window.NEX_ARQUIVOS||{};return [s.origins,s.powers,s.items,s.rituals].flatMap(x=>Array.isArray(x)?x:[]);};
+const allArchives=()=>{const s=window.NEX_ARQUIVOS||{};return [s.origins,s.powers,s.items,s.rituals,s.rules,s.members,s.trails].flatMap(x=>Array.isArray(x)?x:[]);};
 function reference(name,source,kind,extra={}){
 const n=norm(name);let src=String(source||"");let s=norm(src);if(/homebrew|personalizado|mundano/.test(s)||extra.isHomebrew)return null;
 let book=months.find(m=>s.includes("arquivos secretos")&&s.includes(m))||(/sobrevivendo|horror/.test(s)?"sah":"basico");
 const explicitSource=/livro basico|livro de regras|ordem paranormal|sobrevivendo|arquivos secretos/.test(s);
 if(!explicitSource&&kind!=="threat"){
  const same=x=>[x?.name,x?.ability].some(v=>norm(v)===n);
- const a=allArchives().find(same),h=allSah().find(same);
+ const matches=allArchives().filter(same),h=allSah().find(same);const a=matches.length===1&&!h?matches[0]:null;
  if(a?.source){src=a.source;s=norm(src);book=months.find(m=>s.includes(m))||book;}
- else if(h){book="sah";src="Sobrevivendo ao Horror";s=norm(src);}
+ else if(h&&!matches.length){book="sah";src="Sobrevivendo ao Horror";s=norm(src);}else if(matches.length){return {name,book:"arquivos",page:0,exact:false};}
 }
-if(/arquivos secretos/.test(s)&&!months.some(m=>s.includes(m)))return {name,book:"basico",page:0,exact:false};
+if(/arquivos secretos/.test(s)&&!months.some(m=>s.includes(m)))return {name,book:"arquivos",page:0,exact:false};
 if(kind==="ritual"){const direct=rituals[book]?.[n];if(direct)return {name,book,page:direct,exact:true};}
 const pageMatch=src.match(/(?:\bp\.?|página|pagina)\s*[:.]?\s*(\d+)/i);
 if(Number(extra.pdfPage)>0)return {name,book,page:Number(extra.pdfPage),exact:true};

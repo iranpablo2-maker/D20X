@@ -70,7 +70,7 @@ function catalogue(){
  }
  for(const r of window.NEX_ARQUIVOS?.rituals||[]){
    if(!r?.name)continue;
-   result.push({name:r.name,circle:Number(r.circle)||1,element:r.element||'Conhecimento',source:'Arquivos Secretos · '+r.month+'/2026 · p. '+r.page,
+   result.push({name:r.name,circle:Number(r.circle)||1,element:r.element||'Conhecimento',source:r.source||('Arquivos Secretos · '+r.month+'/2026 · p. '+r.page),
      description:ritualGuideFor(r)||usefulRitualText(r.description)||'',ritualType:r.ritualType||'Suporte',otherElement:r.otherElement||'',
      key:'arquivos:'+r.month+':'+r.name});
  }
