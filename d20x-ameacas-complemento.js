@@ -1246,7 +1246,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RITUAL",
-        "effect": "Suas conjurações abrangem Descarnar Discente, Esfolar Discente, Transfusão Vital e Armadura de Sangue Discente; incluem dano, recuperação de aliados e proteção."
+        "effect": "Rituais de dano, recuperação de aliados e proteção: Descarnar, Esfolar e Armadura de Sangue (discente), além de Transfusão Vital."
       }
     ]
   },
@@ -1305,7 +1305,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RITUAL",
-        "effect": "Pode empregar Descarnar, Esfolar, Hemofagia, Transfusão Vital, Vomitar Pestes e Armadura de Sangue nas versões especificadas em sua ficha de origem."
+        "effect": "Rituais disponíveis: Descarnar, Esfolar, Hemofagia, Transfusão Vital, Vomitar Pestes e Armadura de Sangue. Versões: conferir ficha."
       },
       {
         "type": "LIVRE",
@@ -1379,7 +1379,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RITUAL",
-        "effect": "Repertório de Conhecimento e Sangue: invisibilidade, duplicação sobrenatural, ampliação dos sentidos, leitura de auras e alteração fictícia da aparência."
+        "effect": "Conhecimento e Sangue: rituais de invisibilidade, duplicação, sentidos ampliados, leitura de auras e mudança de aparência."
       }
     ]
   },
@@ -1610,7 +1610,7 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "CORPO OSCILANTE",
-        "effect": "Na primeira vez que um personagem olhar diretamente para o Anulado, sofre 2d6 de dano mental. Agir mirando a criatura implica olhar para ela; evitá-lo previne esse efeito, mas impõe uma penalidade de um dado nos testes."
+        "effect": "Primeiro olhar direto: 2d6 mental. Mirar a criatura implica olhar. Evitar o olhar impede o efeito, mas reduz os testes em um dado."
       },
       {
         "name": "GOLPES ANULADOS",
@@ -1618,7 +1618,7 @@ window.NEX_THREAT_DETAILS={
       },
       {
         "name": "QUERO O SEU CORPO",
-        "effect": "Quando um ser falha ao atacá-lo, deve passar em Reflexos DT 25 para não ficar agarrado. Se começar seu turno mantendo alguém agarrado, causa 4d10 de Sangue e recupera PV iguais à metade do dano causado."
+        "effect": "Falha ao atacá-lo: Reflexos DT 25 evita agarrado. Se iniciar seu turno mantendo o alvo agarrado, aplica 4d10 de Sangue e recupera metade do dano em PV."
       }
     ]
   },
