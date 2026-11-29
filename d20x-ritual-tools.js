@@ -337,7 +337,7 @@ function drawLearned(){
   const category=categories?.length>1?categories.join(' + '):type==='Cura'?'Cura':type==='Buff'?'Suporte':type==='Dano + Cura'?'Dano + Cura':'Dano';
   const summary=conciseRitualEffect(d.description||d.note);
   const parameters=ritualCastingParams(d);
-  return '<details class="tk-dmg-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'" open><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+
+  return '<details class="tk-dmg-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+
   '<div class="tk-dmg-grid">'+columns+'</div>'+
   '<details class="tk-dmg-about"><summary>Ver efeito e dados do ritual</summary><div class="tk-dmg-about-content"><p>'+esc(summary)+'</p>'+
   (parameters?'<p class="tk-ritual-parameters">'+parameters+'</p>':'')+
