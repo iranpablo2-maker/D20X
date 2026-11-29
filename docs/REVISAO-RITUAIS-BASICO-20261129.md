@@ -1,0 +1,3 @@
+# Rituais do Livro Básico — revisão de apresentação
+
+Foram reescritos 85 registros do catálogo básico (82 nomes distintos; Amaldiçoar Arma possui quatro variantes). As descrições são guias de consulta redigidos a partir dos dados já cadastrados no D20X, não transcrições nem uma conferência integral com o livro oficial. Os 16 guias restantes foram mantidos exatamente como estavam. Campos de execução, DT, custo, alcance, resistência, versões Discente/Verdadeiro, dados de dano/cura e código de conjuração não foram alterados. Registros com efeito específico não confirmado orientam consulta à publicação. A sintaxe do módulo e dos scripts clássicos embutidos no HTML foi validada; testes no navegador e validação jurídica permanecem pendentes.

@@ -2,343 +2,343 @@
    Para regras integrais, consulte as publicações originais. */
 window.NEX_RITUAL_GUIDES= {
   "amaldicoar arma|conhecimento|1": {
-    "description": "Ao aprender, selecione um elemento entre Conhecimento, Energia, Morte e Sangue. A arma ou o pacote de munição afetado causa +1d6 de dano do elemento até o fim da cena.",
+    "description": "Adiciona dano paranormal do elemento escolhido à arma ou munição afetada. O bônus básico é de 1d6 pela cena.",
     "kind": "Suporte"
   },
   "compreensao paranormal|conhecimento|1": {
-    "description": "Permite compreender informação em idioma humano presente em objeto tocado, comunicar-se com pessoa tocada e perceber emoções básicas de animal. Não decifra sigilos paranormais. Ser involuntário pode resistir com Vontade.",
+    "description": "Facilita a compreensão de idiomas humanos, a comunicação e a percepção de emoções animais. Não traduz sigilos paranormais.",
     "kind": "Suporte"
   },
   "enfeiticar|conhecimento|1": {
-    "description": "O alvo fica prestativo, sem ficar sob controle do conjurador, que recebe +10 em Diplomacia com ele. Alvos hostis ou em combate têm +5 na resistência. Ações hostis do grupo contra o alvo encerram o efeito e podem piorar sua atitude.",
+    "description": "Melhora a disposição do alvo e concede +10 em Diplomacia com ele. Não permite controlá-lo; ações hostis podem encerrar o benefício.",
     "kind": "Suporte"
   },
   "perturbacao|conhecimento|1": {
-    "description": "Afeta a percepção e as ações de uma pessoa por uma rodada. Um teste bem-sucedido de Vontade cancela o efeito.",
+    "description": "Altera a percepção e as ações de uma pessoa durante uma rodada. Vontade bem-sucedida evita o efeito.",
     "kind": "Suporte"
   },
   "ouvir os sussurros|conhecimento|1": {
-    "description": "Faça uma pergunta sobre uma ação prevista para a mesma cena. O mestre rola 1d6 oculto: 2 a 6 oferecem resposta afirmativa, negativa ou ambígua; 1 produz resposta negativa sem revelar a falha. Repetir a pergunta mantém o primeiro resultado.",
+    "description": "Permite consultar o Conhecimento sobre uma ação da cena. A resposta do mestre pode ser incerta; repetir a pergunta não muda o resultado.",
     "kind": "Suporte"
   },
   "tecer ilusao|conhecimento|1": {
-    "description": "Cria uma imagem ou um som simples em até quatro cubos de 1,5m. Não produz sensações físicas ou sons complexos, nem causa dano. Dissipa quando o conjurador sai do alcance.",
+    "description": "Produz uma imagem ou som ilusório simples no cenário, sem causar dano ou gerar sensações físicas.",
     "kind": "Suporte"
   },
   "terceiro olho|conhecimento|1": {
-    "description": "Durante a cena, o conjurador percebe auras de origem paranormal a longa distância e reconhece seu elemento e intensidade aproximada. Útil para identificar manifestações, objetos e criaturas sobrenaturais.",
+    "description": "Revela a presença, o elemento e a intensidade aproximada de auras paranormais durante a cena.",
     "kind": "Suporte"
   },
   "amaldicoar arma|energia|1": {
-    "description": "Ao aprender, selecione um elemento entre Conhecimento, Energia, Morte e Sangue. A arma ou o pacote de munição afetado causa +1d6 de dano do elemento até o fim da cena.",
+    "description": "Acrescenta 1d6 de Energia ao dano de jogo da arma ou munição afetada durante a cena.",
     "kind": "Suporte"
   },
   "amaldicoar tecnologia|energia|1": {
-    "description": "O equipamento recebe uma modificação escolhida pelo conjurador durante a cena.",
+    "description": "Concede ao equipamento tecnológico uma modificação temporária, escolhida conforme as opções do ritual.",
     "kind": "Suporte"
   },
   "coincidencia forcada|energia|1": {
-    "description": "Concede +2 nas perícias do ser escolhido até o encerramento da cena. Os aprimoramentos podem beneficiar vários aliados e elevar o modificador.",
+    "description": "Concede +2 aos testes de perícia do alvo pela cena. Os aprimoramentos podem ampliar o bônus e o número de beneficiados.",
     "kind": "Suporte"
   },
   "eletrocussao|energia|1": {
-    "description": "Canaliza Energia na forma de uma descarga elétrica contra um alvo.",
+    "description": "Manifestação fictícia de Energia que causa dano de jogo e exige resistência de Fortitude. Confira os valores nos campos de conjuração.",
     "kind": "Dano"
   },
   "embaralhar|energia|1": {
-    "description": "Três imagens ilusórias confundem quem consegue enxergá-las. A Defesa recebe +6 inicialmente; a cada ataque errado que elimina uma cópia, o bônus diminui em 2.",
+    "description": "Cria três duplicatas ilusórias e eleva a Defesa em 6. A perda de cada duplicata reduz o bônus em 2.",
     "kind": "Suporte"
   },
   "luz|energia|1": {
-    "description": "Objeto produz iluminação em raio de 9m sem calor. Cobri-lo interrompe a luz, que retorna quando exposto. Vontade do portador involuntário anula o ritual.",
+    "description": "Transforma um objeto em fonte de iluminação sobrenatural, com raio de 9 m e sem emissão de calor.",
     "kind": "Suporte"
   },
   "polarizacao caotica|energia|1": {
-    "description": "Aura magnética sobrenatural: atrair objeto metálico de até 2 espaços com ação de movimento, ou repelir, concedendo RD 5 contra balístico, corte, impacto e perfuração.",
+    "description": "Oferece duas manifestações magnéticas fictícias: movimentação de objetos elegíveis ou RD 5 contra os tipos de dano físico previstos.",
     "kind": "Suporte"
   },
   "amaldicoar arma|morte|1": {
-    "description": "Ao aprender, selecione um elemento entre Conhecimento, Energia, Morte e Sangue. A arma ou o pacote de munição afetado causa +1d6 de dano do elemento até o fim da cena.",
+    "description": "Acrescenta 1d6 de Morte ao dano de jogo da arma ou munição afetada durante a cena.",
     "kind": "Suporte"
   },
   "cicatrizacao|morte|1": {
-    "description": "Recupera 3d8+3 PV; alvo envelhece um ano.",
+    "description": "Restaura 3d8+3 PV do alvo na versão normal. A recuperação provoca envelhecimento sobrenatural de um ano no personagem.",
     "kind": "Cura"
   },
   "consumir manancial|morte|1": {
-    "description": "Converte energia temporal do ambiente em uma reserva imediata de 3d6 PV temporários para o conjurador. O saldo restante desaparece quando termina a cena.",
+    "description": "Concede ao conjurador uma reserva de 3d6 PV temporários, válida até o final da cena.",
     "kind": "Suporte"
   },
   "decadencia|morte|1": {
-    "description": "2d8+2 de Morte; Fortitude reduz à metade.",
+    "description": "Causa 2d8+2 de dano de Morte na ficha de RPG. Fortitude bem-sucedida reduz o resultado pela metade.",
     "kind": "Dano"
   },
   "definhar|morte|1": {
-    "description": "Alvo fica fatigado pela cena; sucesso em Fortitude substitui a condição por vulnerável.",
+    "description": "Aplica Fatigado durante a cena. Se o alvo resistir com Fortitude, recebe Vulnerável em seu lugar.",
     "kind": "Suporte"
   },
   "espirais da perdicao|morte|1": {
-    "description": "O personagem afetado perde um d20 em suas rolagens de ataque durante a cena. Os aprimoramentos aumentam a penalidade ou estendem o efeito a outros alvos.",
+    "description": "Reduz em 1d20 os testes de ataque do alvo pela cena. Os aprimoramentos ampliam o efeito.",
     "kind": "Suporte"
   },
   "nuvem de cinzas|morte|1": {
-    "description": "Manifesta uma zona de cinzas que bloqueia a visão no cenário. Dentro dela, a distância entre os personagens determina a camuflagem leve ou total; vento pode dispersá-la.",
+    "description": "Prejudica a visibilidade dentro de uma área de cinzas sobrenaturais. A camuflagem depende da distância no cenário.",
     "kind": "Suporte"
   },
   "amaldicoar arma|sangue|1": {
-    "description": "Ao aprender, selecione um elemento entre Conhecimento, Energia, Morte e Sangue. A arma ou o pacote de munição afetado causa +1d6 de dano do elemento até o fim da cena.",
+    "description": "Acrescenta 1d6 de Sangue ao dano de jogo da arma ou munição afetada durante a cena.",
     "kind": "Suporte"
   },
   "arma atroz|sangue|1": {
-    "description": "Enquanto sustentado, a arma corpo a corpo recebe ataque +2 e margem de ameaça +1.\n\nDiscente: +2 PE: ataque +5. Exige 2º círculo.\n\nVerdadeiro: +5 PE: ataque +5, margem e multiplicador de crítico +2. Exige 3º círculo e afinidade.",
+    "description": "Enquanto sustentado, concede +2 ao ataque e +1 à margem de ameaça da arma elegível na ficha de RPG.",
     "kind": "Suporte"
   },
   "armadura de sangue|sangue|1": {
-    "description": "A proteção sobrenatural concede +5 de Defesa durante a cena. O bônus pode combinar-se com outros rituais, mas não com a Defesa concedida por equipamentos.",
+    "description": "Concede +5 de Defesa pela cena. O bônus não se acumula com a proteção fornecida por equipamentos.",
     "kind": "Suporte"
   },
   "corpo adaptado|sangue|1": {
-    "description": "Concede imunidade aos extremos de temperatura, adapta a respiração entre ar e água e impede sufocamento por fumaça densa.",
+    "description": "Adapta o personagem a temperaturas extremas e a ambientes de respiração incomum no cenário fictício.",
     "kind": "Suporte"
   },
   "distorcer aparencia|sangue|1": {
-    "description": "Altera a aparência do personagem e concede +10 em Enganação para disfarce, sem alterar estatísticas ou habilidades.",
+    "description": "Modifica a aparência do alvo sem alterar seus atributos. Concede +10 a testes de Enganação para disfarce.",
     "kind": "Suporte"
   },
   "fortalecimento sensorial|sangue|1": {
-    "description": "Durante a cena, acrescenta um d20 aos testes de Investigação, Luta, Percepção e Pontaria. As versões aprimoradas também oferecem benefícios defensivos.",
+    "description": "Acrescenta 1d20 aos testes de Investigação, Luta, Percepção e Pontaria durante a cena.",
     "kind": "Suporte"
   },
   "odio incontrolavel|sangue|1": {
-    "description": "Concede +2 em ataque e dano corpo a corpo e RD 5 contra balístico, corte, impacto e perfuração. Impede ações que exijam concentração e obriga o personagem a atacar a cada rodada, mesmo se só houver aliado ao alcance.",
+    "description": "Concede bônus de ataque, dano e resistência física no combate fictício, impondo restrições de ação ao personagem.",
     "kind": "Suporte"
   },
   "cineraria|medo|1": {
-    "description": "Cria uma região de névoa paranormal que eleva em 5 a DT dos rituais lançados dentro dela. As versões aprimoradas modificam o custo ou o dano ritualístico.",
+    "description": "Cria névoa paranormal que eleva em 5 a DT de rituais conjurados em sua área.",
     "kind": "Suporte"
   },
   "aprimorar mente|conhecimento|2": {
-    "description": "Até o final da cena, o alvo escolhe Intelecto ou Presença para receber +1.\n\nDiscente: +3 PE: bônus +2. Exige 3º círculo.\n\nVerdadeiro: +7 PE: bônus +3. Exige 4º círculo e afinidade.",
+    "description": "Eleva Intelecto ou Presença em 1 durante a cena, conforme a escolha do alvo.",
     "kind": "Suporte"
   },
   "deteccao de ameacas|conhecimento|2": {
-    "description": "Detecta a presença de perigos em uma área ao redor do conjurador. Quando recebe o alerta, pode gastar uma ação de movimento e testar Percepção (DT 20) para localizar a ameaça no cenário.",
+    "description": "Alerta sobre ameaças no entorno. A identificação de sua posição exige a ação e o teste previstos na ficha.",
     "kind": "Suporte"
   },
   "esconder dos olhos|conhecimento|2": {
-    "description": "Concede invisibilidade e camuflagem total, incluindo o equipamento, por uma rodada. O personagem ganha +15 em Furtividade; uma ação hostil encerra o efeito.",
+    "description": "Torna o personagem invisível por uma rodada, com camuflagem total e +15 em Furtividade. Uma ação hostil encerra o efeito.",
     "kind": "Suporte"
   },
   "invadir mente|conhecimento|2": {
-    "description": "Interage com a mente por meio do Conhecimento. Os modos cadastrados incluem um ser ou duas pessoas voluntárias; consulte a regra de cada modo.",
+    "description": "Permite interação paranormal com a mente. Os modos do ritual têm alvos, duração e resistência diferentes.",
     "kind": "Dano"
   },
   "localizacao|conhecimento|2": {
-    "description": "Indica direção e distância do objeto ou pessoa mais próxima que corresponda à busca, em raio de 90m. Busca específica exige imagem mental correta; falha ainda gasta PE. Chumbo bloqueia o efeito.",
+    "description": "Indica a direção e a distância de uma pessoa ou objeto procurado, respeitando o alcance e as restrições da regra.",
     "kind": "Suporte"
   },
   "chamas do caos|energia|2": {
-    "description": "Manifestação fictícia de Energia que permite controlar chamas durante uma cena. Consulte as opções previstas na regra.",
+    "description": "Permite manipular chamas sobrenaturais no cenário durante a cena. As manifestações disponíveis dependem da publicação.",
     "kind": "Suporte"
   },
   "contencao fantasmagorica|energia|2": {
-    "description": "Restringe o deslocamento de um ser durante a cena; Reflexos bem-sucedido evita o efeito.",
+    "description": "Restringe a movimentação do alvo durante a cena. Um sucesso em Reflexos evita o efeito.",
     "kind": "Suporte"
   },
   "dissonancia acustica|energia|2": {
-    "description": "Esfera de 6m, sustentada, impede audição e conjuração de rituais dentro dela.",
+    "description": "Cria uma esfera de silêncio de 6 m de raio enquanto sustentado, limitando audição e conjuração em sua área.",
     "kind": "Suporte"
   },
   "sopro do caos|energia|2": {
-    "description": "Mantém uma manifestação variável de Energia enquanto o ritual for sustentado. Consulte as opções de área e resistência na fonte.",
+    "description": "Produz manifestações variáveis de Energia no cenário enquanto sustentado. A área e os testes dependem da opção escolhida.",
     "kind": "Suporte"
   },
   "tela de ruido|energia|2": {
-    "description": "Cria uma reserva de 30 PV temporários aplicável aos tipos de dano físico previstos pelo ritual. Também pode ser conjurado como reação para reduzir um único dano em 15.",
+    "description": "Oferece 30 PV temporários contra danos físicos elegíveis. A alternativa de reação reduz um dano em 15.",
     "kind": "Suporte"
   },
   "desacelerar impacto|morte|2": {
-    "description": "Queda desacelerada a 18m por rodada, sem dano de queda; um projétil afetado causa metade do dano. Apenas queda livre ou equivalente, não golpes ou ataques de mergulho.",
+    "description": "Reduz consequências de quedas e outros movimentos elegíveis na mecânica fictícia do RPG.",
     "kind": "Suporte"
   },
   "eco espiral|morte|2": {
-    "description": "Registra o dano sofrido pelo alvo ao longo da rodada de concentração e o reproduz como dano de Morte em uma ação posterior. Se a concentração ou a descarga não forem realizadas, o efeito termina; Fortitude reduz o resultado.",
+    "description": "Permite registrar e reproduzir dano de jogo sofrido pelo alvo durante a rodada de concentração, sujeito a Fortitude.",
     "kind": "Dano"
   },
   "paradoxo|morte|2": {
-    "description": "Causa 6d6 de Morte nos seres na área; Fortitude reduz à metade.",
+    "description": "Causa 6d6 de dano de Morte aos seres na área. Um sucesso em Fortitude reduz o dano pela metade.",
     "kind": "Dano"
   },
   "miasma entropico|morte|2": {
-    "description": "Espalha uma presença de Morte associada à deterioração.",
+    "description": "Cria uma manifestação de Morte em área, com resistência parcial de Fortitude. Confira o efeito específico na publicação.",
     "kind": "Dano"
   },
   "velocidade mortal|morte|2": {
-    "description": "Enquanto sustentado, concede uma ação de movimento extra por turno, que não pode servir para conjurar.\n\nDiscente: +3 PE: troca a ação extra de movimento por padrão.\n\nVerdadeiro: +7 PE: afeta alvos escolhidos. Exige 4º círculo e afinidade.",
+    "description": "Concede uma ação de movimento adicional por turno enquanto sustentado. A ação extra básica não serve para conjurar.",
     "kind": "Suporte"
   },
   "aprimorar fisico|sangue|2": {
-    "description": "Concede +1 em Força ou Agilidade, escolhido pelo alvo, durante a cena.\n\nDiscente: +3 PE: bônus +2. Exige 3º círculo.\n\nVerdadeiro: +7 PE: bônus +3. Exige 4º círculo e afinidade.",
+    "description": "Eleva Força ou Agilidade em 1 pela cena, à escolha do alvo.",
     "kind": "Suporte"
   },
   "descarnar|sangue|2": {
-    "description": "6d8 de dano, metade corte e metade Sangue. Fortitude reduz à metade e evita o efeito contínuo. Caso falhe, teste no início dos turnos; falha causa 2d8 de Sangue e dois sucessos seguidos encerram.",
+    "description": "Causa dano de jogo de Sangue e Corte, com possibilidade de efeito contínuo. Fortitude pode reduzir o dano e evitar a condição.",
     "kind": "Dano"
   },
   "flagelo de sangue|sangue|2": {
-    "description": "No RPG, o alvo recebe uma ordem. A cada rodada de descumprimento, sofre 10d6 de Sangue e enjoado pela rodada; Fortitude reduz o dano pela metade e evita a condição. Dois sucessos seguidos encerram o efeito.",
+    "description": "Impõe uma condição sobrenatural ligada a uma ordem no RPG. O descumprimento gera efeitos de jogo sujeitos a Fortitude.",
     "kind": "Dano"
   },
   "hemofagia|sangue|2": {
-    "description": "6d6 de Sangue, Fortitude reduz à metade; recupera PV iguais à metade do dano efetivo.",
+    "description": "Causa 6d6 de dano de Sangue no RPG e recupera PV equivalentes à metade do dano efetivo. Fortitude reduz o dano.",
     "kind": "Dano + Cura"
   },
   "transfusao vital|sangue|2": {
-    "description": "Mecânica de transferência de PV entre personagens: até 30 PV do conjurador para o alvo, sem reduzir o conjurador abaixo de 1 PV.",
+    "description": "Permite transferir até 30 PV entre personagens na ficha, respeitando o limite mínimo do conjurador.",
     "kind": "Cura"
   },
   "protecao contra rituais|medo|2": {
-    "description": "Oferece RD 5 contra dano paranormal e +5 nas resistências a rituais e poderes de criaturas sobrenaturais durante a cena. Aprimoramentos ampliam a quantidade de beneficiados ou a proteção.",
+    "description": "Concede RD 5 contra dano paranormal e +5 nos testes de resistência elegíveis durante a cena.",
     "kind": "Suporte"
   },
   "rejeitar nevoa|medo|2": {
-    "description": "Na área, rituais custam 2 PE adicionais por círculo e a execução aumenta um passo (livre, movimento, padrão, completa, duas rodadas). Anula Cinerária; se ela for mantida por ação completa a cada rodada, ambos os efeitos se neutralizam.",
+    "description": "Dificulta a conjuração na área, aumentando o custo de PE e o tempo de execução. Interage com Cinerária.",
     "kind": "Suporte"
   },
   "alterar memoria|conhecimento|3": {
-    "description": "Modifica detalhes de memórias ou apaga acontecimentos da última hora, sem reescrever integralmente os eventos. As memórias retornam após 1d4 dias.",
+    "description": "Modifica ou oculta detalhes de lembranças recentes do alvo. As memórias retornam após 1d4 dias.",
     "kind": "Suporte"
   },
   "contato paranormal|conhecimento|3": {
-    "description": "Recebe uma reserva de seis d6 durante um dia; pode gastar um dado para somar seu resultado a um teste de perícia. Resultado 6 custa 2 SAN. Termina ao esgotar a reserva ou atingir SAN 0.",
+    "description": "Concede seis d6 para acrescentar resultados a testes de perícia durante um dia. O uso pode ter custo de SAN.",
     "kind": "Suporte"
   },
   "mergulho mental|conhecimento|3": {
-    "description": "Conjurador fica desprevenido enquanto sustenta e toca o alvo. No início de cada turno, Vontade do alvo; falha obriga resposta verdadeira a uma pergunta de sim ou não, conforme o conhecimento do alvo e decisão do mestre.",
+    "description": "Permite obter respostas do alvo enquanto sustentado. A resolução depende de Vontade, do conhecimento do alvo e do mestre.",
     "kind": "Suporte"
   },
   "videncia|conhecimento|3": {
-    "description": "Permite observar e ouvir um ser e suas imediações por meio de uma superfície reflexiva sobrenatural. A duração básica é de cinco rodadas; o alvo pode resistir com Vontade.",
+    "description": "Permite observar e ouvir um alvo por meio de uma superfície reflexiva paranormal, sujeito à resistência de Vontade.",
     "kind": "Suporte"
   },
   "convocacao instantanea|energia|3": {
-    "description": "Transporta para as mãos do conjurador um objeto previamente vinculado ao ritual, de até dois espaços. Se outro ser estiver com o objeto, Vontade pode impedir o transporte.",
+    "description": "Traz até o conjurador um objeto previamente vinculado ao ritual, respeitando o limite de carga e a resistência aplicável.",
     "kind": "Suporte"
   },
   "salto fantasma|energia|3": {
-    "description": "Teletransporte ficcional para local previamente observado em alcance médio. Não requer linha de efeito; se ocupado, chega ao espaço vazio mais próximo. Não pode agir novamente naquele turno.",
+    "description": "Permite teletransporte fictício para um local previamente observado. O personagem não realiza outra ação naquele turno.",
     "kind": "Suporte"
   },
   "transfigurar agua|energia|3": {
-    "description": "Altera sobrenaturalmente a água ou o gelo em uma área do cenário. O conjurador escolhe a manifestação, que pode modificar o terreno e impor restrições de movimento conforme as regras de jogo.",
+    "description": "Transforma água ou gelo por meios paranormais, modificando as condições do cenário conforme a opção escolhida.",
     "kind": "Suporte"
   },
   "transfigurar terra|energia|3": {
-    "description": "Modifica magicamente as propriedades de terra, pedra, lama, argila ou areia em partes do cenário. A opção escolhida pode mudar as condições do terreno e exigir testes de resistência dos personagens.",
+    "description": "Altera propriedades do terreno por meio de Energia paranormal. As opções podem afetar o movimento dos personagens.",
     "kind": "Suporte"
   },
   "ancora temporal|morte|3": {
-    "description": "No início de cada turno, o alvo faz Vontade: falha impede deslocamento naquele turno, sem impedir outras ações. Dois sucessos consecutivos encerram o efeito.",
+    "description": "Restringe o deslocamento do alvo a cada turno em que falhar em Vontade. Dois sucessos seguidos encerram o efeito.",
     "kind": "Suporte"
   },
   "poeira da podridao|morte|3": {
-    "description": "Ao conjurar e no início dos turnos do conjurador, seres e objetos na área sofrem 4d8 de Morte. Fortitude reduz à metade; falha também impede recuperar PV por uma rodada.",
+    "description": "Cria uma área de deterioração sobrenatural que causa 4d8 de Morte nos momentos previstos pela regra.",
     "kind": "Dano"
   },
   "tentaculos de lodo|morte|3": {
-    "description": "Manifesta tentáculos de substância paranormal para atingir ou restringir.",
+    "description": "Manifesta tentáculos paranormais numa área de 6 m de raio pela cena. Confira as condições de ataque e movimento no livro.",
     "kind": "Dano"
   },
   "zerar entropia|morte|3": {
-    "description": "Impõe paralisia ao alvo durante a cena; um sucesso na resistência inicial de Vontade substitui a condição por lento. O alvo pode gastar uma ação completa em seu turno para tentar encerrar o efeito.",
+    "description": "Aplica Paralisado pela cena; um sucesso inicial em Vontade troca a condição por Lento. O alvo pode tentar encerrar o efeito.",
     "kind": "Suporte"
   },
   "ferver sangue|sangue|3": {
-    "description": "Na conjuração e início de cada turno do alvo: Fortitude; falha causa 4d8 de Sangue e fraco, sucesso reduz à metade e evita a condição na rodada. Dois sucessos consecutivos encerram.",
+    "description": "Aplica dano de jogo de Sangue e a condição Fraco, sujeito a Fortitude. Sucessos consecutivos podem encerrar o efeito.",
     "kind": "Dano"
   },
   "forma monstruosa|sangue|3": {
-    "description": "Transforma o conjurador em uma forma sobrenatural de tamanho Grande pela cena. A transformação altera seus valores de combate e impede o uso normal do equipamento, mantendo os bônus que ele concedia.",
+    "description": "Transforma o personagem em uma forma sobrenatural de porte Grande, alterando os parâmetros de combate e o uso de equipamento.",
     "kind": "Suporte"
   },
   "purgatorio|sangue|3": {
-    "description": "Inimigos na área ficam vulneráveis a balístico, corte, impacto e perfuração. Ao tentar sair, sofrem 6d6 de Sangue; Fortitude permite sair, falha impede o movimento e consome a ação.",
+    "description": "Aplica vulnerabilidade a tipos de dano físico do RPG dentro da área. A saída depende da resistência prevista na regra.",
     "kind": "Suporte"
   },
   "vomitar pestes|sangue|3": {
-    "description": "Enxame ficcional Grande de 3m, surge adjacente e compartilha espaços. No fim do turno do conjurador, seres no espaço sofrem 5d12 de Sangue (Reflexos reduz à metade). Ação de movimento desloca o enxame até 12m.",
+    "description": "Cria um enxame sobrenatural móvel no cenário, com dano de jogo em área e resistência de Reflexos.",
     "kind": "Dano"
   },
   "dissipar ritual|medo|3": {
-    "description": "Teste de Ocultismo encerra rituais ativos cuja DT não exceda o resultado. Não afeta efeitos instantâneos. Pode desativar item amaldiçoado por um dia; Vontade do portador anula.",
+    "description": "Permite encerrar rituais ativos com um teste de Ocultismo. Também pode suspender temporariamente um item amaldiçoado.",
     "kind": "Suporte"
   },
   "controle mental|conhecimento|4": {
-    "description": "O alvo obedece comandos permitidos pelas regras da mesa. Vontade ao fim de cada turno encerra; sucesso impõe pasmo por uma rodada, apenas uma vez na cena.",
+    "description": "Permite influenciar as ações do alvo dentro dos limites da regra de RPG. Testes de Vontade podem encerrar o efeito.",
     "kind": "Suporte"
   },
   "inexistir|conhecimento|4": {
-    "description": "10d12+10 de Conhecimento; sucesso em Vontade substitui por 2d12 e debilitado por uma rodada. Se chegar a 0 PV, o personagem é removido da existência na ficção do jogo.",
+    "description": "Causa dano paranormal de Conhecimento na ficha, com efeitos diferentes conforme o resultado de Vontade.",
     "kind": "Dano"
   },
   "possessao|conhecimento|4": {
-    "description": "Interfere no controle de outro corpo por até um dia. Vontade bem-sucedida anula o efeito.",
+    "description": "Permite interferir no controle de outro corpo por um dia. Um sucesso em Vontade evita a possessão.",
     "kind": "Suporte"
   },
   "alterar destino|energia|4": {
-    "description": "Como reação, concede +15 a um teste de resistência ou à Defesa contra um ataque.",
+    "description": "Como reação, concede +15 à Defesa contra um ataque ou a um teste de resistência elegível.",
     "kind": "Suporte"
   },
   "deflagracao de energia|energia|4": {
-    "description": "Efeito sobrenatural de área: 3d10 × 10 de Energia; itens tecnológicos dos atingidos ficam quebrados. Fortitude reduz dano pela metade e restabelece os itens após 1d4 rodadas. Conjurador não é afetado.",
+    "description": "Produz um efeito paranormal de Energia em área, com dano de jogo e consequências para itens tecnológicos. Fortitude reduz o resultado.",
     "kind": "Dano"
   },
   "teletransporte|energia|4": {
-    "description": "Transporta instantaneamente até cinco seres voluntários. Consulte as condições de destino e alcance na fonte.",
+    "description": "Transporta instantaneamente até cinco personagens voluntários. O destino deve cumprir as condições do ritual.",
     "kind": "Suporte"
   },
   "convocar o algoz|morte|4": {
-    "description": "Manifesta uma entidade vinculada à Morte.",
+    "description": "Convoca uma manifestação sobrenatural de Morte enquanto sustentado. O efeito depende dos testes e condições cadastrados.",
     "kind": "Dano"
   },
   "distorcao temporal|morte|4": {
-    "description": "Modifica a passagem do tempo a partir do conjurador; a duração e as condições específicas dependem da regra oficial.",
+    "description": "Altera sobrenaturalmente a passagem do tempo. A duração e as opções dependem da regra completa.",
     "kind": "Suporte"
   },
   "fim inevitavel|morte|4": {
-    "description": "Manifesta a influência definitiva e implacável da Morte.",
+    "description": "Cria uma manifestação de Morte com duração de quatro rodadas e resistência parcial de Fortitude. Consulte os efeitos específicos.",
     "kind": "Dano"
   },
   "capturar o coracao|sangue|4": {
-    "description": "No RPG, o alvo fica sujeito à influência sobrenatural. No começo de cada turno, falha em Vontade obriga a auxiliar o conjurador; dois sucessos consecutivos encerram o efeito.",
+    "description": "Aplica uma influência paranormal sobre as ações do alvo. Dois sucessos consecutivos de Vontade encerram o efeito.",
     "kind": "Suporte"
   },
   "involucro de carne|sangue|4": {
-    "description": "Cria uma duplicata paranormal do conjurador durante a cena. Consulte o livro para as regras de controle e funcionamento.",
+    "description": "Cria uma duplicata sobrenatural do conjurador pela cena, sujeita às regras de controle e atuação.",
     "kind": "Suporte"
   },
   "vinculo de sangue|sangue|4": {
-    "description": "Quando o conjurador sofre dano, falha do alvo em Fortitude divide o dano igualmente entre ambos. Pode inverter o vínculo para receber metade do dano do alvo. Alvos voluntários dispensam resistência.",
+    "description": "Vincula dois personagens para dividir dano de jogo conforme a direção escolhida. Fortitude pode impedir o vínculo.",
     "kind": "Suporte"
   },
   "canalizar o medo|medo|4": {
-    "description": "Transfere um ritual conhecido de até 3º círculo a uma pessoa. Ela pode conjurá-lo uma vez sem pagar o custo básico, usando os próprios PE para aprimoramentos. Até a conjuração, os PE máximos do doador diminuem pelo custo básico.",
+    "description": "Transfere temporariamente a outro personagem um ritual conhecido de até 3º círculo para uma conjuração, com efeito sobre os PE do doador.",
     "kind": "Suporte"
   },
   "conhecendo o medo|medo|4": {
-    "description": "Se o alvo falhar em Vontade, SAN passa a zero, com a condição enlouquecendo. Sucesso causa 10d6 de dano mental e apavorado por uma rodada. A consequência ficcional da insanidade fica a cargo do mestre.",
+    "description": "Ritual de trilha que afeta a SAN do alvo no RPG. As consequências variam conforme Vontade e as condições oficiais.",
     "kind": "Dano"
   },
   "lamina do medo|medo|4": {
-    "description": "Fortitude: falha reduz PV a zero e aplica morrendo; sucesso causa 10d8 de Medo, ignorando RD, e apavorado por uma rodada. Requer poder de trilha específico.",
+    "description": "Ritual de trilha que afeta os PV do alvo no combate fictício. A resistência de Fortitude determina o resultado.",
     "kind": "Dano"
   },
   "medo tangivel|medo|4": {
-    "description": "Manifestação pessoal de Medo que permanece pela cena. Os efeitos específicos devem ser conferidos na publicação.",
+    "description": "Manifestação pessoal de Medo que permanece durante a cena. Consulte a publicação para os efeitos específicos.",
     "kind": "Suporte"
   },
   "presenca do medo|medo|4": {
-    "description": "Na conjuração e início de cada turno, alvos no raio de 9m sofrem 5d8 mental e 5d8 Medo. Vontade reduz ambos à metade; falha impõe atordoado por uma rodada, uma vez por cena.",
+    "description": "Aplica efeitos de Medo e dano mental de jogo na área. Vontade reduz o resultado e pode evitar a condição adicional.",
     "kind": "Dano"
   },
   "esfolar|sangue|1": {
