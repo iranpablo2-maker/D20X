@@ -519,7 +519,7 @@ function enhance(){
  const ids=[...list.querySelectorAll('.nexv16-entry[data-item-id]')].map(e=>e.dataset.itemId);
  if(!ids.length)return;
  const currentItems=ids.map(find).filter(Boolean);
- list.innerHTML=currentItems.map((item,index)=>card(item,inventoryExpansionInitialized?lastExpandedIds.has(String(item.id)):index===0)).join('');
+ list.innerHTML=currentItems.map((item,index)=>card(item,inventoryExpansionInitialized&&lastExpandedIds.has(String(item.id)))).join('');
 }
 const priorRender=renderInventory;
 renderInventory=function(){
