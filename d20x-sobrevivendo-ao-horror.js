@@ -359,238 +359,272 @@ window.NEX_SAH={
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Acrobacia; se já treinado, recebe +2 nessa perícia. Terreno difícil não reduz o deslocamento nem impede investidas. Requisito: Agi 2."
+      "description": "Recebe treinamento em Acrobacia; se já treinado, recebe +2 nessa perícia. Terreno difícil não reduz o deslocamento nem impede investidas. Requisito: Agi 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Ás do Volante",
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Pilotagem; caso já possua treinamento, a automatização soma +2."
+      "description": "Na ficha do D20X, recebe treinamento em Pilotagem; caso já possua treinamento, a automatização soma +2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Atlético",
       "attr": "for",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Atletismo; se já treinado, recebe +2 nessa perícia. +3m de deslocamento. Requisito: For 2."
+      "description": "Recebe treinamento em Atletismo; se já treinado, recebe +2 nessa perícia. +3m de deslocamento. Requisito: For 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Atraente",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha de RPG, +5 em Artes, Diplomacia, Enganação e Intimidação contra NPCs cuja reação à presença do personagem seja favorável nos termos da habilidade. Requisito: Pre 2."
+      "description": "Na ficha de RPG, +5 em Artes, Diplomacia, Enganação e Intimidação contra NPCs cuja reação à presença do personagem seja favorável nos termos da habilidade. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Dedos Ágeis",
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Crime; se já treinado, recebe +2 nessa perícia. Ações ficcionais de Crime: arrombar usa ação padrão; furtar, ação livre uma vez por rodada; sabotar, ação completa. Requisito: Agi 2."
+      "description": "Recebe treinamento em Crime; se já treinado, recebe +2 nessa perícia. Ações ficcionais de Crime: arrombar usa ação padrão; furtar, ação livre uma vez por rodada; sabotar, ação completa. Requisito: Agi 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Detector de Mentiras",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Intuição; se já treinado, recebe +2 nessa perícia. Outros personagens sofrem −10 em Enganação ao mentir para você. Requisito: Pre 2."
+      "description": "Recebe treinamento em Intuição; se já treinado, recebe +2 nessa perícia. Outros personagens sofrem −10 em Enganação ao mentir para você. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Especialista em Emergências",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Medicina; se já treinado, recebe +2 nessa perícia. Na economia de ações do jogo, usar medicamentos ou cicatrizantes custa movimento; sacar um deles é ação livre uma vez por rodada. Requisito: Int 2."
+      "description": "Recebe treinamento em Medicina; se já treinado, recebe +2 nessa perícia. Na economia de ações do jogo, usar medicamentos ou cicatrizantes custa movimento; sacar um deles é ação livre uma vez por rodada. Requisito: Int 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Estigmado",
       "attr": "",
       "threshold": 0,
       "minNex": 0,
-      "description": "Mecânica fictícia: dano mental decorrente de medo pode ser convertido em perda equivalente de PV."
+      "description": "Mecânica fictícia: dano mental decorrente de medo pode ser convertido em perda equivalente de PV.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Foco em Perícia",
       "attr": "trained",
       "threshold": 0,
       "minNex": 0,
-      "description": "Escolha uma perícia treinada que não seja Luta nem Pontaria. Seus testes nela ganham +1d20. Pode repetir a aquisição para outra perícia. Requisito: Treinamento na perícia escolhida."
+      "description": "Escolha uma perícia treinada que não seja Luta nem Pontaria. Seus testes nela ganham +1d20. Pode repetir a aquisição para outra perícia. Requisito: Treinamento na perícia escolhida.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Inventário Organizado",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Some Int ao limite de carga. Itens de 0,5 espaço passam a ocupar 0,25. Requisito: Int 2."
+      "description": "Some Int ao limite de carga. Itens de 0,5 espaço passam a ocupar 0,25. Requisito: Int 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Informado",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Atualidades; se já treinado, recebe +2 nessa perícia. Com aprovação do mestre, use Atualidades no lugar de outras perícias para testes que envolvem informações. Requisito: Int 2."
+      "description": "Recebe treinamento em Atualidades; se já treinado, recebe +2 nessa perícia. Com aprovação do mestre, use Atualidades no lugar de outras perícias para testes que envolvem informações. Requisito: Int 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Interrogador",
       "attr": "for",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Intimidação; se já treinado, recebe +2 nessa perícia. A ação coagir do RPG pode ser realizada como ação padrão, uma vez por cena contra cada NPC. Requisito: For 2."
+      "description": "Recebe treinamento em Intimidação; se já treinado, recebe +2 nessa perícia. A ação coagir do RPG pode ser realizada como ação padrão, uma vez por cena contra cada NPC. Requisito: For 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Mentiroso Nato",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Enganação; se já treinado, recebe +2 nessa perícia. Penalidade em testes de mentiras muito implausíveis reduzida a −1d20. Requisito: Pre 2."
+      "description": "Recebe treinamento em Enganação; se já treinado, recebe +2 nessa perícia. Penalidade em testes de mentiras muito implausíveis reduzida a −1d20. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Observador",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Investigação; se já treinado, recebe +2 nessa perícia. Acrescenta Int ao bônus de Intuição. Requisito: Int 2."
+      "description": "Recebe treinamento em Investigação; se já treinado, recebe +2 nessa perícia. Acrescenta Int ao bônus de Intuição. Requisito: Int 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Pai de Pet",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Adestramento; se já treinado, recebe +2 nessa perícia. Possui um animal aliado que concede +2 em duas perícias aprovadas pelo mestre, exceto Luta e Pontaria. Requisito: Pre 2."
+      "description": "Recebe treinamento em Adestramento; se já treinado, recebe +2 nessa perícia. Possui um animal aliado que concede +2 em duas perícias aprovadas pelo mestre, exceto Luta e Pontaria. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Palavras de Devoção",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Religião; se já treinado, recebe +2 nessa perícia. Uma vez por cena, ação completa e 3 PE beneficiam até o dobro da Pre em pessoas; participantes ganham RD mental 5 até o fim da cena. Requisito: Pre 2."
+      "description": "Recebe treinamento em Religião; se já treinado, recebe +2 nessa perícia. Uma vez por cena, ação completa e 3 PE beneficiam até o dobro da Pre em pessoas; participantes ganham RD mental 5 até o fim da cena. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Parceiro",
       "attr": "trained:Diplomacia",
       "threshold": 30,
       "minNex": 30,
-      "description": "Escolha um aliado de um tipo previsto no livro. Ele acompanha as missões, mas pode deixar o grupo se maltratado. Para substituir aliado perdido, use uma folga da Ordem. Requisito: Diplomacia treinada, NEX 30%."
+      "description": "Escolha um aliado de um tipo previsto no livro. Ele acompanha as missões, mas pode deixar o grupo se maltratado. Para substituir aliado perdido, use uma folga da Ordem. Requisito: Diplomacia treinada, NEX 30%.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Pensamento Tático",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Tática; caso já possua treinamento, a automatização soma +2."
+      "description": "Na ficha do D20X, recebe treinamento em Tática; caso já possua treinamento, a automatização soma +2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Personalidade Esotérica",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Ocultismo; se já treinado, recebe +2 nessa perícia. +3 PE máximos. Requisito: Int 2."
+      "description": "Recebe treinamento em Ocultismo; se já treinado, recebe +2 nessa perícia. +3 PE máximos. Requisito: Int 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Persuasivo",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Diplomacia; se já treinado, recebe +2 nessa perícia. Reduz em 5 a penalidade de persuasão relativa a pedidos custosos ou perigosos. Requisito: Pre 2."
+      "description": "Recebe treinamento em Diplomacia; se já treinado, recebe +2 nessa perícia. Reduz em 5 a penalidade de persuasão relativa a pedidos custosos ou perigosos. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Pesquisador Científico",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Ciências; se já treinado, recebe +2 nessa perícia. Pode identificar criaturas paranormais com Ciências em vez de Ocultismo e animais com Ciências em vez de Sobrevivência. Requisito: Int 2."
+      "description": "Recebe treinamento em Ciências; se já treinado, recebe +2 nessa perícia. Pode identificar criaturas paranormais com Ciências em vez de Ocultismo e animais com Ciências em vez de Sobrevivência. Requisito: Int 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Proativo",
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Iniciativa; se já treinado, recebe +2 nessa perícia. Se pelo menos um dos d20 da Iniciativa mostrar 19 ou 20, recebe uma ação padrão extra no primeiro turno. Requisito: Agi 2."
+      "description": "Recebe treinamento em Iniciativa; se já treinado, recebe +2 nessa perícia. Se pelo menos um dos d20 da Iniciativa mostrar 19 ou 20, recebe uma ação padrão extra no primeiro turno. Requisito: Agi 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Provisões de Emergência",
       "attr": "",
       "threshold": 0,
       "minNex": 0,
-      "description": "Uma vez por missão, uma ação de interlúdio recupera a reserva de equipamentos, pessoalmente ou por contato. Recebe nova seleção de equipamentos correspondente à patente no começo da missão."
+      "description": "Uma vez por missão, uma ação de interlúdio recupera a reserva de equipamentos, pessoalmente ou por contato. Recebe nova seleção de equipamentos correspondente à patente no começo da missão.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Racionalidade Inflexível",
       "attr": "int",
       "threshold": 3,
       "minNex": 0,
-      "description": "Pode utilizar Int em vez de Pre no cálculo de PE e como atributo-chave de Vontade. Requisito: Int 3."
+      "description": "Pode utilizar Int em vez de Pre no cálculo de PE e como atributo-chave de Vontade. Requisito: Int 3.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Rato de Computador",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Tecnologia; caso já possua treinamento, a automatização soma +2."
+      "description": "Na ficha do D20X, recebe treinamento em Tecnologia; caso já possua treinamento, a automatização soma +2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Resposta Rápida",
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Reflexos; se já treinado, recebe +2 nessa perícia. Ao falhar no teste de Percepção que evitaria desprevenido, pague 2 PE para repetir usando Reflexos. Requisito: Agi 2."
+      "description": "Recebe treinamento em Reflexos; se já treinado, recebe +2 nessa perícia. Ao falhar no teste de Percepção que evitaria desprevenido, pague 2 PE para repetir usando Reflexos. Requisito: Agi 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Talentoso",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Artes; se já treinado, recebe +2 nessa perícia. Na ação impressionar, o bônus de perícias aumenta em 1 para cada 5 pontos pelos quais o resultado excede a DT. Requisito: Pre 2."
+      "description": "Recebe treinamento em Artes; se já treinado, recebe +2 nessa perícia. Na ação impressionar, o bônus de perícias aumenta em 1 para cada 5 pontos pelos quais o resultado excede a DT. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Teimosia Obstinada",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Vontade; se já treinado, recebe +2 nessa perícia. Por 2 PE, +5 em Vontade contra condições mentais ou efeitos que alterem categorias de atitude. Requisito: Pre 2."
+      "description": "Recebe treinamento em Vontade; se já treinado, recebe +2 nessa perícia. Por 2 PE, +5 em Vontade contra condições mentais ou efeitos que alterem categorias de atitude. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Tenacidade",
       "attr": "vig",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Fortitude; caso já possua treinamento, a automatização soma +2."
+      "description": "Na ficha do D20X, recebe treinamento em Fortitude; caso já possua treinamento, a automatização soma +2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Sentidos Aguçados",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Percepção; caso já possua treinamento, a automatização soma +2."
+      "description": "Na ficha do D20X, recebe treinamento em Percepção; caso já possua treinamento, a automatização soma +2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Sobrevivencialista",
       "attr": "int",
       "threshold": 2,
       "minNex": 0,
-      "description": "Recebe treinamento em Sobrevivência; se já treinado, recebe +2 nessa perícia. +2 nas resistências a efeitos climáticos. Terreno difícil natural não reduz deslocamento nem impede investidas. Requisito: Int 2."
+      "description": "Recebe treinamento em Sobrevivência; se já treinado, recebe +2 nessa perícia. +2 nas resistências a efeitos climáticos. Terreno difícil natural não reduz deslocamento nem impede investidas. Requisito: Int 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Sorrateiro",
       "attr": "agi",
       "threshold": 2,
       "minNex": 0,
-      "description": "Na ficha do D20X, recebe treinamento em Furtividade; caso já possua treinamento, a automatização soma +2."
+      "description": "Na ficha do D20X, recebe treinamento em Furtividade; caso já possua treinamento, a automatização soma +2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Vitalidade Reforçada",
       "attr": "vig",
       "threshold": 2,
       "minNex": 0,
-      "description": "+1 PV a cada 5% de NEX (ou nível de experiência) e +2 em Fortitude. Requisito: Vig 2."
+      "description": "+1 PV a cada 5% de NEX (ou nível de experiência) e +2 em Fortitude. Requisito: Vig 2.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Vontade Inabalável",
       "attr": "pre",
       "threshold": 2,
       "minNex": 0,
-      "description": "+1 PE a cada 10% de NEX (ou dois níveis de experiência) e +2 em Vontade. Requisito: Pre 2."
+      "description": "+1 PE a cada 10% de NEX (ou dois níveis de experiência) e +2 em Vontade. Requisito: Pre 2.",
+      "source": "Sobrevivendo ao Horror"
     }
   ],
   "paranormal": [
@@ -598,49 +632,57 @@ window.NEX_SAH={
       "name": "Espreitar da Besta",
       "element": "Sangue",
       "prerequisite": "",
-      "description": "Na ficha, +5 em Furtividade. Nas perseguições, quando o personagem ocupa o papel de caçador, pode substituir Atletismo por Furtividade; nas cenas de furtividade, ações discretas não sofrem −1d20. Afinidade: o bônus numérico passa a +10."
+      "description": "Na ficha, +5 em Furtividade. Nas perseguições, quando o personagem ocupa o papel de caçador, pode substituir Atletismo por Furtividade; nas cenas de furtividade, ações discretas não sofrem −1d20. Afinidade: o bônus numérico passa a +10.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Instintos Sanguinários",
       "element": "Sangue",
       "prerequisite": "",
-      "description": "Adquire faro e visão no escuro. Afinidade: não fica flanqueado ou desprevenido e recebe +5 em resistências contra armadilhas, inclusive paranormais."
+      "description": "Adquire faro e visão no escuro. Afinidade: não fica flanqueado ou desprevenido e recebe +5 em resistências contra armadilhas, inclusive paranormais.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Antecipar Vitalidade",
       "element": "Morte",
       "prerequisite": "",
-      "description": "Em um teste, acrescente 1d20 e marque uma carga, até o limite de VIG. Com cargas, dormir no interlúdio remove uma carga em vez de recuperar PV. Afinidade: +2 no limite e remoção de duas cargas ao dormir."
+      "description": "Em um teste, acrescente 1d20 e marque uma carga, até o limite de VIG. Com cargas, dormir no interlúdio remove uma carga em vez de recuperar PV. Afinidade: +2 no limite e remoção de duas cargas ao dormir.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Aura de Pavor",
       "element": "Morte",
       "prerequisite": "",
-      "description": "Ação de movimento e 2 PE: aplique apavorado a uma pessoa ou animal em alcance médio, sem exigir contato visual. Vontade (DT PRE) troca a condição por abalado. Encerra ao fim da cena, fora do alcance ou ao trocar de alvo. Limite de uma aplicação por alvo ao dia. Afinidade: DT +5 e seleção de alvos no alcance."
+      "description": "Ação de movimento e 2 PE: aplique apavorado a uma pessoa ou animal em alcance médio, sem exigir contato visual. Vontade (DT PRE) troca a condição por abalado. Encerra ao fim da cena, fora do alcance ou ao trocar de alvo. Limite de uma aplicação por alvo ao dia. Afinidade: DT +5 e seleção de alvos no alcance.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Absorver Conhecimento",
       "element": "Conhecimento",
       "prerequisite": "",
-      "description": "Ação completa · 1 PE. Permite localizar a resposta a uma pergunta em uma fonte escrita disponível. Afinidade: redução de 1 PE em ritual de Conhecimento sobre outra pessoa ao alcance de toque."
+      "description": "Ação completa · 1 PE. Permite localizar a resposta a uma pergunta em uma fonte escrita disponível. Afinidade: redução de 1 PE em ritual de Conhecimento sobre outra pessoa ao alcance de toque.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Apatia Herege",
       "element": "Conhecimento",
       "prerequisite": "Conhecimento 1",
-      "description": "Por 2 PE, pode repetir um teste contra condição de medo, aceitando a segunda rolagem. Afinidade: pode ativar após conhecer o resultado do teste e ficar com a melhor rolagem. Requisito: Conhecimento 1."
+      "description": "Por 2 PE, pode repetir um teste contra condição de medo, aceitando a segunda rolagem. Afinidade: pode ativar após conhecer o resultado do teste e ficar com a melhor rolagem. Requisito: Conhecimento 1.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Conexão Empática",
       "element": "Energia",
       "prerequisite": "Energia 1",
-      "description": "Ação completa · 2 PE. Comunicação sobrenatural com dispositivo elétrico ligado, por contato, durante a cena. Afinidade: +5 em testes de Intelecto ou Presença relacionados ao dispositivo."
+      "description": "Ação completa · 2 PE. Comunicação sobrenatural com dispositivo elétrico ligado, por contato, durante a cena. Afinidade: +5 em testes de Intelecto ou Presença relacionados ao dispositivo.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Valer-se do Caos",
       "element": "Energia",
       "prerequisite": "",
-      "description": "Pode acrescentar 1d20 identificado separadamente a um teste. Se falhar no teste ou o dado extra mostrar 1 a 5, perde 1d4 SAN. Afinidade: o intervalo de risco no dado extra cai para 1 ou 2; falhar no teste ainda provoca a perda."
+      "description": "Pode acrescentar 1d20 identificado separadamente a um teste. Se falhar no teste ou o dado extra mostrar 1 a 5, perde 1d4 SAN. Afinidade: o intervalo de risco no dado extra cai para 1 ou 2; falhar no teste ainda provoca a perda.",
+      "source": "Sobrevivendo ao Horror"
     }
   ],
   "trails": {
@@ -818,97 +860,113 @@ window.NEX_SAH={
       "name": "Esfolar",
       "circle": 1,
       "element": "Sangue",
-      "description": "Sangue • 1º círculo. Afeta um alvo a curta distância com dano cortante e condição de sangramento; Reflexos pode reduzir os efeitos."
+      "description": "Sangue • 1º círculo. Afeta um alvo a curta distância com dano cortante e condição de sangramento; Reflexos pode reduzir os efeitos.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Sede de Adrenalina",
       "circle": 2,
       "element": "Sangue",
-      "description": "Sangue • 2º círculo. Como reação, permite repetir um teste falho de Acrobacia ou Atletismo usando Presença, ou reduzir dano de impacto recebido. Limitado a um uso por rodada."
+      "description": "Sangue • 2º círculo. Como reação, permite repetir um teste falho de Acrobacia ou Atletismo usando Presença, ou reduzir dano de impacto recebido. Limitado a um uso por rodada.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Odor da Caçada",
       "circle": 3,
       "element": "Sangue",
-      "description": "Sangue • 3º círculo. Apura o olfato do conjurador e melhora a movimentação e a resistência em perseguições durante a cena."
+      "description": "Sangue • 3º círculo. Apura o olfato do conjurador e melhora a movimentação e a resistência em perseguições durante a cena.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Martírio de Sangue",
       "circle": 4,
       "element": "Sangue",
-      "description": "Sangue • 4º círculo. Provoca uma transformação corporal extrema que amplifica capacidades físicas e resistência, mas impõe limitações e riscos mentais."
+      "description": "Sangue • 4º círculo. Provoca uma transformação corporal extrema que amplifica capacidades físicas e resistência, mas impõe limitações e riscos mentais.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Apagar as Luzes",
       "circle": 1,
       "element": "Morte",
-      "description": "Morte • 1º círculo. Interrompe a iluminação de fontes naturais ou sobrenaturais nas proximidades, deixando a área escura ou em penumbra."
+      "description": "Morte • 1º círculo. Interrompe a iluminação de fontes naturais ou sobrenaturais nas proximidades, deixando a área escura ou em penumbra.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Língua Morta",
       "circle": 2,
       "element": "Morte",
-      "description": "Morte • 2º círculo. Permite fazer um número limitado de perguntas sobre o passado de um cadáver enquanto o ritual estiver sustentado."
+      "description": "Morte • 2º círculo. Permite fazer um número limitado de perguntas sobre o passado de um cadáver enquanto o ritual estiver sustentado.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Fedor Pútrido",
       "circle": 3,
       "element": "Morte",
-      "description": "Morte • 3º círculo. Disfarça temporariamente os sinais de vida do conjurador, favorecendo Furtividade e certos disfarces, mas piora interações sociais."
+      "description": "Morte • 3º círculo. Disfarça temporariamente os sinais de vida do conjurador, favorecendo Furtividade e certos disfarces, mas piora interações sociais.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Singularidade Temporal",
       "circle": 4,
       "element": "Morte",
-      "description": "Ritual instantâneo de Morte que envelhece sobrenaturalmente um objeto não paranormal Médio em alcance curto. O mestre define a deterioração possível para aquele material: o objeto pode ficar danificado (−5 nos testes em que é usado), ser destruído ou não sofrer alteração. Se estiver em uso, seu portador pode protegê-lo com Fortitude. Discente (+5 PE) aceita objeto Grande; verdadeiro (+10 PE), Enorme."
+      "description": "Ritual instantâneo de Morte que envelhece sobrenaturalmente um objeto não paranormal Médio em alcance curto. O mestre define a deterioração possível para aquele material: o objeto pode ficar danificado (−5 nos testes em que é usado), ser destruído ou não sofrer alteração. Se estiver em uso, seu portador pode protegê-lo com Fortitude. Discente (+5 PE) aceita objeto Grande; verdadeiro (+10 PE), Enorme.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Desfazer Sinapses",
       "circle": 1,
       "element": "Conhecimento",
-      "description": "Conhecimento • 1º círculo. Interfere nas funções mentais de um ser e causa efeitos adversos, com resistência de Vontade para atenuá-los."
+      "description": "Conhecimento • 1º círculo. Interfere nas funções mentais de um ser e causa efeitos adversos, com resistência de Vontade para atenuá-los.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Aurora da Verdade",
       "circle": 2,
       "element": "Conhecimento",
-      "description": "Conhecimento • 2º círculo. Cria uma região luminosa que dificulta mentiras e revela seres ocultos. Vontade permite resistir parcialmente à compulsão."
+      "description": "Conhecimento • 2º círculo. Cria uma região luminosa que dificulta mentiras e revela seres ocultos. Vontade permite resistir parcialmente à compulsão.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Relembrar Fragmento",
       "circle": 3,
       "element": "Conhecimento",
-      "description": "Conhecimento • 3º círculo. Recupera informações antes ilegíveis de uma fonte escrita danificada, possibilitando consultar parte de seu conteúdo."
+      "description": "Conhecimento • 3º círculo. Recupera informações antes ilegíveis de uma fonte escrita danificada, possibilitando consultar parte de seu conteúdo.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Pronunciar Sigilo",
       "circle": 4,
       "element": "Conhecimento",
-      "description": "Conhecimento • 4º círculo. Pronuncia uma palavra sobrenatural que pode desorientar, cegar ou afetar a presença de um ser; Vontade reduz determinados efeitos."
+      "description": "Conhecimento • 4º círculo. Pronuncia uma palavra sobrenatural que pode desorientar, cegar ou afetar a presença de um ser; Vontade reduz determinados efeitos.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Overclock",
       "circle": 1,
       "element": "Energia",
-      "description": "Energia • 1º círculo. Como reação a um teste de Tecnologia, ajuda a obter informações ou operar sistemas eletrônicos por meio de energia paranormal."
+      "description": "Energia • 1º círculo. Como reação a um teste de Tecnologia, ajuda a obter informações ou operar sistemas eletrônicos por meio de energia paranormal.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Tremeluzir",
       "circle": 2,
       "element": "Energia",
-      "description": "Energia • 2º círculo. Faz o conjurador atravessar obstáculos sólidos de maneira instável, podendo ajudar em fugas e deslocamentos arriscados."
+      "description": "Energia • 2º círculo. Faz o conjurador atravessar obstáculos sólidos de maneira instável, podendo ajudar em fugas e deslocamentos arriscados.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Mutar",
       "circle": 3,
       "element": "Energia",
-      "description": "Energia • 3º círculo. Bloqueia os sons emitidos e recebidos pelo personagem; concede forte bônus à Furtividade, mas também impede ouvir e falar normalmente."
+      "description": "Energia • 3º círculo. Bloqueia os sons emitidos e recebidos pelo personagem; concede forte bônus à Furtividade, mas também impede ouvir e falar normalmente.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Milagre Ionizante",
       "circle": 3,
       "element": "Energia",
-      "description": "Energia • 3º círculo. Usa energia paranormal para remover uma condição prejudicial de um ser tocado, respeitando as condições e limites previstos na descrição do ritual."
+      "description": "Energia • 3º círculo. Usa energia paranormal para remover uma condição prejudicial de um ser tocado, respeitando as condições e limites previstos na descrição do ritual.",
+      "source": "Sobrevivendo ao Horror"
     }
   ],
   "items": [
@@ -917,133 +975,152 @@ window.NEX_SAH={
       "element": "Morte",
       "category": "II",
       "spaces": 1,
-      "description": "Enquanto empunhada, 5 PE concedem imediatamente o benefício de uma ação de interlúdio escolhida. Para reutilizar, é necessário gastar uma ação de interlúdio sem receber seu benefício, devolvendo o tempo emprestado."
+      "description": "Enquanto empunhada, 5 PE concedem imediatamente o benefício de uma ação de interlúdio escolhida. Para reutilizar, é necessário gastar uma ação de interlúdio sem receber seu benefício, devolvendo o tempo emprestado.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Arreio Neural",
       "element": "Energia",
       "category": "II",
       "spaces": 1,
-      "description": "Na mecânica de RPG, enquanto equipado, cada ocorrência de dano elétrico ou de Energia de pelo menos 5 pontos recupera 1 PE. O total recuperado por dia não pode ultrapassar duas vezes o Vigor."
+      "description": "Na mecânica de RPG, enquanto equipado, cada ocorrência de dano elétrico ou de Energia de pelo menos 5 pontos recupera 1 PE. O total recuperado por dia não pode ultrapassar duas vezes o Vigor.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Câmera Obscura",
       "element": "Conhecimento",
       "category": "III",
       "spaces": 1,
-      "description": "Câmera de aura paranormal com Lente de Revelação. A DT de resistência à lente aumenta em 10. Uma criatura com invisibilidade, incorporeidade ou camuflagem que falhe na resistência também sofre 6d6 de frio."
+      "description": "Câmera de aura paranormal com Lente de Revelação. A DT de resistência à lente aumenta em 10. Uma criatura com invisibilidade, incorporeidade ou camuflagem que falhe na resistência também sofre 6d6 de frio.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Centrifugador Existencial",
       "element": "Energia",
       "category": "III",
       "spaces": 1,
-      "description": "Energia, categoria III, 1 espaço. Ação padrão e 3 PE geram uma cópia ficcional e turno extra ao final da iniciativa da rodada. Sorteie a cópia que desaparece ao fim dela; efeitos das duas persistem conforme aplicável, sem contar pessoa adicional. Ocultismo DT 15 + 5 por uso adicional no dia; falha reduz atributos à metade (arredonde para baixo). Cada interlúdio recupera 1 ponto de cada atributo."
+      "description": "Energia, categoria III, 1 espaço. Ação padrão e 3 PE geram uma cópia ficcional e turno extra ao final da iniciativa da rodada. Sorteie a cópia que desaparece ao fim dela; efeitos das duas persistem conforme aplicável, sem contar pessoa adicional. Ocultismo DT 15 + 5 por uso adicional no dia; falha reduz atributos à metade (arredonde para baixo). Cada interlúdio recupera 1 ponto de cada atributo.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Conector de Membros",
       "element": "Sangue",
       "category": "III",
       "spaces": 1,
-      "description": "Sangue, categoria III, 1 espaço. Efeito paranormal de restauração na ficha: ação padrão, até três rodadas após o evento; não restaura PV normalmente, mas condição morrendo ou morto passa a inconsciente com 1 PV. Remover o item reverte o efeito e impede repetir na mesma parte. 25% de chance de complicação: lento, −1d20 em testes correspondentes ou 25% de chance de confuso em cena tensa, conforme determinação do mestre."
+      "description": "Sangue, categoria III, 1 espaço. Efeito paranormal de restauração na ficha: ação padrão, até três rodadas após o evento; não restaura PV normalmente, mas condição morrendo ou morto passa a inconsciente com 1 PV. Remover o item reverte o efeito e impede repetir na mesma parte. 25% de chance de complicação: lento, −1d20 em testes correspondentes ou 25% de chance de confuso em cena tensa, conforme determinação do mestre.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Dose d’A Praga",
       "element": "Sangue",
       "category": "III",
       "spaces": 1,
-      "description": "Consumível ficcional de Sangue, categoria III, 1 espaço. Ação padrão concede Arma de Sangue, Sangue de Ferro e Sangue Vivo ao usuário ou alvo adjacente pela cena. Ao terminar, Fortitude DT 20 + 5 por uso anterior desde interlúdio. Falha: 2d4 dano mental; poderes continuam pela cena seguinte junto com Ódio Incontrolável."
+      "description": "Consumível ficcional de Sangue, categoria III, 1 espaço. Ação padrão concede Arma de Sangue, Sangue de Ferro e Sangue Vivo ao usuário ou alvo adjacente pela cena. Ao terminar, Fortitude DT 20 + 5 por uso anterior desde interlúdio. Falha: 2d4 dano mental; poderes continuam pela cena seguinte junto com Ódio Incontrolável.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Enxame Fantasmagórico",
       "element": "Conhecimento",
       "category": "III",
       "spaces": 1,
-      "description": "Enquanto vestido, concede invisibilidade. No início de cada turno, causa 1 de dano mental ao usuário, ignorando RD."
+      "description": "Enquanto vestido, concede invisibilidade. No início de cada turno, causa 1 de dano mental ao usuário, ignorando RD.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Espelho Refletor",
       "element": "Energia",
       "category": "II",
       "spaces": 1,
-      "description": "Energia, categoria II, 1 espaço. Ação de movimento permite perceber um ponto ou ser em alcance médio fora do campo visual, inclusive sob cobertura total; +1d20 Percepção. Consuma o artefato para anular dano de Energia recebido e refletir o mesmo valor à origem."
+      "description": "Energia, categoria II, 1 espaço. Ação de movimento permite perceber um ponto ou ser em alcance médio fora do campo visual, inclusive sob cobertura total; +1d20 Percepção. Consuma o artefato para anular dano de Energia recebido e refletir o mesmo valor à origem.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Fuzil Alheio",
       "element": "Energia",
       "category": "IV",
       "spaces": 2,
-      "description": "Equipamento ficcional de Energia equivalente ao fuzil de precisão com mira telescópica e laser, sem consumo de munição. Dano do elemento Energia. Use as estatísticas da ficha de jogo."
+      "description": "Equipamento ficcional de Energia equivalente ao fuzil de precisão com mira telescópica e laser, sem consumo de munição. Dano do elemento Energia. Use as estatísticas da ficha de jogo.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Injeção de Lodo",
       "element": "Morte",
       "category": "II",
       "spaces": 0.5,
-      "description": "Consumível paranormal fictício. Ação padrão; um personagem voluntário adjacente ou o próprio usuário. Pela cena, vulnerabilidade a balístico e Energia; na primeira vez em que os PV seriam reduzidos a zero, permanece com 1 PV."
+      "description": "Consumível paranormal fictício. Ação padrão; um personagem voluntário adjacente ou o próprio usuário. Pela cena, vulnerabilidade a balístico e Energia; na primeira vez em que os PV seriam reduzidos a zero, permanece com 1 PV.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Instantâneo Mortal",
       "element": "Morte",
       "category": "II",
       "spaces": 0.5,
-      "description": "Com a fotografia paranormal empunhada, pode pagar 1 PE durante busca de pistas para receber +1d20, desde que a perícia tenha relação com o acontecimento retratado. O mestre determina a relação."
+      "description": "Com a fotografia paranormal empunhada, pode pagar 1 PE durante busca de pistas para receber +1d20, desde que a perícia tenha relação com o acontecimento retratado. O mestre determina a relação.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Mandíbula Agonizante",
       "element": "Sangue",
       "category": "II",
       "spaces": 1,
-      "description": "Sangue, categoria II, 1 espaço. Ação padrão, escolha ponto em alcance médio; efeito sonoro paranormal de raio 30 m pela cena. Em furtividade, a ação distrair tem sucesso automático. Criaturas de Sangue resistem à atração com Vontade DT 35. Reutilizável após uma cena de descanso."
+      "description": "Sangue, categoria II, 1 espaço. Ação padrão, escolha ponto em alcance médio; efeito sonoro paranormal de raio 30 m pela cena. Em furtividade, a ação distrair tem sucesso automático. Criaturas de Sangue resistem à atração com Vontade DT 35. Reutilizável após uma cena de descanso.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "A Primeira Adaga",
       "element": "Medo",
       "category": "III",
       "spaces": 1,
-      "description": "Como componente de ritual no jogo, combina os efeitos dos catalisadores ampliador, perturbador, potencializador e prolongador. A conjuração passa a durar uma rodada. Custo ficcional: metade dos PV máximos, contado para dano massivo."
+      "description": "Como componente de ritual no jogo, combina os efeitos dos catalisadores ampliador, perturbador, potencializador e prolongador. A conjuração passa a durar uma rodada. Custo ficcional: metade dos PV máximos, contado para dano massivo.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Projétil de Lodo, Curto",
       "element": "Morte",
       "category": "I",
       "spaces": 1,
-      "description": "Munição sobrenatural de categoria I. Converte integralmente o tipo de dano do ataque para Morte. Ao fim da cena, o equipamento utilizado é destruído pelo efeito paranormal."
+      "description": "Munição sobrenatural de categoria I. Converte integralmente o tipo de dano do ataque para Morte. Ao fim da cena, o equipamento utilizado é destruído pelo efeito paranormal.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Projétil de Lodo, Longo",
       "element": "Morte",
       "category": "II",
       "spaces": 1,
-      "description": "Munição sobrenatural de categoria II. Converte integralmente o tipo de dano do ataque para Morte. Ao fim da cena, o equipamento utilizado é destruído pelo efeito paranormal."
+      "description": "Munição sobrenatural de categoria II. Converte integralmente o tipo de dano do ataque para Morte. Ao fim da cena, o equipamento utilizado é destruído pelo efeito paranormal.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Rádio Chiador",
       "element": "Morte",
       "category": "II",
       "spaces": 1,
-      "description": "Morte, categoria II, 1 espaço. Ligado, detecta seres paranormais em alcance extremo; intensidade permite estimar direção e faixa de alcance. Carga de 12 horas; pode desligar. Criaturas que percebem o som podem ser atraídas. Não substitui rádio gravador comum."
+      "description": "Morte, categoria II, 1 espaço. Ligado, detecta seres paranormais em alcance extremo; intensidade permite estimar direção e faixa de alcance. Carga de 12 horas; pode desligar. Criaturas que percebem o som podem ser atraídas. Não substitui rádio gravador comum.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Repositório do Fracasso",
       "element": "Conhecimento",
       "category": "II",
       "spaces": 1,
-      "description": "Recebe uma carga para cada d20 com resultado 1 em testes de criatura paranormal em alcance médio, até seis cargas. Uma vez por rodada, consome uma para recuperar 1d4 PE. Cada consumo impõe −1 cumulativo em Vontade até o próximo interlúdio."
+      "description": "Recebe uma carga para cada d20 com resultado 1 em testes de criatura paranormal em alcance médio, até seis cargas. Uma vez por rodada, consome uma para recuperar 1d4 PE. Cada consumo impõe −1 cumulativo em Vontade até o próximo interlúdio.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Retalho Tenebroso",
       "element": "Sangue",
       "category": "II",
       "spaces": 1,
-      "description": "Sangue, categoria II, 1 espaço. Vestir por ação padrão: faro, visão no escuro, vulnerabilidade a Morte e −2d20 em interações sociais. +1 cumulativo no dano por dia consecutivo equipado. No fim do dia, Fortitude DT 15 + 5 por teste adicional consecutivo; falha perde 1d6 PV. Remover exige ação padrão e mesmo teste; falha perde 1d6 PV. PV perdidos assim só retornam após remoção; efeito encerra com morte do personagem."
+      "description": "Sangue, categoria II, 1 espaço. Vestir por ação padrão: faro, visão no escuro, vulnerabilidade a Morte e −2d20 em interações sociais. +1 cumulativo no dano por dia consecutivo equipado. No fim do dia, Fortitude DT 15 + 5 por teste adicional consecutivo; falha perde 1d6 PV. Remover exige ação padrão e mesmo teste; falha perde 1d6 PV. PV perdidos assim só retornam após remoção; efeito encerra com morte do personagem.",
+      "source": "Sobrevivendo ao Horror"
     },
     {
       "name": "Tablet do Saber Custoso",
       "element": "Conhecimento",
       "category": "II",
       "spaces": 1,
-      "description": "Também chamado Tábula do Saber Custoso. Enquanto empunhado, permite aplicar o benefício de treinamento em uma perícia a um único teste, perdendo SAN igual ao atributo-chave correspondente."
+      "description": "Também chamado Tábula do Saber Custoso. Enquanto empunhado, permite aplicar o benefício de treinamento em uma perícia a um único teste, perdendo SAN igual ao atributo-chave correspondente.",
+      "source": "Sobrevivendo ao Horror"
     }
   ]
 };

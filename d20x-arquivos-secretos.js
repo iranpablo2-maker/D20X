@@ -1299,73 +1299,85 @@ window.NEX_ARQUIVOS={
       "name": "Ritos & Maldições",
       "month": "Janeiro",
       "page": 42,
-      "description": "Origens, poderes, trilha, rituais e itens."
+      "description": "Origens, poderes, trilha, rituais e itens.",
+      "source": "Arquivos Secretos · Janeiro/2026 · p. 42"
     },
     {
       "name": "Recursos e sobrevivência",
       "month": "Fevereiro",
       "page": 19,
-      "description": "Novos recursos e consumíveis de aventura."
+      "description": "Novos recursos e consumíveis de aventura.",
+      "source": "Arquivos Secretos · Fevereiro/2026 · p. 19"
     },
     {
       "name": "Poderes de Intenção",
       "month": "Fevereiro",
       "page": 93,
-      "description": "Mecânica específica das máscaras."
+      "description": "Mecânica específica das máscaras.",
+      "source": "Arquivos Secretos · Fevereiro/2026 · p. 93"
     },
     {
       "name": "Veículos Operacionais",
       "month": "Março",
       "page": 125,
-      "description": "Viagens, combate e manutenção de veículos."
+      "description": "Viagens, combate e manutenção de veículos.",
+      "source": "Arquivos Secretos · Março/2026 · p. 125"
     },
     {
       "name": "Animais Treinados",
       "month": "Março",
       "page": 132,
-      "description": "Aliados animais e benefícios."
+      "description": "Aliados animais e benefícios.",
+      "source": "Arquivos Secretos · Março/2026 · p. 132"
     },
     {
       "name": "Regras Caóticas",
       "month": "Abril",
       "page": 63,
-      "description": "Opções de personagem relacionadas à Energia."
+      "description": "Opções de personagem relacionadas à Energia.",
+      "source": "Arquivos Secretos · Abril/2026 · p. 63"
     },
     {
       "name": "Regras Alheias",
       "month": "Maio",
       "page": 54,
-      "description": "Origens, poderes e regras de Transmissão."
+      "description": "Origens, poderes e regras de Transmissão.",
+      "source": "Arquivos Secretos · Maio/2026 · p. 54"
     },
     {
       "name": "Regalias de Veículos",
       "month": "Maio",
       "page": 59,
-      "description": "Expansão de personalizações de veículos."
+      "description": "Expansão de personalizações de veículos.",
+      "source": "Arquivos Secretos · Maio/2026 · p. 59"
     },
     {
       "name": "Regras Intoxicantes",
       "month": "Junho",
       "page": 65,
-      "description": "Origens, poderes, ritual e equipamentos."
+      "description": "Origens, poderes, ritual e equipamentos.",
+      "source": "Arquivos Secretos · Junho/2026 · p. 65"
     },
     {
       "name": "Maldições para Medicamentos",
       "month": "Junho",
       "page": 74,
-      "description": "Maldições específicas de medicamentos."
+      "description": "Maldições específicas de medicamentos.",
+      "source": "Arquivos Secretos · Junho/2026 · p. 74"
     },
     {
       "name": "Doenças",
       "month": "Junho",
       "page": 75,
-      "description": "Condições e estágios."
+      "description": "Condições e estágios.",
+      "source": "Arquivos Secretos · Junho/2026 · p. 75"
     },
     {
       "name": "Venenos",
       "month": "Junho",
       "page": 76,
-      "description": "Substâncias e efeitos no sistema."
+      "description": "Substâncias e efeitos no sistema.",
+      "source": "Arquivos Secretos · Junho/2026 · p. 76"
     },
     {
       "name": "Resguardar Espírito",
@@ -1479,7 +1491,8 @@ window.NEX_ARQUIVOS={
           "NEX 99% — para Reproduzir Maldição, considera o item três categorias abaixo da real, até o limite final IV."
         ]
       ],
-      "description": "Trilha de Ocultista voltada ao estudo de maldições: em NEX 10%, melhora testes de identificação; em 40%, permite analisar e transferir maldições ou aprender rituais de itens; em 65%, possibilita memorizar e reproduzir maldições durante uma missão; em 99%, reduz a categoria considerada para os testes de reprodução."
+      "description": "Trilha de Ocultista voltada ao estudo de maldições: em NEX 10%, melhora testes de identificação; em 40%, permite analisar e transferir maldições ou aprender rituais de itens; em 65%, possibilita memorizar e reproduzir maldições durante uma missão; em 99%, reduz a categoria considerada para os testes de reprodução.",
+      "source": "Arquivos Secretos · Janeiro/2026 · p. 45"
     },
     {
       "name": "Criptologista do Oculto",
@@ -1504,7 +1517,8 @@ window.NEX_ARQUIVOS={
           "NEX 99% — selos criados pelo personagem dispensam teste de Ocultismo; DT de resistência +5, dano +3 dados do mesmo tipo, e formas avançadas não exigem PE adicionais do usuário."
         ]
       ],
-      "description": "Trilha de Ocultista para selos paranormais: NEX 10% aumenta a produção de selos, 40% facilita testes de uso e identificação de rituais, 65% permite leitura à distância, 99% melhora a resolução de selos avançados. Os valores e requisitos estão nas quatro habilidades cadastradas."
+      "description": "Trilha de Ocultista para selos paranormais: NEX 10% aumenta a produção de selos, 40% facilita testes de uso e identificação de rituais, 65% permite leitura à distância, 99% melhora a resolução de selos avançados. Os valores e requisitos estão nas quatro habilidades cadastradas.",
+      "source": "Arquivos Secretos · Maio/2026 · p. 58"
     },
     {
       "name": "Granadeiro Blaster",
@@ -1529,7 +1543,8 @@ window.NEX_ARQUIVOS={
           "NEX 99% — sacar item autoral é ação livre para qualquer personagem. Por 4 PE, o uso passa a ação de movimento. Dobra os dados de dano de itens autorais no jogo."
         ]
       ],
-      "description": "Trilha de Especialista voltada ao uso de explosivos próprios em combate. As habilidades desenvolvem a criação, o posicionamento e a improvisação de explosivos, incluindo riscos e limitações da técnica."
+      "description": "Trilha de Especialista voltada ao uso de explosivos próprios em combate. As habilidades desenvolvem a criação, o posicionamento e a improvisação de explosivos, incluindo riscos e limitações da técnica.",
+      "source": "Arquivos Secretos · Abril/2026 · p. 69"
     },
     {
       "name": "Monstruoso — Especialista",
@@ -1644,7 +1659,8 @@ window.NEX_ARQUIVOS={
       "month": "Abril",
       "page": 68,
       "description": "Energia 2; ação padrão, alcance curto, 24 h. Crie uma cópia paranormal em espaço livre que reproduz movimentos simples e uma frase. Vínculo de 50 km; reação e perda de 2d4 SAN trocam as posições. Termina se a cópia sofrer dano ou o personagem sair do raio.\nDiscente (+2 PE, 2º círculo): duração permanente; ação padrão transfere visão e audição para a cópia, impondo cego, surdo e pasmo ao conjurador enquanto mantém a percepção.\nVerdadeiro (+5 PE, 3º círculo): inclui Discente, fala pela cópia e aparência conhecida. Na troca, pode encerrar o efeito com 6d6 Energia em alcance curto dos dois pontos; Reflexos reduz à metade.",
-      "ritualType": "Suporte"
+      "ritualType": "Suporte",
+      "source": "Arquivos Secretos · Abril/2026 · p. 68"
     },
     {
       "name": "Hesitação Forçada",
@@ -1653,7 +1669,8 @@ window.NEX_ARQUIVOS={
       "month": "Junho",
       "page": 72,
       "description": "Conhecimento 1; ação padrão, curto, uma pessoa, sustentada. Vontade parcial: no início do turno, falha obriga repetir o maior dado de cada teste naquele turno. Dois sucessos seguidos encerram.\nDiscente (+2 PE, 2º círculo): qualquer ser; falha também impede ações hostis contra o conjurador.\nVerdadeiro (+5 PE, 3º círculo e afinidade): Vontade anula; em vez disso, repete o menor dado e aceita o novo resultado. Reação do alvo redireciona para si ataque contra aliado adjacente. Alvo involuntário repete Vontade no início dos turnos.",
-      "ritualType": "Suporte"
+      "ritualType": "Suporte",
+      "source": "Arquivos Secretos · Junho/2026 · p. 72"
     },
     {
       "name": "Passagem de Conhecimento",
