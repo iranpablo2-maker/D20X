@@ -2431,6 +2431,11 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen #n16AbilityList .d20x-sorriso-row>button{width:auto!important;max-width:100%;white-space:normal;background:#b72b3d!important;border:1px solid #dc4354!important;color:#fff!important}
 #n16AbilityList .d20x-sorriso-row>small{font-size:11px;line-height:1.4}
 </style>
+<style id="d20x-metodo-reset-style">
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-metodo-controls{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important}
+#sheetScreen #n16AbilityList button.d20x-metodo-reset{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;height:32px!important;min-width:32px!important;padding:0!important;color:#f04455!important;background:transparent!important;border:1px solid #b72b3d!important;border-radius:4px!important}
+#sheetScreen #n16AbilityList button.d20x-metodo-reset:hover{background:#392125!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6118,7 +6123,7 @@ function abilityRecords(){
      return '<div class="nex-auto-effect"><label>'+escape(key==='chaseScene'?'Cena de perseguição no RPG':key==='valentaoForce'?'Usar Força em Intimidação':'Perícia beneficiada')+' <select data-nex-auto-origin-choice="'+key+'"><option value="">Selecione</option>'+opts.map(v=>'<option value="'+escape(v)+'" '+(String(state.nexAutoChoices?.[key])===v?'selected':'')+'>'+escape(v==='true'?'Sim':v==='false'?'Não':v)+'</option>').join('')+'</select></label></div>';
    }
    if(a.name==='Explorador da Névoa')return '<div class="nex-auto-effect"><label>Membrana fictícia <select data-nex-auto-resource-kind><option value="normal">Normal</option><option value="danificada">Danificada ou pior</option></select></label><button type="button" class="btn sm" data-nex-auto-resource="nevoa" '+(state.nexAutoSceneUses?.nevoa?'disabled':'')+'>Ativar · 2 PE</button><small>Na condição elegível, reduz 1 PE do custo de rituais pela cena e desconta 1 SAN.</small></div>';
-   if(a.name==='Método Investigativo'&&/^Trilha: Agente Secreto/.test(a.source)){const cost=2+2*Number(state.nexAutoSceneUses?.metodo||0);return '<div class="nex-auto-effect d20x-activation-unboxed"><button type="button" class="btn sm nex-activation-red" data-nex-auto-resource="metodo" '+(Number(state.peCurrent)<cost?'disabled':'')+'>Ativar · '+cost+' PE</button></div>';}
+   if(a.name==='Método Investigativo'&&/^Trilha: Agente Secreto/.test(a.source)){const cost=2+2*Number(state.nexAutoSceneUses?.metodo||0);return '<div class="nex-auto-effect d20x-activation-unboxed d20x-metodo-controls"><button type="button" class="btn sm nex-activation-red" data-nex-auto-resource="metodo" '+(Number(state.peCurrent)<cost?'disabled':'')+'>Ativar · '+cost+' PE</button><button type="button" class="btn sm d20x-metodo-reset" data-nex-auto-resource="metodoReset" title="Resetar custo para 2 PE" aria-label="Resetar custo para 2 PE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 4v8h8"/></svg></button></div>';}
    if(a.name==='Drone em Interlúdio'&&/^Trilha: Piloto de Drone/.test(a.source))return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="droneDescanso" '+(state.nexAutoInterludeUses?.droneDescanso?'disabled':'')+'>Aplicar bônus de descanso +2 PV e PE</button> <button type="button" class="btn sm" data-nex-auto-resource="novoInterludio">Novo interlúdio</button><small>Use após dormir; a proteção do descanso permanece manual.</small></div>';
    if(a.name==='Rato de Biblioteca'&&/^Trilha: Bibliotecário/.test(a.source))return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="ratoBiblioteca" '+(state.nexAutoSceneUses?.ratoBiblioteca?'disabled':'')+'>Rolar benefício de leitura · 1d8</button><small>Uma vez por cena em local elegível; revisar caso é manual.</small></div>';
    if(a.name==='Fôlego de Emergência'){
@@ -6886,6 +6891,10 @@ function abilityRecords(){
        if(affected&&Number(state.sanCurrent)<1)return toast('SAN insuficiente.');
        state.peCurrent-=2;if(affected)state.sanCurrent-=1;
        state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),nevoa:true,nevoaDiscount:affected};
+     }else if(key==='metodoReset'){
+       if(!nexTrailIs('Combatente','Agente Secreto',65))return;
+       state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),metodo:0};
+       save();renderStats();return;
      }else if(key==='metodo'){
        if(!nexTrailIs('Combatente','Agente Secreto',65))return;
        const n=Number(state.nexAutoSceneUses?.metodo||0),cost=2+2*n;if(Number(state.peCurrent)<cost)return toast('PE insuficiente.');
