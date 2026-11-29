@@ -152,7 +152,7 @@ window.NEX_JULY_THREAT_DETAILS={
         "type": "Livre",
         "test": "4d20+15",
         "damage": "6d6 Sangue",
-        "effect": "Ao acertar as garras, pode agarrar. Uma vez por rodada morde vítima agarrada; Fortitude DT 23 reduz dano à metade e cura metade do dano causado."
+        "effect": "Acerto com garras permite agarrar. Uma mordida por rodada contra alvo agarrado: Fortitude DT 23 reduz o dano à metade; cura metade do dano causado."
       },
       {
         "name": "Maldição Sanguínea",
@@ -267,7 +267,7 @@ window.NEX_JULY_THREAT_DETAILS={
         "type": "Livre",
         "test": "4d20+15",
         "damage": "10d6 Sangue",
-        "effect": "Após atingir com garras, pode agarrar; uma mordida por rodada em ser agarrado causa dano (Fortitude DT 29 metade) e recupera metade do dano causado."
+        "effect": "Acerto com garras permite agarrar. Uma mordida por rodada contra alvo agarrado: Fortitude DT 29 reduz o dano à metade; recupera metade do dano causado."
       },
       {
         "name": "Perseguir",
@@ -278,7 +278,7 @@ window.NEX_JULY_THREAT_DETAILS={
         "name": "Bote Retalhador",
         "type": "Padrão",
         "damage": "8d10+20 corte",
-        "effect": "Salta sobre alvo até 3m. Alvo pode reagir com um ataque único ou tentar Reflexos DT 29; sucesso reduz dano à metade e evita queda e sangramento."
+        "effect": "Avanço de até 3m no RPG. O alvo escolhe um ataque em reação ou Reflexos DT 29; sucesso reduz o dano à metade e evita queda e sangramento."
       }
     ]
   },
@@ -297,7 +297,7 @@ window.NEX_JULY_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Madre Superior",
-        "effect": "Aliado adjacente pode gastar movimento e consumir 3d8+3 PV dela para recuperar a mesma quantidade, ou metade quando ela está ferida; indisponível se estiver morrendo."
+        "effect": "Aliado adjacente gasta movimento e 3d8+3 PV de Alvira para recuperar esse valor (metade se ela estiver ferida). Indisponível se ela estiver morrendo."
       },
       {
         "name": "Monstruosidade",
@@ -394,7 +394,7 @@ window.NEX_JULY_THREAT_DETAILS={
         "name": "Transferir Sangue",
         "type": "Completa",
         "damage": "3d8+3 cura",
-        "effect": "Uma vez por rodada transfere a própria vitalidade a ser adjacente; Reflexos DT 23 permite recusar a cura; indisponível se ela estiver morrendo."
+        "effect": "Uma vez por rodada, transfere vitalidade própria a um ser adjacente. Reflexos DT 23 recusa a cura. Indisponível enquanto ela estiver morrendo."
       }
     ]
   },
@@ -871,7 +871,7 @@ window.NEX_JULY_THREAT_DETAILS={
         "type": "Livre",
         "test": "3d20+15",
         "damage": "6d6 Sangue",
-        "effect": "Após golpear com garras, tenta agarrar; uma mordida por rodada em alvo agarrado causa dano (Fortitude DT 21 metade) e cura metade do dano causado."
+        "effect": "Acerto com garras permite tentar agarrar. Uma mordida por rodada em alvo agarrado: Fortitude DT 21 reduz o dano à metade; cura metade do dano causado."
       },
       {
         "name": "Comandar Experimento",
@@ -887,7 +887,7 @@ window.NEX_JULY_THREAT_DETAILS={
         "name": "Armadilha Sanguinária",
         "type": "Padrão",
         "damage": "6d6 perfuração",
-        "effect": "Cria armadilha em alcance médio; descoberta e desarme DT 21. Pode imobilizar, causar perfuração e sangramento ou paralisar, dependendo da opção."
+        "effect": "Efeito de armadilha no tabuleiro, alcance médio. Descoberta/desarme: DT 21. Opções de RPG: imobilização, dano de perfuração com sangramento ou paralisia."
       },
       {
         "name": "Olhar da Curiosidade Mórbida",
