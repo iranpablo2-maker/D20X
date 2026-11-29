@@ -6035,7 +6035,7 @@ function abilityRecords(){
    if(a.name==='Turno Invertido'&&a.source==='Origem: Funcionário de Beira de Estrada')return '<div class="nex-auto-effect">'+makeButton('turnoDescanso','Registrar descanso sem gastar ação',!!state.nexAutoMissionUses?.turnoDescanso)+' '+makeButton('novaMissao','Nova missão')+'<small>Uma vez por missão; aplique as condições de descanso aprovadas pela mesa.</small></div>'+nexBatchSkillControl(a);
    if(a.name==='O Sorriso'&&isTrail('Agente Secreto')){
      const last=state.nexLastSkillRoll,valid=last&&['Diplomacia','Enganação'].includes(last.name)&&!last.used?.sorriso;
-     return '<div class="nex-auto-effect d20x-sorriso-actions"><div class="d20x-sorriso-row">'+makeButton('sorrisoRepetir','Ativar · 2 PE',!valid||Number(state.peCurrent)<2)+'<small>Último teste elegível: '+escape(valid?last.name:'nenhum')+'. O novo resultado substitui o anterior.</small></div></div>';
+     return '<div class="nex-auto-effect d20x-sorriso-actions"><div class="d20x-sorriso-row">'+makeButton('sorrisoRepetir','Ativar · 2 PE',Number(state.peCurrent)<2)+'<small>Último teste elegível: '+escape(valid?last.name:'nenhum')+'. O novo resultado substitui o anterior.</small></div></div>';
    }
    if(a.name==='Sangue Vivo'){
      const cap=Math.floor(maxValues().pv/2),pv=Number(state.pvCurrent)||0,active=!!state.nexAutoSceneUses?.sangueVivo;
@@ -6630,7 +6630,8 @@ function abilityRecords(){
        if(state.origin!=='Funcionário de Beira de Estrada'||state.nexAutoMissionUses?.turnoDescanso)return;
        state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),turnoDescanso:true};logResult('Turno Invertido','Interlúdio','Descanso sem gastar ação registrado',1);
      }else if(key==='sorrisoRepetir'){
-       const l=state.nexLastSkillRoll;if(!nexTrailIs('Combatente','Agente Secreto',40)||!l||!['Diplomacia','Enganação'].includes(l.name)||!Array.isArray(l.rolls)||!l.rolls.length||l.used?.sorriso||Number(state.peCurrent)<2||!confirm('Confirme que o teste anterior fracassou.'))return;
+       const l=state.nexLastSkillRoll;if(!nexTrailIs('Combatente','Agente Secreto',40)||Number(state.peCurrent)<2)return;
+       if(!l||!['Diplomacia','Enganação'].includes(l.name)||!Array.isArray(l.rolls)||!l.rolls.length||l.used?.sorriso){state.peCurrent-=2;logResult('O Sorriso','Ativação manual','2 PE gastos',0);save();renderStats();return;}
        const before=[...l.rolls],after=before.map(()=>roll(20));state.peCurrent-=2;l.rolls=after;l.used={...(l.used||{}),sorriso:true};
        logResult('O Sorriso — '+l.name,'Repetição',before.join(', ')+' → '+after.join(', '),(l.lower?Math.min(...after):Math.max(...after))+Number(l.bonus||0));
      }else if(key==='sangueVivoAtivar'||key==='sangueVivoCura'){
