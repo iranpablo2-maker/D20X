@@ -8658,4 +8658,25 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
 </style><script id="d20x-section-system-script">(()=>{const names=['Ordem Paranormal','Assimilação','Sacramento'];for(const id of ['campaignPanel','threatsPanel','homebrewScreen']){const root=document.getElementById(id);const bar=root.querySelector('.d20x-section-system-tabs'),empty=root.querySelector('.d20x-section-unavailable');if(id==='campaignPanel'){const frame=document.getElementById('nexCampaignRoomFrame');window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='d20x-campaign-system-created'){const index=names.indexOf(event.data.system);if(index>=0)bar.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));}if(event.data?.type==='nex-campaign-ui-ready'){const b=bar.querySelector('[aria-pressed=true]');frame.contentWindow?.postMessage({type:'d20x-campaign-system',system:names[Number(b?.dataset.sectionSystem)||0]},location.origin);}});}bar.addEventListener('click',e=>{const button=e.target.closest('[data-section-system]');if(!button)return;const index=Number(button.dataset.sectionSystem);if(!Number.isInteger(index)||!names[index])return;for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));if(id==='campaignPanel'){root.removeAttribute('data-system-alt');empty.hidden=true;document.getElementById('nexCampaignRoomFrame').contentWindow?.postMessage({type:'d20x-campaign-system',system:names[index]},location.origin);return;}root.toggleAttribute('data-system-alt',index!==0);empty.hidden=index===0;empty.textContent=index===0?'':('A área de '+(id==='campaignPanel'?'campanhas':id==='threatsPanel'?'ameaças':'homebrews')+' de '+names[index]+' ainda não está disponível.');});}})();</script><script id="d20x-browser-save-guard">
 (()=>{document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&String(event.key).toLowerCase()==='s'){event.preventDefault();event.stopPropagation();}},true);document.addEventListener('contextmenu',event=>{const target=event.target;if(target instanceof Element&&target.closest('input,textarea,[contenteditable="true"]'))return;event.preventDefault();},false);})();
 </script>
+<style id="d20x-arrow-only-style">
+#sheetScreen summary[data-d20x-arrow-only]{cursor:default!important;list-style:none!important}
+#sheetScreen summary[data-d20x-arrow-only]::before{content:none!important;display:none!important}
+#sheetScreen summary[data-d20x-arrow-only]::-webkit-details-marker{display:none!important}
+#sheetScreen summary[data-d20x-arrow-only]::marker{content:""!important}
+#sheetScreen .d20x-toggle-arrow{display:inline-flex!important;flex:0 0 24px!important;width:24px!important;min-height:26px;align-items:center;justify-content:center;cursor:pointer!important;color:#e44855!important;font-size:19px;line-height:1}
+#sheetScreen details[open]>summary>.d20x-new-arrow{transform:rotate(180deg)}
+</style><script id="d20x-arrow-only-script">
+(()=>{const root=document.getElementById('sheetScreen');if(!root)return;
+const selector='summary[data-d20x-arrow-only]';
+function prepare(summary){if(summary.hasAttribute('data-d20x-arrow-only')||summary.parentElement?.classList.contains('nex-ability-extra')||/^(Mais informações|Ver efeito e dados|Detalhes da conjuração)/i.test(summary.textContent.trim()))return;
+let arrow=summary.querySelector(':scope > .nex-item-chevron,:scope > .nex-ritual-arrow,:scope > .tk-dmg-chevron');
+if(!arrow){arrow=document.createElement('span');arrow.textContent='⌄';arrow.className='d20x-new-arrow';summary.prepend(arrow);}
+arrow.classList.add('d20x-toggle-arrow');arrow.removeAttribute('aria-hidden');arrow.setAttribute('role','button');arrow.tabIndex=0;arrow.setAttribute('aria-label','Expandir ou recolher');summary.dataset.d20xArrowOnly='';summary.tabIndex=-1;
+}
+function scan(){root.querySelectorAll('details > summary').forEach(prepare);}
+scan();new MutationObserver(scan).observe(root,{childList:true,subtree:true});
+root.addEventListener('click',e=>{const t=e.target;if(!(t instanceof Element))return;const summary=t.closest(selector);if(!summary||t.closest('summary')!==summary)return;const arrow=t.closest('.d20x-toggle-arrow');if(arrow){e.preventDefault();e.stopPropagation();summary.parentElement.open=!summary.parentElement.open;return;}if(t.closest('button,input,select,textarea,label,a,[role="button"],.nex-item-equipped-label'))return;e.preventDefault();},true);
+root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target;if(!(t instanceof Element))return;const arrow=t.closest('.d20x-toggle-arrow');if(!arrow)return;const summary=arrow.closest(selector);if(!summary)return;e.preventDefault();e.stopPropagation();summary.parentElement.open=!summary.parentElement.open;},true);
+})();
+</script>
 </body></html>
