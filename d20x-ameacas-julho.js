@@ -173,7 +173,11 @@ window.NEX_JULY_THREAT_DETAILS={
         "name": "Fazer Sangrar",
         "type": "Padrão",
         "damage": "6d6 Sangue",
-        "effect": "Afeta um alvo em alcance longo; sangramento de 2d6 PV. Fortitude DT 23 reduz dano à metade e evita sangramento."
+        "effect": "Afeta um alvo em alcance longo; sangramento de 2d6 PV. Fortitude DT 23 reduz dano à metade e evita sangramento.",
+        "sourcePdfPages": [
+          40
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ]
   },
@@ -388,7 +392,11 @@ window.NEX_JULY_THREAT_DETAILS={
       {
         "name": "Titereira de Sangue",
         "type": "Completa",
-        "effect": "Controle paranormal sobre ser em alcance longo que recebeu ou consumiu o sangue da personagem. Fortitude DT 23 impede ou encerra o efeito; duração a conferir."
+        "effect": "Controle paranormal sobre ser em alcance longo que recebeu ou consumiu o sangue da personagem. Fortitude DT 23 impede ou encerra o efeito; duração a conferir.",
+        "sourcePdfPages": [
+          42
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "name": "Transferir Sangue",
@@ -647,11 +655,19 @@ window.NEX_JULY_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Combustão Caótica",
-        "effect": "Perde 10 PV no início do próprio turno e ganha ações ofensivas adicionais quando está machucado."
+        "effect": "Perde 10 PV no início do próprio turno e ganha ações ofensivas adicionais quando está machucado.",
+        "sourcePdfPages": [
+          65
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "name": "Alimentar as Chamas",
-        "effect": "Recupera PV quando alvos próximos sofrem dano pela condição em chamas no RPG. Quantidade e alcance a conferir."
+        "effect": "Recupera PV quando alvos próximos sofrem dano pela condição em chamas no RPG. Quantidade e alcance a conferir.",
+        "sourcePdfPages": [
+          65
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ],
     "actions": [
@@ -687,11 +703,19 @@ window.NEX_JULY_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Absorver Essência",
-        "effect": "Vantagem progressiva de RPG contra alvos dos quais se alimentou repetidamente. Progressão e limites a conferir."
+        "effect": "Vantagem progressiva de RPG contra alvos dos quais se alimentou repetidamente. Progressão e limites a conferir.",
+        "sourcePdfPages": [
+          67
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "name": "Ecos de Essência",
-        "effect": "Reconhece vínculos entre os alvos por vestígios de memórias. A resolução de jogo precisa ser conferida."
+        "effect": "Reconhece vínculos entre os alvos por vestígios de memórias. A resolução de jogo precisa ser conferida.",
+        "sourcePdfPages": [
+          67
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ],
     "actions": [
@@ -705,7 +729,11 @@ window.NEX_JULY_THREAT_DETAILS={
         "name": "Imitar Voz",
         "type": "Livre",
         "damage": "4d6 mental",
-        "effect": "Imita vozes conhecidas para afetar emocionalmente alvos próximos. Vontade pode reduzir o dano; DT a conferir."
+        "effect": "Imita vozes conhecidas para afetar emocionalmente alvos próximos. Vontade pode reduzir o dano; DT a conferir.",
+        "sourcePdfPages": [
+          67
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ],
     "pdfPage": 67,
@@ -752,15 +780,26 @@ window.NEX_JULY_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Mentem Corrumpere",
-        "effect": "A presença pode causar influência mental progressiva ligada aos ritos. Estágios e resolução a conferir."
+        "effect": "A presença pode causar influência mental progressiva ligada aos ritos. Estágios e resolução a conferir.",
+        "sourcePdfPages": [
+          70,
+          71
+        ],
+        "sourceReferenceStatus": "multiplas"
       },
       {
         "name": "Murus Idolorum",
-        "effect": "Parede paranormal de ídolos, associada a efeitos de Conhecimento e à proteção da criatura. Efeitos específicos a conferir."
+        "effect": "Parede paranormal de ídolos, associada a efeitos de Conhecimento e à proteção da criatura. Efeitos específicos a conferir.",
+        "sourcePdfPages": [
+          71
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       },
       {
         "name": "Enigma de Medo",
-        "effect": "A proteção depende de ritos; interrompê-los enfraquece a criatura. Condições de interrupção e efeitos a conferir."
+        "effect": "A proteção depende de ritos; interrompê-los enfraquece a criatura. Condições de interrupção e efeitos a conferir.",
+        "sourcePdfPages": [],
+        "sourceReferenceStatus": "nao_localizado"
       }
     ],
     "actions": [
@@ -774,7 +813,11 @@ window.NEX_JULY_THREAT_DETAILS={
       {
         "name": "Gnosis Absoluta",
         "type": "Reação",
-        "effect": "Pode aumentar a resistência ao tipo de dano recebido quando está em estágio elevado. Estágios e valores a conferir."
+        "effect": "Pode aumentar a resistência ao tipo de dano recebido quando está em estágio elevado. Estágios e valores a conferir.",
+        "sourcePdfPages": [
+          72
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ],
     "pdfPage": 70,
@@ -892,7 +935,11 @@ window.NEX_JULY_THREAT_DETAILS={
       {
         "name": "Olhar da Curiosidade Mórbida",
         "type": "Padrão",
-        "effect": "Alvo em alcance médio: Reflexos ou Vontade DT 21. Falha causa fascinado até o término da condição; duração a conferir."
+        "effect": "Alvo em alcance médio: Reflexos ou Vontade DT 21. Falha causa fascinado até o término da condição; duração a conferir.",
+        "sourcePdfPages": [
+          44
+        ],
+        "sourceReferenceStatus": "ocorrencia"
       }
     ],
     "pdfPage": 44,
