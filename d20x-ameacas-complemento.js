@@ -2790,12 +2790,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "COMPLETA",
         "name": "INCUBAR",
-        "effect": "Poder parasitário ficcional de uso diário que reduz SAN máxima do hospedeiro; o número de manifestações é limitado."
+        "effect": "Uso diário: reduz a SAN máxima do hospedeiro. A quantidade reduzida e o limite de manifestações não constam neste resumo."
       },
       {
         "type": "COMPLETA",
         "name": "INVESTIDA SUFOCANTE",
-        "effect": "Deslocamento especial de RPG seguido de uma tentativa de Agarrar um personagem ou animal do cenário."
+        "effect": "Deslocamento especial no tabuleiro, seguido de tentativa de Agarrar um personagem ou animal do cenário. Distância a conferir."
       }
     ]
   },
@@ -2870,7 +2870,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "CHAMA VIRIDENTE",
-        "effect": "Manifestação de fogo paranormal que causa dano e pode impor em chamas; Reflexos DT 21 reduz o efeito."
+        "effect": "Dano de fogo paranormal e possível condição em chamas. Reflexos DT 21 reduz o efeito; valor do dano a conferir."
       }
     ]
   },
@@ -3195,12 +3195,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Padrão",
         "name": "Ritual — Invadir Mente (discente)",
-        "effect": "Escolhe entre efeito de dano mental paranormal e ligação telepática."
+        "effect": "Permite escolher dano mental paranormal ou ligação telepática. Os valores e as condições de cada opção precisam de consulta."
       },
       {
         "type": "Padrão",
         "name": "Ritual — Perturbação (discente)",
-        "effect": "Impõe uma ordem sobrenatural por uma rodada; Vontade pode impedir o efeito."
+        "effect": "Ordem paranormal que dura uma rodada. Vontade pode impedir o efeito; DT a conferir."
       },
       {
         "type": "Padrão",
@@ -3286,7 +3286,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "LIVRE",
         "name": "RASTRO PESTILENTO",
-        "effect": "Ao mover-se, deixa uma zona paranormal de efeito químico que dura uma rodada."
+        "effect": "Durante o movimento, cria uma zona paranormal de efeito químico por uma rodada. Área e efeito específico a conferir."
       },
       {
         "type": "MOVIMENTO",
@@ -3296,12 +3296,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "FUMOCINESE",
-        "effect": "Altera sobrenaturalmente uma área de fumaça, produzindo um efeito mental de jogo nos personagens presentes."
+        "effect": "Altera uma área de fumaça por efeito paranormal, afetando mentalmente os personagens presentes. Resolução a conferir."
       },
       {
         "type": "PADRÃO",
         "name": "TELECINESE DE PLASMA",
-        "effect": "Manipula sobrenaturalmente um alvo elegível e permite deslocá-lo em rodadas subsequentes."
+        "effect": "Efeito paranormal sobre alvo elegível, permitindo deslocá-lo em rodadas seguintes. Critérios de elegibilidade e distância a conferir."
       }
     ]
   },
@@ -3363,7 +3363,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "MANIPULAÇÃO PSICÔNICA",
-        "effect": "Poder mental paranormal com opções de efeito sobre um personagem, incluindo dano mental."
+        "effect": "Permite escolher entre efeitos mentais sobre um personagem, incluindo dano mental. Opções e valores a conferir."
       }
     ]
   },
@@ -3434,7 +3434,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "REENCONTRO",
-        "effect": "Quando chega a zero PV, desencadeia um efeito de dano de área da ficha; Reflexos DT 15 reduz."
+        "effect": "Ao chegar a zero PV, ativa dano em área no RPG. Reflexos DT 15 reduz o efeito. Valor e alcance a conferir."
       },
       {
         "type": "MOVIMENTO",
@@ -3444,7 +3444,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RECURSOS HUMANOS",
-        "effect": "Ação narrativa de efeito de área que envolve a perda de um aliado NPC; resolve-se pelas regras da ficha."
+        "effect": "Evento narrativo de área associado à perda de um aliado NPC. Consulte a ficha para resolver o efeito."
       }
     ]
   },
@@ -3525,7 +3525,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "ATIRAR E FATIAR",
-        "effect": "Ao combinar dois tipos de ataque de RPG contra o mesmo alvo na rodada, recebe um dado adicional de dano no ataque correspondente."
+        "effect": "Dois tipos de ataque contra o mesmo alvo na rodada: um dado adicional de dano no ataque correspondente. Tipos e dado a conferir."
       },
       {
         "type": "REAÇÃO",
@@ -3670,7 +3670,7 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "VENENO NA SERINGA",
-        "effect": "Efeito fictício de perda recorrente de PV por rodadas; Fortitude DT 15 reduz sua duração."
+        "effect": "Perda recorrente de PV no RPG. Fortitude DT 15 reduz a duração; quantidade e duração exata a conferir."
       },
       {
         "type": "PADRÃO",
@@ -3743,7 +3743,7 @@ window.NEX_THREAT_DETAILS={
         "type": "PADRÃO",
         "name": "AGREDIR — INJETAR",
         "test": "1d20+5",
-        "effect": "Ataque corpo a corpo de RPG com o teste cadastrado e efeito de veneno fictício; os detalhes dependem da regra de condição correspondente."
+        "effect": "Ataque de RPG com o teste cadastrado e efeito de veneno fictício. Consulte a regra da condição para os detalhes."
       }
     ]
   },
@@ -4024,12 +4024,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "REAÇÃO",
         "name": "FRENESI ELETRÔNICO",
-        "effect": "Reage à manifestação de Energia ou ao uso de um recurso eletrônico próximo, realizando deslocamento paranormal e um efeito de jogo."
+        "effect": "Reação à Energia paranormal ou a um recurso eletrônico próximo. Inclui deslocamento paranormal e um efeito de jogo; resolução a conferir."
       },
       {
         "type": "LIVRE",
         "name": "INFECÇÃO DE EQUIPAMENTO",
-        "effect": "Após o dano correspondente, uma rolagem de 1d100 pode transformar equipamento do personagem em item amaldiçoado de Energia."
+        "effect": "Após o dano correspondente, 1d100 pode transformar equipamento em item amaldiçoado de Energia. Faixas da rolagem a conferir."
       }
     ]
   },
@@ -4085,12 +4085,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "PADRÃO",
         "name": "RODAR SIMULAÇÃO",
-        "effect": "Troca os valores do maior e do menor atributo de um ser para fins de testes durante a cena; Vontade pode evitar."
+        "effect": "Troca o maior e o menor atributo do alvo apenas para testes, durante a cena. Vontade pode impedir; DT a conferir."
       },
       {
         "type": "COMPLETA",
         "name": "IMERGIR",
-        "effect": "Avança um estágio da doença fictícia do Infecticídio e aplica dano de Energia, sujeito à resistência."
+        "effect": "Avança um estágio do Infecticídio fictício e causa dano de Energia. Teste de resistência e valores a conferir."
       },
       {
         "type": "COMPLETA",
@@ -4153,12 +4153,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "MOVIMENTO",
         "name": "SOFRIMENTO DURADOURO",
-        "effect": "Efeito temporal de Morte que recupera parte dos PV atuais do alvo, mas diminui seus PV máximos."
+        "effect": "Efeito temporal de Morte: recupera parte dos PV atuais do alvo, mas reduz seus PV máximos. Quantidades a conferir."
       },
       {
         "type": "COMPLETA",
         "name": "GIRO DE CAUDA",
-        "effect": "Ação de área contra seres adjacentes que causa dano de impacto e pode impor caído; Reflexos DT 28 reduz o efeito."
+        "effect": "Dano de impacto em seres adjacentes e possível condição caído. Reflexos DT 28 reduz o efeito; dano a conferir."
       }
     ]
   },
@@ -4227,7 +4227,7 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Sangue Maldito",
-        "effect": "Munição banhada em seu sangue recebe dano adicional de Sangue em um uso."
+        "effect": "No RPG, munição afetada por seu poder de Sangue recebe dano adicional de Sangue em um uso. Valor a conferir."
       }
     ]
   },
@@ -4287,12 +4287,12 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Reação",
         "name": "Corpo Fechado",
-        "effect": "Pode reduzir o dano recebido uma vez por rodada."
+        "effect": "Pode reduzir o dano recebido uma vez por rodada. Valor da redução a conferir."
       },
       {
         "type": "Reação",
         "name": "Pressão Atmosférica",
-        "effect": "Golpes contra alvos agarrados podem causar dano de Energia e atordoamento."
+        "effect": "Contra alvos agarrados, os golpes podem acrescentar dano de Energia e atordoamento no RPG. Valores e condições a conferir."
       },
       {
         "type": "Livre",
@@ -4308,7 +4308,7 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Lutador de Arena",
-        "effect": "Recebe bônus nos testes de manobras de combate."
+        "effect": "Bônus em testes de manobras de combate no RPG. Valor a conferir."
       }
     ]
   },
@@ -4395,17 +4395,17 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Reação",
         "name": "Esquiva Tática",
-        "effect": "Pode aumentar a Defesa ao ser atacada uma vez por rodada."
+        "effect": "Uma vez por rodada, pode aumentar a Defesa ao ser atacada. Bônus a conferir."
       },
       {
         "type": "Reação",
         "name": "Perito",
-        "effect": "Pode receber bônus em uma perícia treinada."
+        "effect": "Pode receber bônus em uma perícia treinada. Valor e condições a conferir."
       },
       {
         "type": "Livre",
         "name": "Disparo da Morte",
-        "effect": "Pode melhorar a margem de ameaça de disparos."
+        "effect": "Pode ampliar a margem de ameaça dos ataques à distância no RPG. Valor a conferir."
       },
       {
         "type": "Padrão",
@@ -4416,7 +4416,7 @@ window.NEX_THREAT_DETAILS={
     "abilities": [
       {
         "name": "Sniper da Morte",
-        "effect": "Seus disparos possuem um efeito especial contra alvos derrotados."
+        "effect": "Efeito especial de RPG contra alvos derrotados. A resolução específica não consta neste resumo."
       }
     ]
   },
@@ -4490,23 +4490,23 @@ window.NEX_THREAT_DETAILS={
       {
         "type": "Padrão",
         "name": "Ritual — Descarnar Discente",
-        "effect": "Ritual de Sangue ofensivo."
+        "effect": "Ritual ofensivo de Sangue. Consulte a referência para o efeito específico."
       },
       {
         "type": "Padrão",
         "name": "Ritual — Perturbação Discente",
-        "effect": "Ritual de Conhecimento que impõe comandos."
+        "effect": "Ritual de Conhecimento que impõe comandos. Consulte a referência para os limites e a resistência."
       },
       {
         "type": "Padrão",
         "name": "Ritual — Vínculo de Sangue",
-        "effect": "Transfere parte do dano entre seres vinculados."
+        "effect": "Parte do dano é transferida entre seres vinculados. Proporção e condições a conferir."
       }
     ],
     "abilities": [
       {
         "name": "Poder de Intenção",
-        "effect": "Pode obter um sucesso automático condicionado a cumprir a vontade de sua entidade."
+        "effect": "Pode obter sucesso automático se cumprir a vontade de sua entidade. Consulte a referência para as condições de uso."
       }
     ]
   }
