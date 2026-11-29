@@ -5688,9 +5688,9 @@ function abilityRecords(){
      const favorite=(state.items||[]).find(i=>String(i.id)===String(C.favoriteItem)&&i.category==='Arma');
      const active=R.b100FavoriteOptions;
      if(!favorite)return box('','Escolha a arma em A Favorita.');
-     if(active)return '';
      const descriptions={amplo:'Alvo extra (mestre)',destruidor:'+1 crítico',letal:'+2 margem',perfurante:'Ignora 5 RD'};
-     return box('<div class="nex-favorite-effects">'+options.map(([k,v])=>'<label title="'+escape(descriptions[k])+'"><input type="checkbox" data-b100-effect value="'+k+'">'+escape(v)+' · 2 PE</label>').join('')+'</div>'+action('Ativar',Number(state.peCurrent)<2),'Escolha até 2 efeitos · '+favorite.name+'.');
+     const activeKeys={amplo:'amplo',destruidor:'destruidores',letal:'letais',perfurante:'perfurantes'};
+     return box('<div class="nex-favorite-effects">'+options.map(([k,v])=>'<label title="'+escape(descriptions[k])+'"><input type="checkbox" data-b100-effect value="'+k+'" '+(active?(active[activeKeys[k]]?'checked ':'')+'disabled':'')+'>'+escape(v)+' · 2 PE</label>').join('')+'</div>'+action(active?'Ativado':'Ativar',!!active||Number(state.peCurrent)<2),active?'Efeito ativo até a próxima rolagem da favorita · '+favorite.name+'.':'Escolha até 2 efeitos · '+favorite.name+'.');
    }
    if(name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma'),favorite=opts.find(i=>String(i.id)===String(C.favoriteItem));
@@ -6150,6 +6150,7 @@ function abilityRecords(){
     const favorite=box.querySelector('[data-nex-auto-resource="b100Action"]');
     if(effects.length&&favorite){
       const selected=effects.filter(x=>x.checked).length,cost=selected*2;
+      if(state.nexAutoRoundUses?.b100FavoriteOptions){favorite.textContent='Ativado';favorite.disabled=true;favorite.classList.add('nex-activation-red');effects.forEach(x=>{x.disabled=true;});return;}
       favorite.textContent='Ativar · '+cost+' PE';
       favorite.disabled=selected<1||selected>2||Number(state.peCurrent)<cost;
       favorite.classList.add('nex-activation-red');
