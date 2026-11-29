@@ -737,7 +737,9 @@ window.NEX_ARQUIVOS={
       "month": "Janeiro",
       "page": 54,
       "description": "Categoria II; 1 espaço. Escolha Sangue, Morte, Conhecimento ou Energia. Equipado, o amuleto indica a presença de criaturas do elemento em alcance longo, inclusive através de obstáculos, por sinais sobrenaturais próprios de cada elemento.",
-      "source": "Arquivos Secretos · Janeiro/2026 · p. 54"
+      "source": "Arquivos Secretos · Janeiro/2026 · p. 54",
+      "tier": "II",
+      "spaces": 1
     },
     {
       "name": "Agrupador Ritualístico",
@@ -745,7 +747,9 @@ window.NEX_ARQUIVOS={
       "month": "Janeiro",
       "page": 54,
       "description": "Ação padrão permite acoplar um componente ou catalisador ritualístico, até quatro simultâneos. Empunhar o agrupador conta como empunhar todos os itens anexos. Categoria II; 1 espaço.",
-      "source": "Arquivos Secretos · Janeiro/2026 · p. 54"
+      "source": "Arquivos Secretos · Janeiro/2026 · p. 54",
+      "tier": "II",
+      "spaces": 1
     },
     {
       "name": "Arpão do Pescador",
@@ -753,7 +757,9 @@ window.NEX_ARQUIVOS={
       "month": "Janeiro",
       "page": 55,
       "description": "Ficha de RPG: arma simples de uma mão, categoria III, 1 espaço. Dano 1d8 perfuração + 1d12 Sangue, crítico 20/×3; alcance de arremesso curto. Acerto de arremesso aplica lento até o alvo gastar ação padrão e passar em Atletismo DT For.",
-      "source": "Arquivos Secretos · Janeiro/2026 · p. 55"
+      "source": "Arquivos Secretos · Janeiro/2026 · p. 55",
+      "tier": "III",
+      "spaces": 1
     },
     {
       "name": "Crânio Dominador",
@@ -791,7 +797,9 @@ window.NEX_ARQUIVOS={
       "month": "Março",
       "page": 115,
       "description": "Categoria III; 0 espaços; proteção pesada de Sangue, dispensa proficiência. Defesa inicial +10, cresce +1 por semana até +20. RD 5 (balístico, impacto, perfuração), RD Sangue 10 e vulnerabilidade a Morte. Primeiro contato: Vontade contra DT 6d6; falha equipa automaticamente. Equipada: Fortitude contra DT 6d6; falha permite controle ficcional pelo mestre. Repetição dos testes após uma semana ou nova missão, o que vier primeiro. Retirada depende de resolver a maldição.",
-      "source": "Arquivos Secretos · Março/2026 · p. 115"
+      "source": "Arquivos Secretos · Março/2026 · p. 115",
+      "tier": "III",
+      "spaces": 0
     },
     {
       "name": "Paçoca",
@@ -999,7 +1007,9 @@ window.NEX_ARQUIVOS={
       "month": "Janeiro",
       "page": 55,
       "description": "Munição paranormal de Sangue, categoria III, 1 espaço. Na ficha, substitui dano do equipamento compatível por Sangue e aumenta os dados de dano em um passo.",
-      "source": "Arquivos Secretos · Janeiro/2026 · p. 55"
+      "source": "Arquivos Secretos · Janeiro/2026 · p. 55",
+      "tier": "III",
+      "spaces": 1
     },
     {
       "name": "Marreta Transtornada",
@@ -1007,7 +1017,9 @@ window.NEX_ARQUIVOS={
       "month": "Janeiro",
       "page": 55,
       "description": "Item ficcional de Sangue, categoria IV, 2 espaços, tático de duas mãos. Dano da ficha: 2d10 impacto + 2d12 Sangue, crítico 20/×4; não multiplique a parcela extra sem previsão expressa. Cada empunhadura ou ataque tem custo de 1d6 PV na ficha. Crítico exige Fortitude (DT FOR) para evitar fraco até cuidados em interlúdio; repetição da condição torna debilitado.",
-      "source": "Arquivos Secretos · Janeiro/2026 · p. 55"
+      "source": "Arquivos Secretos · Janeiro/2026 · p. 55",
+      "tier": "IV",
+      "spaces": 2
     },
     {
       "name": "Aríete Portátil",
