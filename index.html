@@ -2355,6 +2355,16 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 
 </style>
 <style id="d20x-cai-dentro-compact">#sheetScreen #n16AbilityList .nex-auto-effect.d20x-cai-dentro-compact,.nex-auto-effect.d20x-cai-dentro-compact{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap;gap:8px!important;padding:4px!important}.d20x-cai-dentro-compact>button{flex:0 0 auto;width:auto!important;margin:0!important}.d20x-cai-dentro-compact>span{font-size:12px;white-space:nowrap}</style>
+<style id="d20x-reduction-compact">
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-reduction-layout,.nex-auto-effect.d20x-reduction-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;padding:6px!important;align-items:end!important}
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-reduction-layout.has-damage-kind,.nex-auto-effect.d20x-reduction-layout.has-damage-kind{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.nex-auto-effect.d20x-reduction-layout>label{font-size:11px;gap:3px!important}
+.nex-auto-effect.d20x-reduction-layout>label>input,.nex-auto-effect.d20x-reduction-layout>label>select{height:30px!important;min-height:30px!important}
+.nex-auto-effect.d20x-reduction-layout>.d20x-reduction-actions{grid-column:1/-1;display:flex!important;align-items:center!important;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nex-auto-effect.d20x-reduction-layout .d20x-reduction-check{display:inline-flex!important;align-items:center!important;gap:5px!important;white-space:nowrap;font-size:11px;margin:0!important}
+.nex-auto-effect.d20x-reduction-layout .d20x-reduction-check input{width:14px!important;height:14px!important;min-height:0!important;margin:0!important;accent-color:#b72b3d}
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-reduction-layout .d20x-reduction-actions>button,.nex-auto-effect.d20x-reduction-layout .d20x-reduction-actions>button{flex:1;min-width:0!important;width:auto!important;margin:0!important;min-height:30px!important;font-size:11px!important;white-space:normal!important;padding:4px 8px!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129sahAbilitiesItems"></script>
@@ -5718,7 +5728,14 @@ function abilityRecords(){
    }
    if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
    if(name==='Inabalável')return box(choice('Resultado da resistência de Vontade',[['rd','Aplicar RD 10'],['sucesso','Sucesso elegível que anula o dano']])+input('Valor recebido na ficha',0,999,10)+'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>'+action('Calcular valor final'),'Informe o valor antes da redução. Marque para atualizar os PV do personagem; caso contrário, apenas calcula.');
-   if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name))return box((name==='Duro de Matar'?choice('Tipo de evento de RPG',[['normal','Normal'],['paranormal','Paranormal']]):'')+input('Valor recebido na ficha',0,999,10)+(['Duro de Matar','Abraçar a Dor'].includes(name)?'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>':'')+action('Calcular valor final'+(['Duro de Matar','Abraçar a Dor'].includes(name)?' · 2 PE':'')),'Informe o valor antes da redução. Marque para aplicar na ficha, quando disponível.');
+   if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name)){
+     const paid=['Duro de Matar','Abraçar a Dor'].includes(name);
+     return '<div class="nex-auto-effect d20x-reduction-layout'+(name==='Duro de Matar'?' has-damage-kind':'')+'">'+
+       (name==='Duro de Matar'?choice('Tipo de dano',[['normal','Normal'],['paranormal','Paranormal']]):'')+
+       input('Dano recebido',0,999,10)+
+       '<div class="d20x-reduction-actions">'+(paid?'<label class="d20x-reduction-check"><input type="checkbox" data-nex-apply-reduced-pv> <span>Aplicar nos PV</span></label>':'')+
+       action('Calcular dano final'+(paid?' · 2 PE':''))+'</div></div>';
+   }
    if(name==='Absorver Agonia')return box(input('Círculo do ritual elegível',1,4,1)+action('Adicionar PE temporários'),'Confirme o evento de RPG. Expira ao fim da cena.');
    if(name==='Gladiador Paranormal')return box(action('Registrar evento elegível · +2 PE temporários',Number(S.b100Gladiador||0)>=maxValues().peLimit),'Total concedido na cena: '+Number(S.b100Gladiador||0)+'/'+maxValues().peLimit+'.');
    if(name==='Só Mais um Passo...')return box(action('Registrar benefício de RPG · 5 PE',Number(state.pvCurrent)>0),'Somente quando a ficha estiver em 0 PV e o mestre confirmar a condição elegível.');
