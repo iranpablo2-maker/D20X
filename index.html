@@ -5688,7 +5688,7 @@ function abilityRecords(){
      const favorite=(state.items||[]).find(i=>String(i.id)===String(C.favoriteItem)&&i.category==='Arma');
      if(!favorite)return box('','Escolha a arma em A Favorita.');
      const descriptions={amplo:'Alvo extra (mestre)',destruidor:'+1 crítico',letal:'+2 margem',perfurante:'Ignora 5 RD'};
-     return box('<div class="nex-favorite-effects">'+options.map(([k,v])=>'<label title="'+escape(descriptions[k])+'"><input type="checkbox" data-b100-effect value="'+k+'">'+escape(v)+' · 2 PE</label>').join('')+'</div>'+action('Ativar',true),'Escolha até 2 efeitos · '+favorite.name+'.');
+     return box('<div class="nex-favorite-effects">'+options.map(([k,v])=>'<label title="'+escape(descriptions[k])+'"><input type="checkbox" data-b100-effect value="'+k+'">'+escape(v)+' · 2 PE</label>').join('')+'</div>'+action('Ativar',true),'Escolha até '+options.length+' efeitos · '+favorite.name+'.');
    }
    if(name==='Máquina de Matar'){
      const opts=(state.items||[]).filter(i=>i.category==='Arma'),favorite=opts.find(i=>String(i.id)===String(C.favoriteItem));
@@ -6149,9 +6149,9 @@ function abilityRecords(){
     if(effects.length&&favorite){
       const selected=effects.filter(x=>x.checked).length,cost=selected*2;
       favorite.textContent='Ativar · '+cost+' PE';
-      favorite.disabled=selected<1||selected>2||Number(state.peCurrent)<cost;
+      favorite.disabled=selected<1||Number(state.peCurrent)<cost;
       favorite.classList.add('nex-activation-red');
-      effects.forEach(x=>{x.disabled=!x.checked&&selected>=2;});
+      effects.forEach(x=>{x.disabled=false;});
     }
     const strategist=box.querySelector('[data-nex-auto-resource="estrategista"]');
     if(strategist){const cost=Number(box.querySelector('select[data-nex-auto-resource-kind]')?.value)||0;strategist.textContent='Ativar · '+cost+' PE';strategist.disabled=cost<1||cost>Number(state.peCurrent);strategist.classList.add('nex-activation-red');}
@@ -6345,7 +6345,7 @@ function abilityRecords(){
          const k=name==='Disparo Letal'?'b100Aim':'b100Sneak';if(R[k]||!(state.items||[]).some(i=>i.equipped&&i.category==='Arma'&&String(i.id)===select)||!confirmed()||!pay(1))return;set('nexAutoRoundUses',k,{item:select});
        }else if(name==='Técnica Secreta'||name==='Técnica Sublime'){
          const selected=[...box.querySelectorAll('[data-b100-effect]:checked')].map(x=>x.value),allowed=name==='Técnica Secreta'?['amplo','destruidor']:['amplo','destruidor','letal','perfurante'];
-         if(!C.favoriteItem||!selected.length||selected.length>2||selected.some(x=>!allowed.includes(x)))return toast('Escolha até dois efeitos.');
+         if(!C.favoriteItem||!selected.length||selected.length>allowed.length||selected.some(x=>!allowed.includes(x)))return toast('Escolha efeitos válidos para a técnica.');
          if(!pay(2*selected.length))return;
          set('nexAutoRoundUses','b100FavoriteOptions',{item:String(C.favoriteItem),letais:selected.filter(x=>x==='letal').length,destruidores:selected.filter(x=>x==='destruidor').length,perfurantes:selected.filter(x=>x==='perfurante').length,amplo:selected.filter(x=>x==='amplo').length});
          box.querySelectorAll('[data-b100-effect]').forEach(x=>{x.checked=false;x.disabled=false;});nexSyncTrailCost(box);
