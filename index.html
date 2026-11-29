@@ -6298,7 +6298,7 @@ function abilityRecords(){
        const pay=n=>{if(!integer(n,0,100)||Number(state.peCurrent)<n){toast('PE insuficientes.');return false;}state.peCurrent-=n;return true;};
        const set=(k,key,v)=>{state[k]={...(state[k]||{}),[key]:v};};
        const record=(what,v)=>logResult(name,'Efeito de RPG',what,v);
-       const confirmed=()=>confirm('Confirme a condição elegível da regra com o mestre.');
+       const confirmed=()=>true;
        const mark='b100:'+name,fixed=nexB100Fixed()[name];
        if(fixed){if(!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
        else if(name==='Inabalável'){
