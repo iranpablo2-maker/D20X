@@ -557,6 +557,13 @@ document.addEventListener('change',event=>{
   return;
  }
  if(!combatConsumable(item)&&category!=='Arma'&&category!=='Proteção'&&window.NEX_ITEM_MODS?.typeOf(detail(item))!=='accessory'){checkbox.checked=false;return;}
+ if(category==='Proteção'&&checkbox.checked){
+  for(const other of (state.items||[])){
+   if(String(other.id)===String(item.id)||detail(other).category!=='Proteção')continue;
+   other.equipped=false;
+   for(const control of document.querySelectorAll('[data-nex-item-equipped]'))if(String(control.dataset.nexItemEquipped)===String(other.id))control.checked=false;
+  }
+ }
  item.equipped=checkbox.checked;
  renderAttacks();
  if(typeof renderStats==='function')renderStats();
