@@ -5724,4 +5724,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
  }
 })();
 </script>
+<script id="d20x-browser-save-guard">
+(()=>{document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&String(event.key).toLowerCase()==='s'){event.preventDefault();event.stopPropagation();}},true);document.addEventListener('contextmenu',event=>{const target=event.target;if(target instanceof Element&&target.closest('input,textarea,[contenteditable="true"]'))return;event.preventDefault();},false);})();
+</script>
 </body></html>
