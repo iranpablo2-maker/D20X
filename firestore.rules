@@ -8,7 +8,8 @@ service cloud.firestore {
     // Links de Homebrews: a URL contém um ID aleatório; listagem pública é proibida.
     // Apenas a conta criadora grava ou desativa um link. O conteúdo é uma cópia.
     match /sharedHomebrews/{shareId} {
-      allow get: if shareId.matches('[a-f0-9]{32}');
+      allow get: if request.auth != null && shareId.matches('[a-f0-9]{32}')
+        && (resource.data.active == true || resource.data.ownerUid == request.auth.uid);
       allow list: if false;
       allow create: if request.auth != null
         && shareId.matches('[a-f0-9]{32}')

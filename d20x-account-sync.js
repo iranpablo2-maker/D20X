@@ -79,7 +79,7 @@ css.textContent+=`
 const profile=document.createElement('dialog');
 profile.id='nexProfileDialog';
 profile.setAttribute('aria-label','Meu perfil D20X');
-profile.innerHTML='<div class="nex-profile-header"><h2>Meu perfil</h2><button type="button" class="nex-profile-close" id="nexProfileClose" aria-label="Fechar perfil">×</button></div><div class="nex-profile-content"><button class="nex-profile-avatar" id="nexProfileAvatar" type="button" aria-label="Alterar foto do perfil" title="Clique para trocar sua foto">N</button><input type="file" id="nexProfilePhotoFile" accept="image/png,image/jpeg,image/webp" style="display:none" aria-label="Escolher foto do perfil"><form id="nexProfileForm"><label>Nome<input id="nexProfileName" maxlength="60" autocomplete="name" required></label><label>E-mail<input id="nexProfileEmail" type="email" readonly></label><label>Idade (opcional)<input id="nexProfileAge" type="number" inputmode="numeric" min="1" max="120" placeholder="Não informada"></label><div class="nex-profile-actions"><button type="submit" id="nexProfileSave">Salvar perfil</button><button type="button" id="nexProfilePassword">Trocar senha</button><button type="button" id="nexProfileLogout">Desconectar</button></div></form></div><small id="nexProfileStatus" role="status"></small>';
+profile.innerHTML='<div class="nex-profile-header"><h2>Meu perfil</h2><button type="button" class="nex-profile-close" id="nexProfileClose" aria-label="Fechar perfil">×</button></div><div class="nex-profile-content"><button class="nex-profile-avatar" id="nexProfileAvatar" type="button" aria-label="Alterar foto do perfil" title="Clique para trocar sua foto">N</button><input type="file" id="nexProfilePhotoFile" accept="image/png,image/jpeg,image/webp" style="display:none" aria-label="Escolher foto do perfil"><form id="nexProfileForm"><label>Nome<input id="nexProfileName" maxlength="60" autocomplete="name" required></label><label>E-mail<input id="nexProfileEmail" type="email" readonly></label><p style="font-size:12px">Use um apelido no perfil. Não inclua dados pessoais desnecessários. <a href="./licenca-d20x.html#direitos-dados" style="color:inherit;text-decoration:underline">Privacidade e seus dados</a></p><div class="nex-profile-actions"><button type="submit" id="nexProfileSave">Salvar perfil</button><button type="button" id="nexProfilePassword">Trocar senha</button><button type="button" id="nexProfileLogout">Desconectar</button></div></form></div><small id="nexProfileStatus" role="status"></small>';
 document.body.append(profile);
 const cropDialog=document.createElement('dialog');
 cropDialog.id='nexPhotoCropDialog';
@@ -222,7 +222,8 @@ else{
       const cloudProfile=r?.payload?.profile&&typeof r.payload.profile==='object'?r.payload.profile:{};
       const localStamp=Date.parse(localProfile.updatedAt||'')||0;
       const cloudStamp=Date.parse(cloudProfile.updatedAt||'')||0;
-      syncedProfile=cloudStamp>localStamp?cloudProfile:localProfile;
+      syncedProfile={...(cloudStamp>localStamp?cloudProfile:localProfile)};
+      delete syncedProfile.age;
       if(cloudStamp>localStamp){
         try{localStorage.setItem('nex_account_profile_'+current.uid,JSON.stringify(syncedProfile));}catch(error){console.warn('Perfil local indisponível',error);}
         if(profile.open)updateProfileDisplay();
@@ -290,7 +291,7 @@ else{
  };
  function currentProfile(){
   const raw=current?.uid?localStorage.getItem('nex_account_profile_'+current.uid):null;
-  try{const profile=JSON.parse(raw||'{}');return profile&&typeof profile==='object'?profile:{};}catch{return {};}
+  try{const profile=JSON.parse(raw||'{}');if(!profile||typeof profile!=='object'||Array.isArray(profile))return {};if(Object.prototype.hasOwnProperty.call(profile,'age')){delete profile.age;try{if(current?.uid)localStorage.setItem('nex_account_profile_'+current.uid,JSON.stringify(profile));}catch{}}return profile;}catch{return {};}
  }
  function updateHeaderAvatar(){
    const user=current;
@@ -422,7 +423,6 @@ else{
    const name=current.displayName||saved.name||'Usuário D20X';
    $('nexProfileName').value=name;
    $('nexProfileEmail').value=current.email||'';
-   $('nexProfileAge').value=Number.isInteger(saved.age)&&saved.age>=1&&saved.age<=120?saved.age:'';
    setProfileAvatar(name,saved.photo);
    updateHeaderAvatar();
  }
@@ -439,18 +439,15 @@ else{
    event.preventDefault();
    if(!current)return;
    const name=$('nexProfileName').value.trim();
-   const ageText=$('nexProfileAge').value.trim();
-   const age=ageText===''?null:Number(ageText);
    if(name.length<2){profileStatus('Informe um nome com pelo menos 2 letras.');return;}
-   if(age!==null&&(!Number.isInteger(age)||age<1||age>120)){profileStatus('Informe uma idade válida ou deixe o campo vazio.');return;}
    const button=$('nexProfileSave');button.disabled=true;
    try{
     await updateProfile(current,{displayName:name.slice(0,60)});
-    const updated={...currentProfile(),name:name.slice(0,60),age,updatedAt:new Date().toISOString()};
+    const updated={...currentProfile(),name:name.slice(0,60),updatedAt:new Date().toISOString()};
     localStorage.setItem('nex_account_profile_'+current.uid,JSON.stringify(updated));
     setProfileAvatar(name,updated.photo);
     updateHeaderAvatar();
-    // Persist the optional age in the owner's existing private homebrew record on the next sync.
+    // Sincroniza somente os dados necessários ao perfil.
     dirty=true;schedule();
     profileStatus('Perfil salvo. As alterações serão sincronizadas automaticamente.');
    }catch(error){profileStatus('Não foi possível salvar o perfil: '+(error?.code||'tente novamente'));}

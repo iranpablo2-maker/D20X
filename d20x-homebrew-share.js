@@ -31,7 +31,8 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://
  function beginCreate(ids){
   mode='create';packet=null;currentShareId=null;
   $('nexHbShareHeading').textContent=ids?'Compartilhar Homebrew':'Compartilhar vários Homebrews';
-  $('nexHbShareExplain').hidden=true;
+  $('nexHbShareExplain').hidden=false;
+  $('nexHbShareExplain').textContent='Compartilhe apenas material próprio ou autorizado. Não inclua dados pessoais. Quem receber o link poderá copiar o conteúdo; desativá-lo não apaga cópias existentes.';
   const items=getItems().filter(item=>!ids||ids.includes(item.id));present(items,!!ids);
   $('nexHbShareGenerate').hidden=false;$('nexHbShareImport').hidden=true;$('nexHbShareLinkBox').hidden=true;
   tell(items.length?'':'Não há Homebrews disponíveis.');modal.showModal();
@@ -51,6 +52,8 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://
   $('nexHbShareItems').replaceChildren();$('nexHbShareGenerate').hidden=true;$('nexHbShareImport').hidden=true;$('nexHbShareLinkBox').hidden=true;
   if(!modal.open)modal.showModal();tell('Buscando Homebrews...');
   try{
+   if(typeof auth.authStateReady==='function')await auth.authStateReady();
+   if(!auth.currentUser){tell('Entre na sua conta D20X e reabra o link para consultar o Homebrew.');return;}
    const snap=await getDoc(doc(db,'sharedHomebrews',id));if(!snap.exists())throw Error('Link não encontrado');
    const data=snap.data();if(!data.active||data.format!=='nex-hb-share-v1'||!Array.isArray(data.items)||data.items.length<1||data.items.length>20)throw Error('Link indisponível');
    beginImport(id,data);
