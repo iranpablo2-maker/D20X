@@ -363,7 +363,7 @@ function drawGrimoire(){
    '<p>Resistência: '+esc(data.resistance||'Não consta')+'</p>'+
    (data.discente?'<p>Discente: '+esc(data.discente)+'</p>':'')+
    (data.verdadeiro?'<p>Verdadeiro: '+esc(data.verdadeiro)+'</p>':'')+
-   '<p class="tk-sub">'+esc(data.description||'Consulte o livro para o efeito integral e suas condições.')+'</p></details>'+
+   '<p class="tk-sub">'+esc(data.description||'Consulte o livro para o efeito integral e suas condições.')+'</p>'+(window.NEX_RITUAL_PUBLICATION?.(data)?'<p class="tk-sub">Fonte: '+esc(window.NEX_RITUAL_PUBLICATION(data))+' · resumo de consulta</p>':'')+'</details>'+
    '<div class="tk-actions">'+(learnedItem?'<button type="button" class="tk-button" data-tk-cast="'+esc(learnedItem.id)+'">Conjurar</button>':
    '<button type="button" class="tk-button" data-tk-learn="'+esc(signature(r))+'" '+(blocked?'disabled':'')+'>'+(blocked?'Círculo indisponível':'Adicionar à ficha')+'</button>')+'</div></article>';
  }).join(''):'<p class="tk-sub">Nenhum ritual encontrado.</p>';

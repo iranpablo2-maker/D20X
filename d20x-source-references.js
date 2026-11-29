@@ -53,6 +53,27 @@ if(kind==="ability"){if(s.startsWith("origem:"))kind="origin";else if(s.includes
 if(kind==="item"&&/amaldi[cç]oad/.test(norm(extra.section)))kind="curse";
 return {name,book,page:sectionPages[book]?.[kind]||0,exact:false};
 }
+// Referências informativas: não usa páginas genéricas nem assume que um ritual sem fonte é oficial.
+window.NEX_RITUAL_PUBLICATION=function(record){
+ const src=String(record?.source||'').trim(),key=String(record?.catalogKey||record?.key||'');
+ const name=norm(record?.name);
+ if(!name||/homebrew|personalizado/i.test(src)||key.startsWith('hb:'))return '';
+ if(/^livro b[aá]sico$/i.test(src)||key.startsWith('base:')){
+  const p=rituals.basico[name];
+  return 'Livro Básico'+(p?' · página cadastrada '+p+' (a conferir)':' · página a conferir');
+ }
+ if(/^sobrevivendo ao horror$/i.test(src)||key.startsWith('sah:')){
+  const p=rituals.sah[name];
+  return 'Sobrevivendo ao Horror'+(p?' · página cadastrada '+p+' (a conferir)':' · página a conferir');
+ }
+ if(/^Arquivos Secretos/i.test(src)||key.startsWith('arquivos:')){
+  const candidates=(window.NEX_ARQUIVOS?.rituals||[]).filter(x=>norm(x.name)===name&&norm(x.element)===norm(record.element)&&Number(x.circle)===Number(record.circle));
+  const exact=candidates.find(x=>key==='arquivos:'+x.month+':'+x.name||(x.source&&norm(x.source)===norm(src)));
+  const match=exact||(candidates.length===1?candidates[0]:null);
+  return match?(match.source||'Arquivos Secretos · '+match.month+'/2026 · p. '+match.page)+' (a conferir)':'Arquivos Secretos · edição e página a conferir';
+ }
+ return '';
+};
 window.NEX_SOURCE_REFERENCE=reference;
 window.NEX_SOURCE_LINK=()=>'';
 })();
