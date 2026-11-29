@@ -440,7 +440,12 @@ function card(item,expanded=false){
  const catalogText=registered?String(window.NEX_ITEM_DESCRIBE?.(registered)||registered.description||'').trim():'';
  const displayText=String(d.description||'Sem descrição cadastrada.');
  const isOfficial=!!catalogText&&catalogText===displayText.trim()&&!/homebrew|personalizado/i.test(String(registered.source||''));
- const shownDescription=descriptionText(isOfficial?(window.NEX_COMPACT_ABILITY_TEXT?.(displayText)?.summary||displayText):displayText);
+ const savedSource=String(item.nexInfo?.catalogSource||'');
+ const possibleSources=new Set(models.filter(x=>norm(x.name)===norm(item.name)&&x.section===sec[item.category]).map(x=>String(x.source||'')));
+ const eligibleBasicSource=savedSource?savedSource==='Ordem Paranormal RPG v1.3':possibleSources.size===1&&possibleSources.has('Ordem Paranormal RPG v1.3');
+ const summaryItem={name:item.name,section:item.nexInfo?.catalogSection||sec[item.category],source:eligibleBasicSource?'Ordem Paranormal RPG v1.3':'',isHomebrew:/homebrew|personalizado/i.test(savedSource)};
+ const basicSummary=isOfficial?window.NEX_BASIC_ITEM_SUMMARY?.(summaryItem)||'':'';
+ const shownDescription=descriptionText(isOfficial?(basicSummary||window.NEX_COMPACT_ABILITY_TEXT?.(displayText)?.summary||displayText):displayText);
  const consultation=isOfficial?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'';
 
  const reduction=typeof nexItemCategoryReduction==='function'?nexItemCategoryReduction({...item,category:d.category}):0;
@@ -456,7 +461,7 @@ function card(item,expanded=false){
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span><span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name)+'</strong><span class="nex-ref-damage">'+short+'</span></span>'+
     '<span class="nex-item-equipped-label nex-ref-equip" title="Exibir no Combate"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Exibir '+safe(d.name)+' no Combate" '+(item.equipped?'checked':'')+'></span></summary>'+
     '<div class="nex-ref-body"><div class="nex-ref-subtitle">Consumível de combate · RPG</div><div class="nex-ref-fields">'+[['Categoria',d.tier],['Espaços',d.spaces],['Quantidade',d.quantity]].map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
-    '<p class="nex-ref-description">'+descriptionText(window.NEX_COMPACT_ABILITY_TEXT?.(consumable.effect)?.summary||consumable.effect)+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details><div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button><button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
+    '<p class="nex-ref-description">'+descriptionText((eligibleBasicSource?window.NEX_BASIC_ITEM_SUMMARY?.(summaryItem):'')||window.NEX_COMPACT_ABILITY_TEXT?.(consumable.effect)?.summary||consumable.effect)+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details><div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button><button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
  }
  const critical=String(d.critical||'').trim(),multi=String(d.multiplier||'').trim();
  const critText=critical+(multi?' ×'+multi:'');
