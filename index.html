@@ -2365,6 +2365,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 .nex-auto-effect.d20x-reduction-layout .d20x-reduction-check input{width:14px!important;height:14px!important;min-height:0!important;margin:0!important;accent-color:#b72b3d}
 #sheetScreen #n16AbilityList .nex-auto-effect.d20x-reduction-layout .d20x-reduction-actions>button,.nex-auto-effect.d20x-reduction-layout .d20x-reduction-actions>button{flex:1;min-width:0!important;width:auto!important;margin:0!important;min-height:30px!important;font-size:11px!important;white-space:normal!important;padding:4px 8px!important}
 </style>
+<style id="d20x-duro-compact">#sheetScreen #n16AbilityList .nex-auto-effect.d20x-duro-compact,.nex-auto-effect.d20x-duro-compact{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:end!important}.nex-auto-effect.d20x-duro-compact>.d20x-reduction-actions{grid-column:2!important;align-self:end!important}.nex-auto-effect.d20x-duro-compact>.d20x-reduction-actions>button{height:30px!important;min-height:30px!important}</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129sahAbilitiesItems"></script>
@@ -5728,7 +5729,8 @@ function abilityRecords(){
    }
    if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
    if(name==='Inabalável')return box(choice('Resultado da resistência de Vontade',[['rd','Aplicar RD 10'],['sucesso','Sucesso elegível que anula o dano']])+input('Valor recebido na ficha',0,999,10)+'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>'+action('Calcular valor final'),'Informe o valor antes da redução. Marque para atualizar os PV do personagem; caso contrário, apenas calcula.');
-   if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name)){
+   if(name==='Duro de Matar')return '<div class="nex-auto-effect d20x-reduction-layout d20x-duro-compact">'+input('Dano recebido',0,999,0)+'<div class="d20x-reduction-actions">'+action('Ativar · 2 PE',Number(state.peCurrent)<2)+'</div></div>';
+   if(['Abraçar a Dor','Luto Habitual'].includes(name)){
      const paid=['Duro de Matar','Abraçar a Dor'].includes(name);
      return '<div class="nex-auto-effect d20x-reduction-layout'+(name==='Duro de Matar'?' has-damage-kind':'')+'">'+
        (name==='Duro de Matar'?choice('Tipo de dano',[['normal','Normal'],['paranormal','Paranormal']]):'')+
@@ -6385,7 +6387,15 @@ function abilityRecords(){
        if(fixed){if(!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
        else if(name==='Inabalável'){
          if(!integer(nums[0],0,999)||!['rd','sucesso'].includes(select)||!confirmed())return;const result=select==='sucesso'?0:Math.max(0,nums[0]-10);if(box.querySelector('[data-nex-apply-reduced-pv]')?.checked)window.NEX_TEMP_RESOURCE_CHANGE?.('pv',-result);record('Resultado final do evento de jogo',result);
-       }else if(['Duro de Matar','Abraçar a Dor','Luto Habitual'].includes(name)){
+       }else if(name==='Duro de Matar'){
+         if(!integer(nums[0],1,999)||!confirmed())return toast('Informe o dano recebido antes da redução.');
+         if(typeof window.NEX_TEMP_RESOURCE_CHANGE!=='function')return toast('Não foi possível atualizar os PV.');
+         if(!pay(2))return;
+         const result=Math.floor(nums[0]/2);
+         window.NEX_TEMP_RESOURCE_CHANGE('pv',-result);
+         record('Dano reduzido aplicado aos PV',result);
+         toast('Duro de Matar: '+result+' de dano aplicado.');
+       }else if(['Abraçar a Dor','Luto Habitual'].includes(name)){
          if(!integer(nums[0],0,999)||name==='Duro de Matar'&&select==='paranormal'&&Number(state.nex)<85||!confirmed())return;
          if(['Duro de Matar','Abraçar a Dor'].includes(name)&&!pay(2))return;const result=Math.floor(nums[0]/2);if(box.querySelector('[data-nex-apply-reduced-pv]')?.checked)window.NEX_TEMP_RESOURCE_CHANGE?.('pv',-result);record('Resultado final do evento de jogo',result);
        }else if(name==='Absorver Agonia'){
