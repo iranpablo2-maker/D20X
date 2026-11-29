@@ -2446,6 +2446,12 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #n16AbilityList .d20x-multi-active{font-size:12px;color:#b7cdbd}
 </style>
 <style id="d20x-multi-reset-click">#n16AbilityList .d20x-multi-reset svg,#n16AbilityList .d20x-multi-reset svg *{pointer-events:none!important}</style>
+<style id="d20x-multifacetado-fear-cards">
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry.d20x-multifacetado-fear-card{background-color:#20242a!important;background-image:linear-gradient(180deg,rgba(10,8,14,.48),rgba(10,8,14,.70)),url("./assets/rituais/medo-carta.webp?v=20261126")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;overflow:hidden}
+#sheetScreen #overview #n16AbilityList .d20x-multifacetado-fear-card>summary{background:rgba(9,8,12,.18)!important;color:#fff!important;text-shadow:0 1px 3px #000}
+#sheetScreen #overview #n16AbilityList .d20x-multifacetado-fear-card>.nexv16-detail{background:rgba(8,7,10,.64)!important;color:#f2f2f4!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#sheetScreen #overview #n16AbilityList .d20x-multifacetado-fear-card .nex-ability-description{background:transparent!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6284,6 +6290,7 @@ function abilityRecords(){
    for(const entry of list.querySelectorAll('[data-nex-ability-id]')){
      const isTrail=/^Trilha\b/i.test(entry.querySelector('.nex-sheet-ability-source')?.textContent.trim()||'');
      if(isTrail)entry.classList.add('nex-trail-compact');
+     if(entry.dataset.nexAbilityId?.endsWith(' (Multifacetado)'))entry.classList.add('d20x-multifacetado-fear-card');
      if(entry.dataset.nexAbilityId?.startsWith('Carteirada|')){
        entry.classList.add('d20x-carteirada-layout');
        const detail=entry.querySelector('.nexv16-detail'),source=detail?.querySelector('.nex-sheet-ability-source'),publication=source?.nextElementSibling;
