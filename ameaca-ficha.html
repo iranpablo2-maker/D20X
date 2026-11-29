@@ -488,24 +488,11 @@ function explainThreatAbility(ability,threatData){
  if(ability.test)details.push('Teste indicado: '+ability.test+'.');
  if(ability.damage)details.push('Dano indicado: '+ability.damage+'.');
  if(details.length)paragraphs.push(details.join(' '));
- let guidance='';
- if(/enigma de medo/.test(lower))guidance='Esta é uma habilidade relacionada ao Enigma de Medo da ameaça. Para conduzir a cena, diferencie a descoberta de pistas, a interpretação do enigma e os efeitos efetivamente descritos acima. O enigma não é automaticamente resolvido por um único teste, a menos que isso esteja indicado na regra cadastrada.';
- else if(/invis[ií]v|impercept[ií]v|camuflag|ocult|escond/.test(lower))guidance='Durante o encontro, considere que perceber a presença da ameaça e conseguir identificar exatamente sua posição são situações diferentes. Use as condições de percepção, testes e limitações registradas na habilidade; não transforme a descrição em invisibilidade absoluta quando isso não estiver especificado.';
- else if(/parasita|infec|contamin|doen[cç]|parasitose/.test(lower))guidance='Esta habilidade envolve um efeito que pode continuar depois do primeiro contato. Registre separadamente o momento em que é desencadeada, os testes mencionados e qualquer progressão explicitamente indicada. Não aplique estágios, penalidades ou duração adicionais que não estejam definidos no efeito cadastrado.';
- else if(/regenera|cura|recuper|restaura/.test(lower))guidance='Acompanhe os pontos ou recursos recuperados de acordo com o efeito acima e verifique se a recuperação depende de uma condição, ação ou início de turno. A capacidade de recuperação não implica imunidade a dano nem permite ultrapassar o máximo de PV sem indicação expressa.';
- else if(/agarr|prend|constri|imobil|aprision|engol|captur/.test(lower))guidance='Esta habilidade interfere na liberdade de movimento ou no posicionamento do alvo. Durante a resolução, separe o efeito inicial das condições que continuam ativas e use apenas os testes e meios de escapar expressamente cadastrados. Ela não concede automaticamente dano contínuo ou uma condição extra.';
- else if(/transform|metamorf|muda|fase|ato [0-9]|faceta/.test(lower))guidance='Trate cada transformação ou fase como uma alteração do estado da ameaça. Anote em que situação ela acontece e quais valores, ações ou características realmente mudam. Não reinicie PV, efeitos ou recursos por conta própria se a habilidade não determinar isso.';
- else if(/medo|mental|pavor|terror|louc|susto/.test(lower))guidance='Este efeito pode alterar o comportamento ou a condição do alvo. Aplique apenas o teste de resistência, a DT, o resultado e a duração que estiverem escritos na habilidade; não considere que toda manifestação de medo causa dano mental automaticamente.';
- else if(/invoca|convoca|cria|surge|chama/.test(lower))guidance='Identifique o que é criado ou chamado e as circunstâncias de sua manifestação. Qualquer criatura adicional, quantidade, duração ou custo deve vir do efeito registrado, e não de uma suposição baseada apenas no nome do poder.';
- else if(/resist|imun|vulner|fraqueza|prote[cç]/.test(lower))guidance='Para resolver a proteção ou vulnerabilidade, confira o tipo de dano ou efeito mencionado. Resistência, imunidade e vulnerabilidade são propriedades diferentes; a habilidade não deve ser aplicada fora do escopo descrito.';
- else if(/ataque|golpe|garra|mord|disparo|impact|sangue|ferimento/.test(lower))guidance='Ao usar o efeito em combate, diferencie o teste de ataque do dano e dos efeitos adicionais. Caso a habilidade não informe uma rolagem própria, não crie valores extras: considere somente os ataques e números verificados da ficha.';
- else guidance='Na mesa, a consequência descrita acima deve ser aplicada quando ocorrer a condição indicada pela habilidade. Mantenha separados seus efeitos narrativos e suas regras numéricas: não acrescente bônus, penalidades ou testes que não estejam registrados.';
- if(effect||details.length)paragraphs.push(guidance);
- else paragraphs.push('Esta habilidade está identificada pelo nome, mas seus parâmetros mecânicos ainda não constam nos dados cadastrados. Não há um efeito confirmado para aplicar automaticamente.');
+ if(!effect&&!details.length)paragraphs.push('Efeito específico ainda não cadastrado.');
  if(threatData?.weaknesses?.length&&/enigma de medo|vulner|fraqueza/.test(lower)){
   paragraphs.push('Vulnerabilidades registradas nesta ficha: '+threatData.weaknesses.join('; ')+'. Essas informações não substituem condições adicionais da habilidade.');
  }
- return paragraphs.filter(Boolean).map(p=>'<p class="lines" style="margin:8px 0 10px;line-height:1.65">'+esc(p)+'</p>').join('');
+ return paragraphs.filter(Boolean).map(p=>'<p class="lines" style="margin:8px 0 10px;line-height:1.65">'+esc(p)+'</p>').join('')+'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>';
 }
 
  const abilities=Array.isArray(d.abilities)?d.abilities.filter(a=>a&&hasValue(a.name)):[];
@@ -541,10 +528,10 @@ function explainThreatAbility(ability,threatData){
   if(vulnerabilities.length)parts.push("As vulnerabilidades informadas são "+vulnerabilities.join("; ")+".");
   return parts.join("\n\n");
  };
- const descriptionText=expandedSourceProfile();
+ const descriptionText=[threat.name+' · '+(threat.category||'Ameaça')+' · '+threat.element,d.variant?'Variação de ficha.': '',[hasValue(d.vd)?'VD '+d.vd:'',hasValue(d.pv)?'PV '+d.pv:'',hasValue(d.defense)?'Defesa '+d.defense:''].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
  $("description").innerHTML='<h2>'+esc(threat.name)+'</h2><p class="muted">'+esc(threat.source)+(d.pdfPage?' · PDF, página '+d.pdfPage:threat.page?' · livro, página '+threat.page:'')+'</p>'+
  '<p class="lines">'+esc(descriptionText)+'</p>'+
- '<p class="muted">Resumo de consulta gerado pelos campos desta ficha. Para contexto narrativo e regras integrais, consulte a publicação de origem.</p>'+
+ '<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>'+
 
  (profile.length?'<h2>Características e comportamento em jogo</h2><p class="lines">'+esc(profile.join("\n\n"))+'</p>':"")+
  '';
