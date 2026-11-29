@@ -65,6 +65,7 @@ const verifiedParanormal=[
 const verifiedCursed=new Map();
 // Prioriza os resumos específicos já revisados dos suplementos, em vez de substituí-los por texto genérico.
 const sourceKey=s=>norm(s).replace(/[’']/g,'').replace(/[(),]/g,' ').replace(/\s+/g,' ').trim();
+const sahCommonEquipment=new Set(["pregador pneumatico","estilingue","revolver compacto","baioneta","faca tatica","gancho de carne","bastao policial","picareta","shuriken","pistola pesada","espingarda de cano duplo","amuleto sagrado","celular","chave de fenda universal","chaves","documentos falsos","manual operacional","notebook","dinamite","explosivo plastico","galao vermelho","granada de gas sonifero","granada de pem","alarme de movimento","alimento energetico","aplicador de medicamentos","bracadeira reforcada","cao adestrado","coldre saque rapido","equipamento de escuta","estrepes (saco)","faixa de pregos","isqueiro","oculos de visao noturna","oculos escuros","pa","paraquedas","traje de mergulho","traje espacial","catalisador ritualistico ampliador","catalisador ritualistico perturbador","catalisador ritualistico potencializador","catalisador ritualistico prolongador","ligacao direta infernal","medidor de condicao vertebral","pe de morto","pendrive selado","valete da salvacao","antibiotico","antidoto","antiemetico","antihistaminico","anti-inflamatorio","antitermico","broncodilatador","coagulante"]);
 const supplementItems=new Map((window.NEX_SAH?.items||[]).filter(x=>x.name&&x.description).map(x=>[sourceKey(x.name),x.description]));
 const sourceAliases=new Map([['tabula do saber custoso','tablet do saber custoso']]);
 function supplementDescription(item){
@@ -86,6 +87,8 @@ function describe(item){
  if(verifiedCursed.has(key))return verifiedCursed.get(key);
  const verified=verifiedParanormal.find(([pattern])=>pattern.test(key));
  if(verified)return verified[1];
+ // Para o suplemento, prioriza os resumos de consulta por nome antes dos textos genéricos.
+ if(norm(item.source||'')==='sobrevivendo ao horror'&&sahCommonEquipment.has(key)){const reviewed=extra.get(key);if(reviewed&&!generic.test(reviewed))return reviewed;}
  const manualText=manual.get(key);
  if(manualText&&!/^Recurso ficcional de jogo\./i.test(manualText))return manualText;
  const specific=extra.get(key);
