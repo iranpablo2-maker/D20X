@@ -2340,6 +2340,19 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 .d20x-special-values b{font-size:20px;color:#e4e4e4}
 #sheetScreen .d20x-special-distribution input[type=range],.d20x-special-distribution input[type=range]{width:100%!important;min-height:24px!important;height:24px!important;padding:0!important;margin:4px 0 0!important;accent-color:#c53b4c;box-shadow:none!important;background:transparent!important;cursor:pointer}
 .d20x-special-distribution>.actions{grid-column:1/-1!important}
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-special-distribution,.nex-auto-effect.d20x-special-distribution{gap:4px!important;padding:4px!important}
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-special-distribution>label>select,.nex-auto-effect.d20x-special-distribution>label>select{height:28px!important;min-height:28px!important;padding:2px 6px!important;font-size:11px!important}
+.d20x-special-distribution .d20x-special-values{font-size:11px;line-height:1.15}
+.d20x-special-distribution .d20x-special-values span{gap:2px}
+.d20x-special-distribution .d20x-special-values b{font-size:16px}
+#sheetScreen #n16AbilityList .d20x-special-distribution>.actions>button[data-nex-auto-activate],.nex-auto-effect.d20x-special-distribution>.actions>button[data-nex-auto-activate]{height:29px!important;min-height:29px!important;padding:3px 6px!important;font-size:11px!important}
+#sheetScreen #n16AbilityList .d20x-special-distribution input[type=range],.nex-auto-effect.d20x-special-distribution input[type=range]{appearance:none!important;-webkit-appearance:none!important;display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;height:18px!important;min-height:18px!important;padding:0!important;margin:2px 0 0!important;border:0!important;background:transparent!important;overflow:visible!important}
+.d20x-special-distribution input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(to right,#c53b4c 0%,#c53b4c var(--special-fill,100%),#555 var(--special-fill,100%),#555 100%)}
+.d20x-special-distribution input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:12px;height:12px;border:0;border-radius:50%;background:#c53b4c;margin-top:-3.5px}
+.d20x-special-distribution input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:#555}
+.d20x-special-distribution input[type=range]::-moz-range-progress{height:5px;border-radius:4px;background:#c53b4c}
+.d20x-special-distribution input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#c53b4c}
+
 </style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
@@ -6103,7 +6116,7 @@ function abilityRecords(){
      return '<div class="nex-auto-effect d20x-special-attack-layout d20x-special-distribution" data-special-step="'+displayStep+'">'+
        '<label class="d20x-special-cost">Gasto de PE<select data-special-tier aria-label="Gasto de PE">'+options+'</select></label>'+
        '<div class="d20x-special-split"><div class="d20x-special-values"><span>Ataque <b data-special-attack>+'+(selectedAttack*displayStep)+'</b></span><span>Dano <b data-special-damage>+'+((selectedTier-selectedAttack)*displayStep)+'</b></span></div>'+
-       '<input type="range" min="0" max="'+selectedTier+'" step="1" value="'+selectedAttack+'" data-special-slider aria-label="Distribuir bônus entre ataque e dano"><input type="hidden" data-nex-auto-attack-target value="'+selectedTier+':'+selectedAttack+'"></div><div class="actions">'+
+       '<input type="range" min="0" max="'+selectedTier+'" step="1" value="'+selectedAttack+'" style="--special-fill:'+((selectedAttack/selectedTier)*100)+'%" data-special-slider aria-label="Distribuir bônus entre ataque e dano"><input type="hidden" data-nex-auto-attack-target value="'+selectedTier+':'+selectedAttack+'"></div><div class="actions">'+
        (active?'<button type="button" class="btn sm" data-nex-auto-cancel>'+(pending.used?'Encerrar efeito':'Cancelar e devolver PE')+'</button><strong>Pendente'+(potencia?' (corpo a corpo)':'')+': +'+(attackLeft*(potencia?2:1))+' ataque, +'+(damageLeft*(potencia?2:1))+' dano</strong>'+(potencia?'<small>À distância: +'+attackLeft+' ataque / +'+damageLeft+' dano</small>':''):
        '<button type="button" class="btn sm primary" data-nex-auto-activate="'+escape(spec.id)+'" '+(blocked?'disabled':'')+'>Ativar Ataque Especial</button>')+
        '</div><small>'+(potencia?'Potência Máxima: os valores exibidos já estão dobrados para corpo a corpo. À distância, os bônus são reduzidos à metade. O custo em PE não muda. ':'Distribua os bônus de +5 entre ataque e dano. ')+'O efeito acompanha o mesmo ataque.</small></div>';
@@ -6833,6 +6846,7 @@ function abilityRecords(){
    slider.max=String(tier);
    if(el.matches('[data-special-tier]'))slider.value='0';
    const attack=Math.max(0,Math.min(tier,Number(slider.value)||0)),step=Number(box.dataset.specialStep)||5;
+   slider.style.setProperty('--special-fill',String(attack/tier*100)+'%');
    box.querySelector('[data-special-attack]').textContent='+'+(attack*step);
    box.querySelector('[data-special-damage]').textContent='+'+((tier-attack)*step);
    box.querySelector('[data-nex-auto-attack-target]').value=tier+':'+attack;
