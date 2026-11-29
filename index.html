@@ -2366,6 +2366,16 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen #n16AbilityList .nex-auto-effect.d20x-reduction-layout .d20x-reduction-actions>button,.nex-auto-effect.d20x-reduction-layout .d20x-reduction-actions>button{flex:1;min-width:0!important;width:auto!important;margin:0!important;min-height:30px!important;font-size:11px!important;white-space:normal!important;padding:4px 8px!important}
 </style>
 <style id="d20x-duro-compact">#sheetScreen #n16AbilityList .nex-auto-effect.d20x-duro-compact,.nex-auto-effect.d20x-duro-compact{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:end!important}.nex-auto-effect.d20x-duro-compact>.d20x-reduction-actions{grid-column:2!important;align-self:end!important}.nex-auto-effect.d20x-duro-compact>.d20x-reduction-actions>button{height:30px!important;min-height:30px!important}</style>
+<style id="d20x-carteirada-layout">
+#n16AbilityList .d20x-carteirada-layout>.nexv16-detail{display:flex!important;flex-direction:column;gap:7px!important;padding:9px 11px!important}
+#n16AbilityList .d20x-carteirada-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;font-size:10px;line-height:1.35}
+#n16AbilityList .d20x-carteirada-meta>.hint{margin:0!important;font-size:10px!important}
+#n16AbilityList .d20x-carteirada-layout .nex-ability-description{padding:7px 8px!important;border:1px solid #30282d;border-radius:5px;background:#18161a;font-size:12px!important;line-height:1.45}
+#n16AbilityList .d20x-carteirada-layout .nex-ability-extra{margin:0!important}
+#n16AbilityList .d20x-carteirada-layout .nex-ability-extra>summary{color:#f04455!important}
+#sheetScreen #n16AbilityList .d20x-carteirada-layout .nex-auto-effect.d20x-carteirada-control,#n16AbilityList .d20x-carteirada-layout .nex-auto-effect.d20x-carteirada-control{display:grid!important;grid-template-columns:minmax(0,1fr)!important;margin:0!important;padding:6px 8px!important;gap:4px!important}
+#n16AbilityList .d20x-carteirada-control select{width:100%!important;min-width:0!important;border:1px solid #40343b!important;border-radius:4px!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129sahAbilitiesItems"></script>
@@ -6203,6 +6213,18 @@ function abilityRecords(){
    for(const entry of list.querySelectorAll('[data-nex-ability-id]')){
      const isTrail=/^Trilha\b/i.test(entry.querySelector('.nex-sheet-ability-source')?.textContent.trim()||'');
      if(isTrail)entry.classList.add('nex-trail-compact');
+     if(entry.dataset.nexAbilityId?.startsWith('Carteirada|')){
+       entry.classList.add('d20x-carteirada-layout');
+       const detail=entry.querySelector('.nexv16-detail'),source=detail?.querySelector('.nex-sheet-ability-source'),publication=source?.nextElementSibling;
+       if(source&&publication?.classList.contains('hint')&&publication.textContent.startsWith('Fonte:')){
+         const meta=document.createElement('div');meta.className='d20x-carteirada-meta';
+         source.before(meta);meta.append(source,publication);
+       }
+       const description=detail?.querySelector('.nex-ability-description'),extra=description?.querySelector(':scope > .nex-ability-extra');
+       if(description&&extra)description.after(extra);
+       const control=detail?.querySelector('.nex-auto-effect:has([data-nex-auto-origin-choice="carteiradaSkill"])');
+       if(control)control.classList.add('d20x-carteirada-control');
+     }
      for(const button of entry.querySelectorAll('.nex-auto-effect button')){
        const label=button.textContent.trim();
        if(/^Ativar\b/i.test(label)||button.matches('[data-nex-auto-activate],[data-nex-auto-scene-action]'))button.classList.add('nex-activation-red');
