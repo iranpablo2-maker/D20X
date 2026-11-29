@@ -3602,8 +3602,8 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
        await dbPut(candidate);
        if(latestSnapshot===candidate){
          const marker=document.getElementById('nex29SheetSaveIndicator');
-         if(marker&&!window.NEX_ACCOUNT_USER){marker.textContent='● Cópia temporária no navegador';marker.style.color='#e5bf79';}
-         if(!window.NEX_ACCOUNT_USER)showStorageStatus(true,'Cópia temporária no navegador');
+         if(marker){marker.textContent='● Salvo neste navegador';marker.style.color='#84d6a2';}
+         showStorageStatus(true,'Salvo neste navegador');
        }
      }while(writeRequested);
    }catch(e){console.error('Falha ao gravar no IndexedDB',e);if(!storageOK)showStorageStatus(false,'Nenhum armazenamento confirmado — exporte um backup');}
@@ -3672,7 +3672,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      document.dispatchEvent(new Event('nex51-ready'));
      if(db){
        // Wait for the IndexedDB transaction before claiming the second copy succeeded.
-       if(storageOK&&!window.NEX_ACCOUNT_USER)showStorageStatus(true,'Cópia temporária no navegador · pronta para migração');
+       if(storageOK&&!window.NEX_ACCOUNT_USER)showStorageStatus(true,'Salvo neste navegador');
      }else if(!storageOK){
        showStorageStatus(false,'Armazenamento deste navegador indisponível — exporte backup JSON');
      }
@@ -3768,16 +3768,10 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    if(db)scheduleDbSave(snapshot);
    const saving=!!db;
    const status=document.getElementById('nex29SheetSaveIndicator');
-   if(status){
-    const loggedIn=!!window.NEX_ACCOUNT_USER;
-    status.textContent=loggedIn?'◌ Aguardando sincronização com a conta D20X':localSaved?'● Cópia temporária neste navegador':'⚠ Entre na conta D20X';
-    status.style.color=loggedIn?'#e5bf79':localSaved?'#e5bf79':'#ff9a9f';
-   }
-   showStorageStatus(localSaved||saving,window.NEX_ACCOUNT_USER?'Aguardando confirmação do salvamento na conta D20X':localSaved?'Cópia temporária no navegador · entre na conta D20X':'Entre na sua conta D20X para salvar');
-   if(show){
-     if(window.NEX_ACCOUNT_USER)toast('Enviando alterações para a conta D20X…');
-     else toast('Entre na sua conta D20X para salvar na nuvem.');
-   }
+   const localMessage=localSaved?'● Salvo neste navegador':saving?'◌ Salvando neste navegador…':'⚠ Armazenamento não confirmado';
+   if(status){status.textContent=localMessage;status.style.color=localSaved?'#84d6a2':saving?'#e5bf79':'#ff9a9f';}
+   showStorageStatus(localSaved||saving,localMessage);
+   if(show)toast(localSaved?'Ficha salva neste navegador.':saving?'Salvando neste navegador…':'Não foi possível confirmar o salvamento. Exporte um backup.');
    return localSaved||saving;
  }
  // Preserve the existing save() API, but remove any false success messages.
@@ -3798,7 +3792,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
     return true;
    }
    if(!window.NEX_ACCOUNT_USER||!window.NEX_ACCOUNT_SYNC_READY){
-    if(show)toast('Entre na conta D20X e aguarde a sincronização.');
+    if(show)toast('Entre na conta D20X e aguarde o carregamento local.');
     return false;
    }
    if(show)captureDisplayedFields();
@@ -4209,7 +4203,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  function openAgent(id){
   if(nexCampaignLiveEdit)finishCampaignLiveEdit();
   if(!window.NEX_ACCOUNT_USER){toast('Entre na sua conta D20X para abrir esta ficha.');return;}
-  if(!window.NEX_ACCOUNT_SYNC_READY){toast('Carregando seus personagens da nuvem.');return;}
+  if(!window.NEX_ACCOUNT_SYNC_READY){toast('Carregando seus personagens deste navegador.');return;}
   if(!agents.some(a=>a.id===id))return;persist();active=id;state=normalize(JSON.parse(JSON.stringify(agents.find(a=>a.id===id).data)));visible('sheet');try{rehydrate();}catch(err){console.error(err);renderFields();renderStats();}save();}
 
  function showHome(){persist();renderAgents();visible('home');}
@@ -8457,20 +8451,9 @@ body > #nexVttSheetClose[hidden]{display:none!important}
 
 <script src="d20x-defense-selectors-safe.js?v=20261112readonly3"></script>
 <script src="./firebase-config.js?v=20261112accounts1"></script>
-<script type="module" src="./d20x-account-sync.js?v=20261129sourceCleanup"></script>
+<script type="module" src="./d20x-account-sync.js?v=20261129local1"></script>
 <script type="module" src="./d20x-homebrew-share.js?v=20261129privacidade2"></script>
-<script>
-window.addEventListener('nex-cloud-sync-state',event=>{
- const detail=event.detail||{};
- if(detail.uid!==window.NEX_ACCOUNT_USER?.uid)return;
- const marker=document.getElementById('nex29SheetSaveIndicator');
- const small=document.getElementById('n17SaveIndicator');
- const ok=detail.state==='saved';
- const message=ok?'● Salvo na conta D20X':'⚠ Sem sincronização · cópia temporária';
- if(marker){marker.textContent=message;marker.style.color=ok?'#84d6a2':'#ff9a9f';}
- if(small)small.textContent=message;
-});
-</script>
+<!-- Indicadores de salvamento são atualizados somente pelo armazenamento local. -->
 <script id="nex-threat-single-scroll">
 (function(){
  window.addEventListener("message",function(event){
