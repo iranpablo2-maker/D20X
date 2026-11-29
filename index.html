@@ -5688,7 +5688,7 @@ function abilityRecords(){
      const favorite=(state.items||[]).find(i=>String(i.id)===String(C.favoriteItem)&&i.category==='Arma');
      const active=R.b100FavoriteOptions;
      if(!favorite)return box('','Escolha a arma em A Favorita.');
-     if(active)return box('<small style="color:#91d6a9">Ativo na favorita · '+escape(favorite.name)+'</small>','Será consumido na próxima rolagem da favorita.');
+     if(active)return '';
      const descriptions={amplo:'Alvo extra (mestre)',destruidor:'+1 crítico',letal:'+2 margem',perfurante:'Ignora 5 RD'};
      return box('<div class="nex-favorite-effects">'+options.map(([k,v])=>'<label title="'+escape(descriptions[k])+'"><input type="checkbox" data-b100-effect value="'+k+'">'+escape(v)+' · 2 PE</label>').join('')+'</div>'+action('Ativar',Number(state.peCurrent)<2),'Escolha até 2 efeitos · '+favorite.name+'.');
    }
