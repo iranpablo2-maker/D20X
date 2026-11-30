@@ -10,4 +10,4 @@ database_name = "d20x-db"
 database_id = "8039a543-e32b-480c-a504-4aadb6590808"
 
 [vars]
-FIREBASE_PROJECT_ID = "nex-rpg"
+FIREBASE_PROJECT_ID = "d20x-f0d15"

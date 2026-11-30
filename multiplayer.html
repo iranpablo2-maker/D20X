@@ -3160,7 +3160,7 @@ if(new URLSearchParams(location.search).get('integrado')==='1'){
 </section>
 </main>
 <script>window.NEX_CAMPAIGN_UI_VERSION="20261127campaignsystem4";</script>
-<script src="./firebase-config.js?v=20261112"></script>
+<script src="./firebase-config.js?v=20261130d20xProject"></script>
 <script>
 window.addEventListener('error',function(event){
  const text=document.getElementById('campaignCreateMessage');
@@ -4940,7 +4940,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    console.error('NEX: erro ao criar campanha',error);
    const code=error?.code||'sem-codigo';
    message.textContent=code==='permission-denied'?
-    'Firebase recusou a criação (permission-denied). É necessário publicar as regras de campanhas no projeto nex-rpg.':
+    'Firebase recusou a criação (permission-denied). É necessário publicar as regras de campanhas no projeto d20x-f0d15.':
     'Falha ao criar campanha ('+code+'): '+(error?.message||'Erro desconhecido');
    notice(message.textContent);
   }finally{
@@ -5166,7 +5166,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
      notice(sheet.isHidden?'Ficha visível novamente para os participantes.':'Ficha oculta. Somente o mestre poderá visualizá-la na campanha.');
     }catch(error){
      toggle.disabled=false;
-     if(error?.code==='permission-denied')throw Error('O Firebase ainda não autorizou fichas privadas. Publique as regras atualizadas de firestore.rules no projeto nex-rpg antes de ocultar personagens.');
+     if(error?.code==='permission-denied')throw Error('O Firebase ainda não autorizou fichas privadas. Publique as regras atualizadas de firestore.rules no projeto d20x-f0d15 antes de ocultar personagens.');
      throw error;
     }
    });
