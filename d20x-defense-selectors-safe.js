@@ -9,7 +9,7 @@ if(!origin.armor||!origin.resist||!origin.prof||typeof state==='undefined')retur
 if($('nexDefChoicesRoot'))return;
 const escape=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const types=['Físico','Balístico','Corte','Impacto','Perfuração','Fogo','Frio','Eletricidade','Químico','Mental','Paranormal','Sangue','Morte','Energia','Conhecimento','Outro'];
+const types=['Geral','Físico','Balístico','Corte','Impacto','Perfuração','Fogo','Frio','Eletricidade','Químico','Mental','Paranormal','Sangue','Morte','Energia','Conhecimento','Outro'];
 const names=['Armas simples','Armas táticas','Armas pesadas','Proteções leves','Proteções pesadas'];
 function powerSet(){
  const selected=[...(Array.isArray(state.powers)?state.powers:[]),...(Array.isArray(state.n16?.abilities)?state.n16.abilities:[])];
@@ -55,7 +55,7 @@ function addPanel(input,html){
  return container;
 }
 addPanel(origin.armor,'<div id="nexDefArmorDisplay" role="status" aria-live="polite">Nenhuma proteção equipada</div><small id="nexDefArmorNote"></small>');
-addPanel(origin.resist,'<div id="nexDefAutoResLabels" class="nex-def-roles" aria-label="RD automática" role="status"></div><div id="nexDefResLabels" class="nex-def-roles" aria-label="Resistências manuais"></div><div id="nexDefResList"></div><button type="button" id="nexDefAddRes">+ Adicionar resistência</button><small>Escolha o tipo e o valor da resistência. Edite pelos campos abaixo ou remova pela etiqueta.</small>');
+addPanel(origin.resist,'<div id="nexDefAutoResLabels" class="nex-def-roles" aria-label="RD automática" role="status"></div><div id="nexDefResLabels" class="nex-def-roles" aria-label="Resistências manuais"></div><div id="nexDefResList"></div><button type="button" id="nexDefAddRes">+ Adicionar RD</button>');
 addPanel(origin.prof,'<div id="nexDefProfLabels" class="nex-def-roles"></div><select id="nexDefExtraProf" aria-label="Adicionar proficiência concedida pelo mestre ou homebrew"></select><button type="button" id="nexDefAddProf">Adicionar proficiência extra</button><small>Proficiências da classe e poderes reconhecidos são automáticas; extras são escolhas manuais.</small>');
 const armorOpts=[['','Sem proteção',0]];
 const heavyResistances=['Balístico','Corte','Impacto','Perfuração'];
@@ -102,8 +102,8 @@ function renderResistanceLabels(){
  panel.dataset.resSignature=signature;
  panel.innerHTML=data().resistances.map((r,i)=>{
   if(!r||!r.kind)return '';
-  const kind=escape(r.kind),value=Math.max(0,Math.min(99,Number(r.bonus)||0));
-  return '<span class="nex-def-role">'+kind+' · '+value+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar resistência '+kind+'">✎</button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover resistência '+kind+'">×</button></span>';
+  const kind=escape(r.kind==='Outro'?'Geral':r.kind),value=Math.max(0,Math.min(99,Number(r.bonus)||0));
+  return '<span class="nex-def-role">'+ 'RD '+value+' · '+kind+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar resistência '+kind+'">✎</button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover resistência '+kind+'">×</button></span>';
  }).join('');
 }
 function updateReadout(){
@@ -151,7 +151,7 @@ function render(){
  renderResistanceLabels();
  const editing=resistanceEditorIndex!==null;
  const r=resistanceEditorIndex===-1?{kind:'Físico',bonus:0,source:''}:d.resistances[resistanceEditorIndex];
- rows.innerHTML=editing&&r?'<div class="nex-def-resrow" data-res-editor><select aria-label="Tipo de resistência">'+types.map(t=>'<option'+(t===r.kind?' selected':'')+'>'+escape(t)+'</option>').join('')+'</select><input type="number" min="0" max="99" aria-label="Valor da resistência" value="'+Math.max(0,Number(r.bonus)||0)+'"><button type="button" data-res-cancel aria-label="Cancelar resistência">×</button><input data-source type="text" maxlength="120" aria-label="Origem da resistência" placeholder="Fonte: poder, item ou efeito" value="'+escape(r.source||'')+'"><button type="button" data-res-save style="grid-column:1/-1">Salvar resistência</button></div>':'';
+ rows.innerHTML=editing&&r?'<div class="nex-def-resrow" data-res-editor><select aria-label="Tipo de RD">'+types.map(t=>'<option'+(t===r.kind?' selected':'')+'>'+escape(t)+'</option>').join('')+'</select><input type="number" min="0" max="99" aria-label="Valor da RD" value="'+Math.max(0,Number(r.bonus)||0)+'"><button type="button" data-res-cancel aria-label="Cancelar resistência">×</button><input data-source type="text" maxlength="120" aria-label="Origem da RD" placeholder="Fonte: poder, item ou efeito" value="'+escape(r.source||'')+'"><button type="button" data-res-save style="grid-column:1/-1">Salvar RD</button></div>':'';
  $('nexDefAddRes').hidden=editing||d.resistances.length>=15;
 }
 function persist(){
