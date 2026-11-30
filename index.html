@@ -6525,7 +6525,7 @@ function abilityRecords(){
        const nums=[...box.querySelectorAll('input[data-nex-auto-resource-kind]')].map(x=>Number(x.value)),sels=[...box.querySelectorAll('select[data-nex-auto-resource-kind]')].map(x=>x.value),select=sels[0];
        const valid=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max,set=(k,n,v)=>{state[k]={...(state[k]||{}),[n]:v};};
        const pay=(n,resource='pe')=>{const k=resource+'Current';if(!valid(n,0,100)||Number(state[k]||0)<n){toast('Recurso insuficiente.');return false;}state[k]=Number(state[k]||0)-n;return true;};
-       const record=(what,v)=>logResult(name,'Efeito de RPG',what,v),sum=(n,f)=>Array.from({length:n},()=>roll(f)).reduce((a,b)=>a+b,0),ok=()=>confirm('Confirme a condição elegível com o mestre.');
+       const record=(what,v)=>logResult(name,'Efeito de RPG',what,v),sum=(n,f)=>Array.from({length:n},()=>roll(f)).reduce((a,b)=>a+b,0),ok=()=>['Especialista Tático','Proteger Reféns'].includes(name)||confirm('Confirme a condição elegível com o mestre.');
        if(step){
          const [cls,stage]=step,old=C.b150Avatar?.[cls]||{};if(state.class!==cls)return;
          if(key==='b150NewDay'){if(stage!==1)return;set('nexAutoChoices','b150Avatar',{...(C.b150Avatar||{}),[cls]:{...old,active:false}});}
@@ -6567,7 +6567,7 @@ function abilityRecords(){
          if(state.nexAutoPending||!['Diplomacia','Enganação','Intimidação','Intuição'].includes(select)||!pay(2,'san'))return;
          state.nexAutoPending={id:key,name,skill:select,kind:'skill',cost:2,resource:'san',bonus:5,used:false};
        }else if(name==='Guardião da Tropa'||name==='Proteger Reféns'){
-         if(!valid(nums[0],0,999)||!(name==='Proteger Reféns'?['0','1','2']:['0','1']).includes(select)||!ok())return;if(name==='Proteger Reféns'&&Number(R.incursorRefens||0)>=3)return toast('Limite de três seres distintos nesta rodada.');if(!pay(name==='Proteger Reféns'&&select==='1'?4:2))return;if(name==='Proteger Reféns'){set('nexAutoRoundUses','incursorRefens',Number(R.incursorRefens||0)+1);if(select!=='2')state.pvCurrent=Math.max(0,Number(state.pvCurrent||0)-(select==='1'?Math.floor(nums[0]/2):nums[0]));}
+         if(!valid(nums[0],0,999)||!(name==='Proteger Reféns'?['0','1','2']:['0','1']).includes(select)||!ok())return;if(!pay(name==='Proteger Reféns'&&select==='1'?4:2))return;if(name==='Proteger Reféns'){set('nexAutoRoundUses','incursorRefens',Number(R.incursorRefens||0)+1);if(select!=='2')state.pvCurrent=Math.max(0,Number(state.pvCurrent||0)-(select==='1'?Math.floor(nums[0]/2):nums[0]));}
          if(name==='Guardião da Tropa'&&select==='1')state.sanCurrent=Math.min(maxValues().san,Number(state.sanCurrent||0)+1);
          record(name==='Proteger Reféns'?(select==='2'?'Outro efeito: aplicação manual':'Dano transferido aplicado aos PV'):'Valor de efeito informado',name==='Proteger Reféns'&&select==='1'?Math.floor(nums[0]/2):name==='Proteger Reféns'&&select==='2'?0:nums[0]);
        }else if(['Armamento Pesado','Proteção Pesada'].includes(name)){
