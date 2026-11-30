@@ -416,8 +416,10 @@ else{
    const img=new Image();
    img.onload=()=>{
      if(cropOwner!==owner||cropUrl!==url||current?.uid!==owner)return;
-     cropImage=img;cropZoom=1;cropX=0;cropY=0;
-     $('nexPhotoCropZoom').value='1';
+     cropImage=img;cropX=0;cropY=0;
+     const zoomInput=$('nexPhotoCropZoom');
+     cropZoom=Number(zoomInput.max)||3;
+     zoomInput.value=String(cropZoom);
      $('nexPhotoCropStatus').textContent='';
      drawCrop();cropDialog.showModal();
    };
