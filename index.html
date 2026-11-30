@@ -2459,6 +2459,33 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen #overview #n16AbilityList .d20x-multi-group-trail{font-size:11px;font-weight:600;color:#c9cdd3}
 </style>
 <style id="d20x-cacador-controls">#sheetScreen #n16AbilityList .nex-auto-effect.d20x-cacador-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}#n16AbilityList .d20x-cacador-actions{display:flex;align-items:center;gap:7px}#n16AbilityList .d20x-study-count{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;background:#18181b;border:1px solid #343039;border-radius:4px;font-size:12px}#n16AbilityList .d20x-study-count strong{color:#ef5361;font-size:16px}</style>
+
+<style id="d20x-unified-automation-20261130">
+/* Shared controls for origins, class powers, paths, paranormal powers and granted abilities. */
+#n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-auto-organized:not(.d20x-special-attack-layout){
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))!important;
+ align-items:end!important;gap:7px 9px!important;margin:8px 0!important;padding:0!important;
+ border:0!important;background:transparent!important;box-shadow:none!important;min-width:0;
+}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized>label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px!important;margin:0!important;padding:0!important;color:#c8c2c7;font-size:11px!important;line-height:1.35;min-width:0}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized>label:has(input[type=checkbox]),#n16AbilityList [data-nex-ability-id] .d20x-auto-organized>label:has(input[type=radio]){display:flex!important;align-items:center!important;gap:7px!important;min-height:30px;overflow-wrap:anywhere}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized:not(.d20x-special-attack-layout) :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range])){width:100%;min-width:0;max-width:100%;height:34px!important;min-height:34px!important;padding:5px 8px!important;box-sizing:border-box;border:1px solid #48414a!important;border-radius:5px!important;background:#151418!important;color:#f1eef1;font-size:12px!important}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:#bb3548}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized:not(.d20x-special-attack-layout) button{min-height:34px!important;max-width:100%;margin:0!important;padding:5px 10px!important;border-radius:5px!important;line-height:1.25!important;white-space:normal!important;font-size:12px!important;align-self:end}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized button.nex-activation-red{background:#a92b40!important;border:1px solid #d0495b!important;color:#fff!important;font-weight:650!important}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized button.nex-activation-red:not(:disabled):hover{background:#bf374b!important}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized button:disabled{opacity:.48!important;cursor:not-allowed!important}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized button.d20x-auto-reset{color:#f05a69!important;background:transparent!important;border:1px solid #78323d!important;width:auto!important;min-width:34px;flex:none;font-weight:700!important}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized>small{grid-column:1/-1!important;color:#b2aab2;font-size:11px!important;line-height:1.5!important;margin:0!important;overflow-wrap:anywhere}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized>.actions{display:flex!important;flex-wrap:wrap;gap:6px!important;align-items:end;margin:0!important;padding:0!important;min-width:0}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized>.actions>button{flex:1 1 auto}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized.d20x-auto-single{grid-template-columns:minmax(0,1fr)!important}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized.nex-passive-note{display:block!important;margin:4px 0!important;padding:0!important;color:#bcb5bd}
+#n16AbilityList [data-nex-ability-id] .nex-ability-use-note{margin:6px 0!important;line-height:1.5}
+#n16AbilityList [data-nex-ability-id] .nex-ability-extra>summary{color:#ed5365!important;font-weight:650!important}
+#n16AbilityList [data-nex-ability-id] .d20x-auto-organized :is(button,select,input):focus-visible{outline:2px solid #e26979!important;outline-offset:2px}
+@media(max-width:520px){#n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-auto-organized:not(.d20x-special-attack-layout){grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))!important;gap:7px!important}#n16AbilityList [data-nex-ability-id] .d20x-auto-organized:not(.d20x-special-attack-layout) :is(select,button,input:not([type=checkbox]):not([type=radio]):not([type=range])){min-height:40px!important;height:auto!important}}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6339,7 +6366,6 @@ function abilityRecords(){
      for(const button of entry.querySelectorAll('.nex-auto-effect button')){
        const label=button.textContent.trim();
        if(/^Ativar\b/i.test(label)||button.matches('[data-nex-auto-activate],[data-nex-auto-scene-action]'))button.classList.add('nex-activation-red');
-       if(!isTrail)continue;
        const match=label.match(/^Ativar\s*·\s*(\d{1,3})\s*PE$/i);
        if(match&&Number(match[1])<=100){button.classList.add('nex-activation-red');continue;}
        if(button.matches('[data-nex-auto-activate],[data-nex-auto-scene-action],[data-nex-auto-resource],[data-nex-auto-motivate]')&& !/cancel|encerrar|utilizada|nova rodada|novo interlúdio|nova missão/i.test(label)){
@@ -6347,15 +6373,19 @@ function abilityRecords(){
          if(pe&&Number(pe[1])<=100){button.classList.add('nex-activation-red');button.title=label;if(/^(Ativar|Preparar|Registrar|Ação adicional elegível)/i.test(label))button.textContent='Ativar · '+pe[1]+' PE';}
        }
      }
-     if(isTrail)for(const box of entry.querySelectorAll('.nex-auto-effect')){
-        nexSyncTrailCost(box);
+     for(const box of entry.querySelectorAll('.nex-auto-effect')){
+       box.classList.add('d20x-auto-organized');
+       if(isTrail)nexSyncTrailCost(box);
        if(!box.querySelector('button,select,input'))box.classList.add('nex-passive-note');
        else for(const note of box.querySelectorAll(':scope > small')){
          if(note.textContent.length>155){const description=entry.querySelector('.nex-ability-description');if(description){const paragraph=document.createElement('p');paragraph.className='nex-ability-use-note';paragraph.textContent=note.textContent;description.insertBefore(paragraph,description.querySelector(':scope > .nex-ability-extra'));note.remove();}}
        }
      }
      for(const box of entry.querySelectorAll('.nex-auto-effect')){
-        if([...box.querySelectorAll('button')].some(button=>/^Ativar\b.*\bPE$/i.test(button.textContent.trim())||button.matches('[data-nex-auto-resource="b100Action"],[data-nex-auto-resource="estrategista"],[data-nex-auto-paramedic]')))box.classList.add('d20x-activation-unboxed');
+        const buttons=[...box.querySelectorAll('button')];
+        if(buttons.some(button=>/^Ativar\b/i.test(button.textContent.trim())||button.matches('[data-nex-auto-resource="b100Action"],[data-nex-auto-resource="estrategista"],[data-nex-auto-paramedic]')))box.classList.add('d20x-activation-unboxed');
+        for(const button of buttons){const label=button.textContent.trim(),key=button.dataset.nexAutoResource||'';if(/^(?:↻|⟳|↺)$/.test(label)||/reset/i.test(key)||/^(?:Resetar|Reiniciar|Limpar seleção)\b/i.test(label))button.classList.add('d20x-auto-reset');}
+        if(box.children.length===1&&box.firstElementChild?.matches('button'))box.classList.add('d20x-auto-single');
       }
       const abilityDetail=entry.querySelector(':scope > .nexv16-detail');
      const moreInfo=abilityDetail?.querySelector('.nex-ability-extra');
