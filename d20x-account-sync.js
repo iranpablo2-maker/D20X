@@ -1,6 +1,6 @@
 /* D20X: autenticação, armazenamento local e importação legada somente leitura. */
 import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,updateProfile,setPersistence,indexedDBLocalPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,updateProfile} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 import {getFirestore,collection,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 const cfg=window.NEX_FIREBASE_CONFIG;
 const panel=document.createElement('dialog');panel.id='nexAccountDialog';
@@ -105,12 +105,7 @@ if(!cfg?.apiKey||!cfg?.projectId){status('Configuração do Firebase não encont
 else{
  const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp(cfg);
  const auth=getAuth(app),db=getFirestore(app);
- // Use persistent Firebase storage for new sign-ins; do not migrate an existing session on every page load.
- async function persistLogin(){
-   try{await setPersistence(auth,indexedDBLocalPersistence);}
-   catch(first){await setPersistence(auth,browserLocalPersistence);}
- }
- $('nexAccountGoogle').disabled=true;$('nexAccountSubmit').disabled=true;
+ // Firebase getAuth uses its default durable browser persistence. Keep popup sign-in directly in the user click.
  let current=null,ready=false,busy=false,generation=0;
  const getBridge=()=>window.NEX_AUTO_BRIDGE?.ready?.()?window.NEX_AUTO_BRIDGE:null;
  const OWNER='nex_account_last_uid',HIDDEN='nex_account_local_hidden_v1',ADVANCED_KEY='nex_homebrew_advanced_v2051',DELETED_ADVANCED_KEY=ADVANCED_KEY+'_deleted_ids_v1';
@@ -499,7 +494,6 @@ else{
   button.disabled=true;
   message('Abrindo login do Google…');
   try{
-   await persistLogin();
    const provider=new GoogleAuthProvider();
    provider.setCustomParameters({prompt:'select_account'});
    await signInWithPopup(auth,provider);
@@ -514,6 +508,7 @@ else{
     'auth/network-request-failed':'Erro de conexão. Confira sua internet.'
    };
    message(msg[error?.code]||'Falha no login Google: '+(error?.code||'erro desconhecido'));
+   console.warn('D20X Google Auth:',error?.code||'erro desconhecido');
   }finally{button.disabled=false;}
  };
  let accountMode='login';
@@ -542,7 +537,6 @@ else{
    const submit=$('nexAccountSubmit');
    submit.disabled=true;
    try{
-     await persistLogin();
      if(accountMode==='create'){
        const name=$('nexAccountName').value.trim();
        if(name.length<2){message('Digite um nome de exibição com pelo menos 2 caracteres.');$('nexAccountName').focus();return;}
@@ -571,7 +565,6 @@ else{
  };
  $('nexAccountReset').onclick=async()=>{const email=$('nexAccountEmail').value.trim();if(!email){message('Digite seu e-mail antes de recuperar a senha.');return;}try{await sendPasswordResetEmail(auth,email);message('Se a conta existir, você receberá instruções de recuperação.');}catch(error){message('Não foi possível enviar a recuperação: '+(error.code||'erro'));}};
  onAuthStateChanged(auth,user=>{
-  $('nexAccountGoogle').disabled=false;$('nexAccountSubmit').disabled=false;
   const previousUser=current?.uid||null;
   generation++;
   exported=null;if(privacy.open)privacy.close();
