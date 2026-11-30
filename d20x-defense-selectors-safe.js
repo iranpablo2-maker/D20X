@@ -50,6 +50,7 @@ style.textContent += "#sheetScreen #nexDefResLabels .nex-def-role{display:inline
 style.textContent += "#sheetScreen #nexDefResLabels .nex-def-role button[data-edit-res-label],#sheetScreen #nexDefResLabels .nex-def-role button[data-remove-res-label]{background:transparent!important;border:0!important;box-shadow:none!important;color:#ddd!important;width:16px!important;min-width:16px!important;height:16px!important;min-height:16px!important;border-radius:0!important}#sheetScreen #nexDefResLabels .nex-def-role button:hover{background:transparent!important;color:#A92837!important}";
 style.textContent += "#sheetScreen #nexDefArmorDisplay{border-color:#A92837!important}#sheetScreen .nex-def-choice select,#sheetScreen .nex-def-choice input{border-color:#A92837!important}";
 style.textContent += "#sheetScreen .nex-reaction-bonus button,#sheetScreen .nex-reaction-bonus input{border-color:#A92837!important}#sheetScreen .nex-reaction-bonus button:hover{background:#A92837!important}";
+style.textContent += "#sheetScreen .nex-reaction-bonus input{outline:none!important;box-shadow:none!important;border:1px solid #A92837!important}#sheetScreen .nex-reaction-bonus input:focus-visible{outline:none!important;box-shadow:none!important;border-color:#A92837!important}";
 document.head.append(style);
 function addPanel(input,html){
  const container=document.createElement('div');container.className='nex-def-choice';
