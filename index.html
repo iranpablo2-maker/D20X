@@ -5924,18 +5924,18 @@ function abilityRecords(){
    const [cls,stage]=step,choice=C.b150Avatar?.[cls]||{};
    if(stage===1){
     const elementField=sel('Elemento da transformação',choice.active&&choice.element?elements.filter(([v])=>v===choice.element):[['','Selecione'],...elements],choice.element);
-    const attributeField=cls==='Combatente'&&Number(state.nex)>=40?sel('Atributo para calcular PE',[['sim','Atributo do elemento'],['nao','Presença']],choice.useAttr===false?'nao':'sim'):'';
     if(cls!=='Combatente')return '<div class="nex-auto-effect d20x-avatar-controls"><div class="d20x-avatar-fields">'+elementField+'</div><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+btn('b150NewDay','Novo dia')+'</div></div>';
     const status=choice.active?'Manifestação registrada hoje':Number(state.nex)>=99&&choice.element?'RD permanente · manifestação diária pendente':'Ative a transformação para aplicar a RD nas Resistências.';
-    return '<div class="nex-auto-effect d20x-avatar-controls d20x-monstruoso-controls"><div class="d20x-avatar-fields">'+elementField+attributeField+'</div><small class="d20x-avatar-status">'+escape(status)+'</small><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+(choice.active?btn('b150NewDay','Novo dia'):'')+'</div></div>';
+    return '<div class="nex-auto-effect d20x-avatar-controls d20x-monstruoso-controls"><div class="d20x-avatar-fields">'+elementField+'</div><small class="d20x-avatar-status">'+escape(status)+'</small><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+(choice.active?btn('b150NewDay','Novo dia'):'')+'</div></div>';
    }
    if(!p||p.cls!==cls)return box('','Selecione e registre o elemento em Ser Amaldiçoado.');
    if(cls==='Combatente'){
     const types={Sangue:'Balístico e Sangue',Morte:'Perfuração e Morte',Conhecimento:'Balístico e Conhecimento',Energia:'Corte, Eletricidade, Fogo e Energia'+(p.stage>=3?', Químico':'')}[p.element];
     const attr={Sangue:'Força',Morte:'Vigor',Conhecimento:'Intelecto',Energia:'Agilidade'}[p.element];
     const summary='<div class="d20x-avatar-summary"><span>Elemento <strong>'+escape(p.element)+'</strong></span><span>RD atual <strong>'+(p.active?5*p.stage:0)+'</strong></span></div><small>'+escape(types)+'</small>';
-    const detail=stage===2?'PE: '+(p.choice.useAttr===false?'Presença':attr):stage===3?'Presença −1 · benefícios do elemento':stage===4?'Benefícios permanentes · registro diário separado':'';
-    return '<div class="nex-auto-effect d20x-avatar-controls d20x-monstruoso-controls">'+summary+'<small>'+escape(detail)+'</small>'+(stage===3&&p.element==='Sangue'?act('Rolar chance defensiva',!p.active):'')+'</div>';
+    const peField=stage===2?'<label>Atributo para calcular PE <select data-d20x-monstruoso-pe><option value="nao" '+(p.choice.useAttr===false?'selected':'')+'>Presença</option><option value="sim" '+(p.choice.useAttr!==false?'selected':'')+'>'+escape(attr)+'</option></select></label>':'';
+    const detail=stage===2?'':stage===3?'Presença −1 · benefícios do elemento':stage===4?'Benefícios permanentes · registro diário separado':'';
+    return '<div class="nex-auto-effect d20x-avatar-controls d20x-monstruoso-controls">'+summary+peField+(detail?'<small>'+escape(detail)+'</small>':'')+(stage===3&&p.element==='Sangue'?act('Rolar chance defensiva',!p.active):'')+'</div>';
    }
    if(cls==='Especialista'&&stage>=2&&p.element==='Morte')return box(act('Rolar PV temporários da cena',!!S.b150AvatarTemp),'Benefício-base de RPG, sem ajustes opcionais.');
    if(cls==='Combatente'&&stage===3&&p.element==='Sangue')return box(act('Rolar chance de benefício defensivo'),'Teste de probabilidade; aplicação ao evento fica com a mesa.');
@@ -6519,7 +6519,7 @@ function abilityRecords(){
          else if(stage===1){
           if(old.active||!['Sangue','Morte','Conhecimento','Energia'].includes(select))return toast('Selecione o elemento da transformação.');
           if(cls!=='Combatente'&&!ok())return;
-          set('nexAutoChoices','b150Avatar',{...(C.b150Avatar||{}),[cls]:{element:select,active:true,useAttr:sels[1]!=='nao'}});
+          set('nexAutoChoices','b150Avatar',{...(C.b150Avatar||{}),[cls]:{element:select,active:true,useAttr:cls==='Combatente'?old.useAttr!==false:sels[1]!=='nao'}});
           const now=nexB150Profile();if(!now)return;
           if(cls==='Especialista'){const gain=sum(now.stage,8)+now.stage;state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+gain);record('Recuperação de PV de jogo',gain);if(now.element==='Morte'&&now.stage===1&&!S.b150AvatarTemp){const temp=sum(2,6);nexAbilityTempGrant('pv',temp,true);set('nexAutoSceneUses','b150AvatarTemp',true);record('PV temporários de jogo',temp);}}
           if(cls==='Ocultista'){const gain=roll([4,6,8,12][now.stage-1]);state.peCurrent=Math.min(maxValues().pe,Number(state.peCurrent||0)+gain);record('Recuperação de PE de jogo',gain);}
@@ -9171,15 +9171,20 @@ root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const
 </style>
 <script id="d20x-monstruoso-selection-sync">
 document.addEventListener('change',function(event){
+ const pe=event.target.closest?.('select[data-d20x-monstruoso-pe]');
  const select=event.target.closest?.('.d20x-monstruoso-controls select[data-nex-auto-resource-kind]');
- if(!select||state.class!=='Combatente'||state.trailByClass?.Combatente!=='Monstruoso')return;
- const fields=[...select.closest('.d20x-monstruoso-controls').querySelectorAll('select[data-nex-auto-resource-kind]')];
+ if((!select&&!pe)||state.class!=='Combatente'||state.trailByClass?.Combatente!=='Monstruoso')return;
  const old=state.nexAutoChoices?.b150Avatar?.Combatente||{};
- if(old.active)return;
- const element=fields[0]?.value;
- if(!['Sangue','Morte','Conhecimento','Energia'].includes(element))return;
- state.nexAutoChoices={...(state.nexAutoChoices||{}),b150Avatar:{...(state.nexAutoChoices?.b150Avatar||{}),Combatente:{...old,element,useAttr:fields[1]?.value!=='nao'}}};
- save();window.NEX_REFRESH_RESISTANCES?.();
+ let next;
+ if(pe){
+  if(Number(state.nex)<40||!old.element||!['sim','nao'].includes(pe.value))return;
+  next={...old,useAttr:pe.value==='sim'};
+ }else{
+  if(old.active||!['Sangue','Morte','Conhecimento','Energia'].includes(select.value))return;
+  next={...old,element:select.value,useAttr:old.useAttr!==false};
+ }
+ state.nexAutoChoices={...(state.nexAutoChoices||{}),b150Avatar:{...(state.nexAutoChoices?.b150Avatar||{}),Combatente:next}};
+ save();renderStats();window.NEX_REFRESH_RESISTANCES?.();
 },true);
 </script>
 </body></html>
