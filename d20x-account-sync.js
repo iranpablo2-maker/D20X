@@ -492,6 +492,7 @@ else{
   const button=$('nexAccountGoogle');
   button.disabled=true;
   message('Abrindo login do Google…');
+  const timeout=setTimeout(()=>{if(!auth.currentUser)message('O Google ainda não respondeu. Se a janela permanecer vazia, feche-a e confira o código de erro mostrado aqui.');},15000);
   try{
    const provider=new GoogleAuthProvider();
    provider.setCustomParameters({prompt:'select_account'});
@@ -506,8 +507,10 @@ else{
     'auth/account-exists-with-different-credential':'Este e-mail já está associado a outro método de login. Entre pelo método original.',
     'auth/network-request-failed':'Erro de conexão. Confira sua internet.'
    };
-   message(msg[error?.code]||'Falha no login Google: '+(error?.code||'erro desconhecido'));
-  }finally{button.disabled=false;}
+   const code=error?.code||'erro desconhecido';
+   message((msg[code]||'Falha no login Google')+' ['+code+']');
+   console.warn('D20X Google Auth:',code);
+  }finally{clearTimeout(timeout);button.disabled=false;}
  };
  let accountMode='login';
  function selectAccountMode(mode){
