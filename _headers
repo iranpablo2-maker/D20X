@@ -2,14 +2,12 @@
 # HTML não deve ficar preso no cache do navegador ou intermediários.
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
-  Cross-Origin-Opener-Policy: same-origin-allow-popups
 
 /multiplayer.html
   Cache-Control: no-cache, no-store, must-revalidate
 
 /
   Cache-Control: no-cache, no-store, must-revalidate
-  Cross-Origin-Opener-Policy: same-origin-allow-popups
 
 # Scripts e folhas de estilo precisam revalidar ao mudar uma versão.
 /*.js

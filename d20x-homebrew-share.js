@@ -1,7 +1,7 @@
 /* NEX Homebrews: compartilhamento independente. */
-import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
-import {getAuth} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
+import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
+import {getAuth} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 (() => {
  'use strict';
  const mount=document.getElementById('nex51AdvancedMount'),cfg=window.NEX_FIREBASE_CONFIG;

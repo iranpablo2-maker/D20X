@@ -3183,11 +3183,11 @@ document.addEventListener('click',function(event){
 <script src="./d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="./d20x-ritual-guides.js?v=20261129sah1"></script>
 <script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import {mountNexTabletop} from './d20x-tabletop-base.js?v=20261127abilityEffects2';
 import {mountGmShield} from './d20x-gm-shield.js?v=20261127systemIsolation1';
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,setPersistence,indexedDBLocalPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,serverTimestamp,query,where,writeBatch,runTransaction} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,serverTimestamp,query,where,writeBatch,runTransaction} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 const $=id=>document.getElementById(id);
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
 // Session navigation is scoped to the logged-in account and browser tab.
@@ -3239,7 +3239,6 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
  try{
   const app=initializeApp(cfg);auth=getAuth(app);db=getFirestore(app);
  }catch(err){show('setup',true);notice('Configuração Firebase inválida.');throw err;}
- async function persistLogin(){try{await setPersistence(auth,indexedDBLocalPersistence);}catch(first){await setPersistence(auth,browserLocalPersistence);}}
  let uid=null,roomId='',gm=false,roomData=null,roomMembers=[],roomSheets=[],roomRequests=[],unsubs=[],editing=null,campaignUnsub=null,myCampaigns=[],privateShield=true,playerCampaigns=[],joinedUnsub=null,inviteUnsub=null,inviteState='checking';
  let vttHostActive=false;
  let gmShield=null;
@@ -3877,8 +3876,8 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   notice('Não foi possível carregar a conta. Verifique a conexão e atualize a página.');
   if(window.parent!==window)try{window.parent.postMessage({type:'nex-campaign-ui-ready',authenticated:false,error:true},location.origin);}catch(e){}
  });
- $('authForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{await persistLogin();await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);});});
- $('register').addEventListener('click',()=>run(async()=>{await persistLogin();await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}));
+ $('authForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);});});
+ $('register').addEventListener('click',()=>run(async()=>{await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}));
  $('logout')?.addEventListener('click',()=>run(async()=>{await signOut(auth)}));
  const inviteLink=id=>new URL('./index.html?campaignInvite='+encodeURIComponent(id),location.href).href;
  $('copyCode').addEventListener('click',async()=>{
