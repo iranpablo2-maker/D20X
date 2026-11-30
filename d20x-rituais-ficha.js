@@ -192,7 +192,7 @@ function render(){
  list.innerHTML=(state.rituals||[]).length?state.rituals.map(r=>{
   const d=metadata(r),cost=Math.max(1,(costByCircle[Number(r.circle)]||1)+Math.max(0,Number(r.extra)||0)-(typeof nexRitualPowerReduction==='function'?nexRitualPowerReduction(r,d):0));
   const blocked=state.class==='Ocultista'&&Number(r.circle)>circleAccess();
-  return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details><summary><span class="nex-ritual-arrow">⌃</span>'+nexRitualArtHTML(r)+'<strong>'+esc(r.name)+(canonical(r.name)==='amaldicoar arma'?' · '+esc(r.element):'')+'</strong></summary>'+
+  return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details><summary><span class="nex-ritual-arrow">⌃</span><strong>'+esc(r.name)+(canonical(r.name)==='amaldicoar arma'?' · '+esc(r.element):'')+'</strong></summary>'+
    '<div class="nex-ritual-detail"><div class="nex-ritual-pill nex-ritual-'+esc(r.element)+'">'+esc(r.element).toUpperCase()+' '+esc(r.circle)+'</div>'+
    '<p class="nex-ritual-summary">'+esc(window.NEX_RITUAL_PUBLICATION?.(d)?(window.NEX_COMPACT_ABILITY_TEXT?.(d.guide||d.note||d.description||'Efeito específico não cadastrado; os parâmetros disponíveis estão abaixo.')?.summary||(d.guide||d.note||d.description||'Efeito específico não cadastrado; os parâmetros disponíveis estão abaixo.')):(d.guide||d.note||d.description||'Efeito específico não cadastrado; os parâmetros disponíveis estão abaixo.'))+'</p>'+
    '<p class="nex-ritual-params">'+ritualParamLine(d)+'</p>'+
