@@ -332,7 +332,7 @@ function editorFields(d){
  const compatible=catalog?.options(d).improvements||[];
  const curseOptions=catalog?.options(d).curses||[];
  html+='<h3>Melhorias (regras do livro)</h3>'+
-  '<div class="nex-editor-inline"><select id="nexEditorModifierChoice" aria-label="Escolher melhoria">'+compatible.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join('')+'</select><button type="button" data-nex-add-modifier>Adicionar melhoria</button></div>'+
+  '<div class="nex-editor-inline"><select id="nexEditorModifierChoice" aria-label="Escolher melhoria"><option value="" selected>Nenhuma Melhoria</option>'+compatible.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join('')+'</select><button type="button" data-nex-add-modifier>Adicionar melhoria</button></div>'+
   '<input type="hidden" data-edit="modifiers" value="'+safe(JSON.stringify(d.modifiers||[]))+'"><div id="nexEditorModifiersList" class="nex-editor-upgrade-list"></div>'+ 
    
   '<div class="nex-editor-inline"><input id="nexEditorCustomImprovementName" type="text" maxlength="80" placeholder="Nome da melhoria homebrew" aria-label="Nome da melhoria personalizada"><button type="button" data-nex-add-custom-improvement>Adicionar homebrew</button></div>'+ 
@@ -369,10 +369,10 @@ function showModifierChoices(){
  if(modMenu){
   const old=modMenu.value;
   const modChoices=eligible.improvements.filter(x=>!picked.includes(x.id));
-  modMenu.innerHTML='<option value="">'+(modChoices.length?'Selecione uma melhoria':'Nenhuma melhoria oficial compatível')+'</option>'+modChoices.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' — '+safe(window.NEX_ITEM_MODIFIER_SUMMARY?.(x,'improvement')||x.note)+'</option>').join('');
+  modMenu.innerHTML='<option value="">Nenhuma Melhoria</option>'+modChoices.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' — '+safe(window.NEX_ITEM_MODIFIER_SUMMARY?.(x,'improvement')||x.note)+'</option>').join('');
   if([...modMenu.options].some(x=>x.value===old))modMenu.value=old;
   modMenu.disabled=!modChoices.length;
-  const add=by('nexEditorFields').querySelector('[data-nex-add-modifier]');if(add)add.disabled=modMenu.disabled;
+  const add=by('nexEditorFields').querySelector('[data-nex-add-modifier]');if(add)add.disabled=modMenu.disabled||!modMenu.value;
  }
  const curseMenu=by('nexEditorCurseChoice');
  if(curseMenu){
@@ -904,7 +904,7 @@ modal.addEventListener('click',event=>{
  const addMod=event.target.closest('[data-nex-add-modifier]');
  if(addMod){
   const id=by('nexEditorModifierChoice')?.value,existing=readEditorJson('modifiers');
-  if(id&&!existing.includes(id)&&window.NEX_ITEM_MODS?.options(currentEditorItem()).improvements.some(x=>x.id===id))writeEditorJson('modifiers',[...existing,id]);
+  if(id&&!existing.includes(id)&&window.NEX_ITEM_MODS?.options(currentEditorItem()).improvements.some(x=>x.id===id)){by('nexEditorModifierChoice').value='';writeEditorJson('modifiers',[...existing,id]);}
   return;
  }
  const removeMod=event.target.closest('[data-nex-remove-modifier]');
@@ -967,7 +967,7 @@ function refreshLinkedAttacks(){
   if(item&&detail(item).category==='Arma')syncAttackFromWeapon(item,item.name);
  }
 }
-by('nexEditorForm').addEventListener('change',event=>{if(event.target.matches('[data-edit="baseTier"],[data-edit="category"],[data-edit="kind"],[data-edit="spaces"],#nexEditorCurseChoice'))showModifierChoices();});
+by('nexEditorForm').addEventListener('change',event=>{if(event.target.matches('[data-edit="baseTier"],[data-edit="category"],[data-edit="kind"],[data-edit="spaces"],#nexEditorModifierChoice,#nexEditorCurseChoice'))showModifierChoices();});
 by('nexEditorForm').addEventListener('submit',event=>{
  event.preventDefault();const item=find(current);if(!item)return;
  const values=Object.fromEntries([...by('nexEditorFields').querySelectorAll('[data-edit]')].map(el=>[el.dataset.edit,el.value]));
