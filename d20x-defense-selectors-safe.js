@@ -78,15 +78,27 @@ function inventorySelection(d){
 }
 function allowedArmor(profs,kind){return !kind||(kind==='leve'?profs.has('Proteções leves'):profs.has('Proteções pesadas'));}
 let resistanceEditorIndex=null; // null = fechado; -1 = nova; >=0 = editar
+function automaticResistanceRows(){
+ const rows=typeof window.NEX_OFFICIAL_RESISTANCES==='function'?window.NEX_OFFICIAL_RESISTANCES():[];
+ const linked=inventorySelection(data());
+ if(linked.active?.kind==='pesada')for(const kind of heavyResistances)rows.push({kind,bonus:2,source:'Proteção pesada'});
+ const itemRD=Number(window.NEX_ITEM_MODS?.equippedBonuses?.(state.items)?.damageReduction)||0;
+ if(itemRD>0)rows.push({kind:'Outro',bonus:itemRD,source:'Itens equipados'});
+ return rows.filter(r=>Number(r.bonus)>0);
+}
 function renderResistanceLabels(){
  const panel=$('nexDefResLabels');
  if(!panel)return;
+ const automatic=automaticResistanceRows();
+ const signature=JSON.stringify([data().resistances,automatic]);
+ if(panel.dataset.resSignature===signature)return;
+ panel.dataset.resSignature=signature;
  panel.innerHTML=data().resistances.map((r,i)=>{
   if(!r||!r.kind)return '';
   const kind=escape(r.kind),value=Math.max(0,Math.min(99,Number(r.bonus)||0));
   return '<span class="nex-def-role">'+kind+' · '+value+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar resistência '+kind+'" title="Editar resistência">✎</button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover resistência '+kind+'" title="Remover resistência">×</button></span>';
- }).join('')+(typeof window.NEX_OFFICIAL_RESISTANCES==='function'?window.NEX_OFFICIAL_RESISTANCES():[]).map(r=>
-  '<span class="nex-def-role" title="Resistência da origem aplicada automaticamente">'+escape(r.kind)+' · '+Math.max(0,Math.min(99,Number(r.bonus)||0))+' <small>· '+escape(r.source)+' · Automática</small></span>'
+ }).join('')+automatic.map(r=>
+  '<span class="nex-def-role" title="Resistência aplicada automaticamente">'+escape(r.kind==='Outro'?'RD geral':r.kind)+' · '+Math.max(0,Math.min(99,Number(r.bonus)||0))+' <small>· '+escape(r.source)+' · Automática</small></span>'
  ).join('');
 }
 function updateReadout(){
@@ -201,7 +213,7 @@ document.addEventListener('change',event=>{
  if(event.target.id==='class'||event.target.id==='origin')queueMicrotask(()=>{render();});
 });
 const powerList=$('powerList');
-if(powerList)new MutationObserver(()=>{updateReadout();}).observe(powerList,{childList:true});
+if(powerList)new MutationObserver(()=>{updateReadout();renderResistanceLabels();}).observe(powerList,{childList:true});
 // Atualiza apenas as opções do seletor quando o inventário é redesenhado.
 if(typeof renderInventory==='function'){
  const previousRenderInventory=renderInventory;
@@ -219,6 +231,18 @@ document.addEventListener('change',event=>{
   render();
  });
 });
+// Recalcula após alterações de PV, NEX, poderes e efeitos temporários.
+if(typeof renderStats==='function'){
+ const previousRenderStats=renderStats;
+ renderStats=function(){
+  const result=previousRenderStats.apply(this,arguments);
+  renderResistanceLabels();
+  return result;
+ };
+}
+document.addEventListener('input',()=>queueMicrotask(renderResistanceLabels));
+document.addEventListener('change',()=>queueMicrotask(renderResistanceLabels));
+document.addEventListener('click',()=>queueMicrotask(renderResistanceLabels));
 data();
 // A proteção é derivada exclusivamente dos itens do inventário; fichas antigas são mantidas.
 render();
