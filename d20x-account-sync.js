@@ -1,10 +1,10 @@
 /* D20X: autenticação, armazenamento local e importação legada somente leitura. */
-import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,updateProfile} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
-import {getFirestore,collection,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,updateProfile} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
+import {getFirestore,collection,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 const cfg=window.NEX_FIREBASE_CONFIG;
 const panel=document.createElement('dialog');panel.id='nexAccountDialog';
-panel.innerHTML=`<div class="nex-account-heading"><strong>Conta D20X</strong><button type="button" id="nexAccountClose" aria-label="Fechar">×</button></div><p id="nexAccountStatus">Conectando ao serviço de contas…</p><div id="nexAccountGuest"><p style="font-size:12px;line-height:1.5">O Firebase autentica a conta. Fichas pessoais são salvas neste navegador; dados antigos podem ser importados da nuvem. Use um apelido em vez de nome completo e não inclua dados pessoais nas fichas. <a href="./licenca-d20x.html#direitos-dados" style="color:inherit;text-decoration:underline">Conheça o tratamento de dados e as limitações atuais</a>.</p><button type="button" id="nexAccountGoogle" class="nex-account-google"><span aria-hidden="true">G</span> Continuar com Google</button><div class="nex-account-separator">ou usar e-mail</div><div class="nex-account-modes" role="group" aria-label="Acesso à conta"><button type="button" id="nexAccountModeLogin" aria-pressed="true">Entrar</button><button type="button" id="nexAccountModeCreate" aria-pressed="false">Criar conta</button></div><form id="nexAccountForm"><div id="nexAccountRegistration" hidden><label>Apelido para exibição<input id="nexAccountName" autocomplete="nickname" type="text" maxlength="60"></label></div><label>E-mail<input id="nexAccountEmail" autocomplete="email" type="email" required></label><label>Senha<input id="nexAccountPassword" autocomplete="current-password" type="password" minlength="6" required></label><div id="nexAccountConfirmation" hidden><label>Confirmar senha<input id="nexAccountConfirm" autocomplete="new-password" type="password" minlength="6"></label><small>Use um nome de exibição e confirme sua senha para criar a conta.</small></div><div class="nex-account-actions"><button type="submit" id="nexAccountSubmit">Entrar na conta</button><button type="button" id="nexAccountReset">Recuperar senha</button></div></form></div><div id="nexAccountConnected" hidden><p id="nexAccountWho"></p><p class="nex-account-help">Suas fichas pessoais ficam neste navegador. Faça cópias antes de limpar os dados do site. Campanhas compartilhadas e links de homebrew usam serviços remotos próprios.</p><div class="nex-account-actions"><button id="nexAccountLogout" type="button">Sair da conta</button><button id="nexAccountRecover" type="button">Importar dados antigos da nuvem</button><button id="nexAccountPrivacy" type="button">Gerenciar dados antigos</button></div></div><small id="nexAccountMessage" role="status"></small>`;
+panel.innerHTML=`<div class="nex-account-heading"><strong>Conta D20X</strong><button type="button" id="nexAccountClose" aria-label="Fechar">×</button></div><p id="nexAccountStatus">Conectando ao serviço de contas…</p><div id="nexAccountGuest"><p style="font-size:12px;line-height:1.5">O Firebase autentica a conta. Fichas pessoais são salvas neste navegador; dados antigos podem ser importados da nuvem. Use um apelido em vez de nome completo e não inclua dados pessoais nas fichas. <a href="./licenca-d20x.html#direitos-dados" style="color:inherit;text-decoration:underline">Conheça o tratamento de dados e as limitações atuais</a>.</p><button type="button" id="nexAccountGoogle" class="nex-account-google"><span aria-hidden="true">G</span> Continuar com Google</button><button type="button" id="nexAccountGoogleRedirect" class="nex-account-google" hidden>Entrar pelo Google sem janela</button><div class="nex-account-separator">ou usar e-mail</div><div class="nex-account-modes" role="group" aria-label="Acesso à conta"><button type="button" id="nexAccountModeLogin" aria-pressed="true">Entrar</button><button type="button" id="nexAccountModeCreate" aria-pressed="false">Criar conta</button></div><form id="nexAccountForm"><div id="nexAccountRegistration" hidden><label>Apelido para exibição<input id="nexAccountName" autocomplete="nickname" type="text" maxlength="60"></label></div><label>E-mail<input id="nexAccountEmail" autocomplete="email" type="email" required></label><label>Senha<input id="nexAccountPassword" autocomplete="current-password" type="password" minlength="6" required></label><div id="nexAccountConfirmation" hidden><label>Confirmar senha<input id="nexAccountConfirm" autocomplete="new-password" type="password" minlength="6"></label><small>Use um nome de exibição e confirme sua senha para criar a conta.</small></div><div class="nex-account-actions"><button type="submit" id="nexAccountSubmit">Entrar na conta</button><button type="button" id="nexAccountReset">Recuperar senha</button></div></form></div><div id="nexAccountConnected" hidden><p id="nexAccountWho"></p><p class="nex-account-help">Suas fichas pessoais ficam neste navegador. Faça cópias antes de limpar os dados do site. Campanhas compartilhadas e links de homebrew usam serviços remotos próprios.</p><div class="nex-account-actions"><button id="nexAccountLogout" type="button">Sair da conta</button><button id="nexAccountRecover" type="button">Importar dados antigos da nuvem</button><button id="nexAccountPrivacy" type="button">Gerenciar dados antigos</button></div></div><small id="nexAccountMessage" role="status"></small>`;
 const css=document.createElement('style');css.textContent=`
 #nexAccountOpen{border:1px solid #9d3543;border-radius:8px;background:#32171d;color:#fff;padding:8px 13px;font-weight:700;cursor:pointer}
 #nexAccountDialog{width:min(94vw,460px);max-height:88vh;overflow:auto;border:1px solid #a34250;border-radius:12px;padding:20px;background:#141114;color:#fff;box-shadow:0 20px 70px #000a}
@@ -489,14 +489,24 @@ else{
    try{await sendPasswordResetEmail(auth,current.email);profileStatus('Se o e-mail estiver habilitado para senha, você receberá um link para alterá-la.');}
    catch(error){profileStatus('Não foi possível enviar o link: '+(error?.code||'tente novamente'));}
  };
+ const redirectButton=$('nexAccountGoogleRedirect');
+ let googleAttempt=0;
+ const googleProvider=()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return provider;};
+ redirectButton.onclick=async()=>{
+   redirectButton.disabled=true;
+   message('Redirecionando para a página oficial do Google…');
+   try{await signInWithRedirect(auth,googleProvider());}catch(error){message('Não foi possível redirecionar: '+(error?.code||'erro desconhecido'));redirectButton.disabled=false;}
+ };
+ void getRedirectResult(auth).then(result=>{if(result?.user)message('Login Google realizado. Preparando armazenamento local…');}).catch(error=>{redirectButton.hidden=false;message('O retorno do Google falhou: '+(error?.code||'erro desconhecido'));});
  $('nexAccountGoogle').onclick=async()=>{
   const button=$('nexAccountGoogle');
   button.disabled=true;
   message('Abrindo login do Google…');
+  const attempt=++googleAttempt;
+  redirectButton.hidden=true;
+  const timeout=setTimeout(()=>{if(attempt!==googleAttempt||auth.currentUser)return;redirectButton.hidden=false;message('A janela do Google ainda não respondeu. Feche a janela em branco e tente novamente ou use o login sem janela.');},12000);
   try{
-   const provider=new GoogleAuthProvider();
-   provider.setCustomParameters({prompt:'select_account'});
-   await signInWithPopup(auth,provider);
+   await signInWithPopup(auth,googleProvider());
    message('Login Google realizado. Preparando armazenamento local…');
   }catch(error){
    const msg={
@@ -507,9 +517,10 @@ else{
     'auth/account-exists-with-different-credential':'Este e-mail já está associado a outro método de login. Entre pelo método original.',
     'auth/network-request-failed':'Erro de conexão. Confira sua internet.'
    };
+   redirectButton.hidden=false;
    message(msg[error?.code]||'Falha no login Google: '+(error?.code||'erro desconhecido'));
    console.warn('D20X Google Auth:',error?.code||'erro desconhecido');
-  }finally{button.disabled=false;}
+  }finally{clearTimeout(timeout);button.disabled=false;}
  };
  let accountMode='login';
  function selectAccountMode(mode){
