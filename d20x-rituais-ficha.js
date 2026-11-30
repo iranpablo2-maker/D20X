@@ -30,6 +30,7 @@ function nexRitualArtIndexFor(ritual){
  return nexRitualArtIndexes.get(name);
 }
 function nexRitualArtHTML(ritual){
+ if(canonical(ritual.name)==='amaldicoar arma')return '';
  const index=nexRitualArtIndexFor(ritual);
  if(!Number.isInteger(index)||index<0||index>=nexRitualArtNames.length)return '';
  const col=index%8,row=Math.floor(index/8);
@@ -119,7 +120,14 @@ function ritualTypes(r){
 function renderChoices(){
  const q=canonical($('nexRitualSearch').value.trim()),src=$('nexRitualSource').value,circle=$('nexRitualCircleFilter').value,kind=$('nexRitualTypeFilter').value;
  const options=catalogue().filter(r=>(src==='Todos'||(src==='Arquivos Secretos'?String(r.source||'').startsWith('Arquivos Secretos'):r.source===src))&&(!circle||String(r.circle)===circle)&&(!kind||ritualTypes(r).includes(kind))&&(!q||canonical(r.name+' '+r.element+' '+r.source).includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.circle-b.circle);
- $('nexRitualChoices').innerHTML=options.length?options.map(r=>{
+ const isElementChoice=r=>r.source==='Livro básico'&&canonical(r.name)==='amaldicoar arma';
+ const variants=options.filter(isElementChoice);
+ const grouped=options.filter((r,i)=>!isElementChoice(r)||i===options.findIndex(isElementChoice));
+ $('nexRitualChoices').innerHTML=grouped.length?grouped.map(r=>{
+  if(isElementChoice(r)){
+   const available=variants.filter(v=>!state.rituals.some(x=>x.catalogKey===v.key||(canonical(x.name)===canonical(v.name)&&x.element===v.element&&Number(x.circle)===Number(v.circle))));
+   return '<div class="nex-ritual-option"><div><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small><label>Elemento <select data-r-element><option value="">Selecione o elemento</option>'+available.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.element)+'</option>').join('')+'</select></label></div><button type="button" data-r-element-add class="btn sm" disabled>'+(available.length?'Adicionar':'Adicionado')+'</button></div>';
+  }
   const locked=state.class==='Ocultista'&&r.circle>circleAccess();
   const already=state.rituals.some(x=>x.catalogKey===r.key);
   return '<div class="nex-ritual-option"><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+esc(r.circle)+'º círculo · '+esc(r.source)+'</small>'+(window.NEX_RITUAL_PUBLICATION?.(r)?'<small>'+esc(window.NEX_COMPACT_ABILITY_TEXT?.(r.description||r.note||'')?.summary||r.description||r.note||'Consulte a publicação oficial.')+'</small>':'')+'</div><button type="button" data-r-key="'+esc(r.key)+'" '+(locked||already?'disabled':'')+' class="btn sm">'+(already?'Adicionado':locked?'Bloqueado':'Adicionar')+'</button></div>';
@@ -184,7 +192,7 @@ function render(){
  list.innerHTML=(state.rituals||[]).length?state.rituals.map(r=>{
   const d=metadata(r),cost=Math.max(1,(costByCircle[Number(r.circle)]||1)+Math.max(0,Number(r.extra)||0)-(typeof nexRitualPowerReduction==='function'?nexRitualPowerReduction(r,d):0));
   const blocked=state.class==='Ocultista'&&Number(r.circle)>circleAccess();
-  return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details><summary><span class="nex-ritual-arrow">⌃</span>'+nexRitualArtHTML(r)+'<strong>'+esc(r.name)+'</strong></summary>'+
+  return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details><summary><span class="nex-ritual-arrow">⌃</span>'+nexRitualArtHTML(r)+'<strong>'+esc(r.name)+(canonical(r.name)==='amaldicoar arma'?' · '+esc(r.element):'')+'</strong></summary>'+
    '<div class="nex-ritual-detail"><div class="nex-ritual-pill nex-ritual-'+esc(r.element)+'">'+esc(r.element).toUpperCase()+' '+esc(r.circle)+'</div>'+
    '<p class="nex-ritual-summary">'+esc(window.NEX_RITUAL_PUBLICATION?.(d)?(window.NEX_COMPACT_ABILITY_TEXT?.(d.guide||d.note||d.description||'Efeito específico não cadastrado; os parâmetros disponíveis estão abaixo.')?.summary||(d.guide||d.note||d.description||'Efeito específico não cadastrado; os parâmetros disponíveis estão abaixo.')):(d.guide||d.note||d.description||'Efeito específico não cadastrado; os parâmetros disponíveis estão abaixo.'))+'</p>'+
    '<p class="nex-ritual-params">'+ritualParamLine(d)+'</p>'+
@@ -207,7 +215,13 @@ $('nexRitualSearch').addEventListener('input',renderChoices);
 $('nexRitualSource').addEventListener('change',renderChoices);
 $('nexRitualCircleFilter').addEventListener('change',renderChoices);
 $('nexRitualTypeFilter').addEventListener('change',renderChoices);
+$('nexRitualChoices').addEventListener('change',e=>{
+ if(!e.target.matches('[data-r-element]'))return;
+ const button=e.target.closest('.nex-ritual-option')?.querySelector('[data-r-element-add]');if(button)button.disabled=!e.target.value;
+});
 $('nexRitualChoices').addEventListener('click',e=>{
+ const pick=e.target.closest('[data-r-element-add]');
+ if(pick&&!pick.disabled){const key=pick.closest('.nex-ritual-option')?.querySelector('[data-r-element]')?.value;const r=catalogue().find(x=>x.key===key&&canonical(x.name)==='amaldicoar arma'&&x.source==='Livro básico');if(r&&!state.rituals.some(x=>x.catalogKey===r.key||(canonical(x.name)===canonical(r.name)&&x.element===r.element&&Number(x.circle)===Number(r.circle))))addRecord(r);return;}
  const button=e.target.closest('[data-r-key]');if(!button||button.disabled)return;
  const r=catalogue().find(x=>x.key===button.dataset.rKey);if(r)addRecord(r);
 });
