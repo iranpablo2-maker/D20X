@@ -12,17 +12,17 @@
 body{background-color:var(--nex-ui-bg)}
 .topbar{
  background:rgba(13,12,15,.97)!important;
- border-bottom:1px solid #552731!important;
+ border-bottom:1px solid #A92837!important;
  box-shadow:0 4px 24px #0008!important;
 }
 .topbar .topinner{gap:14px}
 .topbar .brand-mark{
- border-color:#93414b!important;
+ border-color:#A92837!important;
  box-shadow:0 0 0 3px #8d202318!important;
 }
 #n17Drawer.n17-drawer{
  background:linear-gradient(180deg,#191317,#0d0d10)!important;
- border-right:1px solid #5e2a36!important;
+ border-right:1px solid #A92837!important;
  box-shadow:12px 0 45px #000a!important;
 }
 #n17Drawer.n17-drawer h2{letter-spacing:.14em}
@@ -34,7 +34,7 @@ body{background-color:var(--nex-ui-bg)}
 }
 #n17Drawer.n17-drawer button[data-n17-action]:hover,
 #n17Drawer.n17-drawer button[data-n17-action]:focus-visible{
- background:#301a22!important;
+ background:#A92837!important;
  border-color:#ad4858!important;
 }
 #mainMenu{
@@ -43,7 +43,7 @@ body{background-color:var(--nex-ui-bg)}
 }
 #mainMenu .home-hero{
  padding:clamp(25px,4.1vw,51px)!important;
- border:1px solid #66303b!important;
+ border:1px solid #A92837!important;
  border-radius:16px!important;
  background:
  radial-gradient(ellipse at 88% 5%,#95283833,transparent 51%),
@@ -117,9 +117,9 @@ body{background-color:var(--nex-ui-bg)}
 }
 #mainMenu .home-tile .symbol{
  width:43px!important;height:43px!important;
- border:1px solid #75333e!important;
+ border:1px solid #A92837!important;
  border-radius:10px!important;
- background:linear-gradient(145deg,#602732,#3a1e27)!important;
+ background:linear-gradient(145deg,#A92837,#3a1e27)!important;
  color:#ffdce1!important;
  font-size:23px!important;
 }
@@ -136,7 +136,7 @@ body{background-color:var(--nex-ui-bg)}
 #mainMenu .home-agent{padding:20px!important}
 #mainMenu .home-agent:hover,
 #agentsPanel .agent-card:hover,
-#campaignPanel .campaign-entry:hover{border-color:#87414c!important}
+#campaignPanel .campaign-entry:hover{border-color:#A92837!important}
 #campaignPanel .campaign-form{
  border-color:#48333c!important;
  background:#19161b!important;
@@ -151,7 +151,7 @@ body{background-color:var(--nex-ui-bg)}
 #mainMenu .btn.primary,
 #agentsPanel .btn.primary,
 #campaignPanel .btn.primary{
- background:#9b2939!important;
+ background:#A92837!important;
  border-color:#cb4d5e!important;
  color:white!important;
 }
