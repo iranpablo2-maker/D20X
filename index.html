@@ -5922,11 +5922,20 @@ function abilityRecords(){
   if(step){
    const [cls,stage]=step,choice=C.b150Avatar?.[cls]||{};
    if(stage===1){
-    const elementField=sel('Elemento',choice.element?elements.filter(([v])=>v===choice.element):[['','Selecione'],...elements],choice.element);
-    const attributeField=cls==='Combatente'?sel('Atributo para PE',[['sim','Atributo do elemento'],['nao','Presença']],choice.useAttr===false?'nao':'sim'):'';
-    return '<div class="nex-auto-effect d20x-avatar-controls"><div class="d20x-avatar-fields">'+elementField+attributeField+'</div><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+btn('b150NewDay','Novo dia')+'</div></div>';
+    const elementField=sel('Elemento da transformação',choice.element?elements.filter(([v])=>v===choice.element):[['','Selecione'],...elements],choice.element);
+    const attributeField=cls==='Combatente'&&Number(state.nex)>=40?sel('Atributo para calcular PE',[['sim','Atributo do elemento'],['nao','Presença']],choice.useAttr===false?'nao':'sim'):'';
+    if(cls!=='Combatente')return '<div class="nex-auto-effect d20x-avatar-controls"><div class="d20x-avatar-fields">'+elementField+'</div><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+btn('b150NewDay','Novo dia')+'</div></div>';
+    const status=choice.active?'Manifestação registrada hoje':'Manifestação diária pendente';
+    return '<div class="nex-auto-effect d20x-avatar-controls d20x-monstruoso-controls"><div class="d20x-avatar-fields">'+elementField+attributeField+'</div><small class="d20x-avatar-status">'+escape(status)+'</small><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+(choice.active?btn('b150NewDay','Novo dia'):'')+'</div></div>';
    }
-   if(!p||p.cls!==cls)return box('','Selecione o elemento na primeira habilidade.');
+   if(!p||p.cls!==cls)return box('','Selecione e registre o elemento em Ser Amaldiçoado.');
+   if(cls==='Combatente'){
+    const types={Sangue:'Balístico e Sangue',Morte:'Perfuração e Morte',Conhecimento:'Balístico e Conhecimento',Energia:'Corte, Eletricidade, Fogo e Energia'+(p.stage>=3?', Químico':'')}[p.element];
+    const attr={Sangue:'Força',Morte:'Vigor',Conhecimento:'Intelecto',Energia:'Agilidade'}[p.element];
+    const summary='<div class="d20x-avatar-summary"><span>Elemento <strong>'+escape(p.element)+'</strong></span><span>RD atual <strong>'+(p.active?5*p.stage:0)+'</strong></span></div><small>'+escape(types)+'</small>';
+    const detail=stage===2?'PE: '+(p.choice.useAttr===false?'Presença':attr):stage===3?'Presença −1 · benefícios do elemento':stage===4?'Benefícios permanentes · registro diário separado':'';
+    return '<div class="nex-auto-effect d20x-avatar-controls d20x-monstruoso-controls">'+summary+'<small>'+escape(detail)+'</small>'+(stage===3&&p.element==='Sangue'?act('Rolar chance defensiva',!p.active):'')+'</div>';
+   }
    if(cls==='Especialista'&&stage>=2&&p.element==='Morte')return box(act('Rolar PV temporários da cena',!!S.b150AvatarTemp),'Benefício-base de RPG, sem ajustes opcionais.');
    if(cls==='Combatente'&&stage===3&&p.element==='Sangue')return box(act('Rolar chance de benefício defensivo'),'Teste de probabilidade; aplicação ao evento fica com a mesa.');
    return box('','Modificadores numéricos da trilha registrados na ficha. Demais efeitos requerem resolução manual.');
@@ -9146,5 +9155,15 @@ root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const
 #sheetScreen .d20x-avatar-fields select{width:100%;min-width:0;border-color:#A92837!important}
 #sheetScreen .d20x-avatar-actions button{width:100%;min-width:0;background:#A92837!important;border:1px solid #A92837!important;color:white!important;min-height:34px}
 #sheetScreen .d20x-avatar-actions button:disabled{opacity:.65}
+</style>
+<style id="d20x-monstruoso-final">
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-monstruoso-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#sheetScreen #n16AbilityList .d20x-monstruoso-controls .d20x-avatar-fields{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important;gap:8px!important}
+#sheetScreen #n16AbilityList .d20x-monstruoso-controls .d20x-avatar-actions{display:flex!important;gap:8px!important;align-items:center!important;flex-wrap:wrap!important}
+#sheetScreen #n16AbilityList .d20x-monstruoso-controls .d20x-avatar-actions button:first-child{background:#A92837!important;border-color:#A92837!important;flex:1}
+#sheetScreen #n16AbilityList .d20x-monstruoso-controls .d20x-avatar-summary{display:flex;flex-wrap:wrap;gap:8px}
+#sheetScreen #n16AbilityList .d20x-monstruoso-controls .d20x-avatar-summary span{border:1px solid #A92837;border-radius:4px;padding:4px 8px;background:#25161b;font-size:11px}
+#sheetScreen #n16AbilityList .d20x-monstruoso-controls .d20x-avatar-summary strong{margin-left:4px;color:#fff}
+#sheetScreen #n16AbilityList .d20x-monstruoso-controls small{color:#c5bfc4!important}
 </style>
 </body></html>
