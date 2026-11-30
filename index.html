@@ -6369,6 +6369,8 @@ function abilityRecords(){
    for(const entry of list.querySelectorAll('[data-nex-ability-id]')){
      const isTrail=/^Trilha\b/i.test(entry.querySelector('.nex-sheet-ability-source')?.textContent.trim()||'');
      if(isTrail)entry.classList.add('nex-trail-compact');
+     const monsterElement=state.nexAutoChoices?.b150Avatar?.[state.class]?.element;
+     if(/^Trilha: Monstruoso(?: — (?:Especialista|Ocultista))? · NEX /i.test(entry.querySelector('.nex-sheet-ability-source')?.textContent.trim()||'')&&['Sangue','Morte','Conhecimento','Energia'].includes(monsterElement))entry.dataset.d20xMonsterElement=monsterElement;
      if(entry.dataset.nexAbilityId?.endsWith(' (Multifacetado)'))entry.classList.add('d20x-multifacetado-fear-card');
      if(entry.dataset.nexAbilityId?.startsWith('Carteirada|')){
        entry.classList.add('d20x-carteirada-layout');
@@ -9185,6 +9187,19 @@ document.addEventListener('change',function(event){
  }
  state.nexAutoChoices={...(state.nexAutoChoices||{}),b150Avatar:{...(state.nexAutoChoices?.b150Avatar||{}),Combatente:next}};
  save();renderStats();window.NEX_REFRESH_RESISTANCES?.();
+ for(const entry of document.querySelectorAll('#n16AbilityList .nex-sheet-ability-entry')){
+  if(/^Trilha: Monstruoso · NEX /i.test(entry.querySelector('.nex-sheet-ability-source')?.textContent.trim()||''))entry.dataset.d20xMonsterElement=next.element;
+ }
 },true);
 </script>
+<style id="d20x-monstruoso-element-cards">
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element]{background-color:#202023!important;background-image:linear-gradient(180deg,rgba(10,8,14,.48),rgba(10,8,14,.70)),var(--d20x-monster-art)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;overflow:hidden}
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element][data-d20x-monster-element="Sangue"]{--d20x-monster-art:url("./assets/rituais/sangue-carta.webp?v=20261126")}
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element][data-d20x-monster-element="Morte"]{--d20x-monster-art:url("./assets/rituais/morte-carta.webp?v=20261126")}
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element][data-d20x-monster-element="Conhecimento"]{--d20x-monster-art:url("./assets/rituais/conhecimento-carta.webp?v=20261126")}
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element][data-d20x-monster-element="Energia"]{--d20x-monster-art:url("./assets/rituais/energia-carta.webp?v=20261126")}
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element]>summary{background:rgba(9,8,12,.18)!important;color:#fff!important;text-shadow:0 1px 3px #000}
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element]>.nexv16-detail{background:rgba(8,7,10,.64)!important;color:#f2f2f4!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element] .nex-ability-description{background:transparent!important}
+</style>
 </body></html>
