@@ -55,7 +55,7 @@ function addPanel(input,html){
  return container;
 }
 addPanel(origin.armor,'<div id="nexDefArmorDisplay" role="status" aria-live="polite">Nenhuma proteção equipada</div><small id="nexDefArmorNote"></small>');
-addPanel(origin.resist,'<div id="nexDefResLabels" class="nex-def-roles" aria-label="Resistências adicionadas"></div><div id="nexDefResList"></div><button type="button" id="nexDefAddRes">+ Adicionar resistência</button><small>Escolha o tipo e o valor da resistência. Edite pelos campos abaixo ou remova pela etiqueta.</small>');
+addPanel(origin.resist,'<div id="nexDefAutoResLabels" class="nex-def-roles" aria-label="RD automática" role="status"></div><div id="nexDefResLabels" class="nex-def-roles" aria-label="Resistências manuais"></div><div id="nexDefResList"></div><button type="button" id="nexDefAddRes">+ Adicionar resistência</button><small>Escolha o tipo e o valor da resistência. Edite pelos campos abaixo ou remova pela etiqueta.</small>');
 addPanel(origin.prof,'<div id="nexDefProfLabels" class="nex-def-roles"></div><select id="nexDefExtraProf" aria-label="Adicionar proficiência concedida pelo mestre ou homebrew"></select><button type="button" id="nexDefAddProf">Adicionar proficiência extra</button><small>Proficiências da classe e poderes reconhecidos são automáticas; extras são escolhas manuais.</small>');
 const armorOpts=[['','Sem proteção',0]];
 const heavyResistances=['Balístico','Corte','Impacto','Perfuração'];
@@ -79,7 +79,7 @@ function inventorySelection(d){
 function allowedArmor(profs,kind){return !kind||(kind==='leve'?profs.has('Proteções leves'):profs.has('Proteções pesadas'));}
 let resistanceEditorIndex=null; // null = fechado; -1 = nova; >=0 = editar
 function automaticResistanceRows(){
- const rows=typeof window.NEX_OFFICIAL_RESISTANCES==='function'?window.NEX_OFFICIAL_RESISTANCES():[];
+ const rows=typeof window.NEX_OFFICIAL_RESISTANCES==='function'?[...window.NEX_OFFICIAL_RESISTANCES()]:[];
  const linked=inventorySelection(data());
  if(linked.active?.kind==='pesada')for(const kind of heavyResistances)rows.push({kind,bonus:2,source:'Proteção pesada'});
  const itemRD=Number(window.NEX_ITEM_MODS?.equippedBonuses?.(state.items)?.damageReduction)||0;
@@ -90,16 +90,21 @@ function renderResistanceLabels(){
  const panel=$('nexDefResLabels');
  if(!panel)return;
  const automatic=automaticResistanceRows();
- const signature=JSON.stringify([data().resistances,automatic]);
+ const autoPanel=$('nexDefAutoResLabels');
+ const autoSignature=JSON.stringify(automatic);
+ if(autoPanel&&autoPanel.dataset.resSignature!==autoSignature){
+  autoPanel.dataset.resSignature=autoSignature;
+  autoPanel.innerHTML=automatic.map(r=>'<span class="nex-def-role" title="'+escape(r.source)+'" style="border-color:#a94350"><strong>RD '+Math.max(0,Number(r.bonus)||0)+' · '+escape(r.kind==='Outro'?'Geral':r.kind)+'</strong><small>· '+escape(r.source)+'</small></span>').join('');
+  autoPanel.hidden=!automatic.length;
+ }
+ const signature=JSON.stringify(data().resistances);
  if(panel.dataset.resSignature===signature)return;
  panel.dataset.resSignature=signature;
  panel.innerHTML=data().resistances.map((r,i)=>{
   if(!r||!r.kind)return '';
   const kind=escape(r.kind),value=Math.max(0,Math.min(99,Number(r.bonus)||0));
-  return '<span class="nex-def-role">'+kind+' · '+value+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar resistência '+kind+'" title="Editar resistência">✎</button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover resistência '+kind+'" title="Remover resistência">×</button></span>';
- }).join('')+automatic.map(r=>
-  '<span class="nex-def-role" title="Resistência aplicada automaticamente">'+escape(r.kind==='Outro'?'RD geral':r.kind)+' · '+Math.max(0,Math.min(99,Number(r.bonus)||0))+' <small>· '+escape(r.source)+' · Automática</small></span>'
- ).join('');
+  return '<span class="nex-def-role">'+kind+' · '+value+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar resistência '+kind+'">✎</button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover resistência '+kind+'">×</button></span>';
+ }).join('');
 }
 function updateReadout(){
  const d=data(),base=profs(),all=new Set([...base,...d.extraProficiencies.filter(x=>names.includes(x))]);
@@ -243,6 +248,8 @@ if(typeof renderStats==='function'){
 document.addEventListener('input',()=>queueMicrotask(renderResistanceLabels));
 document.addEventListener('change',()=>queueMicrotask(renderResistanceLabels));
 document.addEventListener('click',()=>queueMicrotask(renderResistanceLabels));
+// Também cobre atualizações assíncronas e troca de ficha sem evento de formulário.
+setInterval(()=>{const panel=$('nexDefAutoResLabels');if(panel&&panel.closest('#sheetScreen')?.getClientRects().length)renderResistanceLabels();},400);
 data();
 // A proteção é derivada exclusivamente dos itens do inventário; fichas antigas são mantidas.
 render();
