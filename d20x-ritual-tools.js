@@ -319,7 +319,6 @@ function drawLearned(){
    const required=version==='Discente'?Number(d.discenteCircle)||requirement(d.discente):version==='Verdadeiro'?Number(d.verdadeiroCircle)||requirement(d.verdadeiro):0;
    const price=finalPrice(r,version,0),needsCost=version!=='Normal'&&enhancePrice(enhanced)===null;
    const blockReason=!optionAvailable?'Versão não disponível':
-    required>allowedCircle||Number(r.circle)>allowedCircle?'Bloqueado pelo NEX':
     false?'Dados não cadastrados':
     isHeal&&config.healDice&&!rollSimpleDicePattern(config.healDice)?'Dados não cadastrados':
     price>availableTurnPE()?'Limite de PE neste turno':
@@ -378,7 +377,6 @@ function quickDamageRoll(rid,version='Normal'){
  const validVersion=version==='Normal'||(version==='Discente'&&hasEnhance(d.discente))||(version==='Verdadeiro'&&hasEnhance(d.verdadeiro));
  if(!validVersion){toast('Versão indisponível.');return;}
  const required=version==='Discente'?Number(d.discenteCircle)||requirement(enhance):version==='Verdadeiro'?Number(d.verdadeiroCircle)||requirement(enhance):0;
- if(Number(r.circle)>permittedCircle()||required>permittedCircle()){toast('Bloqueado pelo NEX.');return;}
  const cost=finalPrice(r,version,0);
  if(version!=='Normal'&&enhancePrice(enhance)===null){toast('Custo da versão não cadastrado.');return;}
  if(cost>pe()){toast('PE insuficiente.');return;}
@@ -460,7 +458,6 @@ function openCast(rid,requestedVersion='Normal'){
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado nesta ficha.');return;}
- if(Number(r.circle)>permittedCircle()){toast('Este círculo ainda não foi liberado pelo NEX.');return;}
  castingId=String(rid);castCommitted=false;
  const d=info(r);
  const options=['Normal'].concat(hasEnhance(d.discente)||Boolean(d.discenteDice)?['Discente']:[],hasEnhance(d.verdadeiro)||Boolean(d.verdadeiroDice)?['Verdadeiro']:[]);
@@ -513,18 +510,16 @@ function preview(){
  if(costNode)costNode.textContent='Custo total: '+v.total+' PE · PE atuais: '+pe()+' · Disponíveis neste turno: '+availableTurnPE()+' de '+PE_LIMIT()+' PE.';
  let note=v.enhance||'Versão básica. Verifique o limite de PE por turno.';if(v.powerOptions?.notes.length)note+=' · '+v.powerOptions.notes.join(' · ');
  const required=Math.max(requirement(v.enhance),v.v==='Discente'?Number(v.d.discenteCircle)||0:v.v==='Verdadeiro'?Number(v.d.verdadeiroCircle)||0:0);
- const circleBlocked=Number(v.r.circle)>permittedCircle()||(required>0&&required>permittedCircle());
  const turnBlocked=v.total>availableTurnPE(),peBlocked=v.total>pe();
  const missingCost=v.v!=='Normal'&&enhancePrice(v.enhance)===null&&v.extra===0;
  if(turnBlocked)note+=' BLOQUEADO: excede os PE restantes neste turno.';
  if(peBlocked)note+=' PE insuficientes.';
- if(circleBlocked)note+=' Bloqueado: círculo não liberado pelo NEX.';
  if(missingCost)note+=' Informe o PE adicional desta versão.';
  if(missingDice)note+=' Informe os dados do efeito (ex.: 2d6+2).';
  if(effect.type==='Buff')note+=' O buff será registrado para aplicar no alvo; não altera automaticamente os atributos da ficha.';
  if(rulesNode)rulesNode.textContent=note;
  const submit=modal.querySelector('#tkCastForm button[type="submit"]');
- if(submit){submit.disabled=turnBlocked||peBlocked||circleBlocked||missingDice||missingCost||v.powerOptions?.flags.includes('missingCatalyst');submit.title=submit.disabled?'Corrija os dados ou os limites de conjuração':'';}
+ if(submit){submit.disabled=turnBlocked||peBlocked||missingDice||missingCost||v.powerOptions?.flags.includes('missingCatalyst');submit.title=submit.disabled?'Corrija os dados ou os limites de conjuração':'';}
 }
 function rollSimpleDicePattern(expr){
  const matched=/^(\d{1,2})d(\d{1,3})(?:[+-]\d{1,3})?(?:x(\d{1,3}))?$/.exec(String(expr||'').trim().replace(/\s+/g,'').toLowerCase());
@@ -601,7 +596,6 @@ function confirmCast(){
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  if(v!=='Normal'&&enhancePrice(enhance)===null&&extra===0){toast('Informe o custo extra da versão aprimorada.');return;}
  const required=Math.max(requirement(enhance),v==='Discente'?Number(d.discenteCircle)||0:v==='Verdadeiro'?Number(d.verdadeiroCircle)||0:0);
- if(required>permittedCircle()||Number(r.circle)>permittedCircle()){toast('Círculo ainda não liberado para este NEX.');return;}
  if(/Afinidade necessária/i.test(enhance)&&!confirm('O aprimoramento exige afinidade. Confirma que seu personagem cumpre este requisito?'))return;
  if(total>pe()){toast('PE insuficientes: necessários '+total+', disponíveis '+pe()+'.');return;}
  if(total>availableTurnPE()){toast('Limite de PE por turno excedido. Restam '+availableTurnPE()+' PE neste turno.');return;}
