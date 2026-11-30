@@ -337,7 +337,7 @@ function editorFields(d){
    
   '<div class="nex-editor-inline"><input id="nexEditorCustomImprovementName" type="text" maxlength="80" placeholder="Nome da melhoria homebrew" aria-label="Nome da melhoria personalizada"><button type="button" data-nex-add-custom-improvement>Adicionar homebrew</button></div>'+ 
   '<input type="hidden" data-edit="customImprovements" value="'+safe(JSON.stringify(d.customImprovements||[]))+'"><div id="nexEditorCustomImprovementsList" class="nex-editor-upgrade-list"></div>'+
-  '<h3>Maldições</h3><div class="nex-editor-inline"><select id="nexEditorCurseChoice" aria-label="Maldições compatíveis">'+curseOptions.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' · '+safe(x.element)+'</option>').join('')+'</select>'+ 
+  '<h3>Maldições</h3><div class="nex-editor-inline"><select id="nexEditorCurseChoice" aria-label="Maldições compatíveis"><option value="" selected>Nenhuma Maldição</option>'+curseOptions.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' · '+safe(x.element)+'</option>').join('')+'</select>'+ 
   '<button type="button" data-nex-add-curse>Adicionar maldição</button></div>'+
   '<input type="hidden" data-edit="curses" value="'+safe(JSON.stringify(d.curses||[]))+'"><div id="nexEditorCursesList" class="nex-editor-upgrade-list"></div><p id="nexEditorCurseDescription" class="nex-modifier-category-note" aria-live="polite"></p>'+
   '<p id="nexEditorCategoryPreview" class="nex-modifier-category-note"></p>'+
@@ -378,10 +378,10 @@ function showModifierChoices(){
  if(curseMenu){
   const old=curseMenu.value;
   const choices=eligible.curses.filter(x=>!curses.some(c=>c.id===x.id||c.name===x.name)&&!curses.some(c=>rules.oppressive(c.element,x.element)));
-  curseMenu.innerHTML='<option value="">'+(choices.length?'Selecione uma maldição':'Nenhuma maldição oficial compatível')+'</option>'+choices.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' · '+safe(x.element)+'</option>').join('');
+  curseMenu.innerHTML='<option value="">Nenhuma Maldição</option>'+choices.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' · '+safe(x.element)+'</option>').join('');
   if([...curseMenu.options].some(x=>x.value===old))curseMenu.value=old;
   curseMenu.disabled=!choices.length;
-  const add=by('nexEditorFields').querySelector('[data-nex-add-curse]');if(add)add.disabled=curseMenu.disabled;
+  const add=by('nexEditorFields').querySelector('[data-nex-add-curse]');if(add)add.disabled=curseMenu.disabled||!curseMenu.value;
  }
  const list=by('nexEditorModifiersList');
  if(list)list.innerHTML=picked.map(id=>{const x=rules.improvements.find(y=>y.id===id);
@@ -932,6 +932,7 @@ modal.addEventListener('click',event=>{
   if(!selected){toast('Não existe maldição compatível com este item.');return;}
   if(existing.some(x=>x.id===selected.id)){toast('Maldição já aplicada.');return;}
   if(existing.some(x=>rules.oppressive(x.element,selected.element))){toast('Elementos opressores não podem coexistir no mesmo item.');return;}
+  by('nexEditorCurseChoice').value='';
   writeEditorJson('curses',[...existing,{id:selected.id,name:selected.name,element:selected.element}]);
   return;
  }
