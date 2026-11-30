@@ -12,7 +12,7 @@ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim
 const id=()=>('rt'+Date.now().toString(36)+Math.random().toString(36).slice(2,9));
 const baseCost={1:1,2:3,3:6,4:10};
 const maxCost=99;
-const isOccultist=()=>state.class==='Ocultista';
+const canCast=()=>state.class==='Ocultista'||(typeof nex12HasRitualPower==='function'&&nex12HasRitualPower());
 const PE_LIMIT=()=>Math.max(0,(Number(maxValues().peLimit)||0)+(state.origin==='Universitário'?1:0)+(typeof nexRitualCastingLimitBonus==='function'?nexRitualCastingLimitBonus():0));
 const availableTurnPE=()=>PE_LIMIT(); // sem controle manual de turnos: limite é verificado em cada conjuração
 const permittedCircle=()=>typeof nex12RitualAllowed==='function'?Number(nex12RitualAllowed())||0:0;
@@ -237,7 +237,7 @@ style.textContent+="\n#nexTkPanel .tk-dmg-effect{display:block;font-size:10px;li
 style.textContent+="\n#nexTkCastDialog .tk-resistance-panel{margin-top:12px;padding:10px;border:1px solid #664447;border-radius:5px}\n#nexTkCastDialog .tk-resistance-panel strong{font-size:12px}\n#nexTkCastDialog .tk-resistance-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0}\n#nexTkCastDialog .tk-resistance-controls label{font-size:11px;min-width:0}\n#nexTkCastDialog .tk-resistance-controls input{width:100%;box-sizing:border-box}\n#nexTkCastDialog #tkResistanceResult{font-size:11px;margin-top:8px;line-height:1.5}\n";
 document.head.append(style);
 function top(){
- if(!isOccultist()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
+ if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
  host.innerHTML='<div id="tkBody"></div>';
  renderBody();
 }
@@ -370,7 +370,7 @@ function drawGrimoire(){
 }
 function quickDamageRoll(rid,version='Normal'){
  if(['ampliar','acelerar','camuflar','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable)){openCast(rid,version);return;}
- if(!isOccultist()){toast('A conjuração é exclusiva para Ocultistas.');return;}
+ if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado.');return;}
  if(castPowerAvailable('lamina')&&norm(r.name)==='amaldicoar arma'){openCast(rid,version);return;}
@@ -457,7 +457,7 @@ function castPowerOptions(r,d){
  return {cost,flags,notes,barrier,macula};
 }
 function openCast(rid,requestedVersion='Normal'){
- if(!isOccultist()){toast('A conjuração nesta aba é exclusiva para Ocultistas.');return;}
+ if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado nesta ficha.');return;}
  if(Number(r.circle)>permittedCircle()){toast('Este círculo ainda não foi liberado pelo NEX.');return;}
@@ -598,7 +598,7 @@ function confirmCast(){
  if(castCommitted)return;
  const m=castMath();if(!m)return;
  const {r,d,v,total,enhance,extra,powerOptions}=m;
- if(!isOccultist()){toast('Somente Ocultistas podem conjurar nesta aba.');return;}
+ if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  if(v!=='Normal'&&enhancePrice(enhance)===null&&extra===0){toast('Informe o custo extra da versão aprimorada.');return;}
  const required=Math.max(requirement(enhance),v==='Discente'?Number(d.discenteCircle)||0:v==='Verdadeiro'?Number(d.verdadeiroCircle)||0:0);
  if(required>permittedCircle()||Number(r.circle)>permittedCircle()){toast('Círculo ainda não liberado para este NEX.');return;}
@@ -645,7 +645,7 @@ function confirmCast(){
  toast('Conjuração registrada: '+total+' PE descontados.');
 }
 function handleRound(aid){
- if(!isOccultist()){toast('Apenas Ocultistas podem sustentar rituais nesta aba.');return;}
+ if(!canCast()){toast('Este personagem não tem acesso à sustentação de rituais.');return;}
  const k=kit(),a=k.active.find(x=>x.id===aid);if(!a)return;
  const cost=Math.max(0,Number(a.upkeep)||0);
  if(cost>pe()){toast('PE insuficientes para sustentar este ritual.');return;}
@@ -674,7 +674,7 @@ host.addEventListener('click',e=>{
  if(btn.dataset.tkTab){view=btn.dataset.tkTab;top();return;}
  if(btn.dataset.tkType){typeFilter=btn.dataset.tkType;top();return;}
  
- if(btn.dataset.tkLearn){if(isOccultist())handleLearn(btn.dataset.tkLearn);return;}
+ if(btn.dataset.tkLearn){if(canCast())handleLearn(btn.dataset.tkLearn);return;}
  if(btn.dataset.tkCast){quickDamageRoll(btn.dataset.tkCast,btn.dataset.tkVersion||'Normal');return;}
  if(btn.dataset.tkFluxo){
   if(typeof nexHasSheetPower!=='function'||!nexHasSheetPower('Fluxo de Poder'))return;
