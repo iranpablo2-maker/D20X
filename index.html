@@ -5921,7 +5921,11 @@ function abilityRecords(){
   const act=(label,disabled=false)=>btn('b150Action',label,disabled),elements=['Sangue','Morte','Conhecimento','Energia'].map(v=>[v,v]),cats=[0,1,2,3,4].map(n=>[String(n),['0','I','II','III','IV'][n]]);
   if(step){
    const [cls,stage]=step,choice=C.b150Avatar?.[cls]||{};
-   if(stage===1)return box(sel('Elemento da trilha',choice.element?elements.filter(([v])=>v===choice.element):[['','Selecione'],...elements],choice.element)+(cls==='Combatente'?sel('Atributo para PE (se elegível)',[['sim','Atributo da trilha'],['nao','Presença']],choice.useAttr===false?'nao':'sim'):'')+act('Registrar manifestação de RPG',!!choice.active)+btn('b150NewDay','Novo dia'),'Efeitos numéricos de ficha e recuperação conforme NEX; condições especiais ainda dependem do mestre.');
+   if(stage===1){
+    const elementField=sel('Elemento',choice.element?elements.filter(([v])=>v===choice.element):[['','Selecione'],...elements],choice.element);
+    const attributeField=cls==='Combatente'?sel('Atributo para PE',[['sim','Atributo do elemento'],['nao','Presença']],choice.useAttr===false?'nao':'sim'):'';
+    return '<div class="nex-auto-effect d20x-avatar-controls"><div class="d20x-avatar-fields">'+elementField+attributeField+'</div><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+btn('b150NewDay','Novo dia')+'</div></div>';
+   }
    if(!p||p.cls!==cls)return box('','Selecione o elemento na primeira habilidade.');
    if(cls==='Especialista'&&stage>=2&&p.element==='Morte')return box(act('Rolar PV temporários da cena',!!S.b150AvatarTemp),'Benefício-base de RPG, sem ajustes opcionais.');
    if(cls==='Combatente'&&stage===3&&p.element==='Sangue')return box(act('Rolar chance de benefício defensivo'),'Teste de probabilidade; aplicação ao evento fica com a mesa.');
@@ -9134,5 +9138,13 @@ root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const
 #sheetScreen .nex-reaction-bonus button,#sheetScreen .nex-reaction-bonus input{border:1px solid #A92837!important}
 #sheetScreen .nex-reaction-bonus input:focus,#sheetScreen .nex-reaction-bonus input:focus-visible{outline:none!important;box-shadow:none!important;border-color:#A92837!important;background:#29151a!important}
 #sheetScreen .nex-reaction-bonus button:hover{background:#A92837!important}
+</style>
+<style id="d20x-avatar-controls-style">
+#sheetScreen .nex-auto-effect.d20x-avatar-controls{display:flex!important;flex-direction:column!important;gap:8px!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#sheetScreen .d20x-avatar-fields,#sheetScreen .d20x-avatar-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+#sheetScreen .d20x-avatar-fields label{display:flex;flex-direction:column;gap:5px;min-width:0}
+#sheetScreen .d20x-avatar-fields select{width:100%;min-width:0;border-color:#A92837!important}
+#sheetScreen .d20x-avatar-actions button{width:100%;min-width:0;background:#A92837!important;border:1px solid #A92837!important;color:white!important;min-height:34px}
+#sheetScreen .d20x-avatar-actions button:disabled{opacity:.65}
 </style>
 </body></html>
