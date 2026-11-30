@@ -32,7 +32,7 @@ if(!open.isConnected)(document.querySelector('.topinner')||document.body).append
 const menu=document.createElement('div');
 menu.id='nexAccountMenu';
 menu.hidden=true;
-menu.innerHTML='<button type="button" id="nexAccountMenuProfile"><span class="nex-account-menu-icon">◉</span>Ver Perfil</button><button type="button" id="nexAccountMenuPrivacy"><span class="nex-account-menu-icon">▣</span>Gerenciar dados antigos</button><button type="button" id="nexAccountMenuRecover"><span class="nex-account-menu-icon">↓</span>Importar dados antigos</button><button type="button" id="nexAccountMenuLogout"><span class="nex-account-menu-icon">↪</span>Desconectar</button>';
+menu.innerHTML='<button type="button" id="nexAccountMenuProfile"><span class="nex-account-menu-icon">◉</span>Ver Perfil</button><button type="button" id="nexAccountMenuLogout"><span class="nex-account-menu-icon">↪</span>Desconectar</button>';
 document.body.append(menu);
 css.textContent+=`
 #nexAccountMenu{position:fixed;z-index:100000;right:14px;top:60px;width:215px;max-width:calc(100vw - 28px);padding:6px;background:#151416;border:1px solid #8c3644;border-radius:8px;box-shadow:0 12px 28px #0009;display:flex;flex-direction:column;gap:3px}
@@ -258,7 +258,6 @@ else{
    menu.hidden=true;if(panel.open)panel.close();privacy.showModal();
  }
  $('nexAccountPrivacy').onclick=openPrivacy;
- $('nexAccountMenuPrivacy').onclick=openPrivacy;
  $('nexLegacyConfirm').onchange=updateDeleteButton;
  $('nexLegacyClose').onclick=()=>privacy.close();
  async function legacyRecords(uid){
@@ -310,7 +309,6 @@ else{
    finally{exported=null;privacyBusy=false;$('nexLegacyConfirm').checked=false;updateDeleteButton();}
  };
  $('nexAccountRecover').onclick=()=>void importLegacy();
- $('nexAccountMenuRecover').onclick=()=>{menu.hidden=true;panel.showModal();void importLegacy();};
  $('nexAccountLogout').onclick=async()=>{try{await signOut(auth);menu.hidden=true;}catch(e){message('Falha ao sair da conta.');}};
  $('nexAccountMenuLogout').onclick=()=>$('nexAccountLogout').click();
  $('nexProfileLogout').onclick=async()=>{
