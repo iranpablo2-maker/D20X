@@ -3256,7 +3256,8 @@ function nexOfficialResistances(){
  const p=nexB150Profile();
  if(p?.active&&p.cls==='Combatente'){
   const types={Sangue:['Balístico','Sangue'],Morte:['Perfuração','Morte'],Conhecimento:['Balístico','Conhecimento'],Energia:['Corte','Eletricidade','Fogo','Energia',...(p.stage>=3?['Químico']:[])]}[p.element];
-  for(const kind of types)result.push({kind,bonus:5*p.stage,source:'Trilha: Monstruoso'});
+  const source=['Ser Amaldiçoado','Ser Macabro','Ser Assustador','Ser Aterrorizante'][p.stage-1];
+  for(const kind of types)result.push({kind,bonus:5*p.stage,source:'Trilha: '+source});
  }
  if(p?.active&&p.cls==='Especialista'&&p.stage>=2&&p.element==='Sangue')result.push({kind:'Outro',bonus:2,source:'Trilha: Monstruoso'});
  if(nexB100HeavyProtection())result.push({kind:'Outro',bonus:2,source:'Poder: Tanque de Guerra'});
@@ -5922,10 +5923,10 @@ function abilityRecords(){
   if(step){
    const [cls,stage]=step,choice=C.b150Avatar?.[cls]||{};
    if(stage===1){
-    const elementField=sel('Elemento da transformação',choice.element?elements.filter(([v])=>v===choice.element):[['','Selecione'],...elements],choice.element);
+    const elementField=sel('Elemento da transformação',choice.active&&choice.element?elements.filter(([v])=>v===choice.element):[['','Selecione'],...elements],choice.element);
     const attributeField=cls==='Combatente'&&Number(state.nex)>=40?sel('Atributo para calcular PE',[['sim','Atributo do elemento'],['nao','Presença']],choice.useAttr===false?'nao':'sim'):'';
     if(cls!=='Combatente')return '<div class="nex-auto-effect d20x-avatar-controls"><div class="d20x-avatar-fields">'+elementField+'</div><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+btn('b150NewDay','Novo dia')+'</div></div>';
-    const status=choice.active?'Manifestação registrada hoje':'Manifestação diária pendente';
+    const status=choice.active?'Manifestação registrada hoje':Number(state.nex)>=99&&choice.element?'RD permanente · manifestação diária pendente':'Ative a transformação para aplicar a RD nas Resistências.';
     return '<div class="nex-auto-effect d20x-avatar-controls d20x-monstruoso-controls"><div class="d20x-avatar-fields">'+elementField+attributeField+'</div><small class="d20x-avatar-status">'+escape(status)+'</small><div class="d20x-avatar-actions">'+act(choice.active?'Transformação ativa':'Ativar transformação',!!choice.active)+(choice.active?btn('b150NewDay','Novo dia'):'')+'</div></div>';
    }
    if(!p||p.cls!==cls)return box('','Selecione e registre o elemento em Ser Amaldiçoado.');
@@ -6516,7 +6517,8 @@ function abilityRecords(){
          const [cls,stage]=step,old=C.b150Avatar?.[cls]||{};if(state.class!==cls)return;
          if(key==='b150NewDay'){if(stage!==1)return;set('nexAutoChoices','b150Avatar',{...(C.b150Avatar||{}),[cls]:{...old,active:false}});}
          else if(stage===1){
-          if(old.active||old.element&&old.element!==select||!['Sangue','Morte','Conhecimento','Energia'].includes(select)||!ok())return;
+          if(old.active||!['Sangue','Morte','Conhecimento','Energia'].includes(select))return toast('Selecione o elemento da transformação.');
+          if(cls!=='Combatente'&&!ok())return;
           set('nexAutoChoices','b150Avatar',{...(C.b150Avatar||{}),[cls]:{element:select,active:true,useAttr:sels[1]!=='nao'}});
           const now=nexB150Profile();if(!now)return;
           if(cls==='Especialista'){const gain=sum(now.stage,8)+now.stage;state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+gain);record('Recuperação de PV de jogo',gain);if(now.element==='Morte'&&now.stage===1&&!S.b150AvatarTemp){const temp=sum(2,6);nexAbilityTempGrant('pv',temp,true);set('nexAutoSceneUses','b150AvatarTemp',true);record('PV temporários de jogo',temp);}}
@@ -6559,7 +6561,7 @@ function abilityRecords(){
        }else if(/habilidade.*aprimorada/i.test(name)&&a.id){
          if(!(state.rituals||[]).some(r=>String(r.id)===select&&/Fortitude|Reflexos|Vontade/i.test(r.resistance||'')))return;const picks={...(state.nexAutoEnhancements||{})},id=String(a.id);if(Object.entries(picks).filter(([k,v])=>k!==id&&v===select).length>=2)return toast('Limite de duas aquisições.');picks[id]=select;state.nexAutoEnhancements=picks;
        }else return;
-       save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
+       save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_REFRESH_RESISTANCES?.();return;
      }
      if(key==='laminaConfirmar'||key==='laminaEncerrar'){
        if(!nexTrailIs('Ocultista','Lâmina Paranormal',10))return;
@@ -8909,6 +8911,7 @@ function renderResistanceLabels(){
   return '<span class="nex-def-role">'+ 'RD '+value+' · '+kind+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar RD '+kind+'" title="Editar RD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover RD '+kind+'" title="Remover RD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></span>';
  }).join('');
 }
+window.NEX_REFRESH_RESISTANCES=renderResistanceLabels;
 function updateReadout(){
  const d=data(),base=profs(),all=new Set([...base,...d.extraProficiencies.filter(x=>names.includes(x))]);
  const profLabel=$('nexDefProfLabels');
@@ -9166,4 +9169,17 @@ root.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const
 #sheetScreen #n16AbilityList .d20x-monstruoso-controls .d20x-avatar-summary strong{margin-left:4px;color:#fff}
 #sheetScreen #n16AbilityList .d20x-monstruoso-controls small{color:#c5bfc4!important}
 </style>
+<script id="d20x-monstruoso-selection-sync">
+document.addEventListener('change',function(event){
+ const select=event.target.closest?.('.d20x-monstruoso-controls select[data-nex-auto-resource-kind]');
+ if(!select||state.class!=='Combatente'||state.trailByClass?.Combatente!=='Monstruoso')return;
+ const fields=[...select.closest('.d20x-monstruoso-controls').querySelectorAll('select[data-nex-auto-resource-kind]')];
+ const old=state.nexAutoChoices?.b150Avatar?.Combatente||{};
+ if(old.active)return;
+ const element=fields[0]?.value;
+ if(!['Sangue','Morte','Conhecimento','Energia'].includes(element))return;
+ state.nexAutoChoices={...(state.nexAutoChoices||{}),b150Avatar:{...(state.nexAutoChoices?.b150Avatar||{}),Combatente:{...old,element,useAttr:fields[1]?.value!=='nao'}}};
+ save();window.NEX_REFRESH_RESISTANCES?.();
+},true);
+</script>
 </body></html>
