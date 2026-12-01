@@ -16,5 +16,10 @@
 - O responsável deve definir um canal institucional privado de atendimento, confirmar identidade do controlador e responsabilidades, bases legais por finalidade, retenção, transferências, medidas de proteção de menores e processo de exclusão. Não publicar contato pessoal sem autorização nem inventar dados.
 - Referências: https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares e https://developers.cloudflare.com/pages/configuration/git-integration/.
 
+## Resultado da limpeza direcionada
+- Execução manual pelo responsável, concluída com sucesso: https://github.com/iranpablo2-maker/D20X/actions/runs/46702951664 . Foram processados 2.899 commits e atualizadas cinco branches. A comparação das árvores de arquivos antes/depois foi idêntica. A branch main passou para b829dfb15aa27168b69a6a0c7bd7bb5486eacfa2.
+- A retirada abrange quatro caminhos definidos, não todos os candidatos do inventário. Referências antigas de PR, caches, forks, outros objetos e implantações externas continuam sujeitos à revisão. Não se afirma eliminação integral.
+- A conexão administrativa com Cloudflare e Firebase ainda não está disponível nesta sessão. O teste em emulador não comprova a configuração de produção.
+
 ## Estado
 As três pendências permanecem abertas até validação efetiva. Não constitui certificação jurídica. Não foram modificados os catálogos, as fichas, as campanhas ou as automações.
