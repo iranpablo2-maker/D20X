@@ -4155,7 +4155,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    let profile={};
    try{profile=JSON.parse(localStorage.getItem('nex_account_profile_'+uid)||'{}')||{};}catch(_){}
    const member=roomMembers.find(m=>m.uid===uid);
-   const name=String(member?.name||profile.name||auth.currentUser?.displayName||(gm?'Mestre':'Jogador')).trim().slice(0,48);
+   const name=String(member?.name||profile.name||(gm?'Mestre':'Jogador')).trim().slice(0,48);
    pendingChatText=message;
    vttChatInput.value='';
    window.dispatchEvent(new CustomEvent('nex:vtt-chat-send',{detail:{campaignId:roomId,text:message,name}}));
@@ -4857,7 +4857,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    try{
     let profile={};
     try{profile=JSON.parse(localStorage.getItem('nex_account_profile_'+uid)||'{}')||{}}catch(error){}
-    const display=profile.name||auth.currentUser?.displayName||'Jogador';
+    const display=profile.name||'Jogador';
     await setDoc(doc(db,'campaigns',inviteId,'joinRequests',uid),{uid,name:String(display).slice(0,60),requestedAt:serverTimestamp()});
     inviteView('pending','Solicitação enviada com sucesso.');
    }finally{if(inviteState==='request')button.disabled=false;}
@@ -4960,7 +4960,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   if(!user||user.uid!==uid)return;
   let stored={};
   try{stored=JSON.parse(localStorage.getItem('nex_account_profile_'+user.uid)||'{}')||{};}catch(error){}
-  const name=String(stored.name||user.displayName||'Jogador').slice(0,60);
+  const name=String(stored.name||'Jogador').slice(0,60);
   const photo=typeof stored.photo==='string'&&stored.photo.length<115000&&/^data:image\/jpeg;base64,/i.test(stored.photo)?stored.photo:'';
   const member=doc(db,'campaigns',id,'members',uid);
   const currentDoc=await getDoc(member);
@@ -5029,7 +5029,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   if(!user||user.uid!==roomData?.gmUid)return null;
   let stored={};
   try{stored=JSON.parse(localStorage.getItem('nex_account_profile_'+user.uid)||'{}')||{};}catch(error){}
-  const name=String(stored.name||user.displayName||'Mestre').trim().slice(0,60);
+  const name=String(stored.name||'Mestre').trim().slice(0,60);
   const photo=typeof stored.photo==='string'&&stored.photo.length<120000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(stored.photo)?stored.photo:
     '';
   return {name,photo};
