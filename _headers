@@ -1,4 +1,4 @@
-# NEX - entrega da versão atual em navegadores móveis e desktop
+# D20X - entrega da versão atual em navegadores móveis e desktop
 # HTML não deve ficar preso no cache do navegador ou intermediários.
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
@@ -27,3 +27,7 @@
 
 /licenca-d20x.html
   Cache-Control: no-cache, no-store, must-revalidate
+
+/deploy-check.json
+  Cache-Control: no-cache, no-store, must-revalidate
+  X-Content-Type-Options: nosniff
