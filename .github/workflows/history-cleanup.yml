@@ -1,0 +1,60 @@
+name: D20X - limpeza direcionada do histórico
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Aplicar reescrita no repositório (false = simular)'
+        type: boolean
+        default: false
+      backup_confirmed:
+        description: 'Confirmo backup privado e autorizado de todas as branches'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/history-cleanup.yml'
+permissions:
+  contents: read
+concurrency:
+  group: d20x-history-cleanup
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    if: github.event_name == 'push' || !inputs.apply
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar ferramenta de reescrita
+        run: pip install git-filter-repo==2.47.0
+      - name: Simular sem enviar alterações
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: 'false'
+        run: bash scripts/history-cleanup.sh
+  apply:
+    if: github.event_name == 'workflow_dispatch' && inputs.apply && inputs.backup_confirmed
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar ferramenta de reescrita
+        run: pip install git-filter-repo==2.47.0
+      - name: Aplicar somente se todas as árvores atuais forem preservadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: 'true'
+        run: bash scripts/history-cleanup.sh
