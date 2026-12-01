@@ -1,0 +1,50 @@
+name: D20X - auditoria do histórico
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/history-audit.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir refs e objetos sem modificar histórico
+        shell: bash
+        run: |
+          set -euo pipefail
+          git for-each-ref --format='%(refname)' refs/remotes/origin refs/tags | wc -l
+          git rev-list --all --objects > "$RUNNER_TEMP/d20x-objects.txt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          objects = Path(os.environ['RUNNER_TEMP'], 'd20x-objects.txt')
+          ext = {'.pdf', '.epub', '.mobi', '.zip', '.rar', '.7z'}
+          packages, portraits, known = set(), set(), set()
+          target = 'assets/ameacas/sobrevivendo-ao-horror/amigo-imaginario.png'
+          for line in objects.read_text(errors='replace').splitlines():
+              parts = line.split(' ', 1)
+              if len(parts) != 2:
+                  continue
+              oid, path = parts
+              if Path(path).suffix.lower() in ext:
+                  packages.add(oid)
+              if path.lower().startswith('assets/ameacas/') and Path(path).suffix.lower() in {'.png','.jpg','.jpeg','.webp','.gif','.svg'}:
+                  portraits.add(oid)
+              if path == target:
+                  known.add(oid)
+          print('Objetos candidatos (livros ou arquivos compactados):',len(packages))
+          print('Objetos candidatos (imagens no diretório de ameaças):',len(portraits))
+          print('Objetos do caminho histórico conhecido:',len(known))
+          print('A presença de um objeto não comprova violação; conferir autorização e origem antes da remoção.')
+          PY
+          echo 'Commits que alteraram o caminho histórico conhecido:'
+          git log --all --format='%h' -- assets/ameacas/sobrevivendo-ao-horror/amigo-imaginario.png | sort -u | wc -l
+          echo 'Auditoria somente leitura; nenhuma ref ou arquivo foi alterado.'
