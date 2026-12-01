@@ -1,0 +1,22 @@
+# Materiais locais e privados: não publicar no repositório
+*.pdf
+*.epub
+*.mobi
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*serviceAccount*.json
+*service-account*.json
+firebase-debug.log*
+.wrangler/
+.firebase/
+node_modules/
+/private/
+/backups/
