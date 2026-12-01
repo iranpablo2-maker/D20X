@@ -1,0 +1,29 @@
+name: D20X - testes de privacidade
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'tests/privacy/**'
+      - '.github/workflows/privacy-tests.yml'
+permissions:
+  contents: read
+jobs:
+  firestore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar dependências de teste
+        run: npm install --prefix tests/privacy --no-audit --no-fund
+      - name: Testar regras em emulador local
+        run: npm test --prefix tests/privacy
