@@ -5,31 +5,47 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Links de Homebrews: a URL contém um ID aleatório; listagem pública é proibida.
-    // Apenas a conta criadora grava ou desativa um link. O conteúdo é uma cópia.
-    match /sharedHomebrews/{shareId} {
-      allow get: if request.auth != null && shareId.matches('[a-f0-9]{32}')
-        && (resource.data.active == true || resource.data.ownerUid == request.auth.uid);
-      allow list: if false;
-      allow create: if request.auth != null
-        && shareId.matches('[a-f0-9]{32}')
-        && request.resource.data.keys().hasOnly(['format','ownerUid','active','items','createdAt','updatedAt'])
-        && request.resource.data.format == 'nex-hb-share-v1'
+    // V2: titular em documento separado, sem leitura por outros usuários.
+    function hbOwner(shareId) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/sharedHomebrewOwners/$(shareId)).data.ownerUid == request.auth.uid;
+    }
+    match /sharedHomebrewOwners/{shareId} {
+      allow get: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow list, update: if false;
+      allow create: if request.auth != null && shareId.matches('[a-f0-9]{32}')
+        && request.resource.data.keys().hasOnly(['ownerUid'])
         && request.resource.data.ownerUid == request.auth.uid
+        && !exists(/databases/$(database)/documents/sharedHomebrews/$(shareId))
+        && getAfter(/databases/$(database)/documents/sharedHomebrews/$(shareId)).data.format == 'nex-hb-share-v2';
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/sharedHomebrews/$(shareId));
+    }
+    match /sharedHomebrews/{shareId} {
+      allow get: if request.auth != null && shareId.matches('[a-f0-9]{32}') && (
+        (resource.data.format == 'nex-hb-share-v2' && (resource.data.active == true || hbOwner(shareId))) ||
+        (resource.data.format == 'nex-hb-share-v1' && resource.data.ownerUid == request.auth.uid));
+      allow list: if false;
+      allow create: if request.auth != null && shareId.matches('[a-f0-9]{32}')
+        && request.resource.data.keys().hasOnly(['format','active','items','createdAt','updatedAt'])
+        && request.resource.data.format == 'nex-hb-share-v2'
+        && !exists(/databases/$(database)/documents/sharedHomebrewOwners/$(shareId))
+        && getAfter(/databases/$(database)/documents/sharedHomebrewOwners/$(shareId)).data.ownerUid == request.auth.uid
         && request.resource.data.active == true
-        && request.resource.data.items is list
-        && request.resource.data.items.size() >= 1
+        && request.resource.data.items is list && request.resource.data.items.size() >= 1
         && request.resource.data.items.size() <= 20
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.updatedAt is timestamp;
-      allow update: if request.auth != null
-        && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.format == resource.data.format
-        && request.resource.data.items == resource.data.items
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && (
+        (resource.data.format == 'nex-hb-share-v2' && hbOwner(shareId)) ||
+        (resource.data.format == 'nex-hb-share-v1' && resource.data.ownerUid == request.auth.uid))
         && request.resource.data.active == false
+        && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active','updatedAt']);
-      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow delete: if request.auth != null && (
+        (resource.data.format == 'nex-hb-share-v2' && hbOwner(shareId) &&
+          !existsAfter(/databases/$(database)/documents/sharedHomebrewOwners/$(shareId))) ||
+        (resource.data.format == 'nex-hb-share-v1' && resource.data.ownerUid == request.auth.uid));
     }
 
     // Registros legados: importação e exclusão pelo titular, sem novos uploads.

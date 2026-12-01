@@ -1,0 +1,7 @@
+# Privacidade — etapa 3, 01/12/2026
+- Removidas quatro alternativas automáticas baseadas no prefixo do e-mail no multiplayer e a alternativa de foto remota da conta Google no perfil do mestre. Nomes já salvos não são apagados.
+- Compartilhamento Homebrew V2: documento de titularidade separado; gravação atômica; novas regras restringem a leitura do documento de titularidade ao titular. A interface remove metadados conhecidos de identificadores de autoria antes de compartilhar e não importa mais o identificador do autor. Não é um filtro universal de dados pessoais em texto/imagens.
+- Após publicação das novas regras, links V1 deixam de ser acessíveis a outros usuários: os titulares devem gerar novos links. Não foram excluídos links, fichas, dados antigos ou campanhas. Não há migração automática nem eliminação de cópias já importadas.
+- Aviso de privacidade atualizado com D1, Turso e STUN, e selo ampliado na página legal.
+- Publicar as regras no Firebase, verificar versão do Pages e testar: criação V2 em lote, leitura titular/visitante autenticado/sem login, titularidade privada, desativação, leitura de link V1 e reimportação. Testar em projeto de homologação antes de produção.
+- Ainda pendentes: contato privado institucional e identificação do controlador, bases legais e retenção validadas, exclusão completa de contas e dados, configuração real dos serviços, revisão do histórico/imagens e autorização de catálogos. Nenhuma certificação jurídica.

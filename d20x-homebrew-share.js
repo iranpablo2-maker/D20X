@@ -1,7 +1,7 @@
 /* NEX Homebrews: compartilhamento independente. */
 import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import {getAuth} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import {getFirestore,doc,getDoc,writeBatch,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 (() => {
  'use strict';
  const mount=document.getElementById('nex51AdvancedMount'),cfg=window.NEX_FIREBASE_CONFIG;
@@ -43,8 +43,9 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://
   $('nexHbShareExplain').hidden=false;
   $('nexHbShareExplain').textContent='Selecione quais cópias deseja adicionar. Elas serão independentes do original.';
   present(data.items,false);
+  if(data.format==='nex-hb-share-v1')tell('Link antigo: gere um novo compartilhamento para preservar a privacidade.');
   $('nexHbShareGenerate').hidden=true;$('nexHbShareImport').hidden=false;$('nexHbShareLinkBox').hidden=true;
-  tell('Nenhum Homebrew foi importado ainda.');if(!modal.open)modal.showModal();
+  tell(data.format==='nex-hb-share-v1'?'Link antigo: somente o titular pode acessá-lo com as novas regras. Gere um novo link a partir da biblioteca.':'Nenhum Homebrew foi importado ainda.');if(!modal.open)modal.showModal();
  }
  async function openIncoming(id){
   if(!/^[a-f0-9]{32}$/.test(id))return;
@@ -55,18 +56,21 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://
    if(typeof auth.authStateReady==='function')await auth.authStateReady();
    if(!auth.currentUser){tell('Entre na sua conta D20X e reabra o link para consultar o Homebrew.');return;}
    const snap=await getDoc(doc(db,'sharedHomebrews',id));if(!snap.exists())throw Error('Link não encontrado');
-   const data=snap.data();if(!data.active||data.format!=='nex-hb-share-v1'||!Array.isArray(data.items)||data.items.length<1||data.items.length>20)throw Error('Link indisponível');
+   const data=snap.data();if(!data.active||!['nex-hb-share-v1','nex-hb-share-v2'].includes(data.format)||!Array.isArray(data.items)||data.items.length<1||data.items.length>20)throw Error('Link indisponível');
    beginImport(id,data);
   }catch(e){tell('Não foi possível abrir o link: '+(e.code==='permission-denied'?'permissões do Firebase ainda não ativadas':e.message));}
  }
  async function generate(){
-  const ids=selected(),items=JSON.parse(JSON.stringify(getItems().filter(item=>ids.includes(item.id)))),user=auth.currentUser;
+  const ids=selected(),items=JSON.parse(JSON.stringify(getItems().filter(item=>ids.includes(item.id)),(key,value)=>['originalCreatorUid','ownerUid','authorUid'].includes(key)?undefined:value)),user=auth.currentUser;
   if(!user)return tell('Entre na sua conta D20X para gerar links.');
   if(!items.length||items.length>20)return tell('Selecione de 1 a 20 Homebrews.');
   if(new TextEncoder().encode(JSON.stringify(items)).length>850000)return tell('Pacote grande demais; compartilhe menos itens ou imagens menores.');
   const id=crypto.randomUUID().replace(/-/g,'');$('nexHbShareGenerate').disabled=true;tell('Criando link no Firebase...');
   try{
-   await setDoc(doc(db,'sharedHomebrews',id),{format:'nex-hb-share-v1',ownerUid:user.uid,active:true,items,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   const batch=writeBatch(db);
+   batch.set(doc(db,'sharedHomebrewOwners',id),{ownerUid:user.uid});
+   batch.set(doc(db,'sharedHomebrews',id),{format:'nex-hb-share-v2',active:true,items,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   await batch.commit();
    currentShareId=id;$('nexHbShareLink').value=link(id);$('nexHbShareLinkBox').hidden=false;tell('Link criado. As cópias poderão ser alteradas e compartilhadas novamente.');
   }catch(e){tell('Não foi possível gerar o link: '+(e.code==='permission-denied'?'as regras do Firebase precisam ser publicadas.':e.message));}
   finally{$('nexHbShareGenerate').disabled=false;}
@@ -77,7 +81,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'https://
   const ids=selected(),items=packet.items.filter(item=>ids.includes(item.id));
   if(!items.length)return tell('Selecione pelo menos um Homebrew.');
   try{
-   const result=window.NEX51.importHomebrews(items,currentShareId,packet.ownerUid);
+   const result=window.NEX51.importHomebrews(items,currentShareId,'');
    tell('Importados: '+result.added+'. Já importados: '+result.skipped+'. Cada cópia pode ser editada e compartilhada.');
   }catch(e){tell('Falha ao importar: '+e.message);}
  }

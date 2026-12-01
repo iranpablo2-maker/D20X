@@ -2060,7 +2060,7 @@
     if(current.some(x=>x.originShareId===shareId&&x.originItemId===incoming.id))continue;
     let newId='';
     do{newId='hb_'+crypto.randomUUID().replace(/-/g,'');}while(deleted.has(newId)||next.some(x=>x.id===newId));
-    const copy=normalize({...incoming,id:newId,originShareId:shareId,originItemId:incoming.id,originalCreatorUid:incoming.originalCreatorUid||authorUid||''});
+    const copy=normalize({...incoming,id:newId,originShareId:shareId,originItemId:incoming.id,originalCreatorUid:''});
     next.push(copy);added.push(copy);
    }
    if(added.length){
