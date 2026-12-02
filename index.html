@@ -5913,7 +5913,10 @@ function abilityRecords(){
    if(name==='Dead Man Switch')return aff+box(choice('Perícia emprestada',skills.filter(([n])=>Number(state.skills?.[n]?.training||0)>=5))+action('Registrar graduação elegível'),'O resultado é exibido para o aliado. Não sobrescreve outra ficha.');
    if(name==='Arte da Música Macabra')return box(choice('Benefício de RPG',[['dano','+5 dano'],['margem','+2 margem'],['teste','+5 teste'],['alcance','+9m alcance']])+action('Registrar benefício · 2 PE'),'Seleção numérica para o próximo efeito elegível do aliado.');
    if(name==='Combate Defensivo')return box(action(R.b100Defensive?'Encerrar postura':'Ativar postura de RPG'),'Defesa +5 e modificador de dados −1 até nova rodada. Aplica à ficha e à rolagem de item equipado.');
-   if(name==='Disparo Letal'||name==='Ataque Furtivo')return box(choice('Item equipado do RPG',items())+action('Preparar próximo teste · 1 PE',!items().length||!!R[name==='Disparo Letal'?'b100Aim':'b100Sneak']),'Confirme a condição prevista no jogo. O efeito é consumido na próxima rolagem do item.');
+   if(name==='Disparo Letal'||name==='Ataque Furtivo'){
+     const sneak=name==='Ataque Furtivo',prepared=sneak&&Number(S.b189Prepared)>0&&nexTrailIs('Especialista','Infiltrador',65),nex=Number(state.nex)||0,dice=(nex>=99?4:nex>=65?3:nex>=40?2:1)*(prepared?2:1);
+     return box(choice('Item equipado do RPG',items())+action('Ativar · 1 PE',!items().length||Number(state.peCurrent)<1||!!R[sneak?'b100Sneak':'b100Aim']||(sneak&&!!used)),sneak?(prepared?'Assassinar preparado · +':'Ataque Furtivo · +')+dice+'d6 na rolagem elegível.':'Confirme a condição prevista no jogo. O efeito é consumido na próxima rolagem do item.');
+   }
    if(name==='Técnica Secreta'||name==='Técnica Sublime'){
      const options=name==='Técnica Secreta'?[['amplo','Amplo'],['destruidor','Destruidor']]:[['amplo','Amplo'],['destruidor','Destruidor'],['letal','Letal'],['perfurante','Perfurante']];
      const favorite=(state.items||[]).find(i=>String(i.id)===String(C.favoriteItem)&&i.category==='Arma');
@@ -6027,7 +6030,14 @@ function abilityRecords(){
   if(s.extra)return box(num('Quantidade de ações já registradas no turno',1,20,1)+act('Registrar ação adicional'), 'O custo é calculado pela quantidade informada. A condição de acerto e o limite de PE dependem da mesa.');
   if(n==='Cai Dentro'){const dt=10+maxValues().peLimit+nexB150Attribute('vig');return '<div class="nex-auto-effect d20x-cai-dentro-compact">'+act('Ativar · 1 PE',Number(state.peCurrent)<1)+'<span><strong>DT de Vigor:</strong> '+dt+'</span></div>';}
   if(s.opposed)return box(num('Total do teste informado',0,150,10)+(s.dt?'':num('Total da oposição informada',0,150,10))+act('Resolver comparação · '+s.cost+' PE'),note);
-  if(s.prepare)return box(act('Preparar bônus de dados do RPG · '+s.cost+' PE',!!S.b189Prepared),'O próximo uso elegível de Ataque Furtivo recebe o bônus de dados; confirme alvo e prazo na mesa.');
+  if(s.prepare){
+    const active=Number(S.b189Prepared)>0,dice=Number(state.nex)>=99?8:6,dt=10+maxValues().peLimit+nexB150Attribute('agi');
+    const weapons=(state.items||[]).filter(i=>i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0),linked=weapons.find(i=>String(i.id)===String(R.b100Sneak?.item||''));
+    const status=active?(linked?'Preparado: '+linked.name+' · +'+dice+'d6':'Preparado · +'+dice+'d6 no próximo Ataque Furtivo elegível'):'Bônus de Ataque Furtivo: +'+dice+'d6 quando preparado.';
+    return '<div class="nex-auto-effect">'+act('Ativar · 3 PE',active||Number(state.peCurrent)<3)+'<small>'+escape(status)+' · DT de Agilidade: '+dt+'</small>'+
+      (active&&!linked?sel('Item equipado',weapons.map(i=>[String(i.id),i.name]))+btn('b189Sneak','Vincular Ataque Furtivo · 1 PE',!weapons.length||Number(state.peCurrent)<1||!!R['b100:Ataque Furtivo']):'')+
+      '<small>Confirme o alvo elegível na mesa. O efeito dura até o fim do turno seguinte e é consumido na rolagem vinculada.</small></div>';
+  }
   if(s.dtBonus)return box(num('DT-base informada',0,150,15)+act('Calcular DT de RPG'), 'Usa Intelecto e o multiplicador da aquisição elegível. Resolução externa permanece manual.');
   if(s.mission)return box(act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'), 'Reserva de recursos fictícios: '+Number(M[key]||0)+'. Não cria equipamento nem modifica carga automaticamente.');
   if(s.resourceToken)return box(act('Registrar recurso fictício · '+s.cost+' PE'),note);
@@ -6481,7 +6491,7 @@ function abilityRecords(){
        save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
      }
      const roll=faces=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;};
-     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop'].includes(key)){
+     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189Sneak'].includes(key)){
        const entry=box?.closest('[data-nex-ability-id]')?.dataset.nexAbilityId,a=abilityRecords().find(x=>x.name+'|'+x.source===entry&&!x.homebrew&&!/homebrew/i.test(x.source||''));
        const s=a&&nexB189Spec(a.name);if(!s)return;
        const n=a.name,mark='b189:'+n,R=state.nexAutoRoundUses||{},S=state.nexAutoSceneUses||{},M=state.nexAutoMissionUses||{},I=state.nexAutoInterludeUses||{};
@@ -6492,6 +6502,11 @@ function abilityRecords(){
        const yes=()=>true;
        if(key==='b189End'){if(!s.defense)return;set('nexAutoRoundUses',mark,false);}
        else if(key==='b189InventoryStart'||key==='b189InventoryStop'){if(!s.inventoryEffect||!select)return;const item=(state.items||[]).find(i=>String(i.id)===select&&i.category==='Munição'&&Number(i.quantity)>0);const active={...(state.nexAutoChoices?.b189InventoryDuration||{})};if(key==='b189InventoryStart'){if(!item||active[select]||!yes())return;active[select]=2;}else{delete active[select];}set('nexAutoChoices','b189InventoryDuration',active);}
+       else if(key==='b189Sneak'){
+        if(n!=='Assassinar'||!nexTrailIs('Especialista','Infiltrador',65)||!S.b189Prepared||R.b100Sneak||R['b100:Ataque Furtivo']||!(state.items||[]).some(i=>i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0&&String(i.id)===select)||!pe(1))return;
+        set('nexAutoRoundUses','b100Sneak',{item:select});
+        record(Number(state.nex)>=99?8:6,'Dados adicionais vinculados ao Ataque Furtivo');
+       }
        else if(key==='b189RescueMove'){if(!s.rescue||!yes())return;set('nexAutoRoundUses','b189RescueMove',true);record(1,'Ação de jogo registrada');}
        else if(key==='b189RescueDefense'){if(!s.rescue||!yes())return;set('nexAutoRoundUses','b189RescueDefense',true);record(5,'Defesa própria temporária; confirme o efeito no aliado');}
        else if(key==='b189RescueLoad'){if(!s.rescue||!valid(nums[0],0,999)||!yes())return;set('nexAutoChoices','b189RescueLoad',nums[0]);record(nums[0]/2,'Espaços de carga de personagem');}
@@ -6514,7 +6529,7 @@ function abilityRecords(){
        else if(s.extra){if(!valid(nums[0],1,20)||!yes()||!pe(nums[0]*2))return;record(1,'Ação de RPG registrada');}
        else if(n==='Cai Dentro'){const dt=10+maxValues().peLimit+nexB150Attribute('vig');if(!pe(1))return;record(dt,'Reação registrada · teste de Vontade contra DT '+dt+' a ser resolvido pelo mestre');toast('Cai Dentro ativado. DT de Vigor: '+dt+'.');}
        else if(s.opposed){const dt=s.dt?10+maxValues().peLimit+nexB150Attribute(s.dt):nums[1];if(!valid(nums[0],0,150)||!valid(dt,0,150)||!yes()||!pe(s.cost))return;record(nums[0],(nums[0]>=dt?'Teste atingiu o valor':'Teste abaixo do valor')+' · '+dt);}
-       else if(s.prepare){if(S.b189Prepared||!yes()||!pe(s.cost))return;set('nexAutoRoundUses',mark,true);set('nexAutoSceneUses','b189Prepared',2);record(1,'Bônus de RPG preparado');}
+       else if(s.prepare){if(!nexTrailIs('Especialista','Infiltrador',65)||S.b189Prepared||!pe(s.cost))return;set('nexAutoRoundUses',mark,true);set('nexAutoSceneUses','b189Prepared',2);record(Number(state.nex)>=99?8:6,'Dados adicionais de Ataque Furtivo preparados');}
        else if(s.dtBonus){if(!valid(nums[0],0,150)||!yes())return;const mult=n==='Fogo Amigo'&&nexHasDirectPower('Perito em Explosivos')?2:1;record(nums[0]+mult*nexB150Attribute('int'),'DT de jogo calculada');}
        else if(s.mission){if(M[mark]||!yes())return;const level=Number(state.nex),total=level>=99?4:level>=65?3:level>=40?2:1;set('nexAutoMissionUses',mark,total);record(total,'Reserva de recursos fictícios');}
        else if(s.resourceToken){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,Number(S[mark]||0)+1);record(1,'Recurso abstrato do RPG registrado');}
@@ -6673,7 +6688,7 @@ function abilityRecords(){
        else if(name==='Arte da Música Macabra'){const values={dano:5,margem:2,teste:5,alcance:9};if(!Object.hasOwn(values,select)||!confirmed()||!pay(2))return;record('Benefício selecionado: '+select,values[select]);}
        else if(name==='Combate Defensivo'){set('nexAutoRoundUses','b100Defensive',!R.b100Defensive);record('Postura de RPG',R.b100Defensive?0:5);}
        else if(name==='Disparo Letal'||name==='Ataque Furtivo'){
-         const k=name==='Disparo Letal'?'b100Aim':'b100Sneak';if(R[k]||!(state.items||[]).some(i=>i.equipped&&i.category==='Arma'&&String(i.id)===select)||!confirmed()||!pay(1))return;set('nexAutoRoundUses',k,{item:select});
+         const k=name==='Disparo Letal'?'b100Aim':'b100Sneak';if(R[k]||(name==='Ataque Furtivo'&&R['b100:Ataque Furtivo'])||!(state.items||[]).some(i=>i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0&&String(i.id)===select)||!confirmed()||!pay(1))return;set('nexAutoRoundUses',k,{item:select});
        }else if(name==='Técnica Secreta'||name==='Técnica Sublime'){
          const selected=[...box.querySelectorAll('[data-b100-effect]:checked')].map(x=>x.value),allowed=name==='Técnica Secreta'?['amplo','destruidor']:['amplo','destruidor','letal','perfurante'];
          if(!C.favoriteItem||!selected.length||selected.length>allowed.length||selected.some(x=>!allowed.includes(x)))return toast('Escolha efeitos válidos para a técnica.');
