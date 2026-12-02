@@ -7386,7 +7386,7 @@ function abilityRecords(){
    if(paranoiaSkill===true||paranoiaSkill===calculationName)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),paranoiaSkill:false};
    if(caosActive){const risk=nexPowerAffinity('Valer-se do Caos')?2:5;delete state.nexAutoChoices.caosDT;logResult('Valer-se do Caos','Dado adicional','Resultado separado',caosRoll);if(result<caosDT||caosRoll<=risk){const v=new Uint32Array(1);crypto.getRandomValues(v);const loss=v[0]%4+1;state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-loss);logResult('Valer-se do Caos','1d4 SAN','Custo de RPG',loss);}}
    const expression=pool<=0?(2-pool)+'d20 (menor)':pool+'d20 (maior)';
-   const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+' · Outros '+others+(bonusRoll?' · Dado de habilidade: '+bonusRoll:'')+(pending?' · Habilidade: '+pending.name+(forcaPending?' (+'+Number(forcaPending.bonus||0)+')':''):'')+(specialAttack?' · Ataque Especial: +'+specialAttack.attack:'')+(firstImpression?' · Primeira Impressão':'');
+   const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+' · Outros '+others+(pending?' · '+pending.name+(bonusRoll?': '+bonusRoll:'')+(forcaPending?' (+'+Number(forcaPending.bonus||0)+')':''):'')+(specialAttack?' · Ataque Especial: +'+specialAttack.attack:'')+(firstImpression?' · Primeira Impressão':'');
    const label=forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
    logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),'['+rolls.join(', ')+'] → '+chosen+(specialAttack?' · Ataque Especial +'+specialAttack.attack:'')+(forcaPending?' · Força Opressora +'+Number(forcaPending.bonus||0):''),result);
    nexAutoSpecialSkillCommit(specialAttack);
@@ -8273,7 +8273,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261129inventoryfix1"></script>
 <script src="d20x-item-modifiers.js?v=20261129basicFinal"></script>
-<script src="d20x-item-editor.js?v=20261129closedCards3"></script>
+<script src="d20x-item-editor.js?v=20261202abilityLabels1"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
