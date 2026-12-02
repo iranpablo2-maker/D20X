@@ -6073,7 +6073,7 @@ function abilityRecords(){
   if(s.rescue){
     const load=Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0),speed=Math.max(0,Number(state.speed)||0),active=!!R.b189RescueDefense;
     return '<div class="nex-auto-effect d20x-medical-controls d20x-resgate-simple">'+
-      '<small><strong>Movimento gratuito:</strong> uma vez por rodada, você pode ir até um aliado machucado ou morrendo que esteja em alcance curto. Isso conta como ação livre e o trajeto não pode ultrapassar seu deslocamento ('+speed+' m).</small>'+
+      '<small><strong>Movimento gratuito:</strong> normalmente, deslocar-se gasta uma ação de movimento. Com Resgate, você pode chegar a um aliado machucado ou morrendo em alcance curto como ação livre, uma vez por rodada, desde que consiga alcançá-lo com seu deslocamento ('+speed+' m). Assim, sua ação de movimento continua disponível.<br><strong>Exemplo:</strong> aproxime-se do aliado gratuitamente, use Paramédico com sua ação padrão e ainda tenha uma ação de movimento disponível.</small>'+
       '<div class="d20x-medical-status"><strong>Bônus de Defesa</strong><strong class="d20x-medical-bonus">'+(active?'+5 ativo':'Inativo')+'</strong></div>'+
       '<small>Se você curar um aliado ou retirar uma condição dele, os dois ganham +5 de Defesa. O bônus termina quando começar seu próximo turno. Na sua ficha, Paramédico e Equipe de Trauma ativam o bônus sozinhos.</small>'+
       (active?btn('b189RescueDefenseEnd','+5 Defesa · Desativar'):btn('b189RescueDefense','+5 Defesa'))+
