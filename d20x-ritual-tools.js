@@ -92,7 +92,8 @@ function finalPrice(r,version,additional){
  const p=typeof nexB150Profile==='function'?nexB150Profile():null;
  const avatarDiscount=p?.active&&p.cls==='Ocultista'&&p.stage>=2&&norm(r.element)===norm(p.element)&&!(typeof nexHasSheetPower==='function'&&nexHasSheetPower('Tatuagem Ritualística')&&norm(d.range)==='pessoal')?1:0;
  const healingDiscount=p?.active&&p.cls==='Ocultista'&&p.stage>=3&&p.element==='Morte'&&norm(r.name)==='cicatrizacao'?1:0;
- return Math.max(1,(baseCost[Number(r.circle)]||1)+Math.max(0,Number(r.extra)||0)+(enhancePrice(v)||0)+Math.max(0,Number(additional)||0)-(typeof nexRitualPowerReduction==='function'?nexRitualPowerReduction(r,d):0)-avatarDiscount-healingDiscount);
+ const price=Math.max(1,(baseCost[Number(r.circle)]||1)+Math.max(0,Number(r.extra)||0)+(enhancePrice(v)||0)+Math.max(0,Number(additional)||0)-(typeof nexRitualPowerReduction==='function'?nexRitualPowerReduction(r,d):0)-avatarDiscount-healingDiscount);
+ return typeof d20xConditionCost==='function'?d20xConditionCost(price):price;
 }
 function effectSettings(r,version){
  const d=info(r),key=signature(r),preset=window.NEX_RITUAL_EFFECTS?.[key]||{};
