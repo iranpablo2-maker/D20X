@@ -815,6 +815,9 @@ document.addEventListener('click',e=>{
  const bonusDie=pendingSkillMatches&&Number(pending.bonusDie)>1?weaponDice('1d'+Number(pending.bonusDie)):null;
  const preparedSkill=pendingSkillMatches?Number(pending.bonus||0)+(bonusDie?.total||0):0;
  const preparedAttack=prepared?.attack||0,preparedDamage=prepared?.damage||0;
+ const namedSkillRows=typeof nexSkillNamedModifiers==='function'?nexSkillNamedModifiers(w.skillName,Number(state.skills?.[w.skillName]?.training)||0,false):[];
+ const namedSkillDice=typeof nexOfficialExtraSkillRows==='function'?nexOfficialExtraSkillRows(w.skillName):[];
+ const namedSkillText=[...namedSkillRows.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)),...namedSkillDice.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)+'d20')];
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const critical=natural!==1&&natural>=w.threshold;
  const rollColor=natural===1?'#ff5252':critical?'#4ade80':'';
@@ -870,7 +873,8 @@ document.addEventListener('click',e=>{
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(totalDamage)+'</div><div class="nex-weapon-roll-label">DANO TOTAL</div></div></div>'+
  '<div class="nex-weapon-roll-detail">'+safe(w.skillName)+': '+safe(detailAttack)+
  (natural===1?'<div style="font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
- (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+'</div>':'')+
+ namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+
+ (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+(pending.extraDice?' · '+safe('+'+pending.extraDice+'d20'):'')+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.scale===2?'Potência Máxima · '+prepared.p.name:prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
  (hasEnergy?'<div>Energética ativada: -2 PE, +5 ataque, dano Energia (ignora RD)</div>':'')+
  (w.effects.ignoreRD?'<div>Modificador de RD do RPG: '+safe(w.effects.ignoreRD)+'</div>':'')+
@@ -886,7 +890,7 @@ document.addEventListener('click',e=>{
  weaponRollPanel.style.removeProperty('border-color');
  positionWeaponRoll(button);
  if(typeof logResult==='function'){
-  logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:''),attack);
+  logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(namedSkillText.length?' · '+namedSkillText.join(' · '):'')+(pendingSkillMatches?' · '+pending.name+': '+preparedSkill+(pending.extraDice?' · +'+pending.extraDice+'d20':''):'')+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:''),attack);
   logResult(w.d.name+' — dano principal',damage.expression,damageDetail,damage.total+originBonus+itemBonus);
   if(secondary)logResult(w.d.name+' — dano secundário ('+(w.d.secondaryType||'Normal')+')',secondary.expression,secondaryDetail,secondary.total);
   if(sneak)logResult(sneakAbilityName,sneak.expression,sneak.detail,sneak.total);
