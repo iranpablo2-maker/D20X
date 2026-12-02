@@ -3177,7 +3177,7 @@ function nexOfficialExtraSkillRows(name){
  const ownSpeech=nexTrailIs('Especialista','Negociador',40)?Math.min(nexTrailIs('Especialista','Negociador',65)?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
  const alliedSpeech=Math.max(0,...(Array.isArray(state.nexVttAbilityEffects)?state.nexVttAbilityEffects:[]).filter(e=>e?.kind==='motivatorDice'&&Number(e.remaining)>0).map(e=>Math.min(2,Math.max(0,Number(e.value)||0))));
  const speech=Math.max(ownSpeech,alliedSpeech);
- return [...nexVttSkillRows('dice',name),...nexSkillRows([['Estudar a Presa',nexHunterPreyActive()?1:0],['Monstruoso',nexB150Dice(name)],['Combater com Duas Armas',['Luta','Pontaria'].includes(name)?-nexB189PairPenalty():0],['Foco em Perícia',focus],['Discurso Motivador',speech],['As Sombras Dentro de Mim',nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0],['Poder da Fé',name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0]])];
+ return [...nexVttSkillRows('dice',name),...nexSkillRows([['Estudar a Presa',nexHunterPreyActive()?1:0],['Monstruoso',nexB150Dice(name)],[state.nexAutoRoundUses?.['b189:Ambidestria']&&nexHasSheetPower('Ambidestria')?'Ambidestria':'Combater com Duas Armas',['Luta','Pontaria'].includes(name)?-nexB189PairPenalty():0],['Foco em Perícia',focus],['Discurso Motivador',speech],['As Sombras Dentro de Mim',nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0],['Poder da Fé',name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0]])];
 }
 function nexOfficialExtraSkillDie(name){return nexSkillRowsTotal(nexOfficialExtraSkillRows(name));}
 /* Resistencias automaticas separadas das resistencias manuais para nao duplicar efeitos ao salvar. */
@@ -8282,7 +8282,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261129inventoryfix1"></script>
 <script src="d20x-item-modifiers.js?v=20261129basicFinal"></script>
-<script src="d20x-item-editor.js?v=20261202abilityLabels1"></script>
+<script src="d20x-item-editor.js?v=20261202skillLabels2"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
