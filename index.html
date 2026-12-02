@@ -2847,7 +2847,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 <label>Pontos de prestígio<input type="number" id="n16Prestige" min="0" max="9999" value="0"></label>
 <label>Patente<select id="n16Rank"><option>Mundano</option><option>Recruta</option><option>Operador</option><option>Agente Especial</option><option>Oficial de Operações</option><option>Agente de Elite</option></select></label>
 <label>Crédito<select id="n16Credit"><option>Baixo</option><option>Médio</option><option>Alto</option><option>Ilimitado</option></select></label>
-<div class="nexv16-metrics"><span>Itens: <b id="n16ItemCount">0</b></span><span>Carga: <b id="n16Load">0</b> / <b id="n16Capacity">0</b></span></div><div id="nexPrestigeLimits" class="nexv16-metrics" aria-live="polite"></div>
+<div class="nexv16-metrics"><span>Itens: <b id="n16ItemCount">0</b></span><span>Carga: <b id="n16Load">0</b> / <b id="n16Capacity">0</b></span></div><div id="d20xRescueInventoryLoad" class="hint" style="display:none;margin:4px 0 8px;color:#c5bfc4"></div><div id="nexPrestigeLimits" class="nexv16-metrics" aria-live="polite"></div>
 </div>
 <div class="nexv16-filter" id="n16ItemFilters" aria-label="Categorias do inventário"><button data-n16-category="Arma" type="button" class="selected">Armas</button><button data-n16-category="Munição" type="button">Munições</button><button data-n16-category="Proteção" type="button">Proteções</button><button data-n16-category="Geral" type="button">Geral</button><button data-n16-category="Item Amaldiçoado" type="button">Itens Amaldiçoados</button></div>
 <details class="nexv16-catalog"><summary>＋ Adicionar do catálogo</summary><div class="v12-grid"><div class="field"><label>Modelo</label><select id="catalogSelect" class="v12-select"></select></div><div class="field"><label>Adicionar</label><button class="btn primary" id="addCatalog">Adicionar ao inventário</button></div></div><p class="nex-sah-preview" id="nexItemTemplateDescription" aria-live="polite"></p></details>
@@ -6559,7 +6559,7 @@ function abilityRecords(){
        else if(key==='b189RescueMove'){if(!s.rescue||!nexTrailIs('Especialista','Médico de Campo',65))return;set('nexAutoRoundUses','b189RescueMove',true);const speed=Math.max(0,Number(state.speed)||0);record(speed,'Movimento de RPG registrado (m)');toast('Resgate: até '+speed+' m.');}
        else if(key==='b189RescueDefense'){if(!s.rescue||!nexTrailIs('Especialista','Médico de Campo',65))return;set('nexAutoRoundUses','b189RescueDefense',true);record(5,'Bônus de Defesa de Resgate após atendimento de aliado');}
        else if(key==='b189RescueDefenseEnd'){if(!s.rescue||!nexTrailIs('Especialista','Médico de Campo',65))return;set('nexAutoRoundUses','b189RescueDefense',false);record(0,'Bônus de Defesa encerrado');}
-       else if(key==='b189RescueLoad'||key==='b189RescueClear'){const load=key==='b189RescueClear'?0:nums[0];if(!s.rescue||!valid(load,0,999))return;set('nexAutoChoices','b189RescueLoad',load);record(load/2,'Espaços de carga de personagem');}
+       else if(key==='b189RescueLoad'||key==='b189RescueClear'){const load=key==='b189RescueClear'?0:nums[0];if(!s.rescue||!nexTrailIs('Especialista','Médico de Campo',65)||!valid(load,0,999))return;set('nexAutoChoices','b189RescueLoad',load);record(load/2,'Espaços de carga de personagem');toast(load?'Resgate: +'+load/2+' espaços na carga do inventário.':'Carga de transporte removida.');}
        else if(n==='Força Opressora'){
         if(!nexTrailIs('Combatente','Guerreiro',65))return;
         const last=state.nexTrailLastMelee,button=document.querySelector('button[data-nex-skill-roll="Luta"]');
@@ -7302,7 +7302,8 @@ function abilityRecords(){
  }
  function isBackpack(i){return /^(mochila|mochila militar)$/i.test(String(i?.name||'').trim())&&Number(i?.quantity)>0;}
  function capacity(){const force=Math.max(0,Number(state.attributes.for)||0);const bonus=typeof nexOfficialPassiveBonuses==='function'?nexOfficialPassiveBonuses().extraLoadAttributes:0;return (force+bonus+nexOfficialPassiveBonuses().bonusLoad===0?2:5*(force+bonus+nexOfficialPassiveBonuses().bonusLoad))+((state.items||[]).some(isBackpack)?2:0)+(nexHomebrewBonuses().carga||0)+(nexHasSheetPower('Mochileiro')?5:0)+(nexTrailIs('Especialista','Muambeiro',10)?5:0);}
- function spacesUsed(){const carried=nexTrailIs('Especialista','Médico de Campo',65)?Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0)/2:0;return carried+(state.items||[]).reduce((sum,i)=>sum+Math.max(0,Number(i.quantity)||0)*nexItemEffectiveSpaces(i),0);}
+ function rescueCarriedSpaces(){return nexTrailIs('Especialista','Médico de Campo',65)?Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0)/2:0;}
+ function spacesUsed(){return rescueCarriedSpaces()+(state.items||[]).reduce((sum,i)=>sum+Math.max(0,Number(i.quantity??1)||0)*nexItemEffectiveSpaces(i),0);}
  function categoryUsed(tier,omitId=null){
    return (state.items||[]).reduce((sum,i)=>sum+(String(i.id)===String(omitId)||itemTier(i)!==tier?0:Math.max(0,Math.trunc(Number(i.quantity)||0))),0);
  }
@@ -7336,7 +7337,9 @@ function abilityRecords(){
  function drawInventory(){
    ensure();const list=state.items||[];
    $id('n16ItemCount').textContent=String(list.reduce((a,i)=>a+Math.max(0,int(i.quantity,1)),0));
-   $id('n16Load').textContent=String(list.reduce((a,i)=>a+Math.max(0,int(i.quantity,1))*int(i.spaces,1),0));
+   $id('n16Load').textContent=String(spacesUsed());
+   const rescueLoad=rescueCarriedSpaces(),rescueLine=$id('d20xRescueInventoryLoad');
+   if(rescueLine){rescueLine.style.display=rescueLoad>0?'block':'none';rescueLine.textContent='Resgate · Transporte: +'+rescueLoad+' espaços';}
    $id('n16Capacity').textContent=String(capacity());
    rankSync();
    const lim=prestigeTier().limits;
