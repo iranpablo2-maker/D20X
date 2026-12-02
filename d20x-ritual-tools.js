@@ -533,11 +533,12 @@ function resistanceTestType(r){
 function renderResistanceRoll(ritual){
  const type=resistanceTestType(ritual);
  if(!type)return '';
+ const dt=targetRitualDT(ritual);
  return '<section class="tk-resistance-panel"><strong>Teste de resistência do alvo: '+esc(type)+'</strong>'+
  '<p class="tk-sub">Informe os dados do alvo; este teste não desconta PE.</p>'+
  '<div class="tk-resistance-controls"><label>Dados d20<input id="tkTargetPool" type="number" min="0" max="20" value="1"></label>'+
  '<label>Bônus da perícia<input id="tkTargetBonus" type="number" min="-99" max="99" value="0"></label></div>'+
- '<button type="button" class="tk-button" data-tk-roll-resistance="1">Rolar resistência (DT '+targetRitualDT()+')</button>'+
+ '<button type="button" class="tk-button" data-tk-roll-resistance="1" data-tk-target-dt="'+esc(dt)+'">Rolar resistência (DT '+dt+')</button>'+
  '<div id="tkResistanceResult" aria-live="polite"></div></section>';
 }
 function resolveResistanceRoll(){
@@ -547,7 +548,8 @@ function resolveResistanceRoll(){
  const bonus=Math.min(99,Math.max(-99,Math.floor(Number(bonusNode.value)||0)));
  const values=Array.from({length:pool||2},()=>die(20));
  const chosen=pool===0?Math.min(...values):Math.max(...values);
- const total=chosen+bonus,dt=targetRitualDT();
+ const total=chosen+bonus,dt=Number(modal.querySelector('[data-tk-roll-resistance]')?.dataset.tkTargetDt);
+ if(!Number.isFinite(dt))return;
  output.textContent='Dados: ['+values.join(', ')+'] · '+chosen+' + '+bonus+' = '+total+' / DT '+dt+' · '+(total>=dt?'Passou na resistência':'Falhou na resistência')+'. Confira o efeito da resistência na descrição do ritual.';
 }
 function castingResultHTML(m,check,sanity,effect){
