@@ -6073,7 +6073,7 @@ function abilityRecords(){
   if(s.rescue){
     const load=Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0),speed=Math.max(0,Number(state.speed)||0);
     return '<div class="nex-auto-effect d20x-medical-controls"><div class="d20x-medical-row">'+btn('b189RescueMove','Movimento · '+speed+' m')+btn('b189RescueDefense','Ativar · +5 Defesa')+'</div>'+
-      '<small>Defesa: '+(R.b189RescueDefense?'+5 ativa':'sem bônus')+' até seu próximo turno.</small>'+
+      '<small>Defesa: '+(R.b189RescueDefense?'+5 ativa':'sem bônus')+' até o início do próximo turno. Ao curar ou tratar uma condição de um aliado, ambos recebem +5.</small>'+
       '<div class="d20x-medical-row">'+num('Carga original',0,999,load)+btn('b189RescueLoad','Atualizar')+'</div>'+
       '<small>Carga ocupada: '+load/2+' espaços.</small><div class="d20x-medical-row">'+btn('b189RescueClear','Encerrar transporte')+btn('novaRodada','Nova rodada')+'</div></div>';
   }
@@ -6084,6 +6084,7 @@ function abilityRecords(){
   if(s.record)return box(act('Registrar efeito confirmado · '+s.cost+' PE'),note+' Condições e efeitos não numéricos continuam manuais.');
   return box(num('Valor de jogo definido pela mesa',0,999,0)+act('Registrar resultado'), 'O catálogo não permite determinar automaticamente todas as condições. Registra apenas o valor confirmado, sem modificar recursos.');
  }
+ function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Sangrando','Surdo','Vulnerável'];}
  function nexOfficialAbilityControls(a){
    if(a.homebrew||/homebrew/i.test(a.source))return '';
    if(a.name==='Atacar das Sombras'&&/^Trilha: Caçador/.test(a.source))return '<small style="display:block;color:var(--muted);margin:8px 0">Efeito passivo · Furtividade</small>';
@@ -6319,9 +6320,9 @@ function abilityRecords(){
    if(/^Trilha: Médico de Campo/.test(a.source)&&['Equipe de Trauma','Reanimação'].includes(a.name)){
      const trauma=a.name==='Equipe de Trauma',cost=trauma?2:10,id=trauma?'equipeTrauma':'reanimacao',max=nexHasSheetPower('Veterano da Equipe de Trauma')?3:1;
      return '<div class="nex-auto-effect d20x-medical-controls"><label>Personagem atendido <input type="text" maxlength="80" placeholder="Nome do aliado" data-nex-medical-target></label>'+
-       (trauma?Array.from({length:max},(_,i)=>'<label>Condição '+(max>1?i+1:'')+' <input type="text" maxlength="80" placeholder="Condição elegível" data-nex-medical-condition></label>').join(''):'')+
+       (trauma?Array.from({length:max},(_,i)=>'<label>Condição'+(max>1?' '+(i+1):'')+' <select data-nex-medical-condition><option value="">Selecione uma condição</option>'+d20xConditionCatalog().map(name=>'<option value="'+escape(name)+'" '+(name==='Morrendo'?'disabled':'')+'>'+escape(name)+(name==='Morrendo'?' (não elegível)':'')+'</option>').join('')+'</select></label>').join(''):'')+
        '<button type="button" class="btn sm nex-activation-red" data-nex-auto-scene-action="'+id+'" '+(Number(state.peCurrent)<cost?'disabled':'')+'>Ativar · '+cost+' PE</button><small>'+
-       (trauma?'Registra '+(max===1?'uma condição':'até três condições')+' tratada(s); Resgate concede +5 de Defesa própria no NEX 65%.':'Uso previsto uma vez por cena. O mestre confirma se o personagem pode retornar à cena.')+
+       (trauma?'Registra '+(max===1?'uma condição':'até três condições')+' tratada(s); Resgate concede +5 de Defesa própria no NEX 65%.':'Requer kit de medicina, treinamento em Medicina, ação completa e 10 PE. O personagem deve ter falecido nesta cena, sem dano massivo. Uso previsto uma vez por cena.')+
        ' · A ficha do aliado é atualizada pelo responsável.</small></div>';
    }
    const sceneAction=nexExtraSceneAction(a);
@@ -7172,7 +7173,8 @@ function abilityRecords(){
      if(['equipeTrauma','reanimacao'].includes(spec.id)){
        const trauma=spec.id==='equipeTrauma',stage=trauma?40:99;if(!nexTrailIs('Especialista','Médico de Campo',stage))return;
        const box=sceneAction.closest('.nex-auto-effect'),target=box?.querySelector('[data-nex-medical-target]')?.value.trim()||'Aliado',conditions=[...box.querySelectorAll('[data-nex-medical-condition]')].map(x=>x.value.trim()).filter(Boolean);
-       if(trauma&&conditions.some(x=>x.toLowerCase()==='morrendo'))return toast('Equipe de Trauma não remove a condição morrendo.');
+       if(trauma&&(!conditions.length||conditions.some(x=>!d20xConditionCatalog().includes(x)||x==='Morrendo')))return toast('Selecione uma condição elegível.');
+       if(trauma&&new Set(conditions).size!==conditions.length)return toast('Escolha condições diferentes.');
        state.peCurrent-=spec.cost;
        if(trauma&&nexTrailIs('Especialista','Médico de Campo',65))state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};
        if(!trauma)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),reanimacao:true};
@@ -9336,7 +9338,7 @@ document.addEventListener('change',function(event){
 <script id="d20x-op-rest-conditions">
 (function(){
  const $id=id=>document.getElementById(id);
- const names=['Abalado','Agarrado','Alquebrado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Sangrando','Surdo','Vulnerável'];
+ const names=d20xConditionCatalog();
  const conditionSelect=$id('d20xConditionChoice');for(const name of names){const option=document.createElement('option');option.value=name;option.textContent=name;conditionSelect.appendChild(option);}
  const active=()=>state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class);
  const base=()=>typeof window.NEX_RESOURCE_BASE_MAX==='function'?window.NEX_RESOURCE_BASE_MAX():maxValues();
