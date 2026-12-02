@@ -6076,7 +6076,7 @@ function abilityRecords(){
       '<small><strong>Movimento de socorro:</strong> ação livre · 1/rodada.<br>Alvo: aliado machucado ou morrendo, em alcance curto.<br>Limite: trajeto possível com seu deslocamento de '+speed+' m.</small>'+
       '<div class="d20x-medical-status"><strong>Bônus de Defesa</strong><strong class="d20x-medical-bonus">'+(active?'+5 ativo':'Inativo')+'</strong></div>'+
       '<small><strong>Gatilho:</strong> cura de PV ou tratamento de condição de um aliado.<br><strong>Beneficiários:</strong> médico e aliado (+5).<br><strong>Expiração:</strong> começo do turno seguinte do médico.<br>Paramédico e Equipe de Trauma atualizam sua Defesa. O mestre atualiza a do aliado.</small>'+
-      (active?btn('b189RescueDefenseEnd','Encerrar bônus de Defesa'):btn('b189RescueDefense','Registrar outra cura ou remoção de condição · +5 Defesa'))+
+      (active?btn('b189RescueDefenseEnd','+5 Defesa · Desativar'):btn('b189RescueDefense','+5 Defesa'))+
       '<div class="d20x-medical-part"><strong>Está carregando outro personagem?</strong><small>Informe quantos espaços ele ocuparia normalmente. Se não estiver carregando ninguém, deixe 0.</small>'+
       '<div class="d20x-medical-row">'+num('Espaços originais',0,999,load)+btn('b189RescueLoad','Aplicar')+'</div>'+
       '<small>Carga adicionada ao inventário: <strong>'+load/2+' espaços</strong> (metade).</small></div></div>';
