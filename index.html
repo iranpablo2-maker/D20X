@@ -3103,20 +3103,23 @@ function nexB150Dice(name){
  return (list.includes(name)?-(p.stage>=2?2:1):0)+(p.stage>=2&&p.element==='Morte'&&name==='Intimidação'?1:0);
 }
 function nexB150Defense(){const p=nexB150Profile();return !p?.active?0:p.cls==='Combatente'&&p.element==='Conhecimento'?nexB150Attribute('int'):p.cls==='Especialista'&&p.stage>=2&&p.element==='Energia'?2:0;}
-function nexOfficialGrantedSkillBonus(name,rawTraining){
- const powers=[...(state.n16?.abilities||[]),...(state.powers||[])];
- const has=pname=>nexHasSheetPower(pname);
- const regular=Object.entries(NEX_OFFICIAL_GRANTED_SKILLS).some(([power,skill])=>skill===name&&has(power))?(Number(rawTraining)>0?2:5):0;
+function nexSkillRows(rows){return rows.map(([name,value])=>({name:String(name),value:Number(value)||0})).filter(x=>x.value!==0);}
+function nexSkillRowsTotal(rows){return rows.reduce((sum,x)=>sum+x.value,0);}
+function nexSkillRowsText(rows,unit=''){return rows.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)+unit).join(' · ');}
+function nexVttSkillRows(kind,skill){return nexSkillRows((Array.isArray(state.nexVttAbilityEffects)?state.nexVttAbilityEffects:[]).filter(e=>e?.kind===kind&&Number(e.remaining)>0&&e.skill===skill).map(e=>[e.abilityName||e.name||e.label||'Efeito do Tabletop',Math.max(-99,Math.min(99,Number(e.value)||0))]));}
+function nexOfficialGrantedSkillRows(name,rawTraining){
+ const has=pname=>nexHasSheetPower(pname),regular=Object.entries(NEX_OFFICIAL_GRANTED_SKILLS).filter(([power,skill])=>skill===name&&has(power)).map(([power])=>power);
  const driving=name==='Pilotagem'&&has('Apaixonado por Veículos')?(Number(rawTraining)>0?2:5):0;
  const faith=name==='Religião'&&nexTrailIs('Ocultista','Exorcista',10)?(Number(rawTraining)>0?2:5):0;
  const veteran=name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)?Math.max(0,10-Number(rawTraining||0)-faith):0;
  const merchant=name==='Profissão'&&nexTrailIs('Especialista','Muambeiro',10)&&Number(rawTraining||0)<5?5-Number(rawTraining||0):0;
  const choice=state.nexAutoChoices||{};
- const macula=state.origin==='Ferido por Ritual'&&name===({Sangue:'Fortitude',Morte:'Vontade',Conhecimento:'Vontade',Energia:'Reflexos'})[state.nexAutoChoices?.maculaElement]?Math.max(0,5-Number(rawTraining||0)):0;
- const selected=(nexTrailIs('Combatente','Agente Secreto',10)&&choice.carteiradaSkill===name&&['Diplomacia','Enganação'].includes(name))||(nexTrailIs('Especialista','Piloto de Drone',10)&&choice.droneSkill===name&&['Pilotagem','Tecnologia'].includes(name))||(nexTrailIs('Combatente','Caçador',10)&&name==='Sobrevivência');
+ const macula=state.origin==='Ferido por Ritual'&&name===({Sangue:'Fortitude',Morte:'Vontade',Conhecimento:'Vontade',Energia:'Reflexos'})[choice.maculaElement]?Math.max(0,5-Number(rawTraining||0)):0;
+ const selected=nexTrailIs('Combatente','Agente Secreto',10)&&choice.carteiradaSkill===name&&['Diplomacia','Enganação'].includes(name)?'Carteirada':nexTrailIs('Especialista','Piloto de Drone',10)&&choice.droneSkill===name&&['Pilotagem','Tecnologia'].includes(name)?'Companheiro Drone':nexTrailIs('Combatente','Caçador',10)&&name==='Sobrevivência'?'Rastrear o Paranormal':'';
  const p=nexB150Profile(),occultTraining=name==='Ocultismo'&&p&&p.cls!=='Ocultista'?(Number(rawTraining)>0?2:5):0;
- return occultTraining+(nexB100Arsenal().includes(name)?Math.max(0,5-Number(rawTraining||0)):0)+(name==='Tática'&&nexTrailIs('Combatente','Incursor',10)?(Number(rawTraining)>0?2:5):0)+macula+regular+driving+faith+veteran+merchant+(selected?(Number(rawTraining)>0?2:5):0)+(name==='Profissão'&&nexTrailIs('Especialista','Muambeiro',65)?(Number(rawTraining)>=5?5:Math.max(0,5-merchant)):0);
+ return nexSkillRows([['Monstruoso',occultTraining],['Treinado pela Hell Hunters',nexB100Arsenal().includes(name)?Math.max(0,5-Number(rawTraining||0)):0],['Close Quarters Battle',name==='Tática'&&nexTrailIs('Combatente','Incursor',10)?(Number(rawTraining)>0?2:5):0],['Mácula Ritualística',macula],[regular.join(' / '),regular.length?(Number(rawTraining)>0?2:5):0],['Apaixonado por Veículos',driving],['Revelação do Mal',faith],['Poder da Fé',veteran],['Mascate',merchant],[selected,selected?(Number(rawTraining)>0?2:5):0],['Laboratório de Campo',name==='Profissão'&&nexTrailIs('Especialista','Muambeiro',65)?(Number(rawTraining)>=5?5:Math.max(0,5-merchant)):0]]);
 }
+function nexOfficialGrantedSkillBonus(name,rawTraining){return nexSkillRowsTotal(nexOfficialGrantedSkillRows(name,rawTraining));}
 /* Efeitos oficiais passivos aplicados sem gravar bonus permanentes em campos editaveis. */
 function nexOfficialPassiveBonuses(){
  const nex=Math.max(0,Number(state.nex)||0);
@@ -3169,13 +3172,14 @@ function nexFocusSelectedSkills(){
  return [...new Set(rows.map((r,i)=>picks[r.key]??(i===0?state.nexAutoChoices?.focoPericia:'')).filter(Boolean))];
 }
 function nexHunterPreyActive(){return nexHasSheetPower('Estudar a Presa')&&['Sangue','Morte','Conhecimento','Energia','Medo','Realidade','Transmissão'].includes(state.nexAutoChoices?.hunterPrey)&&state.nexAutoSceneUses?.hunterPreyTarget===state.nexAutoChoices.hunterPrey;}
-function nexOfficialExtraSkillDie(name){
+function nexOfficialExtraSkillRows(name){
  const focus=nexFocusSelectedSkills().includes(name)&&name!=='Luta'&&name!=='Pontaria'&&Number(state.skills?.[name]?.training||0)>0?1:0;
  const ownSpeech=nexTrailIs('Especialista','Negociador',40)?Math.min(nexTrailIs('Especialista','Negociador',65)?2:1,Math.max(0,Number(state.nexAutoSceneUses?.motivatorDice)||0)):0;
  const alliedSpeech=Math.max(0,...(Array.isArray(state.nexVttAbilityEffects)?state.nexVttAbilityEffects:[]).filter(e=>e?.kind==='motivatorDice'&&Number(e.remaining)>0).map(e=>Math.min(2,Math.max(0,Number(e.value)||0))));
  const speech=Math.max(ownSpeech,alliedSpeech);
- return (nexHunterPreyActive()?1:0)+nexVttAbilityBonus('dice',name)+nexB150Dice(name)-(['Luta','Pontaria'].includes(name)?nexB189PairPenalty():0)+focus+speech+(nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0)+(name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0);
+ return [...nexVttSkillRows('dice',name),...nexSkillRows([['Estudar a Presa',nexHunterPreyActive()?1:0],['Monstruoso',nexB150Dice(name)],['Combater com Duas Armas',['Luta','Pontaria'].includes(name)?-nexB189PairPenalty():0],['Foco em Perícia',focus],['Discurso Motivador',speech],['As Sombras Dentro de Mim',nexTrailIs('Ocultista','Possuído',40)&&state.nexAutoRoundUses?.sombras&&['Acrobacia','Atletismo','Furtividade'].includes(name)?1:0],['Poder da Fé',name==='Religião'&&nexTrailIs('Ocultista','Exorcista',40)&&Number(state.skills?.[name]?.training||0)>=10?1:0]])];
 }
+function nexOfficialExtraSkillDie(name){return nexSkillRowsTotal(nexOfficialExtraSkillRows(name));}
 /* Resistencias automaticas separadas das resistencias manuais para nao duplicar efeitos ao salvar. */
 function nexOfficialInquebravelActive(maxPv){
  const pv=Number(state.pvCurrent)||0;
@@ -3297,21 +3301,23 @@ function nexSceneTacticalBonus(){return nexHasSheetPower('Sentido Tático')&&sta
 function nexTraceActive(){return nexHasSheetPower('Traçado Conjuratório')&&state.nexAutoSceneUses?.tracado&&state.nexAutoChoices?.insideTrace===true;}
 function nexLightProtectionBonus(){return nexHasSheetPower('Especialista em Proteção Leve')&&(state.items||[]).some(i=>i.equipped&&i.category==='Proteção'&&/^proteção leve$/i.test(String(i.name||'').trim()))?2:0;}
 function nexRitualDefenseBonus(){return (nexHasSheetPower('Barreira do Oculto')?Math.max(0,Number(state.nexAutoRoundUses?.barreiraDefense)||0):0)+(nexHasSheetPower('Placas Sanguinolentas')?Math.max(0,Number(state.nexAutoRoundUses?.placasDefense)||0):0);}
-function nexOfficialSkillBonus(name){
- const b=nexOfficialPassiveBonuses();
- const gatuno=nexTrailIs('Especialista','Infiltrador',40)&&['Atletismo','Crime'].includes(name)?5:0;
- return nexVttAbilityBonus('skill',name)+nexB150Skill(name)+(name==='Percepção'?b.perception:0)+(['Diplomacia','Intimidação','Intuição'].includes(name)?b.social:0)+
-  (['Fortitude','Reflexos','Vontade'].includes(name)?b.precognition+b.defensiveReflexes:0)+
-  (name==='Fortitude'?b.bonusFortitude+(nexHasSheetPower('Adaptação Climática')?2:0):0)+(name==='Reflexos'?nexLightProtectionBonus():0)+(name==='Vontade'?b.bonusVontade+b.originProfetizado:0)+
-  (name==='Diplomacia'?b.originDiplomata:0)+(name==='Intuição'?b.bonusIntuicao:0)+
-  (state.origin==='Experimento'&&state.nexAutoChoices?.experimentoSkill===name?b.originExperimento:0)+
-  b.originColegial+gatuno+(name==='Furtividade'?b.furtividade+(nexHasSheetPower('Muito Sorrateiro')?3:0):0)+(['Fortitude','Reflexos','Vontade'].includes(name)?nexSceneTacticalBonus():0)+(state.origin==='Amigo dos Animais'&&!state.nexAutoChoices?.animalLost&&state.nexAutoChoices?.animalSkill===name?2:0)
- +(nexTrailIs('Combatente','Agente Secreto',40)&&['Diplomacia','Enganação'].includes(name)?2:0)
- +(nexHasSheetPower('Instinto de Fuga')&&state.nexAutoChoices?.chaseScene===true?2:0)
- +(nexTraceActive()&&['Ocultismo','Fortitude','Reflexos','Vontade'].includes(name)?2:0)
- +(state.origin==='Jovem Místico'&&state.nexAutoSceneUses?.estrelasBonus?2:0)
- +(nexHasSheetPower('Resistir à Pressão')&&state.nexAutoRoundUses?.pressaoBonus?2:0)+(nexHasSheetPower('Pai de Pet')&&!['Luta','Pontaria'].includes(name)&&[state.nexAutoChoices?.petSkill1,state.nexAutoChoices?.petSkill2].includes(name)?2:0);
+function nexOfficialSkillRows(name){
+ const b=nexOfficialPassiveBonuses(),resist=['Fortitude','Reflexos','Vontade'].includes(name);
+ return [...nexVttSkillRows('skill',name),...nexSkillRows([
+ ['Monstruoso',nexB150Skill(name)],['Visão do Oculto',name==='Percepção'?b.perception:0],['Sensitivo',['Diplomacia','Intimidação','Intuição'].includes(name)?b.social:0],
+ ['Precognição',resist?b.precognition:0],['Reflexos Defensivos',resist?b.defensiveReflexes:0],
+ ['Vitalidade Reforçada',name==='Fortitude'&&nexHasSheetPower('Vitalidade Reforçada')?2:0],['Sangue de Ferro',name==='Fortitude'&&nexPowerAffinity('Sangue de Ferro')?5:0],
+ ['Adaptação Climática',name==='Fortitude'&&nexHasSheetPower('Adaptação Climática')?2:0],['Especialista em Proteção Leve',name==='Reflexos'?nexLightProtectionBonus():0],['Vontade Inabalável',name==='Vontade'?b.bonusVontade:0],['Luta ou Fuga',name==='Vontade'?b.originProfetizado:0],
+ ['Conexões',name==='Diplomacia'?b.originDiplomata:0],['Observador',name==='Intuição'?b.bonusIntuicao:0],['Mutação',state.origin==='Experimento'&&state.nexAutoChoices?.experimentoSkill===name?b.originExperimento:0],
+ ['Poder da Amizade',b.originColegial],['Gatuno',nexTrailIs('Especialista','Infiltrador',40)&&['Atletismo','Crime'].includes(name)?5:0],
+ ['Espreitar da Besta',name==='Furtividade'?b.furtividade:0],['Muito Sorrateiro',name==='Furtividade'&&nexHasSheetPower('Muito Sorrateiro')?3:0],['Sentido Tático',resist?nexSceneTacticalBonus():0],
+ ['Companheiro Animal',state.origin==='Amigo dos Animais'&&!state.nexAutoChoices?.animalLost&&state.nexAutoChoices?.animalSkill===name?2:0],
+ ['O Sorriso',nexTrailIs('Combatente','Agente Secreto',40)&&['Diplomacia','Enganação'].includes(name)?2:0],['Instinto de Fuga',nexHasSheetPower('Instinto de Fuga')&&state.nexAutoChoices?.chaseScene===true?2:0],
+ ['Traçado Conjuratório',nexTraceActive()&&['Ocultismo','Fortitude','Reflexos','Vontade'].includes(name)?2:0],['A Culpa é das Estrelas',state.origin==='Jovem Místico'&&state.nexAutoSceneUses?.estrelasBonus?2:0],
+ ['Resistir à Pressão',nexHasSheetPower('Resistir à Pressão')&&state.nexAutoRoundUses?.pressaoBonus?2:0],['Pai de Pet',nexHasSheetPower('Pai de Pet')&&!['Luta','Pontaria'].includes(name)&&[state.nexAutoChoices?.petSkill1,state.nexAutoChoices?.petSkill2].includes(name)?2:0]])];
 }
+function nexOfficialSkillBonus(name){return nexSkillRowsTotal(nexOfficialSkillRows(name));}
+function nexSkillNamedModifiers(name,training,includeInitiative=true){return [...nexOfficialSkillRows(name),...nexOfficialGrantedSkillRows(name,training),...nexSkillRows([['Iniciativa Aprimorada',includeInitiative&&name==='Iniciativa'?nexOfficialPassiveBonuses().initiative:0]])];}
 function nexRitualAdjustMaxSan(resourceMax){
  const lost=Math.max(0,Math.floor(Number(state.ritualToolkit?.permanentSanLoss)||0));
  const b=nexHomebrewBonuses();
@@ -5086,7 +5092,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      <select class="nexv16-attr nex-attr-skill-picker" data-nex-skill-attr="${escape(name)}" aria-label="Atributo de ${escape(name)}" title="Trocar atributo da perícia">
        ${Object.entries(n16SkillAttr).map(([key,short])=>`<option value="${key}" ${effectiveAttr===key?'selected':''}>${short}</option>`).join('')}
      </select>
-     <span class="nexv16-total">(${total>=0?'+':''}${total})</span>
+     <span class="nexv16-total" title="${escape([nexSkillRowsText(nexSkillNamedModifiers(name,training)),nexSkillRowsText(nexOfficialExtraSkillRows(name),'d20')].filter(Boolean).join(' · '))}">(${total>=0?'+':''}${total})</span>
      <select class="nex57-training-select" data-nex-skill-ui="compact-v2064" aria-label="Treinamento de ${escape(name)}" data-n16-train="${escape(name)}" title="Treino: 0, 5, 10 ou 15">
        ${[0,5,10,15].map(value=>`<option value="${value}" ${training===value?'selected':''}>${value}</option>`).join('')}
      </select>
@@ -7364,16 +7370,17 @@ function abilityRecords(){
    const specific=({Iniciativa:'iniciativa',Fortitude:'fortitude',Reflexos:'reflexos',Vontade:'vontade'})[calculationName];
    const official=nexOfficialPassiveBonuses();
    const resistance=0; // Reflexos Defensivos já está em nexOfficialSkillBonus.
-   let training=int(skill.training),others=int(skill.other)+(nexItemBonuses().skills[calculationName]||0)+(hb.pericia||0)+(specific?(hb[specific]||0):0)+resistance+(calculationName==='Iniciativa'?official.initiative:0)+nexOfficialSkillBonus(calculationName)+nexOfficialGrantedSkillBonus(calculationName,training)+Number(pending?.bonus||0);
+   let training=int(skill.training),namedModifiers=nexSkillNamedModifiers(calculationName,training),others=int(skill.other)+(nexItemBonuses().skills[calculationName]||0)+(hb.pericia||0)+(specific?(hb[specific]||0):0)+resistance+nexSkillRowsTotal(namedModifiers)+Number(pending?.bonus||0);
    const attr=pending?.attributeOverride||(nexHasSheetPower('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[calculationName])|| (nexTrailIs('Especialista','Bibliotecário',99)&&state.nexAutoChoices?.forcaSaberSkill===calculationName?'int':calculationName==='Intimidação'&&nexHasSheetPower('Valentão')&&state.nexAutoChoices?.valentaoForce?'for':calculationName==='Ocultismo'&&nexHasSheetPower('Olhar Sinistro')?'pre':calculationName==='Vontade'&&official.rational?'int':(skill.attr in state.attributes?skill.attr:definition[1]));
    let count=clamp(nexB150Attribute(attr)+(attr==='pre'?nexItemBonuses().presence:0),0,9);
    const transmitted=state.nexAutoSceneUses?.transmissaoSkill;
-   if(nexHasSheetPower('Transmissão de Perícia')&&transmitted?.skill===calculationName){training=Number(transmitted.training)||0;count=clamp(Number(transmitted.attr)||0,0,9);others=Number(pending?.bonus||0);}
+   if(nexHasSheetPower('Transmissão de Perícia')&&transmitted?.skill===calculationName){training=Number(transmitted.training)||0;count=clamp(Number(transmitted.attr)||0,0,9);others=Number(pending?.bonus||0);namedModifiers=[];}
 
    const firstImpression=nexHasSheetPower('Primeira Impressão')&&['Diplomacia','Enganação','Intimidação','Intuição'].includes(calculationName)&&!state.nexAutoSceneUses?.firstImpression;
    const caosActive=nexHasSheetPower('Valer-se do Caos')&&Number.isInteger(state.nexAutoChoices?.caosDT);const caosDT=state.nexAutoChoices?.caosDT;
-   const paranoiaSkill=nexHasSheetPower('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaSkill;if(paranoiaSkill===true||paranoiaSkill===calculationName)others+=5;
-   const extraDice=nexOfficialExtraSkillDie(calculationName)+Number(pending?.extraDice||0)+(firstImpression?2:0)-(state.origin==='Experimento'&&calculationName==='Diplomacia'?1:0);
+   const paranoiaSkill=nexHasSheetPower('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaSkill;if(paranoiaSkill===true||paranoiaSkill===calculationName){others+=5;namedModifiers.push({name:'Paranoia Defensiva',value:5});}
+   const namedDice=[...nexOfficialExtraSkillRows(calculationName),...nexSkillRows([['Primeira Impressão',firstImpression?2:0],['Mutação',state.origin==='Experimento'&&calculationName==='Diplomacia'?-1:0]])];
+    const extraDice=nexSkillRowsTotal(namedDice)+Number(pending?.extraDice||0);
    const pool=count+extraDice;
    const rolls=Array.from({length:pool<=0?2-pool:pool},rollDie20);
    if(state.nexAutoChoices?.luckEnabled&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0)rolls[i]=rollDie20();}
@@ -7386,9 +7393,11 @@ function abilityRecords(){
    if(paranoiaSkill===true||paranoiaSkill===calculationName)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),paranoiaSkill:false};
    if(caosActive){const risk=nexPowerAffinity('Valer-se do Caos')?2:5;delete state.nexAutoChoices.caosDT;logResult('Valer-se do Caos','Dado adicional','Resultado separado',caosRoll);if(result<caosDT||caosRoll<=risk){const v=new Uint32Array(1);crypto.getRandomValues(v);const loss=v[0]%4+1;state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-loss);logResult('Valer-se do Caos','1d4 SAN','Custo de RPG',loss);}}
    const expression=pool<=0?(2-pool)+'d20 (menor)':pool+'d20 (maior)';
-   const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+' · Outros '+others+(pending?' · '+pending.name+(bonusRoll?': '+bonusRoll:'')+(forcaPending?' (+'+Number(forcaPending.bonus||0)+')':''):'')+(specialAttack?' · Ataque Especial: +'+specialAttack.attack:'')+(firstImpression?' · Primeira Impressão':'');
+    const pendingBonus=Number(pending?.bonus||0),namedText=[nexSkillRowsText(namedModifiers),nexSkillRowsText(namedDice,'d20'),pending?pending.name+(pendingBonus||bonusRoll?': '+(pendingBonus+bonusRoll>=0?'+':'−')+Math.abs(pendingBonus+bonusRoll):'')+(pending.extraDice?' · '+(pending.extraDice>0?'+':'−')+Math.abs(pending.extraDice)+'d20':''):'',specialAttack?'Ataque Especial: +'+specialAttack.attack:''].filter(Boolean).join(' · ');
+    const remainder=others-nexSkillRowsTotal(namedModifiers)-pendingBonus;
+    const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+(remainder?' · Outros '+(remainder>=0?'+':'')+remainder:'')+(namedText?' · '+namedText:'');
    const label=forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
-   logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),'['+rolls.join(', ')+'] → '+chosen+(specialAttack?' · Ataque Especial +'+specialAttack.attack:'')+(forcaPending?' · Força Opressora +'+Number(forcaPending.bonus||0):''),result);
+   logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),detail,result);
    nexAutoSpecialSkillCommit(specialAttack);
    show(button,label,expression,detail,result,false,chosen);
    if(firstImpression){state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),firstImpression:true};save();}
