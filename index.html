@@ -6071,12 +6071,15 @@ function abilityRecords(){
   if(s.interlude)return box(act('Rolar reserva de recursos de jogo',Object.prototype.hasOwnProperty.call(state.nexAutoInterludeUses||{},key))+btn('novoInterludio','Novo interlúdio'), 'Reserva abstrata: '+Number(state.nexAutoInterludeUses?.[key]||0)+'. Não altera automaticamente os itens.');
   if(s.pairedRolls){const items=(state.items||[]).filter(i=>i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0),opts=[['','Selecione'],...items.map(i=>[String(i.id),i.name])],p=R[key];return box(sel('Primeiro equipamento',opts,p?.items?.[0]||'')+sel('Segundo equipamento',opts,p?.items?.[1]||'')+act(p?'Encerrar benefício de jogo':'Ativar benefício de jogo',!p&&items.length<2)+btn('novaRodada','Nova rodada'),'Selecione dois equipamentos distintos. O mestre confirma a elegibilidade; as rolagens individuais conservam as regras da ficha.');}
   if(s.rescue){
-    const load=Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0),speed=Math.max(0,Number(state.speed)||0);
+    const load=Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0),speed=Math.max(0,Number(state.speed)||0),active=!!R.b189RescueDefense;
     return '<div class="nex-auto-effect d20x-medical-controls d20x-resgate-simple">'+
-      '<div class="d20x-medical-part"><strong>Movimento gratuito</strong><small>Alcance um aliado elegível. Uma vez por rodada.</small>'+btn('b189RescueMove','Mover · '+speed+' m')+'</div>'+
-      '<div class="d20x-medical-part"><div class="d20x-medical-status"><strong>Defesa automática</strong><strong class="d20x-medical-bonus">'+(R.b189RescueDefense?'+5 ativa':'+5')+'</strong></div><small>Ativada ao curar ou tratar um aliado. Dura até o início do seu próximo turno. O bônus do aliado é registrado pelo mestre.</small></div>'+
-      '<div class="d20x-medical-part"><strong>Transportar personagem</strong><div class="d20x-medical-row">'+num('Carga original (espaços)',0,999,load)+btn('b189RescueLoad','Aplicar')+'</div><small>Carga atual de transporte: '+load/2+' espaços (50%).</small>'+(load?btn('b189RescueClear','Encerrar transporte'):'')+'</div>'+
-      (R.b189RescueDefense||R.b189RescueMove?btn('novaRodada','Encerrar turno / nova rodada'):'')+'</div>';
+      '<small><strong>Movimento:</strong> você pode se deslocar até '+speed+' m para chegar a um aliado machucado ou morrendo em alcance curto, sem gastar uma ação de movimento. Uma vez por rodada.</small>'+
+      '<div class="d20x-medical-status"><strong>Bônus de Defesa</strong><strong class="d20x-medical-bonus">'+(active?'+5 ativo':'Inativo')+'</strong></div>'+
+      '<small>Ao usar Paramédico ou Equipe de Trauma em um aliado, você e ele recebem +5 de Defesa até o início do seu próximo turno. Seu bônus é automático; o mestre aplica o do aliado.</small>'+
+      (active?btn('b189RescueDefenseEnd','Encerrar bônus de Defesa'):'')+
+      '<div class="d20x-medical-part"><strong>Está carregando outro personagem?</strong><small>Informe quantos espaços ele ocuparia normalmente. Se não estiver carregando ninguém, deixe 0.</small>'+
+      '<div class="d20x-medical-row">'+num('Espaços originais',0,999,load)+btn('b189RescueLoad','Aplicar')+'</div>'+
+      '<small>Carga adicionada ao inventário: <strong>'+load/2+' espaços</strong> (metade).</small></div></div>';
   }
   if(s.inventoryEffect){const opts=[['','Selecione'],...(state.items||[]).filter(i=>i.category==='Munição'&&Number(i.quantity)>0).map(i=>[String(i.id),i.name])],active=state.nexAutoChoices?.b189InventoryDuration||{};return box(sel('Pacote de recurso de RPG',opts)+btn('b189InventoryStart','Marcar pacote em uso')+btn('b189InventoryStop','Cancelar acompanhamento')+'<small>'+escape(Object.entries(active).map(([id,n])=>((state.items||[]).find(i=>String(i.id)===id)?.name||'Pacote')+': '+n+' cena(s)').join(' · ')||'Nenhum pacote em acompanhamento')+'</small>','A duração é contada ao encerrar cada cena. Apenas o pacote marcado é consumido ao expirar.');}
   if(s.roundResource)return box(act(S[key]?'Desativar condição de jogo':'Ativar condição de jogo')+btn('novaRodada','Encerrar rodada'), 'Quando a condição elegível estiver ativa, o sistema desconta 2 SAN por rodada. Confirme o estado do personagem na mesa; a condição é encerrada quando os PV voltam acima de zero.');
@@ -6537,7 +6540,7 @@ function abilityRecords(){
        save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
      }
      const roll=faces=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;};
-     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189Sneak','b189RescueClear'].includes(key)){
+     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189Sneak','b189RescueClear','b189RescueDefenseEnd'].includes(key)){
        const entry=box?.closest('[data-nex-ability-id]')?.dataset.nexAbilityId,a=abilityRecords().find(x=>x.name+'|'+x.source===entry&&!x.homebrew&&!/homebrew/i.test(x.source||''));
        const s=a&&nexB189Spec(a.name);if(!s)return;
        const n=a.name,mark='b189:'+n,R=state.nexAutoRoundUses||{},S=state.nexAutoSceneUses||{},M=state.nexAutoMissionUses||{},I=state.nexAutoInterludeUses||{};
@@ -6554,7 +6557,7 @@ function abilityRecords(){
         record(Number(state.nex)>=99?8:6,'Dados adicionais vinculados ao Ataque Furtivo');
        }
        else if(key==='b189RescueMove'){if(!s.rescue||!nexTrailIs('Especialista','Médico de Campo',65))return;set('nexAutoRoundUses','b189RescueMove',true);const speed=Math.max(0,Number(state.speed)||0);record(speed,'Movimento de RPG registrado (m)');toast('Resgate: até '+speed+' m.');}
-       else if(key==='b189RescueDefense'){if(!s.rescue||!yes())return;set('nexAutoRoundUses','b189RescueDefense',true);record(5,'Defesa própria temporária; confirme o efeito no aliado');}
+       else if(key==='b189RescueDefenseEnd'){if(!s.rescue||!nexTrailIs('Especialista','Médico de Campo',65))return;set('nexAutoRoundUses','b189RescueDefense',false);record(0,'Bônus de Defesa encerrado');}
        else if(key==='b189RescueLoad'||key==='b189RescueClear'){const load=key==='b189RescueClear'?0:nums[0];if(!s.rescue||!valid(load,0,999))return;set('nexAutoChoices','b189RescueLoad',load);record(load/2,'Espaços de carga de personagem');}
        else if(n==='Força Opressora'){
         if(!nexTrailIs('Combatente','Guerreiro',65))return;
