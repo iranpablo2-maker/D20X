@@ -5663,6 +5663,7 @@ function abilityRecords(){
    if(origin==='Origem: Sensitivo Rebelde')return {id:'sensitivoRebelde',name:a.name,cost:2,bonus:5,mode:'social',resource:'san',note:'Custa 2 de Sanidade, nao PE.'};
    return null;
  }
+ function nexClassTraining(name){const raw=Number(state.skills?.[name]?.training||0);return raw>0?raw:Math.max(0,nexOfficialGrantedSkillBonus(name,raw));}
  function nexAutoTargetSkills(spec){
    if(!spec)return [];
    return SKILL_DATA.filter(([name,baseAttr])=>{
@@ -5678,7 +5679,7 @@ function abilityRecords(){
      if(spec.mode==='revelacao')return ['Ocultismo','Investigação','Percepção'].includes(name);
      if(spec.mode==='naoFurtividade')return name!=='Furtividade';
      if(spec.mode==='telas')return ['Iniciativa','Reflexos'].includes(name);
-     if(spec.mode==='perito')return !['Luta','Pontaria'].includes(name)&&Number(skill?.training||0)>0&&[state.nexAutoChoices?.peritoSkill1,state.nexAutoChoices?.peritoSkill2].includes(name);
+     if(spec.mode==='perito')return !['Luta','Pontaria'].includes(name)&&nexClassTraining(name)>=5&&[state.nexAutoChoices?.peritoSkill1,state.nexAutoChoices?.peritoSkill2].includes(name);
      if(spec.mode==='atraente')return ['Artes','Diplomacia','Enganação','Intimidação'].includes(name);
      if(spec.mode==='furtividade')return name==='Furtividade';
      if(spec.mode==='tecnologia')return name==='Tecnologia';
@@ -5699,7 +5700,7 @@ function abilityRecords(){
      if(spec.mode==='enganacao')return name==='Enganação';
      if(spec.mode==='ocultismo')return name==='Ocultismo';
      if(spec.mode==='diplomacia')return name==='Diplomacia';
-     if(spec.mode==='untrained')return !Number(skill?.training||0);
+     if(spec.mode==='untrained')return nexClassTraining(name)<5;
      return true;
    }).map(row=>row[0]);
  }
@@ -6234,8 +6235,8 @@ function abilityRecords(){
    }
    if(a.name==='O Inteligentão'&&a.source==='Origem: Nerd Entusiasta')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="inteligentao">Rolar leitura · 2d6</button><small>Registra o bônus de leitura para aplicar conforme a mesa.</small></div>';
    if(a.name==='Perito'&&a.source==='Classe: Especialista'){
-     const eligible=SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&Number(state.skills?.[n]?.training||0)>0);
-     const selects=['peritoSkill1','peritoSkill2'].map((key,i)=>'<label>Perícia '+(i+1)+' <select data-nex-auto-origin-choice="'+key+'"><option value="">Selecione</option>'+eligible.map(n=>'<option value="'+escape(n)+'" '+(state.nexAutoChoices?.[key]===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label>').join('');
+     const eligible=SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&nexClassTraining(n)>=5);
+     const selects=['peritoSkill1','peritoSkill2'].map((key,i)=>'<label>Perícia '+(i+1)+' <select data-nex-auto-origin-choice="'+key+'"><option value="">Selecione</option>'+eligible.filter(n=>n!==state.nexAutoChoices?.[i===0?'peritoSkill2':'peritoSkill1']).map(n=>'<option value="'+escape(n)+'" '+(state.nexAutoChoices?.[key]===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label>').join('');
      return '<div class="nex-auto-effect">'+selects+'<small>Selecione duas perícias treinadas distintas. Selecione o dado e o custo liberados pelo NEX.</small></div>'+nexPeritoActivationControl(a);
    }
    if(a.name==='Especialista em Elemento'||a.name==='Mestre em Elemento'){
@@ -6459,7 +6460,7 @@ function abilityRecords(){
    if(!activate&&!cancel&&!nextScene&&!sceneAction&&!motivate&&!paramedic&&!newSession&&!resourceAction)return;
    event.preventDefault();
    if(newSession){state.nexAutoSessionUses={};save();renderStats();return;}
-   if(nextScene){state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.nexAutoTaticaReserve=0;state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;}
+   if(nextScene){state.nexLastSkillRoll=null;state.nexTrailLastMelee=null;state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.nexAutoTaticaReserve=0;state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;}
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
      if(key==='hunterPrey'||key==='hunterPreyReset'){
@@ -6490,7 +6491,7 @@ function abilityRecords(){
         if(!nexTrailIs('Combatente','Guerreiro',65))return;
         const last=state.nexTrailLastMelee,button=document.querySelector('button[data-nex-skill-roll="Luta"]');
         if(!button||!['derrubar','empurrar'].includes(select)||!pe(1))return;
-        const damage=Math.max(0,Math.floor(Number(last?.total)||0));
+        const damage=last?.used?0:Math.max(0,Math.floor(Number(last?.total)||0));
         const bonus=select==='empurrar'?5*Math.floor(damage/10):0;
         state.nexTrailForcaPending={id:mark,name:n,skill:'Luta',kind:'skill',cost:1,resource:'pe',bonus,equipmentEligible:false,used:false,manobra:select};
         const before=log[0];button.click();
@@ -6748,7 +6749,7 @@ function abilityRecords(){
        }else return;
        save();renderStats();return;
      }
-     if(key==='novaRodada'){state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;const apeg='b189:Apego Angustiado';if(state.nexAutoSceneUses?.[apeg]){if(nexHasSheetPower('Apego Angustiado')&&Number(state.pvCurrent)<=0){const loss=Math.min(2,Math.max(0,Number(state.sanCurrent)||0));state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-2);logResult('Apego Angustiado','SAN','Custo de rodada de RPG',loss);}else delete state.nexAutoSceneUses[apeg];}if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);state.nexAutoRoundUses={};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
+     if(key==='novaRodada'){state.nexTrailLastMelee=null;state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;const apeg='b189:Apego Angustiado';if(state.nexAutoSceneUses?.[apeg]){if(nexHasSheetPower('Apego Angustiado')&&Number(state.pvCurrent)<=0){const loss=Math.min(2,Math.max(0,Number(state.sanCurrent)||0));state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-2);logResult('Apego Angustiado','SAN','Custo de rodada de RPG',loss);}else delete state.nexAutoSceneUses[apeg];}if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);state.nexAutoRoundUses={};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
      else if(key==='profeciaTemp'){
        if(state.origin!=='Profetizado'||!confirm('O mestre confirmou o acontecimento previsto?'))return;
        nexAbilityTempGrant('pe',2,true);state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),profeciaTemp:true};logResult('Luta ou Fuga','PE temporários','Premonição confirmada',2);
@@ -6762,7 +6763,7 @@ function abilityRecords(){
        state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),turnoDescanso:true};logResult('Turno Invertido','Interlúdio','Descanso sem gastar ação registrado',1);
      }else if(key==='sorrisoRepetir'){
        const l=state.nexLastSkillRoll;if(!nexTrailIs('Combatente','Agente Secreto',40)||Number(state.peCurrent)<2)return;
-       if(!l||!['Diplomacia','Enganação'].includes(l.name)||!Array.isArray(l.rolls)||!l.rolls.length||l.used?.sorriso){state.peCurrent-=2;logResult('O Sorriso','Ativação manual','2 PE gastos',0);save();renderStats();return;}
+       if(!l||!['Diplomacia','Enganação'].includes(l.name)||!Array.isArray(l.rolls)||!l.rolls.length||l.used?.sorriso){toast('Não há um teste elegível para repetir. Nenhum PE foi gasto.');return;}
        const before=[...l.rolls],after=before.map(()=>roll(20));state.peCurrent-=2;l.rolls=after;l.used={...(l.used||{}),sorriso:true};
        logResult('O Sorriso — '+l.name,'Repetição',before.join(', ')+' → '+after.join(', '),(l.lower?Math.min(...after):Math.max(...after))+Number(l.bonus||0));
      }else if(key==='sangueVivoAtivar'||key==='sangueVivoCura'){
@@ -7149,8 +7150,8 @@ function abilityRecords(){
        ritualElement:['Sangue','Morte','Conhecimento','Energia'],
        favoriteRitual:(state.rituals||[]).map(r=>String(r.id)),
        animalSkill:SKILL_DATA.map(x=>x[0]),
-       peritoSkill1:SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&Number(state.skills?.[n]?.training||0)>0&&n!==state.nexAutoChoices?.peritoSkill2),
-       peritoSkill2:SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&Number(state.skills?.[n]?.training||0)>0&&n!==state.nexAutoChoices?.peritoSkill1), 
+       peritoSkill1:SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&nexClassTraining(n)>=5&&n!==state.nexAutoChoices?.peritoSkill2),
+       peritoSkill2:SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&nexClassTraining(n)>=5&&n!==state.nexAutoChoices?.peritoSkill1), 
        experimentoSkill:SKILL_DATA.filter(([name,attr])=>['agi','for','vig'].includes(state.skills?.[name]?.attr||attr)).map(x=>x[0]),
        colegialNear:['false','true']
      };
