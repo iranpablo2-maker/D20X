@@ -2793,7 +2793,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
     </div>
   </div>
   <div class="d20x-resource-shortcuts" role="group" aria-label="Interlúdio e condições"><button type="button" data-d20x-resource-panel="interludio" aria-controls="interludio" aria-expanded="false">Interlúdio <span aria-hidden="true">⌄</span></button><button type="button" data-d20x-resource-panel="condicoes" aria-controls="condicoes" aria-expanded="false">Condições <span aria-hidden="true">⌄</span></button></div><section class="d20x-resource-panel" id="interludio" hidden><div class="d20x-rest-panel"><div class="right-head"><strong>Interlúdio</strong><button class="btn sm" type="button" data-d20x-rest="reset">Novo interlúdio</button></div><div id="d20xRestCount" class="hint"></div><label>Conforto do descanso<select id="d20xRestQuality"><option value="0.5">Precário</option><option value="1" selected>Normal</option><option value="2">Confortável</option><option value="3">Luxuoso</option></select></label><div class="d20x-rest-actions"><button class="btn sm" type="button" data-d20x-rest="sleep">Dormir</button><button class="btn sm" type="button" data-d20x-rest="relax">Relaxar</button><button class="btn sm" type="button" data-d20x-rest="favorite">Prato favorito</button><button class="btn sm" type="button" data-d20x-rest="other">Registrar outra ação</button></div><div id="d20xRestPreview" class="hint"></div><div id="d20xRestHistory"></div><small class="hint">Duas ações por interlúdio. Atividades especiais e benefícios adicionais podem ser resolvidos pelo mestre.</small></div><div class="d20x-rest-panel"><strong>Regras opcionais · SAH</strong><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"> Jogando sem Sanidade (PD)</label><small id="d20xPdNote" class="hint"></small><div id="d20xMentalDamage" hidden><label>Dano mental final de RPG <input id="d20xMentalAmount" type="number" min="0" max="9999" value="0"></label><button class="btn sm" type="button" data-d20x-rest="mental">Aplicar aos PD</button></div></div></section>
-<section class="d20x-resource-panel" id="condicoes" hidden><div class="d20x-rest-panel"><div class="right-head"><strong>Condições do personagem</strong></div><label>Condição<select id="d20xConditionChoice"></select></label><label>Observação / duração <input id="d20xConditionNote" maxlength="100" placeholder="Opcional"></label><button class="btn sm" type="button" data-d20x-condition="add">Adicionar condição</button><div id="d20xConditionList"></div><small class="hint">Registro de condições do RPG. Modificadores específicos e duração são acompanhados pelo mestre.</small></div></section>
+<section class="d20x-resource-panel" id="condicoes" hidden><div class="d20x-rest-panel"><div class="right-head"><strong>Condições do personagem</strong></div><label>Condição<select id="d20xConditionChoice"><option value="">Selecione uma condição</option><option value="Abalado">Abalado</option><option value="Agarrado">Agarrado</option><option value="Alquebrado">Alquebrado</option><option value="Atordoado">Atordoado</option><option value="Caído">Caído</option><option value="Cego">Cego</option><option value="Confuso">Confuso</option><option value="Debilitado">Debilitado</option><option value="Desprevenido">Desprevenido</option><option value="Doente">Doente</option><option value="Em Chamas">Em Chamas</option><option value="Enjoado">Enjoado</option><option value="Enredado">Enredado</option><option value="Envenenado">Envenenado</option><option value="Exausto">Exausto</option><option value="Fascinado">Fascinado</option><option value="Fatigado">Fatigado</option><option value="Fraco">Fraco</option><option value="Frustrado">Frustrado</option><option value="Imóvel">Imóvel</option><option value="Inconsciente">Inconsciente</option><option value="Indefeso">Indefeso</option><option value="Lento">Lento</option><option value="Machucado">Machucado</option><option value="Morrendo">Morrendo</option><option value="Ofuscado">Ofuscado</option><option value="Paralisado">Paralisado</option><option value="Pasmo">Pasmo</option><option value="Perturbado">Perturbado</option><option value="Sangrando">Sangrando</option><option value="Surdo">Surdo</option><option value="Vulnerável">Vulnerável</option></select></label><label>Observação / duração <input id="d20xConditionNote" maxlength="100" placeholder="Opcional"></label><button class="btn sm" type="button" data-d20x-condition="add">Adicionar condição</button><div id="d20xConditionList"></div><small class="hint">Duração e modificadores: controle do mestre.</small></div></section>
   <div class="nex20-defense n193-defense" aria-label="Defesa, bloqueio e esquiva">
     <div class="n193-defense-main">
       <div class="n193-defense-primary"><div class="n193-shield"><svg class="n196-shield-outline" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 4 C42 11 52 12 61 13 L61 34 C61 51 49 62 32 69 C15 62 3 51 3 34 L3 13 C12 12 22 11 32 4Z" fill="none" stroke="white" stroke-width="3.2"/></svg><input type="number" id="defense" readonly min="0" aria-label="Defesa" title="10 + Agilidade + Proteção + Outros"></div><div class="n196-defense-text"><strong>DEFESA</strong><small>= 10 + AGI + <span id="n196ArmorValue">0</span> + <span id="n196OtherValue">0</span></small><div class="n196-tiny-captions"><i>Equip.</i><i>Outros.</i></div></div></div>
@@ -5081,6 +5081,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
 </script><script>
 'use strict';
 // NEX 1.6 presentation layer; keeps original saved ficha records compatible.
+function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Sangrando','Surdo','Vulnerável'];}
 (function(){
  const $id=id=>document.getElementById(id);
  const escape=s=>escapeHtml(s);
@@ -6089,7 +6090,7 @@ function abilityRecords(){
   if(s.record)return box(act('Registrar efeito confirmado · '+s.cost+' PE'),note+' Condições e efeitos não numéricos continuam manuais.');
   return box(num('Valor de jogo definido pela mesa',0,999,0)+act('Registrar resultado'), 'O catálogo não permite determinar automaticamente todas as condições. Registra apenas o valor confirmado, sem modificar recursos.');
  }
- function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Sangrando','Surdo','Vulnerável'];}
+
  function nexOfficialAbilityControls(a){
    if(a.homebrew||/homebrew/i.test(a.source))return '';
    if(a.name==='Atacar das Sombras'&&/^Trilha: Caçador/.test(a.source))return '<small style="display:block;color:var(--muted);margin:8px 0">Efeito passivo · Furtividade</small>';
@@ -9357,7 +9358,7 @@ document.addEventListener('change',function(event){
 (function(){
  const $id=id=>document.getElementById(id);
  const names=d20xConditionCatalog();
- const conditionSelect=$id('d20xConditionChoice');for(const name of names){const option=document.createElement('option');option.value=name;option.textContent=name;conditionSelect.appendChild(option);}
+ const conditionSelect=$id('d20xConditionChoice');if(conditionSelect.options.length!==names.length+1){conditionSelect.replaceChildren(new Option('Selecione uma condição',''),...names.map(name=>new Option(name,name)));}
  const active=()=>state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class);
  const base=()=>typeof window.NEX_RESOURCE_BASE_MAX==='function'?window.NEX_RESOURCE_BASE_MAX():maxValues();
  const rest=()=>{if(!state.d20xInterlude||typeof state.d20xInterlude!=='object')state.d20xInterlude={actions:[],quality:'1'};if(!Array.isArray(state.d20xInterlude.actions))state.d20xInterlude.actions=[];return state.d20xInterlude;};
@@ -9392,7 +9393,7 @@ document.addEventListener('change',function(event){
  document.addEventListener('click',event=>{
   const b=event.target.closest('button[data-d20x-rest],button[data-d20x-condition]');if(!b)return;
   const act=b.dataset.d20xRest,cond=b.dataset.d20xCondition,r=rest(),pd=active();
-  if(cond==='add'){const name=conditionSelect.value,rows=conditions();if(!names.includes(name)||rows.some(x=>x.name===name))return;state.d20xConditions=[...rows,{name,note:$id('d20xConditionNote').value.trim().slice(0,100)}];$id('d20xConditionNote').value='';persist();return;}
+  if(cond==='add'){const name=conditionSelect.value,rows=conditions();if(!names.includes(name))return toast('Selecione uma condição.');if(rows.some(x=>x.name===name))return toast('Esta condição já está registrada.');state.d20xConditions=[...rows,{name,note:$id('d20xConditionNote').value.trim().slice(0,100)}];$id('d20xConditionNote').value='';conditionSelect.value='';persist();return;}
   if(cond==='remove'){const i=Number(b.dataset.index);state.d20xConditions=conditions().filter((x,j)=>j!==i);persist();return;}
   if(act==='reset'){state.d20xInterlude={actions:[],quality:r.quality};state.nexAutoInterludeUses={};state.nexAutoTaticaReserve=0;persist();return;}
   if(act==='mental'){if(!pd)return;const n=Math.min(9999,Math.max(0,Math.floor(Number($id('d20xMentalAmount').value)||0)));if(n){resource('pe',-n);logResult('Dano mental de RPG','PD','Valor final informado',n);persist();}return;}
@@ -9418,6 +9419,16 @@ document.addEventListener('change',function(event){
 #sheetScreen .d20x-resource-panel:not([hidden]){display:block!important;min-width:0}
 #sheetScreen .d20x-resource-panel .d20x-rest-panel{margin:4px 0 8px;padding:9px;gap:7px;min-width:0}
 #sheetScreen .d20x-resource-panel .right-head{flex-wrap:wrap;gap:6px;margin-bottom:3px}
+#sheetScreen #condicoes{width:100%!important;max-width:310px!important;margin:0 auto 0 0!important}
+#sheetScreen #condicoes .d20x-rest-panel{padding:7px!important;gap:5px!important;margin:3px 0 6px!important}
+#sheetScreen #condicoes .right-head{margin:0!important}
+#sheetScreen #condicoes .right-head strong{font-size:11px}
+#sheetScreen #condicoes label{gap:2px;font-size:10px;line-height:1.25}
+#sheetScreen #condicoes select,#sheetScreen #condicoes input{height:28px!important;min-height:28px!important;padding:3px 6px!important;font-size:11px!important;color:#eee!important;background:#141518!important}
+#sheetScreen #condicoes select option{color:#eee;background:#141518}
+#sheetScreen #condicoes button[data-d20x-condition="add"]{width:auto!important;align-self:flex-start!important;min-height:26px!important;padding:4px 9px!important;font-size:10px!important}
+#sheetScreen #condicoes .d20x-condition-line{padding:4px 0}
+#sheetScreen #condicoes .hint,#sheetScreen #d20xConditionList small{font-size:10px;line-height:1.25}
 @media(pointer:coarse){#sheetScreen .d20x-resource-shortcuts button{min-height:36px;padding:5px 12px}}
 </style>
 <script id="d20x-resource-shortcuts-toggle">
