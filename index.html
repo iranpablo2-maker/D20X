@@ -2491,6 +2491,18 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #n16AbilityList [data-nex-ability-id] .d20x-auto-organized :is(button,select,input):focus-visible{outline:2px solid #e26979!important;outline-offset:2px}
 @media(max-width:520px){#n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-auto-organized:not(.d20x-special-attack-layout){grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))!important;gap:7px!important}#n16AbilityList [data-nex-ability-id] .d20x-auto-organized:not(.d20x-special-attack-layout) :is(select,button,input:not([type=checkbox]):not([type=radio]):not([type=range])){min-height:40px!important;height:auto!important}}
 </style>
+<style id="d20x-paramedico-layout">
+#sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-paramedico-box{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;min-width:0}
+#sheetScreen #n16AbilityList .d20x-paramedico-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px;min-width:0}
+#sheetScreen #n16AbilityList .d20x-paramedico-field{display:flex!important;flex-direction:column;gap:4px!important;min-width:0;margin:0!important;color:#c8c2c7;font-size:11px!important}
+#sheetScreen #n16AbilityList .d20x-paramedico-top select,#sheetScreen #n16AbilityList .d20x-paramedico-top button.d20x-paramedico-btn{height:34px!important;min-height:34px!important;box-sizing:border-box!important;margin:0!important}
+#sheetScreen #n16AbilityList .d20x-paramedico-top button.d20x-paramedico-btn{white-space:nowrap!important;width:auto!important;min-width:0;align-self:end!important}
+#sheetScreen #n16AbilityList .d20x-paramedico-options{display:flex!important;flex-direction:column;align-items:stretch;gap:8px;min-width:0}
+#sheetScreen #n16AbilityList .d20x-paramedico-options label.d20x-paramedico-check{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;margin:0!important;padding:0!important;min-width:0;font-size:12px!important;line-height:1.4!important;text-align:left!important}
+#sheetScreen #n16AbilityList .d20x-paramedico-check input[type=checkbox]{flex:0 0 15px!important;width:15px!important;height:15px!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:#A92837}
+#sheetScreen #n16AbilityList .d20x-paramedico-check span{flex:1 1 auto;min-width:0;overflow-wrap:normal;white-space:normal}
+@media(max-width:420px){#sheetScreen #n16AbilityList .d20x-paramedico-top{grid-template-columns:minmax(0,1fr)}#sheetScreen #n16AbilityList .d20x-paramedico-top button.d20x-paramedico-btn{width:100%!important}}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -6276,8 +6288,15 @@ function abilityRecords(){
      return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-motivate="1" '+(active||Number(state.peCurrent)<4||4>maxValues().peLimit+nexOfficialActionPeBonus()?'disabled':'')+'>Ativar +1d20 · 4 PE</button> '+(Number(state.nex)>=65?'<button type="button" class="btn sm" data-nex-auto-motivate="2" '+(active||Number(state.peCurrent)<8||8>maxValues().peLimit+nexOfficialActionPeBonus()?'disabled':'')+'>Ativar +2d20 · 8 PE</button>':'')+'<small>'+(active?'Ativo: +'+active+'d20 até o fim da cena.':'Aplica o benefício nesta ficha; aliados são resolvidos separadamente.')+'</small></div>';
    }
    if(a.name==='Paramédico'&&/^Trilha: Médico de Campo/.test(a.source)){
-     const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2;
-     return '<div class="nex-auto-effect"><label>Cura <select data-nex-auto-paramedic-dice>'+Array.from({length:max-1},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'d'+(nexHasSheetPower('Médico da Salvação')?12:10)+' · '+(i+2)+' PE</option>').join('')+'</select></label><button type="button" class="btn sm" data-nex-auto-paramedic>Rolar cura</button>'+(nexHasSheetPower('Médico da Salvação')?'<label><input type="checkbox" data-nex-auto-paramedic-move '+''+'> Ação de movimento · +3 PE</label>':'')+'<label><input type="checkbox" data-nex-auto-paramedic-self> Aplicar na própria ficha</label>'+(nexTrailIs('Especialista','Médico de Campo',65)?'<label><input type="checkbox" data-nex-b189-rescue-confirm> Confirmar atendimento a aliado para Resgate</label>':'')+'<small>Cura própria: soma PV até o máximo. Para um aliado, o resultado fica no histórico. Confirme o kit de medicina e as condições do RPG.</small></div>';
+     const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2,faces=nexHasSheetPower('Médico da Salvação')?12:10;
+     return '<div class="nex-auto-effect d20x-paramedico-box">'+
+       '<div class="d20x-paramedico-top"><label class="d20x-paramedico-field">Cura <select data-nex-auto-paramedic-dice>'+Array.from({length:max-1},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'d'+faces+' · '+(i+2)+' PE</option>').join('')+'</select></label>'+
+       '<button type="button" class="btn sm nex-activation-red d20x-paramedico-btn" data-nex-auto-paramedic>Ativar · 2 PE</button></div>'+
+       '<div class="d20x-paramedico-options">'+
+       (nexHasSheetPower('Médico da Salvação')?'<label class="d20x-paramedico-check"><input type="checkbox" data-nex-auto-paramedic-move><span>Ação de movimento · +3 PE</span></label>':'')+
+       '<label class="d20x-paramedico-check"><input type="checkbox" data-nex-auto-paramedic-self><span>Aplicar na própria ficha</span></label>'+
+       (nexTrailIs('Especialista','Médico de Campo',65)?'<label class="d20x-paramedico-check"><input type="checkbox" data-nex-b189-rescue-confirm><span>Confirmar atendimento a aliado para Resgate</span></label>':'')+
+       '</div><small>Cura própria: soma PV até o máximo. Para um aliado, o resultado fica no histórico. Confirme o kit de medicina e as condições do RPG.</small></div>';
    }
    if(a.name==='Potencial Aprimorado'||a.name==='Sangue de Ferro')return affinityControl;
    if(a.name==='Resistir a Elemento'){
