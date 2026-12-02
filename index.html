@@ -9525,6 +9525,8 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 #d20xConditionCatalogDialog .d20x-condition-catalog-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid #30272b}
 #d20xConditionCatalogDialog .d20x-condition-catalog-row strong{font-size:13px;color:#fff}
 #d20xConditionCatalogDialog .d20x-condition-catalog-row p{font-size:12px;color:#c7c0c3;margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
+#d20xConditionCatalogDialog .d20x-condition-catalog-row p.d20x-condition-penalty{color:#ef6975;font-weight:600;margin-top:5px}
+#d20xConditionCatalogDialog .d20x-condition-catalog-row p.d20x-condition-extra{color:#c7c0c3}
 #d20xConditionCatalogDialog .d20x-condition-catalog-row button{background:#A92837!important;border:1px solid #A92837!important;color:white!important;border-radius:3px!important;padding:6px 10px!important;min-height:30px!important;font-size:11px}
 #d20xConditionCatalogDialog .d20x-condition-catalog-row button:disabled{opacity:.48}
 #d20xConditionCatalogDialog .d20x-condition-dialog-foot{background:#21191c;padding:9px 12px;color:#c1b4b8;font-size:11px;border-top:1px solid #49363c}
@@ -9535,15 +9537,75 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
  if(!dialog||!search||!list||!opener)return;
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const upgrades=new Set(['Abalado','Fatigado','Fraco','Frustrado','Debilitado','Exausto']);
+ const descriptions={
+  "Abalado": "O personagem perde parte da confiança diante da situação.",
+  "Agarrado": "O personagem está preso por outro personagem ou por um efeito da cena.",
+  "Alquebrado": "O personagem tem dificuldade para sustentar suas capacidades especiais.",
+  "Apavorado": "O medo intenso compromete o desempenho do personagem.",
+  "Asfixiado": "O personagem está sob uma restrição de respiração na cena de RPG.",
+  "Atordoado": "O personagem fica temporariamente desorientado e não consegue reagir normalmente.",
+  "Caído": "O personagem está no chão e precisa recuperar sua posição.",
+  "Cego": "O personagem não consegue usar a visão normalmente.",
+  "Confuso": "O personagem tem dificuldade para decidir como agir.",
+  "Debilitado": "O desempenho físico do personagem está gravemente comprometido.",
+  "Desprevenido": "O personagem está sem condições de se defender adequadamente.",
+  "Doente": "Uma doença fictícia compromete o personagem.",
+  "Em Chamas": "O personagem sofre um efeito de fogo contínuo no RPG.",
+  "Enjoado": "O mal-estar limita o ritmo das ações do personagem.",
+  "Enredado": "O personagem tem seus movimentos dificultados por um efeito que o prende.",
+  "Envenenado": "O personagem está sob o efeito de uma substância fictícia.",
+  "Esmorecido": "O personagem tem suas capacidades mentais fortemente prejudicadas.",
+  "Exausto": "O personagem chegou a um nível extremo de cansaço.",
+  "Fascinado": "A atenção do personagem está dominada por algo na cena.",
+  "Fatigado": "O cansaço prejudica a resistência e o desempenho físico.",
+  "Fraco": "O personagem apresenta redução de sua capacidade física.",
+  "Frustrado": "A capacidade de concentração e interação do personagem está prejudicada.",
+  "Imóvel": "O personagem não consegue sair de sua posição.",
+  "Inconsciente": "O personagem não está consciente da cena.",
+  "Indefeso": "O personagem não consegue se proteger normalmente.",
+  "Lento": "O personagem se movimenta com dificuldade.",
+  "Machucado": "O personagem está com os pontos de vida reduzidos.",
+  "Morrendo": "O personagem está em estado crítico e necessita de auxílio na cena.",
+  "Ofuscado": "O personagem tem dificuldade para enxergar com clareza.",
+  "Paralisado": "O personagem não consegue realizar movimentos físicos.",
+  "Pasmo": "O personagem fica momentaneamente incapaz de agir.",
+  "Perturbado": "Um efeito da cena compromete o equilíbrio mental do personagem.",
+  "Petrificado": "O personagem está transformado em matéria rígida na ficção.",
+  "Sangrando": "O personagem sofre perda recorrente de PV na cena de RPG.",
+  "Surdo": "O personagem não consegue usar a audição normalmente.",
+  "Surpreendido": "O personagem foi pego de surpresa e não está pronto para agir.",
+  "Vulnerável": "O personagem está mais exposto aos efeitos de ataques."
+};
+ const penalties={
+  "Agarrado": "−5 Defesa; −1d20 em Reflexos e ataques; deslocamento 0.",
+  "Apavorado": "−2d20 nas perícias; restrições de movimento conforme a cena.",
+  "Asfixiado": "Contagem de rodadas limitada pelo Vigor; o mestre confirma o efeito seguinte.",
+  "Atordoado": "−5 Defesa; −1d20 em Reflexos; ações indisponíveis.",
+  "Cego": "−5 Defesa; metade do deslocamento; −2d20 em perícias de AGI e FOR; testes visuais indisponíveis quando selecionados.",
+  "Confuso": "Ação limitada conforme resultado de 1d6 no turno; resultado 6 encerra a condição.",
+  "Doente": "Penalidades variáveis conforme o efeito; perda de PV configurável pelo mestre.",
+  "Em Chamas": "−1d6 PV ao avançar o turno.",
+  "Envenenado": "Penalidades variáveis conforme o efeito; perda de PV configurável pelo mestre.",
+  "Fascinado": "−2d20 em Percepção; ações de jogo indisponíveis enquanto durar o efeito.",
+  "Morrendo": "−10 Defesa; Reflexos falham; ações indisponíveis. Contador de rodadas; o mestre confirma o desfecho.",
+  "Petrificado": "−10 Defesa; Reflexos falham; ações indisponíveis.",
+  "Sangrando": "Teste de Vigor DT 20 ao avançar o turno; falha: −1d6 PV; sucesso: encerra a condição.",
+  "Surpreendido": "−5 Defesa; −1d20 em Reflexos; ações indisponíveis.",
+  "Machucado": ""
+};
+ const penaltyFor=name=>Object.prototype.hasOwnProperty.call(penalties,name)?penalties[name]:d20xConditionNotice(name);
+ const extraFor=name=>name==='Petrificado'?'Benefício: RD 10.':name==='Machucado'?'Sem penalidade fixa.':'';
  function render(){
-  const q=norm(search.value.trim()),names=d20xConditionCatalog().filter(n=>norm(n+' '+d20xConditionNotice(n)).includes(q));
+  const q=norm(search.value.trim()),names=d20xConditionCatalog().filter(n=>norm(n+' '+descriptions[n]+' '+penaltyFor(n)+' '+extraFor(n)).includes(q));
   const active=new Set((Array.isArray(state.d20xConditions)?state.d20xConditions:[]).map(x=>x.name));
   get('d20xConditionCatalogCount').textContent=names.length+' condição(ões)';
   list.replaceChildren();
   for(const name of names){
    const row=document.createElement('article');row.className='d20x-condition-catalog-row';
    const text=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('p');
-   title.textContent=name;desc.textContent=d20xConditionNotice(name);text.append(title,desc);
+   title.textContent=name;desc.textContent=descriptions[name];desc.className='d20x-condition-description';text.append(title,desc);
+   const penalty=penaltyFor(name);if(penalty){const p=document.createElement('p');p.className='d20x-condition-penalty';p.textContent='Desvantagens: '+penalty;text.append(p);}
+   const extra=extraFor(name);if(extra){const p=document.createElement('p');p.className='d20x-condition-extra';p.textContent=extra;text.append(p);}
    const button=document.createElement('button');button.type='button';button.dataset.d20xCatalogAdd=name;button.disabled=active.has(name)&&!upgrades.has(name);button.textContent=button.disabled?'Adicionada':active.has(name)?'Agravar':'Adicionar';row.append(text,button);list.append(row);
   }
   if(!names.length){const p=document.createElement('p');p.className='hint';p.textContent='Nenhuma condição encontrada.';list.append(p);}
