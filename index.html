@@ -5865,14 +5865,14 @@ function abilityRecords(){
    const choice=(label,values,selected='')=>sel(label,values,selected);
    const items=()=> (state.items||[]).filter(i=>i.equipped&&i.category==='Arma').map(i=>[String(i.id),i.name]);
    const fixed=nexB100Fixed()[name],used=R['b100:'+name];
-   if(name==='Brecha na Guarda')return box(action('Ativar · 2 PE',Number(state.peCurrent)<2),'1 reação · 1 ataque adicional no RPG. Confirme o beneficiário e o limite de uso com o mestre.');
+   if(name==='Brecha na Guarda')return box(action('Ativar · 2 PE',!!used||Number(state.peCurrent)<2),'1 reação · 1 ataque adicional no RPG. Confirme o beneficiário e o limite de uso com o mestre.');
    if(name==='Revidar'){
      const weapons=nexGuerreiroItems();
      return box(choice('Item equipado',weapons.map(i=>[String(i.id),i.name]))+action('Ativar · 2 PE',!weapons.length||Number(state.peCurrent)<2),weapons.length?'Use após o bloqueio elegível confirmado na mesa. A ficha rola o item selecionado.':'Equipe um item corpo a corpo no inventário.');
    }
-   if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
+   if(fixed)return aff+box(action(fixed.label+' · '+fixed.cost+' PE',!!(fixed.period==='round'&&used)||Number(state.peCurrent)<fixed.cost),'Confirme a condição prevista na mesa. O registro não altera a ficha de outro jogador.');
    if(name==='Inabalável')return box(choice('Resultado da resistência de Vontade',[['rd','Aplicar RD 10'],['sucesso','Sucesso elegível que anula o dano']])+input('Valor recebido na ficha',0,999,10)+'<label><input type="checkbox" data-nex-apply-reduced-pv> Aplicar na ficha</label>'+action('Calcular valor final'),'Informe o valor antes da redução. Marque para atualizar os PV do personagem; caso contrário, apenas calcula.');
-   if(name==='Duro de Matar')return '<div class="nex-auto-effect d20x-reduction-layout d20x-duro-compact">'+input('Dano recebido',0,999,0)+'<div class="d20x-reduction-actions">'+action('Ativar · 2 PE',Number(state.peCurrent)<2)+'</div></div>';
+   if(name==='Duro de Matar')return '<div class="nex-auto-effect d20x-reduction-layout d20x-duro-compact">'+input('Dano recebido',0,999,0)+choice('Tipo de dano',[['normal','Normal'],['paranormal','Paranormal']])+'<div class="d20x-reduction-actions">'+action('Ativar · 2 PE',Number(state.peCurrent)<2)+'</div></div>';
    if(['Abraçar a Dor','Luto Habitual'].includes(name)){
      const paid=['Duro de Matar','Abraçar a Dor'].includes(name);
      return '<div class="nex-auto-effect d20x-reduction-layout'+(name==='Duro de Matar'?' has-damage-kind':'')+'">'+
@@ -5965,7 +5965,7 @@ function abilityRecords(){
   if(name==='Especialista Tático'){const reserve=Math.max(0,Number(state.nexAutoTaticaReserve)||0),up=nexHasDirectPower('Tática de Abordagem')&&nexB150Attribute('int')>=1&&Number(state.skills?.Tática?.training||0)>=10;return '<div class="nex-auto-effect d20x-incursor-controls"><small>Reserva disponível: <b>'+reserve+'</b> dados</small>'+num('Resultado de Tática · DT 25',0,100,25)+btn('b150TaticaReserva','Calcular reserva',reserve>0)+num('Dados a gastar',1,Math.max(1,Math.min(20,reserve)),1)+sel('Tipo de dado',up?[['6','d6 · 0 PE'],['8','d8 · 3 PE'],['10','d10 · 6 PE'],['12','d12 · 9 PE']]:[['6','d6 · 0 PE']])+act('Rolar dados',reserve===0)+btn('b150TaticaEncerrar','Encerrar reserva',reserve===0)+'</div>';}
   if(name==='Mutação')return box(sel('Perícia física',skills.filter(([n])=>['agi','for','vig'].includes(state.skills?.[n]?.attr)),C.experimentoSkill)+act('Salvar perícia'),'Bônus incorporado à rolagem.');
   if(name==='Sussurros e Vultos')return box(sel('Perícia',skills.filter(([n])=>['Diplomacia','Enganação','Intimidação','Intuição'].includes(n)))+act('Preparar +5 · 2 SAN',!!state.nexAutoPending)+nexBatchCancelControl('b150Action'),'Próximo teste escolhido.');
-  if(name==='Proteger Reféns')return '<div class="nex-auto-effect d20x-incursor-controls"><small>Proteções nesta rodada: '+(Number(R.incursorRefens)||0)+'/3</small>'+num('Dano transferido após outras reduções',0,999,0)+sel('Tipo de efeito',[['0','Dano · 2 PE'],['1','Metade do dano · 4 PE'],['2','Outro efeito negativo · 2 PE']])+act('Ativar · 2 ou 4 PE')+'</div>';if(name==='Guardião da Tropa')return box(num('Valor de efeito confirmado pelo mestre',0,999,0)+sel('Benefício adicional',[['0','Não'],['1','Recuperar 1 SAN se elegível']])+act('Resolver efeito de RPG'),'Não altera outra ficha.');
+  if(name==='Proteger Reféns')return '<div class="nex-auto-effect d20x-incursor-controls"><small>Proteções nesta rodada: '+(Number(R.incursorRefens)||0)+'/3</small><label>Personagem protegido <input type="text" maxlength="80" data-d20x-refem-target placeholder="Nome ou identificador"></label>'+num('Dano transferido após outras reduções',0,999,0)+sel('Tipo de efeito',[['0','Dano · 2 PE'],['1','Metade do dano · 4 PE'],['2','Outro efeito negativo · 2 PE']])+act('Ativar · 2 ou 4 PE',Number(R.incursorRefens||0)>=3||Number(state.peCurrent)<2)+'</div>';if(name==='Guardião da Tropa')return box(num('Valor de efeito confirmado pelo mestre',0,999,0)+sel('Benefício adicional',[['0','Não'],['1','Recuperar 1 SAN se elegível']])+act('Resolver efeito de RPG'),'Não altera outra ficha.');
   if(name==='Armamento Pesado'||name==='Proteção Pesada')return box(act('Registrar proficiência da ficha'),'Campo editável; não concede equipamento.');
   if(/habilidade.*aprimorada/i.test(name)&&a.id)return box(sel('Ritual com resistência',(state.rituals||[]).filter(r=>/Fortitude|Reflexos|Vontade/i.test(r.resistance||'')).map(r=>[String(r.id),r.name]),state.nexAutoEnhancements?.[String(a.id)])+act('Aplicar bônus de DT'),'Limite de duas aquisições no mesmo ritual.');
   return null;
@@ -6571,7 +6571,12 @@ function abilityRecords(){
          if(state.nexAutoPending||!['Diplomacia','Enganação','Intimidação','Intuição'].includes(select)||!pay(2,'san'))return;
          state.nexAutoPending={id:key,name,skill:select,kind:'skill',cost:2,resource:'san',bonus:5,used:false};
        }else if(name==='Guardião da Tropa'||name==='Proteger Reféns'){
-         if(!valid(nums[0],0,999)||!(name==='Proteger Reféns'?['0','1','2']:['0','1']).includes(select)||!ok())return;if(!pay(name==='Proteger Reféns'&&select==='1'?4:2))return;if(name==='Proteger Reféns'){set('nexAutoRoundUses','incursorRefens',Number(R.incursorRefens||0)+1);if(select!=='2')state.pvCurrent=Math.max(0,Number(state.pvCurrent||0)-(select==='1'?Math.floor(nums[0]/2):nums[0]));}
+         if(!valid(nums[0],0,999)||!(name==='Proteger Reféns'?['0','1','2']:['0','1']).includes(select)||!ok())return;
+          const refem=name==='Proteger Reféns',target=refem?String(box.querySelector('[data-d20x-refem-target]')?.value||'').trim().replace(/\s+/g,' ').toLowerCase():'',targets=Array.isArray(R.incursorRefensTargets)?R.incursorRefensTargets:[];
+          if(refem&&(!target||targets.includes(target)||Number(R.incursorRefens||0)>=3))return toast('Informe um personagem distinto; limite de três por rodada.');
+          if(refem&&select!=='2'&&typeof window.NEX_TEMP_RESOURCE_CHANGE!=='function')return toast('Não foi possível atualizar os PV.');
+          if(!pay(refem&&select==='1'?4:2))return;
+          if(refem){set('nexAutoRoundUses','incursorRefens',Number(R.incursorRefens||0)+1);set('nexAutoRoundUses','incursorRefensTargets',[...targets,target]);if(select!=='2')window.NEX_TEMP_RESOURCE_CHANGE('pv',-(select==='1'?Math.floor(nums[0]/2):nums[0]));}
          if(name==='Guardião da Tropa'&&select==='1')state.sanCurrent=Math.min(maxValues().san,Number(state.sanCurrent||0)+1);
          record(name==='Proteger Reféns'?(select==='2'?'Outro efeito: aplicação manual':'Dano transferido aplicado aos PV'):'Valor de efeito informado',name==='Proteger Reféns'&&select==='1'?Math.floor(nums[0]/2):name==='Proteger Reféns'&&select==='2'?0:nums[0]);
        }else if(['Armamento Pesado','Proteção Pesada'].includes(name)){
@@ -6602,11 +6607,12 @@ function abilityRecords(){
        const confirmed=()=>true;
        const mark='b100:'+name,fixed=nexB100Fixed()[name];
        if(name==='Revidar'){if(!nexTrailIs('Combatente','Guerreiro',40))return;nexGuerreiroRollItem(select,2);return;}
-       if(fixed){if(!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
+       if(fixed){if(fixed.period==='round'&&R[mark])return toast('Habilidade já usada nesta rodada.');if(!confirmed()||!pay(fixed.cost))return;if(fixed.period==='round')set('nexAutoRoundUses',mark,true);record(fixed.label,fixed.result);}
        else if(name==='Inabalável'){
          if(!integer(nums[0],0,999)||!['rd','sucesso'].includes(select)||!confirmed())return;const result=select==='sucesso'?0:Math.max(0,nums[0]-10);if(box.querySelector('[data-nex-apply-reduced-pv]')?.checked)window.NEX_TEMP_RESOURCE_CHANGE?.('pv',-result);record('Resultado final do evento de jogo',result);
        }else if(name==='Duro de Matar'){
          if(!integer(nums[0],1,999)||!confirmed())return toast('Informe o dano recebido antes da redução.');
+          if(!['normal','paranormal'].includes(select)||select==='paranormal'&&Number(state.nex)<85)return toast('A redução de dano paranormal exige NEX 85%.');
          if(typeof window.NEX_TEMP_RESOURCE_CHANGE!=='function')return toast('Não foi possível atualizar os PV.');
          if(!pay(2))return;
          const result=Math.floor(nums[0]/2);
