@@ -6142,7 +6142,7 @@ function abilityRecords(){
    }
    if(a.name==='Sangue Vivo'){
      const cap=Math.floor(maxValues().pv/2),pv=Number(state.pvCurrent)||0,active=!!state.nexAutoSceneUses?.sangueVivo;
-     return affinityControl+'<div class="nex-auto-effect">'+makeButton('sangueVivoAtivar','Registrar primeira condição elegível',active||state.nexAutoSceneUses?.sangueVivoUsed||pv<=0||pv>cap)+' '+makeButton('sangueVivoCura','Recuperar '+(nexPowerAffinity(a.name)?5:2)+' PV nesta rodada',!active||pv<=0||pv>=cap)+'<small>Cura limitada a '+cap+' PV; uma aplicação por rodada de RPG.</small></div>';
+     return affinityControl+'<div class="nex-auto-effect">'+makeButton('sangueVivoAtivar','Registrar primeira condição elegível',active||state.nexAutoSceneUses?.sangueVivoUsed||pv<=0||pv>cap)+' '+makeButton('sangueVivoCura','Recuperar '+(nexPowerAffinity(a.name)?5:2)+' PV nesta rodada',!active||pv<=0||pv>=cap||!!state.nexAutoRoundUses?.sangueVivo)+'<small>Cura limitada a '+cap+' PV; uma aplicação por rodada de RPG.</small></div>';
    }
    if(a.name==='Sangue Prazeroso')return affinityControl+'<div class="nex-auto-effect"><small>RD 5 enquanto a condição da ficha estiver ativa.</small>'+(nexPowerAffinity(a.name)?makeButton('prazerosoTemp','Receber 20 PV temporários',!!state.nexAutoSceneUses?.prazerosoTemp||Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)):'')+'</div>';
    if(a.name==='Anatomia Insana')return affinityControl+'<div class="nex-auto-effect">'+makeButton('anatomiaTeste',nexPowerAffinity(a.name)?'Registrar proteção por afinidade':'Rolar 1d4 de proteção')+'<small>Somente após o evento de RPG elegível; resultado par ignora os dados adicionais.</small></div>';
@@ -6769,7 +6769,7 @@ function abilityRecords(){
        const pv=Number(state.pvCurrent)||0,cap=Math.floor(maxValues().pv/2);
        if(!nexHasSheetPower('Sangue Vivo')||pv<=0||pv>cap)return;
        if(key==='sangueVivoAtivar'){if(state.nexAutoSceneUses?.sangueVivo||state.nexAutoSceneUses?.sangueVivoUsed)return;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),sangueVivo:true,sangueVivoUsed:true};}
-       else{if(!state.nexAutoSceneUses?.sangueVivo||pv>=cap)return;
+       else{if(!state.nexAutoSceneUses?.sangueVivo||pv>=cap||state.nexAutoRoundUses?.sangueVivo)return;
          const recovered=Math.min(cap-pv,nexPowerAffinity('Sangue Vivo')?5:2);state.pvCurrent=pv+recovered;state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),sangueVivo:true};logResult('Sangue Vivo','PV recuperados','Cura da ficha de RPG',recovered);}
      }else if(key==='prazerosoTemp'){
        if(!nexPowerAffinity('Sangue Prazeroso')||state.nexAutoSceneUses?.prazerosoTemp||Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2))return;
