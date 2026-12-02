@@ -2813,7 +2813,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 <div class="panel" hidden style="display:none"><div class="two" style="margin-bottom:10px"><div class="field"><label for="defenseBonus">Modificador de Defesa</label><input id="defenseBonus" type="number" data-field="defenseBonus" value="0"></div><div class="field"><label for="autoRules">Cálculo de recursos</label><select id="autoRules" data-field="autoRules"><option value="true">Livro v1.3 (automático)</option><option value="false">Personalizado</option></select></div></div><button type="button" class="config-toggle" id="configToggle" aria-expanded="false">⚙ Configurar progressão de PV, PE e Sanidade ▾</button><div class="config-content stack hide" id="configPanel"><p class="hint">Os campos abaixo são usados somente no modo Personalizado. Para as três classes do livro, PV e PE incluem Vigor e Presença por nível de NEX.</p><div class="two"><div class="field"><label for="basePv">PV base (5%)</label><input id="basePv" type="number" min="0" data-field="basePv"></div><div class="field"><label for="pvStep">PV por +5%</label><input id="pvStep" type="number" min="0" data-field="pvStep"></div><div class="field"><label for="basePe">PE base (5%)</label><input id="basePe" type="number" min="0" data-field="basePe"></div><div class="field"><label for="peStep">PE por +5%</label><input id="peStep" type="number" min="0" data-field="peStep"></div><div class="field"><label for="baseSan">SAN base (5%)</label><input id="baseSan" type="number" min="0" data-field="baseSan"></div><div class="field"><label for="sanStep">SAN por +5%</label><input id="sanStep" type="number" min="0" data-field="sanStep"></div></div></div></div>
 </aside>
 <section class="col middle nexv16-skills"><div class="panel-head"><h2>✧ Perícias</h2><span class="hint">DADOS · BÔNUS · TREINO · OUTROS</span></div><div class="nexv16-table-scroll"><div id="nexSkillRollResult" class="nex-skill-roll-result" role="status" aria-live="polite" hidden></div><div id="skillsList" class="skills-list"></div></div><p class="hint nexv16-footnote">Treino: +5 Treinado · +10 Veterano · +15 Expert<br>* Requer treinamento · + Pode sofrer penalidade de carga</p></section>
-<main class="col right"><nav class="tabs" aria-label="Abas da ficha"><button class="tab" data-tab="attacks">Combate</button><button class="tab active" data-tab="overview">Habilidades</button><button class="tab ritual-tab" data-tab="rituals">Rituais</button><button class="tab" data-tab="casting" hidden style="display:none">Conjurar</button><button class="tab" data-tab="inventory">Inventário</button><button class="tab" data-tab="notes">Descrição</button></nav>
+<main class="col right"><nav class="tabs" aria-label="Abas da ficha"><button class="tab" data-tab="attacks">Combate</button><button class="tab active" data-tab="overview">Habilidades</button><button class="tab ritual-tab" data-tab="rituals">Rituais</button><button class="tab" data-tab="casting" hidden style="display:none">Conjurar</button><button class="tab" data-tab="inventory">Inventário</button><button class="tab" data-tab="interludio">Interlúdio</button><button class="tab" data-tab="condicoes">Condições</button><button class="tab" data-tab="notes">Descrição</button></nav>
 <section class="view active" id="overview">
 <div class="nex-sheet-ability-actions" aria-label="Ações de habilidades"><div class="nex-sheet-ability-action-row"><button type="button" class="btn primary sm" id="n215AddAbility">Adicionar</button></div><div class="nex-sheet-ability-action-row"><button type="button" class="btn sm" id="n16ShowAbility" hidden aria-hidden="true" tabindex="-1">Nova Habilidade</button></div></div>
 
@@ -2837,6 +2837,8 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
  <div class="v12-actions"><button class="btn primary" id="addPower">Adicionar poder</button></div><div id="powerList"></div></div></details>
 
 </section>
+<section class="view" id="interludio"><div class="d20x-rest-panel"><div class="right-head"><strong>Interlúdio</strong><button class="btn sm" type="button" data-d20x-rest="reset">Novo interlúdio</button></div><div id="d20xRestCount" class="hint"></div><label>Conforto do descanso<select id="d20xRestQuality"><option value="0.5">Precário</option><option value="1" selected>Normal</option><option value="2">Confortável</option><option value="3">Luxuoso</option></select></label><div class="d20x-rest-actions"><button class="btn sm" type="button" data-d20x-rest="sleep">Dormir</button><button class="btn sm" type="button" data-d20x-rest="relax">Relaxar</button><button class="btn sm" type="button" data-d20x-rest="favorite">Prato favorito</button><button class="btn sm" type="button" data-d20x-rest="other">Registrar outra ação</button></div><div id="d20xRestPreview" class="hint"></div><div id="d20xRestHistory"></div><small class="hint">Duas ações por interlúdio. Atividades especiais e benefícios adicionais podem ser resolvidos pelo mestre.</small></div><div class="d20x-rest-panel"><strong>Regras opcionais · SAH</strong><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"> Jogando sem Sanidade (PD)</label><small id="d20xPdNote" class="hint"></small><div id="d20xMentalDamage" hidden><label>Dano mental final de RPG <input id="d20xMentalAmount" type="number" min="0" max="9999" value="0"></label><button class="btn sm" type="button" data-d20x-rest="mental">Aplicar aos PD</button></div></div></section>
+<section class="view" id="condicoes"><div class="d20x-rest-panel"><div class="right-head"><strong>Condições do personagem</strong></div><label>Condição<select id="d20xConditionChoice"></select></label><label>Observação / duração <input id="d20xConditionNote" maxlength="100" placeholder="Opcional"></label><button class="btn sm" type="button" data-d20x-condition="add">Adicionar condição</button><div id="d20xConditionList"></div><small class="hint">Registro de condições do RPG. Modificadores específicos e duração são acompanhados pelo mestre.</small></div></section>
 <section class="view" id="attacks"><div class="right-head"><strong>Ataques e armamentos</strong><button class="btn primary sm" id="addAttack" hidden aria-hidden="true" tabindex="-1" style="display:none!important">＋ Novo ataque</button></div><div id="attacksList"></div></section>
 <section class="view" id="inventory">
 <div class="nexv16-toolbar"><div><h2>Inventário</h2></div><button class="btn primary sm" id="addItem">＋ Adicionar</button></div>
@@ -3334,7 +3336,16 @@ function nexRitualAdjustMaxSan(resourceMax){
  const lost=Math.max(0,Math.floor(Number(state.ritualToolkit?.permanentSanLoss)||0));
  const b=nexHomebrewBonuses();
  const official=nexOfficialPassiveBonuses();
- return {...resourceMax,pv:Math.max(0,resourceMax.pv+(b.pv||0)+official.pv+official.pvPower+official.originPv+official.bonusPv+official.originMergulhadorPv),pe:Math.max(0,resourceMax.pe+(b.pe||0)+official.improvedPotential+official.originPe+official.bonusPe+official.bonusFlatPe+(nexHasSheetPower('Combatente Esforçado')?Math.floor((Number(state.nex)||0)/5):0)-(state.origin==='Colegial'&&state.nexAutoMissionUses?.friendLost?Math.floor(Number(state.nex||0)/5):0)+(state.origin==='Ufólogo'?Math.max(0,Number(state.nexAutoChoices?.teoriaBonus||0)):0)+(nexTrailIs('Especialista','Bibliotecário',99)?Math.max(0,Number(state.attributes?.int)||0):0)),san:Math.max(0,(Number(resourceMax.san)||0)-lost+(b.san||0)+official.originSan-(state.origin==='Amigo dos Animais'&&state.nexAutoChoices?.animalLost?10:0)-(state.origin==='Chef do Outro Lado'?Math.max(0,Number(state.nexAutoChoices?.chefMeals)||0):0))};
+ const adjusted={...resourceMax,pv:Math.max(0,resourceMax.pv+(b.pv||0)+official.pv+official.pvPower+official.originPv+official.bonusPv+official.originMergulhadorPv),pe:Math.max(0,resourceMax.pe+(b.pe||0)+official.improvedPotential+official.originPe+official.bonusPe+official.bonusFlatPe+(nexHasSheetPower('Combatente Esforçado')?Math.floor((Number(state.nex)||0)/5):0)-(state.origin==='Colegial'&&state.nexAutoMissionUses?.friendLost?Math.floor(Number(state.nex||0)/5):0)+(state.origin==='Ufólogo'?Math.max(0,Number(state.nexAutoChoices?.teoriaBonus||0)):0)+(nexTrailIs('Especialista','Bibliotecário',99)?Math.max(0,Number(state.attributes?.int)||0):0)),san:Math.max(0,(Number(resourceMax.san)||0)-lost+(b.san||0)+official.originSan-(state.origin==='Amigo dos Animais'&&state.nexAutoChoices?.animalLost?10:0)-(state.origin==='Chef do Outro Lado'?Math.max(0,Number(state.nexAutoChoices?.chefMeals)||0):0))};
+ if(state.d20xNoSanity===true){
+  const cls=state.class,table={Combatente:[6,3],Especialista:[8,4],Ocultista:[10,5]},rule=CLASS_RULES[cls],pd=table[cls];
+  if(pd&&rule){
+   const steps=Math.max(0,LEVELS.indexOf(Number(state.nex))-1);
+   adjusted.pe=Math.max(0,adjusted.pe+(pd[0]-rule.pe)+steps*(pd[1]-rule.peStep));
+   adjusted.san=0;
+  }
+ }
+ return adjusted;
 }
 function maxValues(){if(int(state.nex)===0){return nexRitualAdjustMaxSan({pv:Math.max(0,8+int(state.attributes.vig)),pe:Math.max(0,1+int(state.attributes.pre)),san:8,bonus:0,peLimit:1});}const level=LEVELS.indexOf(int(state.nex,5));const steps=Math.max(0,level-1);const bonus=state.origin==='Ex-Militar'?level:0;const vig=nexB150Attribute('vig'),pre=nexB150Attribute(nexB150PeAttr()||(nexOfficialPassiveBonuses().rational?'int':'pre'));const rules=CLASS_RULES[state.class];if(rules&&state.autoRules!==false){return nexRitualAdjustMaxSan({pv:Math.max(0,rules.pv+vig+steps*(rules.pvStep+vig)+bonus+(state.class==='Combatente'&&nexHasSheetPower('Vitalidade Sofrida')?4+2*steps:0)),pe:Math.max(0,rules.pe+pre+steps*(rules.peStep+pre)),san:Math.max(0,rules.san+steps*rules.sanStep-(state.origin==='Cultista Arrependido'?Math.ceil(rules.san/2):0)),bonus,peLimit:level});}return nexRitualAdjustMaxSan({pv:Math.max(0,int(state.basePv)+steps*int(state.pvStep)+bonus),pe:Math.max(0,int(state.basePe)+steps*int(state.peStep)),san:Math.max(0,int(state.baseSan)+steps*int(state.sanStep)-(state.origin==='Cultista Arrependido'?Math.ceil(int(state.baseSan)/2):0)),bonus,peLimit:level});}
 function save(show=false){try{localStorage.setItem(KEY,JSON.stringify(state));if(show)toast('Ficha salva neste navegador.');}catch(e){toast('Não foi possível salvar. Exporte um backup em JSON.');}}
@@ -6061,10 +6072,10 @@ function abilityRecords(){
   if(s.pairedRolls){const items=(state.items||[]).filter(i=>i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0),opts=[['','Selecione'],...items.map(i=>[String(i.id),i.name])],p=R[key];return box(sel('Primeiro equipamento',opts,p?.items?.[0]||'')+sel('Segundo equipamento',opts,p?.items?.[1]||'')+act(p?'Encerrar benefício de jogo':'Ativar benefício de jogo',!p&&items.length<2)+btn('novaRodada','Nova rodada'),'Selecione dois equipamentos distintos. O mestre confirma a elegibilidade; as rolagens individuais conservam as regras da ficha.');}
   if(s.rescue){
     const load=Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0),speed=Math.max(0,Number(state.speed)||0);
-    return box(btn('b189RescueMove','Registrar movimento · '+speed+' m')+btn('b189RescueDefense','Ativar · +5 Defesa')+
-      '<small>Defesa: '+(R.b189RescueDefense?'+5 ativa':'sem bônus')+' até seu próximo turno. O mestre pode aplicar +5 ao aliado pelo Tabletop.</small>'+
-      num('Carga original do personagem transportado',0,999,load)+btn('b189RescueLoad','Atualizar carga')+btn('b189RescueClear','Encerrar transporte')+
-      '<small>Espaços ocupados: '+load/2+' (metade da carga original).</small>'+btn('novaRodada','Nova rodada'),'Movimento gratuito conforme a situação de jogo, uma vez por rodada.');
+    return '<div class="nex-auto-effect d20x-medical-controls"><div class="d20x-medical-row">'+btn('b189RescueMove','Movimento · '+speed+' m')+btn('b189RescueDefense','Ativar · +5 Defesa')+'</div>'+
+      '<small>Defesa: '+(R.b189RescueDefense?'+5 ativa':'sem bônus')+' até seu próximo turno.</small>'+
+      '<div class="d20x-medical-row">'+num('Carga original',0,999,load)+btn('b189RescueLoad','Atualizar')+'</div>'+
+      '<small>Carga ocupada: '+load/2+' espaços.</small><div class="d20x-medical-row">'+btn('b189RescueClear','Encerrar transporte')+btn('novaRodada','Nova rodada')+'</div></div>';
   }
   if(s.inventoryEffect){const opts=[['','Selecione'],...(state.items||[]).filter(i=>i.category==='Munição'&&Number(i.quantity)>0).map(i=>[String(i.id),i.name])],active=state.nexAutoChoices?.b189InventoryDuration||{};return box(sel('Pacote de recurso de RPG',opts)+btn('b189InventoryStart','Marcar pacote em uso')+btn('b189InventoryStop','Cancelar acompanhamento')+'<small>'+escape(Object.entries(active).map(([id,n])=>((state.items||[]).find(i=>String(i.id)===id)?.name||'Pacote')+': '+n+' cena(s)').join(' · ')||'Nenhum pacote em acompanhamento')+'</small>','A duração é contada ao encerrar cada cena. Apenas o pacote marcado é consumido ao expirar.');}
   if(s.roundResource)return box(act(S[key]?'Desativar condição de jogo':'Ativar condição de jogo')+btn('novaRodada','Encerrar rodada'), 'Quando a condição elegível estiver ativa, o sistema desconta 2 SAN por rodada. Confirme o estado do personagem na mesa; a condição é encerrada quando os PV voltam acima de zero.');
@@ -6307,7 +6318,7 @@ function abilityRecords(){
    }
    if(/^Trilha: Médico de Campo/.test(a.source)&&['Equipe de Trauma','Reanimação'].includes(a.name)){
      const trauma=a.name==='Equipe de Trauma',cost=trauma?2:10,id=trauma?'equipeTrauma':'reanimacao',max=nexHasSheetPower('Veterano da Equipe de Trauma')?3:1;
-     return '<div class="nex-auto-effect"><label>Personagem atendido <input type="text" maxlength="80" placeholder="Nome do aliado" data-nex-medical-target></label>'+
+     return '<div class="nex-auto-effect d20x-medical-controls"><label>Personagem atendido <input type="text" maxlength="80" placeholder="Nome do aliado" data-nex-medical-target></label>'+
        (trauma?Array.from({length:max},(_,i)=>'<label>Condição '+(max>1?i+1:'')+' <input type="text" maxlength="80" placeholder="Condição elegível" data-nex-medical-condition></label>').join(''):'')+
        '<button type="button" class="btn sm nex-activation-red" data-nex-auto-scene-action="'+id+'" '+(Number(state.peCurrent)<cost?'disabled':'')+'>Ativar · '+cost+' PE</button><small>'+
        (trauma?'Registra '+(max===1?'uma condição':'até três condições')+' tratada(s); Resgate concede +5 de Defesa própria no NEX 65%.':'Uso previsto uma vez por cena. O mestre confirma se o personagem pode retornar à cena.')+
@@ -9306,4 +9317,75 @@ document.addEventListener('change',function(event){
 #sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element]>.nexv16-detail{background:rgba(8,7,10,.64)!important;color:#f2f2f4!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element] .nex-ability-description{background:transparent!important}
 </style>
-<style id="d20x-incursor-controls">#sheetScreen .d20x-incursor-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}#sheetScreen .d20x-incursor-controls>small{flex-basis:100%;color:#ddd}#sheetScreen .d20x-incursor-controls>label{flex:1 1 120px;min-width:0}#sheetScreen .d20x-incursor-controls button{background:#A92837!important;border-color:#A92837!important;color:#fff!important;flex:1 1 135px}#sheetScreen .d20x-incursor-controls button:disabled{opacity:.5}</style></body></html>
+<style id="d20x-incursor-controls">#sheetScreen .d20x-incursor-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}#sheetScreen .d20x-incursor-controls>small{flex-basis:100%;color:#ddd}#sheetScreen .d20x-incursor-controls>label{flex:1 1 120px;min-width:0}#sheetScreen .d20x-incursor-controls button{background:#A92837!important;border-color:#A92837!important;color:#fff!important;flex:1 1 135px}#sheetScreen .d20x-incursor-controls button:disabled{opacity:.5}</style><style id="d20x-op-rest-style">
+#sheetScreen .d20x-rest-panel{display:flex;flex-direction:column;gap:10px;margin:8px 0 16px;padding:12px;border:1px solid #343039;border-radius:6px;background:#19181b}
+#sheetScreen .d20x-rest-panel label{display:flex;flex-direction:column;gap:5px;font-size:12px;min-width:0}
+#sheetScreen .d20x-rest-panel input,#sheetScreen .d20x-rest-panel select{width:100%;min-width:0}
+#sheetScreen .d20x-rest-panel label.d20x-rest-check{flex-direction:row;align-items:center;gap:8px}
+#sheetScreen .d20x-rest-check input{width:16px!important;height:16px!important;min-height:0!important;accent-color:#A92837}
+#sheetScreen .d20x-rest-actions,#sheetScreen .d20x-medical-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:8px;align-items:end}
+#sheetScreen .d20x-rest-panel button{background:#A92837!important;color:#fff;border-color:#c94a56!important}
+#sheetScreen .d20x-condition-line{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #39323a;padding:8px 0}
+#sheetScreen .d20x-condition-line small{display:block;color:#aaa}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-medical-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;background:transparent!important;padding:0!important;border:0!important}
+#sheetScreen .d20x-medical-row label{display:flex;flex-direction:column;gap:4px}
+#sheetScreen .d20x-medical-row button{width:100%;min-width:0}
+#sheetScreen .d20x-medical-controls button.nex-activation-red{background:#A92837!important}
+#sheetScreen .d20x-sanity-hidden{display:none!important}
+</style>
+<script id="d20x-op-rest-conditions">
+(function(){
+ const $id=id=>document.getElementById(id);
+ const names=['Abalado','Agarrado','Alquebrado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Sangrando','Surdo','Vulnerável'];
+ const conditionSelect=$id('d20xConditionChoice');for(const name of names){const option=document.createElement('option');option.value=name;option.textContent=name;conditionSelect.appendChild(option);}
+ const active=()=>state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class);
+ const base=()=>typeof window.NEX_RESOURCE_BASE_MAX==='function'?window.NEX_RESOURCE_BASE_MAX():maxValues();
+ const rest=()=>{if(!state.d20xInterlude||typeof state.d20xInterlude!=='object')state.d20xInterlude={actions:[],quality:'1'};if(!Array.isArray(state.d20xInterlude.actions))state.d20xInterlude.actions=[];return state.d20xInterlude;};
+ const conditions=()=>Array.isArray(state.d20xConditions)?state.d20xConditions.filter(x=>x&&names.includes(x.name)):[];
+ function renderExtras(){
+  const pd=active(),r=rest(),q=$id('d20xRestQuality');
+  $id('d20xNoSanity').checked=pd;$id('d20xNoSanity').disabled=!['Combatente','Especialista','Ocultista'].includes(state.class)||state.autoRules===false;
+  const san=$id('sanCurrent')?.closest('.n193-resource');if(san)san.classList.toggle('d20x-sanity-hidden',pd);
+  const pe=$id('peCurrent')?.closest('.n193-resource')?.querySelector('.n193-resource-label');
+  if(pe){const t=[...pe.childNodes].find(n=>n.nodeType===3);if(t)t.nodeValue=pd?'DETERMINAÇÃO':'ESFORÇO';}
+  $id('d20xPdNote').textContent=pd?'PD substitui PE e SAN na barra principal. Custos de PE usam PD. Use o campo abaixo para registrar dano mental final; outras interações de SAN ainda precisam de revisão.':'Opção disponível para as três classes básicas, com progressão automática. Os valores normais são preservados.';
+  $id('d20xMentalDamage').hidden=!pd;
+  q.value=['0.5','1','2','3'].includes(String(r.quality))?String(r.quality):'1';
+  const gain=Math.floor(base().peLimit*Number(q.value));
+  $id('d20xRestCount').textContent='Ações registradas: '+r.actions.length+' / 2';
+  $id('d20xRestPreview').textContent='Dormir: +'+gain+' PV'+(pd?'':' e +'+gain+' PE')+' · Relaxar: +'+gain+' '+(pd?'PD':'SAN')+'.';
+  $id('d20xRestHistory').textContent=r.actions.map(a=>a.label).join(' · ');
+  const list=$id('d20xConditionList');list.replaceChildren();const rows=conditions();
+  if(!rows.length){const p=document.createElement('small');p.textContent='Nenhuma condição registrada.';list.append(p);}
+  rows.forEach((x,i)=>{const row=document.createElement('div');row.className='d20x-condition-line';const label=document.createElement('div'),strong=document.createElement('strong');strong.textContent=x.name;label.append(strong);if(x.note){const note=document.createElement('small');note.textContent=x.note;label.append(note);}const remove=document.createElement('button');remove.className='btn sm';remove.type='button';remove.dataset.d20xCondition='remove';remove.dataset.index=String(i);remove.textContent='×';remove.setAttribute('aria-label','Remover '+x.name);row.append(label,remove);list.append(row);});
+ }
+ const oldRender=renderStats;renderStats=function(...args){const result=oldRender.apply(this,args);renderExtras();return result;};
+ function resource(k,n){if(typeof window.NEX_TEMP_RESOURCE_CHANGE==='function')window.NEX_TEMP_RESOURCE_CHANGE(k,n);else{const field=k+'Current';state[field]=Math.max(0,Math.min(base()[k],Number(state[field]||0)+n));}}
+ function persist(){save();renderStats();}
+ $id('d20xRestQuality').addEventListener('change',e=>{rest().quality=e.target.value;persist();});
+ $id('d20xNoSanity').addEventListener('change',e=>{
+  const enable=e.target.checked;if(enable&&!['Combatente','Especialista','Ocultista'].includes(state.class)){renderExtras();return;}
+  if(enable){const old=base(),previous=state.d20xNormalResources;state.d20xNormalResources={pe:state.peCurrent,san:state.sanCurrent,tempPe:state.temporaryResources?.pe||0,tempSan:state.temporaryResources?.san||0};state.d20xNoSanity=true;const cap=base().pe;state.peCurrent=Math.max(0,cap-Math.max(0,old.pe-Number(state.peCurrent||0)));state.sanCurrent=0;if(state.temporaryResources)state.temporaryResources.san=0;}
+  else{const b=state.d20xNormalResources||{};state.d20xNoSanity=false;state.peCurrent=Math.min(base().pe,Number(b.pe??state.peCurrent)||0);state.sanCurrent=Math.min(base().san,Number(b.san??base().san)||0);if(state.temporaryResources){state.temporaryResources.pe=Number(b.tempPe)||0;state.temporaryResources.san=Number(b.tempSan)||0;}}
+  persist();
+ });
+ document.addEventListener('click',event=>{
+  const b=event.target.closest('button[data-d20x-rest],button[data-d20x-condition]');if(!b)return;
+  const act=b.dataset.d20xRest,cond=b.dataset.d20xCondition,r=rest(),pd=active();
+  if(cond==='add'){const name=conditionSelect.value,rows=conditions();if(!names.includes(name)||rows.some(x=>x.name===name))return;state.d20xConditions=[...rows,{name,note:$id('d20xConditionNote').value.trim().slice(0,100)}];$id('d20xConditionNote').value='';persist();return;}
+  if(cond==='remove'){const i=Number(b.dataset.index);state.d20xConditions=conditions().filter((x,j)=>j!==i);persist();return;}
+  if(act==='reset'){state.d20xInterlude={actions:[],quality:r.quality};state.nexAutoInterludeUses={};state.nexAutoTaticaReserve=0;persist();return;}
+  if(act==='mental'){if(!pd)return;const n=Math.min(9999,Math.max(0,Math.floor(Number($id('d20xMentalAmount').value)||0)));if(n){resource('pe',-n);logResult('Dano mental de RPG','PD','Valor final informado',n);persist();}return;}
+  if(r.actions.length>=2)return toast('Inicie um novo interlúdio para registrar mais ações.');
+  if(act!=='other'&&r.actions.some(x=>x.kind===act))return toast('Esta ação já foi registrada.');const gain=Math.floor(base().peLimit*Number(r.quality||1));
+  let label='';
+  if(act==='sleep'){label='Dormir';resource('pv',gain);if(!pd)resource('pe',gain);}
+  else if(act==='relax'){label='Relaxar';resource(pd?'pe':'san',gain+(!pd&&r.actions.some(x=>x.kind==='favorite')?2:0));}
+  else if(act==='favorite'){label='Prato favorito';if(pd){state.temporaryResources={...(state.temporaryResources||{}),pe:(Number(state.temporaryResources?.pe)||0)+2};}else if(r.actions.some(x=>x.kind==='relax'))resource('san',2);}
+  else if(act==='other'){label='Outra ação';}else return;
+  r.actions.push({kind:act,label});logResult('Interlúdio',label,'Ação registrada',r.actions.length);persist();
+ });
+ renderExtras();
+})();
+</script>
+</body></html>
