@@ -7749,7 +7749,7 @@ function abilityRecords(){
  });
  document.addEventListener('change',e=>{
    const el=e.target;
-   if(el.dataset.n16Train){const s=state.skills[el.dataset.n16Train];if(!s)return;s.training=[0,5,10,15].reduce((best,v)=>Math.abs(v-int(el.value))<Math.abs(best-int(el.value))?v:best,0);save();drawSkills();}
+   if(el.dataset.n16Train){const s=state.skills[el.dataset.n16Train];if(!s)return;s.training=[0,5,10,15].reduce((best,v)=>Math.abs(v-int(el.value))<Math.abs(best-int(el.value))?v:best,0);save();drawSkills();drawAbilities();}
    if(el.dataset.n16Other){const s=state.skills[el.dataset.n16Other];if(!s)return;s.other=Math.max(-99,Math.min(99,int(el.value)));save();drawSkills();}
    if(el.dataset.itemField){queueMicrotask(()=>{drawInventory();save();});}
  });
