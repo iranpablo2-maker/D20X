@@ -3546,11 +3546,13 @@ function nexHasSheetPower(name){
  const actual=[...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name===name&&!String(p.catalogKey||'').startsWith('homebrew:')&&!p.homebrew);return actual||(name==='Tática de Abordagem'&&nexTrailIs('Combatente','Incursor',40))||nexHasUnlockedTrailAbility(name)||nexGrantedClassPowers().some(x=>x.name===name)||(name!=='Transmissão de Poder'&&state.nexAutoSceneUses?.transmittedPower===name&&[...(state.n16?.abilities||[]),...(state.powers||[])].some(p=>p?.name==='Transmissão de Poder'&&!p.homebrew));
 }
 function nexPowerAffinity(name){return nexHasSheetPower(name)&&Number(state.nex)>=50&&state.nexAutoChoices?.powerAffinity?.[name]===true;}
-function nexUtilityCatalog(){
- const source=(window.NEX_ITEM_CATALOG?.items||[]).filter(i=>i.section==='Geral');
- return source.map((i,index)=>{const raw=String((i.stats||[]).find(x=>String(x[0]).toLowerCase()==='categoria')?.[1]||'0').trim().toUpperCase(),tier=({'0':0,'I':1,'II':2,'III':3,'IV':4,'1':1,'2':2,'3':3,'4':4})[raw];
- return {...i,key:String(index),tier};}).filter(i=>Number.isInteger(i.tier));
+function nexUtilityCatalog(includeOther=false){
+ const sections=includeOther?['Geral','Proteções','Munições']:['Geral'];
+ const source=(window.NEX_ITEM_CATALOG?.items||[]).filter(i=>sections.includes(i.section));
+ return source.map((i,index)=>{const raw=String((i.stats||[]).find(x=>String(x[0]).toLowerCase()==='categoria')?.[1]??'').trim().toUpperCase(),tier=({'0':0,'I':1,'II':2,'III':3,'IV':4,'1':1,'2':2,'3':3,'4':4})[raw];
+ return {...i,key:String(index),tier,inventoryCategory:({'Geral':'Geral','Proteções':'Proteção','Munições':'Munição'})[i.section]};}).filter(i=>!i.missingParameters&&Number.isInteger(i.tier)&&i.spaces!==null&&i.spaces!==undefined&&Number.isFinite(Number(i.spaces))&&Number(i.spaces)>=0);
 }
+function nexUtilityCost(key,i){return key==='improvisarItem'?2+2*i.tier:key==='preparadoItem'?3*i.tier:5;}
 function nexItemChoiceEligible(key,i){
  if(!i||Number(i.quantity||0)<=0)return false;
  const cat=String(i.category||'Geral').toLowerCase();
@@ -6576,8 +6578,8 @@ function abilityRecords(){
    }
    if(['Improvisar','Preparado para Tudo','Achado Conveniente'].includes(a.name)&&a.source.startsWith('Trilha:')){
      const key=a.name==='Improvisar'?'improvisarItem':a.name==='Preparado para Tudo'?'preparadoItem':'achadoItem';
-     const opts=nexUtilityCatalog().filter(i=>key!=='achadoItem'||i.tier<=3);
-     return '<div class="nex-auto-effect">'+selector('Equipamento geral do catálogo',opts.map(i=>[i.key,i.name+' · categoria '+i.tier]))+makeButton(key,'Adicionar à ficha e descontar PE')+'<small>Seleção limitada a equipamentos gerais do RPG; confirme a condição prevista. Carga e patente são verificadas; itens temporários saem no fim da cena.</small></div>';
+     const opts=nexUtilityCatalog(key==='preparadoItem').filter(i=>key!=='achadoItem'||i.tier<=3);
+     return '<div class="nex-auto-effect">'+selector(key==='preparadoItem'?'Equipamento do catálogo':'Equipamento geral do catálogo',opts.map(i=>[i.key,i.name+' · Categoria '+['0','I','II','III','IV'][i.tier]+' · '+nexUtilityCost(key,i)+' PE · '+i.spaces+' espaços']))+makeButton(key,'Adicionar ao inventário',!opts.length)+'<small>Confirme a condição prevista com o mestre. Carga e patente são verificadas; itens temporários saem no fim da cena.</small></div>';
    }
    if(a.name==='Fabricação Própria'&&isTrail('Muambeiro'))return '<div class="nex-auto-effect">'+selector('Tipo de item mundano',[['consumivel','Consumível'],['duravel','Durável']])+numInput('Quantidade',1,20,1)+makeButton('fabricacaoCalcular','Calcular ações de interlúdio')+'<small>Calcula somente ações abstratas de fabricação do RPG; materiais e criação dependem da mesa.</small></div>';
    if(a.name==='Paranoia Defensiva')return '<div class="nex-auto-effect">'+selector('Benefício próprio',[['defesa','+5 Defesa na próxima resolução'],['pericia','+5 no próximo teste']])+makeButton('paranoiaDefensiva','Ativar · 3 PE',!!state.nexAutoSceneUses?.paranoiaUsed)+(state.nexAutoSceneUses?.paranoiaDefense?makeButton('paranoiaConsumir','Encerrar bônus de Defesa'):'')+'<small>Uma vez por cena; benefício dos aliados continua manual.</small></div>';
@@ -7273,10 +7275,10 @@ function abilityRecords(){
      }else if(['improvisarItem','preparadoItem','achadoItem'].includes(key)){
        const eligible=key==='improvisarItem'?nexTrailIs('Especialista','Técnico',65):key==='preparadoItem'?nexTrailIs('Especialista','Técnico',99):nexTrailIs('Especialista','Muambeiro',99);
        if(!eligible)return;
-       const i=nexUtilityCatalog().find(i=>i.key===box.querySelector('[data-nex-auto-resource-kind]')?.value);if(!i||(key==='achadoItem'&&i.tier>3)||(state.items||[]).length>=100)return;
-       const cost=key==='improvisarItem'?2+2*i.tier:key==='preparadoItem'?3*i.tier:5;
+       const i=nexUtilityCatalog(key==='preparadoItem').find(i=>i.key===box.querySelector('[data-nex-auto-resource-kind]')?.value);if(!i||(key==='achadoItem'&&i.tier>3)||(state.items||[]).length>=100)return;
+       const cost=d20xConditionCost(nexUtilityCost(key,i));
        if(cost>Number(state.peCurrent)||cost>Number(maxValues().peLimit))return toast('PE ou limite insuficiente.');
-       const tier=['0','I','II','III','IV'][i.tier],record={id:'utility-'+Date.now()+'-'+Math.random().toString(36).slice(2),name:i.name,category:'Geral',quantity:1,spaces:Math.max(0,Number(i.spaces)||0),nexInfo:{name:i.name,category:'Geral',tier,spaces:i.spaces,description:i.description||''},detail:'Categoria: '+tier,description:i.description||'',nexAbilityTemporary:key!=='preparadoItem'};
+       const tier=['0','I','II','III','IV'][i.tier],record={id:'utility-'+Date.now()+'-'+Math.random().toString(36).slice(2),name:i.name,category:i.inventoryCategory,quantity:1,spaces:Math.max(0,Number(i.spaces)||0),nexInfo:{name:i.name,category:i.inventoryCategory,tier,spaces:Number(i.spaces),description:i.description||'',catalogSection:i.section,catalogSource:String(i.source||'')},detail:'Categoria: '+tier,description:i.description||'',nexAbilityTemporary:key!=='preparadoItem'};
        if(!window.NEX_CARRY?.canAddItem(record))return toast('Item bloqueado por carga ou patente.');
        if(!confirm('Confirme o equipamento elegível conforme o mestre.'))return;
        state.peCurrent-=cost;state.items=[...(state.items||[]),record];if(record.nexAbilityTemporary)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),temporaryEquipment:true};
