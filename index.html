@@ -7511,7 +7511,7 @@ function abilityRecords(){
    const bonusRoll=pending?.bonusDie?(()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%pending.bonusDie+1;})():0;
    const prep=state.nexAutoMissionUses||{},prepKey=['agi','for','vig'].includes(attr)?'d20xExercise':['int','pre'].includes(attr)?'d20xReading':'',prepArmed=prepKey&&prep[prepKey+'Armed']&&(Number(prep[prepKey])||0)>0;let prepRoll=0;
    if(prepArmed){const v=new Uint32Array(1);crypto.getRandomValues(v);prepRoll=v[0]%6+1;prep[prepKey]=Math.max(0,Number(prep[prepKey])-1);prep[prepKey+'Armed']=false;others+=prepRoll;namedModifiers.push({name:prepKey==='d20xExercise'?'Exercitar-se (1d6)':'Ler (1d6)',value:prepRoll});}
-   if(review&&reviewRest?.actions?.some(x=>x.kind==='meal'&&x.meal==='quick')){others+=5;namedModifiers.push({name:'Prato rápido',value:5});}
+   if(review&&reviewRest?.actions?.slice().reverse().find(x=>x.kind==='meal')?.meal==='quick'){others+=5;namedModifiers.push({name:'Prato rápido',value:5});}
    const bonus=training+others+bonusRoll+(specialAttack?.attack||0);
    const result=chosen+bonus;
    state.nexLastSkillRoll={name,rolls:[...rolls,...(caosActive?[caosRoll]:[])],lower:pool<=0,bonus,used:{}};
@@ -9292,7 +9292,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
 <script id="d20x-arrow-only-script">
 (()=>{const root=document.getElementById('sheetScreen');if(!root)return;
 const selector='summary[data-d20x-arrow-only]';
-function prepare(summary){if(summary.hasAttribute('data-d20x-arrow-only')||summary.parentElement?.classList.contains('nex-ability-extra')||/^(Mais informações|Ver efeito e dados|Detalhes da conjuração)/i.test(summary.textContent.trim()))return;
+function prepare(summary){if(summary.closest('#interludio .d20x-interlude-action')||summary.hasAttribute('data-d20x-arrow-only')||summary.parentElement?.classList.contains('nex-ability-extra')||/^(Mais informações|Ver efeito e dados|Detalhes da conjuração)/i.test(summary.textContent.trim()))return;
 let arrow=summary.querySelector(':scope > .nex-item-chevron,:scope > .nex-ritual-arrow,:scope > .tk-dmg-chevron');
 if(!arrow){arrow=document.createElement('span');arrow.textContent='⌄';arrow.className='d20x-new-arrow';summary.prepend(arrow);}
 arrow.textContent='';arrow.classList.add('d20x-toggle-arrow');arrow.removeAttribute('aria-hidden');arrow.setAttribute('role','button');arrow.tabIndex=0;arrow.setAttribute('aria-label','Expandir ou recolher');summary.dataset.d20xArrowOnly='';summary.tabIndex=-1;
@@ -9409,7 +9409,7 @@ document.addEventListener('change',function(event){
  const conditions=()=>Array.isArray(state.d20xConditions)?state.d20xConditions.filter(x=>x&&names.includes(x.name)):[];
  const updateConditionEffect=()=>{$id('d20xConditionEffect').textContent=conditionSelect.value?d20xConditionNotice(conditionSelect.value):'Selecione para ver o efeito.';};conditionSelect.addEventListener('change',updateConditionEffect);
  const mealNames={favorite:'Prato favorito',nutritious:'Prato nutritivo',energetic:'Prato energético',quick:'Prato rápido'};
- const mealOf=r=>r.actions.find(x=>x.kind==='meal')?.meal||(r.actions.some(x=>x.kind==='favorite')?'favorite':'');
+ const mealOf=r=>r.actions.slice().reverse().find(x=>x.kind==='meal')?.meal||(r.actions.some(x=>x.kind==='favorite')?'favorite':'');
  function updateMealHint(){const choice=$id('d20xRestMealChoice').value,unit=Math.max(0,Number(base().peLimit)||0);$id('d20xRestMealHint').textContent=({favorite:active()?'+2 PD temporários':'+2 SAN ao relaxar',nutritious:'+'+unit+' PV ao dormir',energetic:active()?'Bônus de PE não se aplica neste modo':'+'+unit+' PE ao dormir',quick:'+5 no teste de revisão'})[choice]||'';}
  function renderExtras(){
   const pd=active(),r=rest(),q=$id('d20xRestQuality');const customResource=$id('d20xRestCustomResource');customResource.options[2].textContent=pd?'Determinação (PD)':'Pontos de esforço (PE)';customResource.options[3].hidden=pd;customResource.options[3].disabled=pd;if(pd&&customResource.value==='san')customResource.value='';$id('d20xRestCustomValueWrap').hidden=!customResource.value;
@@ -9426,7 +9426,7 @@ document.addEventListener('change',function(event){
   $id('d20xRestSleepBenefit').textContent='+'+(gain+(meal==='nutritious'?unit:0))+' PV'+(pd?'':' · +'+(gain+(meal==='energetic'?unit:0))+' PE');
   $id('d20xRestRelaxBenefit').textContent='+'+(gain+relaxBonus+group)+' '+(pd?'PD':'SAN');
   $id('d20xRestFavoriteBenefit').textContent=meal?mealNames[meal]:'Escolher prato';
-  $id('d20xRestGroupWrap').hidden=pd;$id('d20xRestGroup').value=String(group);$id('d20xRestGroup').disabled=r.actions.some(x=>x.kind==='relax');
+  $id('d20xRestGroupWrap').hidden=pd;$id('d20xRestGroup').value=String(group);$id('d20xRestGroup').disabled=false;
   $id('d20xRestReviewHint').textContent=meal==='quick'?'+5 no teste de revisão':'Teste conforme a cena';
   const prep=state.nexAutoMissionUses||{},ex=Number(prep.d20xExercise)||0,rd=Number(prep.d20xReading)||0;
   $id('d20xRestExerciseWrap').hidden=!ex;$id('d20xRestReadWrap').hidden=!rd;
@@ -9463,7 +9463,7 @@ document.addEventListener('change',function(event){
  function showExtraPanel(id){const section=$id(id).closest('details');if(section)section.open=!section.open;}
  function feedback(msg){customFeedback.textContent=msg;customFeedback.hidden=false;}
  $id('d20xRestMealChoice').addEventListener('change',updateMealHint);
- $id('d20xRestGroup').addEventListener('change',e=>{const r=rest();if(r.actions.some(x=>x.kind==='relax')){renderExtras();return;}r.groupRelax=Math.max(0,Math.min(20,Math.floor(Number(e.target.value)||0)));persist();});
+ $id('d20xRestGroup').addEventListener('change',e=>{const r=rest();r.groupRelax=Math.max(0,Math.min(20,Math.floor(Number(e.target.value)||0)));persist();});
  for(const [id,key] of [['d20xRestExerciseUse','d20xExerciseArmed'],['d20xRestReadUse','d20xReadingArmed']])$id(id).addEventListener('change',e=>{state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),[key]:e.target.checked};persist();});
  const accordion=[...document.querySelectorAll('#interludio .d20x-interlude-action')];for(const section of accordion)section.addEventListener('toggle',()=>{if(section.open)for(const other of accordion)if(other!==section)other.open=false;});
  const reviewSkill=$id('d20xRestReviewSkill'),reviewRoll=$id('d20xRestReviewRoll');
@@ -9489,13 +9489,13 @@ document.addEventListener('change',function(event){
   const gain=Math.floor(base().peLimit*Number(r.quality||1));
   let label='';
   const meal=mealOf(r),unit=Math.max(0,Number(base().peLimit)||0);
-  if(act==='sleep'){if(r.actions.some(x=>x.kind==='sleep'))return toast('Dormir já foi registrado neste interlúdio.');label='Dormir';resource('pv',gain+(meal==='nutritious'?unit:0));if(!pd)resource('pe',gain+(meal==='energetic'?unit:0));}
-  else if(act==='relax'){if(r.actions.some(x=>x.kind==='relax'))return toast('Relaxar já foi registrado neste interlúdio.');label='Relaxar';resource(pd?'pe':'san',gain+(!pd?(meal==='favorite'?2:0)+(Number(r.groupRelax)||0):0));}
-  else if(act==='meal'){if(meal)return toast('Uma refeição já foi registrada neste interlúdio.');showExtraPanel('d20xRestMealPanel');return;}
-  else if(act==='mealConfirm'){if(meal)return toast('Uma refeição já foi registrada neste interlúdio.');const choice=$id('d20xRestMealChoice').value;if(!mealNames[choice])return;
-   if(choice==='quick'&&r.actions.some(x=>x.kind==='review'))return toast('Escolha o prato rápido antes de rolar a revisão.');
-   if(choice==='favorite'){if(pd){state.temporaryResources={...(state.temporaryResources||{}),pe:(Number(state.temporaryResources?.pe)||0)+2};}else if(r.actions.some(x=>x.kind==='relax'))resource('san',2);}
-   if(r.actions.some(x=>x.kind==='sleep')){if(choice==='nutritious')resource('pv',unit);if(choice==='energetic'&&!pd)resource('pe',unit);}
+  if(act==='sleep'){label='Dormir';resource('pv',gain+(meal==='nutritious'?unit:0));if(!pd)resource('pe',gain+(meal==='energetic'?unit:0));}
+  else if(act==='relax'){label='Relaxar';resource(pd?'pe':'san',gain+(!pd?(meal==='favorite'?2:0)+(Number(r.groupRelax)||0):0));}
+  else if(act==='meal'){showExtraPanel('d20xRestMealPanel');return;}
+  else if(act==='mealConfirm'){const choice=$id('d20xRestMealChoice').value;if(!mealNames[choice])return;
+   // Refeições novas afetam as ações seguintes; não reaplicam bônus retroativos.
+   if(choice==='favorite'){if(pd){state.temporaryResources={...(state.temporaryResources||{}),pe:(Number(state.temporaryResources?.pe)||0)+2};}else if(!meal&&r.actions.some(x=>x.kind==='relax'))resource('san',2);}
+   if(!meal&&r.actions.some(x=>x.kind==='sleep')){if(choice==='nutritious')resource('pv',unit);if(choice==='energetic'&&!pd)resource('pe',unit);}
    r.actions.push({kind:'meal',meal:choice,label:mealNames[choice]});logResult('Interlúdio',mealNames[choice],'Refeição registrada',1);closeExtraPanels();feedback(mealNames[choice]+' registrado.');persist();return;}
   else if(act==='exercise'||act==='read'){const key=act==='exercise'?'d20xExercise':'d20xReading',attr=act==='exercise'?'vig':'int',prep=state.nexAutoMissionUses||(state.nexAutoMissionUses={}),cap=Math.max(0,Number(nexB150Attribute(attr))||0);if((Number(prep[key])||0)>=cap)return toast('Limite de bônus de preparação atingido.');prep[key]=(Number(prep[key])||0)+1;label=act==='exercise'?'Exercitar-se':'Ler';feedback(label+' · +1d6 disponível');}
   else if(act==='maintenance'){showExtraPanel('d20xRestMaintenancePanel');return;}
@@ -9806,5 +9806,9 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 #sheetScreen #interludio .d20x-interlude-action>summary .d20x-interlude-chevron{position:absolute!important;right:10px!important;top:50%!important;margin:0!important;width:7px;height:7px;transform:translateY(-70%) rotate(45deg)}
 #sheetScreen #interludio .d20x-interlude-action[open]>summary .d20x-interlude-chevron{transform:translateY(-30%) rotate(225deg)}
 #sheetScreen #interludio .d20x-interlude-action[open]>summary{background:#211418}
+
+#sheetScreen #interludio .d20x-interlude-action>summary>.d20x-new-arrow{display:none!important}
+#sheetScreen #interludio .d20x-interlude-action>summary{cursor:pointer!important;opacity:1!important;filter:none!important;pointer-events:auto!important}
+#sheetScreen #interludio .d20x-interlude-action>summary .d20x-interlude-chevron{display:block!important;pointer-events:none}
 </style>
 </body></html>
