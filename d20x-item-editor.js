@@ -850,7 +850,7 @@ document.addEventListener('click',e=>{
  const longAmmo=/longa/i.test(String(w.d.ammo||w.d.ammunition||''));
  const eliteActive=nexTrailIs('Especialista','Atirador de Elite',10),eliteEligible=longAmmo&&/fogo/i.test(String(w.d.kind||''));
  const eliteBonus=eliteActive&&eliteEligible?Math.max(0,Number(state.attributes?.int)||0):0;
- const eliteLabel=eliteActive?(eliteEligible?'Mira de Elite: +'+eliteBonus+' (Intelecto)':'Mira de Elite: não se aplica a este item do RPG'):'';
+ const eliteLabel=eliteActive&&eliteEligible?'Mira de Elite: +'+eliteBonus+' (Intelecto)':'';
  const originBonus=(typeof nexOfficialAttackDamageBonus==='function'?nexOfficialAttackDamageBonus({attackKind:w.effects.melee?'melee':/fogo/i.test(String(w.d.kind||''))?(longAmmo?'longFirearm':'firearm'):''}):0)+(state.origin==='Ex-Militar'&&typeof nex12Orig==='function'?Number(nex12Orig()?.damage)||0:0);
  const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+(Number(w.hb?.dano)||0)+preparedDamage;
  const sneak=w.effects.sneakDice?weaponDice(w.effects.sneakDice+'d6',1):null;
