@@ -54,7 +54,7 @@ function detail(item){
   proficiency:proficiency||unavailable,
   kind:sub[1]||unavailable,
   wield:sub[2]||unavailable,
-  ammo:pairs['municao']||getStat('Munição')||model.ammo||model.ammunition||'',
+  ammo:pairs['municao']||getStat('Munição')||weaponSources.map(x=>stat(x,'Munição')||x.ammo||x.ammunition||'').find(Boolean)||'',
   damage:pairs.dano||getStat('Dano')||unavailable,
   secondary:pairs['dano secundario']||getStat('Dano secundário')||'—',
   secondaryType:pairs['tipo do dano secundario']||'Normal',
@@ -848,7 +848,9 @@ document.addEventListener('click',e=>{
  if(w.d.criticalExtraDamage&&!curseExtra){toast('Dano de maldição inválido. Confira a configuração do item.');return;}
  if(hasSecondary&&!secondary){toast('Dano secundário inválido. Use, por exemplo, 1d6 ou 2d4+2.');return;}
  const longAmmo=/longa/i.test(String(w.d.ammo||w.d.ammunition||''));
- const eliteBonus=longAmmo&&/fogo/i.test(String(w.d.kind||''))&&nexTrailIs('Especialista','Atirador de Elite',10)?Math.max(0,Number(state.attributes?.int)||0):0;
+ const eliteActive=nexTrailIs('Especialista','Atirador de Elite',10),eliteEligible=longAmmo&&/fogo/i.test(String(w.d.kind||''));
+ const eliteBonus=eliteActive&&eliteEligible?Math.max(0,Number(state.attributes?.int)||0):0;
+ const eliteLabel=eliteActive?(eliteEligible?'Mira de Elite: +'+eliteBonus+' (Intelecto)':'Mira de Elite: não se aplica a este item do RPG'):'';
  const originBonus=(typeof nexOfficialAttackDamageBonus==='function'?nexOfficialAttackDamageBonus({attackKind:w.effects.melee?'melee':/fogo/i.test(String(w.d.kind||''))?(longAmmo?'longFirearm':'firearm'):''}):0)+(state.origin==='Ex-Militar'&&typeof nex12Orig==='function'?Number(nex12Orig()?.damage)||0:0);
  const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+(Number(w.hb?.dano)||0)+preparedDamage;
  const sneak=w.effects.sneakDice?weaponDice(w.effects.sneakDice+'d6',1):null;
@@ -859,7 +861,8 @@ document.addEventListener('click',e=>{
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
  const improvementBonus=itemBonus-preparedDamage;
- const damageDetail=damage.detail+(originBonus?' + bônus '+originBonus:'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
+ const otherOriginBonus=originBonus-eliteBonus;
+ const damageDetail=damage.detail+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(otherOriginBonus?' + bônus '+otherOriginBonus:'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
  const secondaryDetail=secondary?secondary.detail:'';
  if(packRoll){const left=Number(w.ammo.quantity)-packCount;if(left>0){w.ammo.quantity=left;if(w.ammo.nexInfo)w.ammo.nexInfo.quantity=left;}else{state.items=(state.items||[]).filter(i=>String(i.id)!==String(w.ammo.id));for(const entry of state.items){if(String(entry.nexInfo?.ammoItemId||'')===String(w.ammo.id))entry.nexInfo.ammoItemId='';}}if(packInput)packInput.value='0';}
  if(pendingMatches)nexAutoAttackCommit(prepared,'both');
@@ -895,7 +898,7 @@ document.addEventListener('click',e=>{
  (pendingMatches?'<div>'+safe(prepared.scale===2?'Potência Máxima · '+prepared.p.name:prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
  (hasEnergy?'<div>Energética ativada: -2 PE, +5 ataque, dano Energia (ignora RD)</div>':'')+
  (w.effects.aimed?'<div>Disparo Letal: +2 margem de ameaça</div>':'')+
- (eliteBonus?'<div>Mira de Elite: +'+safe(eliteBonus)+' (Intelecto)</div>':'')+
+ (eliteLabel?'<div>'+safe(eliteLabel)+'</div>':'')+
  (critical&&w.effects.maxCritical?'<div>Atirar para Matar: dados principais maximizados</div>':'')+
  (w.effects.ignoreRD?'<div>Modificador de RD do RPG: '+safe(w.effects.ignoreRD)+'</div>':'')+
  (w.effects.wide?'<div>Efeito adicional registrado para resolução pelo mestre.</div>':'')+
@@ -911,7 +914,7 @@ document.addEventListener('click',e=>{
  positionWeaponRoll(button);
  if(typeof logResult==='function'){
   logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(namedSkillText.length?' · '+namedSkillText.join(' · '):'')+(pendingSkillMatches?' · '+pending.name+': '+preparedSkill+(pending.extraDice?' · +'+pending.extraDice+'d20':''):'')+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:'')+(w.effects.aimed?' · Disparo Letal: +2 margem de ameaça':''),attack);
-  logResult(w.d.name+' — dano principal',damage.expression,damageDetail+(eliteBonus?' · Mira de Elite: +'+eliteBonus:'')+(critical&&w.effects.maxCritical?' · Atirar para Matar: dados principais maximizados':''),damage.total+originBonus+itemBonus);
+  logResult(w.d.name+' — dano principal',damage.expression,damageDetail+(eliteLabel?' · '+eliteLabel:'')+(critical&&w.effects.maxCritical?' · Atirar para Matar: dados principais maximizados':''),damage.total+originBonus+itemBonus);
   if(secondary)logResult(w.d.name+' — dano secundário ('+(w.d.secondaryType||'Normal')+')',secondary.expression,secondaryDetail,secondary.total);
   if(sneak)logResult(sneakAbilityName,sneak.expression,sneak.detail,sneak.total);
    if(packRoll)logResult('Chuva de Balas',packRoll.expression,packRoll.detail,packRoll.total);
