@@ -9781,5 +9781,17 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 #sheetScreen #interludio :is(#d20xRestExerciseWrap,#d20xRestReadWrap){display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;font-size:11px}
 #sheetScreen #interludio :is(#d20xRestExerciseWrap,#d20xRestReadWrap)>span{flex-basis:100%;color:#86d5a0}
 #sheetScreen #interludio :is(#d20xRestExerciseUse,#d20xRestReadUse){width:15px!important;height:15px;min-height:0}
+
+/* Compact two-column action cards; expanded controls use full panel width. */
+#sheetScreen #interludio .d20x-interlude-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+#sheetScreen #interludio .d20x-interlude-action{background:#171315;border-color:#73404a;border-radius:4px;overflow:hidden}
+#sheetScreen #interludio .d20x-interlude-action[open]{grid-column:1/-1;border-color:#A92837}
+#sheetScreen #interludio .d20x-interlude-action>summary{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:9px 17px 9px 8px;text-align:center;box-sizing:border-box}
+#sheetScreen #interludio .d20x-interlude-action>summary>span:first-child{flex:0 0 auto;overflow-wrap:anywhere;font-weight:700}
+#sheetScreen #interludio .d20x-interlude-action>summary small{font-size:11px;text-align:center;color:#86d5a0;overflow-wrap:anywhere}
+#sheetScreen #interludio .d20x-interlude-action>summary .d20x-interlude-chevron{position:absolute;right:7px;top:calc(50% - 5px);margin:0}
+#sheetScreen #interludio .d20x-interlude-action[open]>summary .d20x-interlude-chevron{margin:3px 0 0}
+#sheetScreen #interludio .d20x-interlude-action>summary:hover{background:#2c171c}
+#sheetScreen #interludio .d20x-interlude-action[open]>summary{background:#211418}
 </style>
 </body></html>
