@@ -6119,7 +6119,11 @@ function abilityRecords(){
  function nexPeritoOptions(){const n=Number(state.nex)||0;return [[6,2,5],[8,3,25],[10,4,55],[12,5,85]].filter(([faces,cost,min])=>n>=min);}
  function nexPeritoActivationControl(a){
    const spec=nexAutoActivationSpec(a),opts=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec?.id;
-   return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label><label>Dado de Perito <select data-nex-perito-die>'+nexPeritoOptions().map(([faces,cost])=>'<option value="'+faces+'" '+(Number(state.peCurrent)<cost?'disabled':'')+'>1d'+faces+' · '+cost+' PE</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button>':'<button type="button" class="btn sm primary" data-nex-auto-activate="perito" '+(pending||opts.length===0||Number(state.peCurrent)<2?'disabled':'')+'>Ativar Perito</button>')+'</div>';
+   const tiers=nexPeritoOptions(),first=tiers[0],cost=first?d20xConditionCost(first[1]):2;
+   const skill='<label>Próximo teste <select data-nex-auto-skill '+(active?'disabled':'')+'>'+(!opts.length?'<option value="">Selecione as perícias</option>':opts.map(n=>'<option value="'+escape(n)+'" '+(active&&pending.skill===n?'selected':'')+'>'+escape(n)+'</option>').join(''))+'</select></label>';
+   const die=tiers.length>1&&!active?'<label>Dado de Perito <select data-nex-perito-die>'+tiers.map(([faces,pe])=>'<option value="'+faces+'" '+(Number(state.peCurrent)<d20xConditionCost(pe)?'disabled':'')+'>1d'+faces+' · '+pe+' PE</option>').join('')+'</select></label>':'<input type="hidden" data-nex-perito-die value="'+(active?pending.bonusDie:first?.[0]||6)+'">';
+   const button=active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button>':'<button type="button" class="btn sm primary nex-activation-red" data-nex-auto-activate="perito" '+(pending||opts.length===0||!first||Number(state.peCurrent)<cost?'disabled':'')+'>Ativar</button>';
+   return '<div class="nex-auto-effect d20x-perito-compact'+(tiers.length>1&&!active?' d20x-perito-multiple':'')+'">'+skill+die+button+(active?'<small>Preparado: +1d'+pending.bonusDie+' em '+escape(pending.skill)+'.</small>':tiers.length===1?'<small>+1d'+first[0]+' · '+first[1]+' PE</small>':'')+'</div>';
  }
  function nexBatchCancelControl(key){return '';}
  function nexBatchSkillControl(a){
@@ -6633,7 +6637,7 @@ function abilityRecords(){
    if(a.name==='Perito'&&a.source==='Classe: Especialista'){
      const eligible=SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&nexClassTraining(n)>=5);
      const selects=['peritoSkill1','peritoSkill2'].map((key,i)=>'<label>Perícia '+(i+1)+' <select data-nex-auto-origin-choice="'+key+'"><option value="">Selecione</option>'+eligible.filter(n=>n!==state.nexAutoChoices?.[i===0?'peritoSkill2':'peritoSkill1']).map(n=>'<option value="'+escape(n)+'" '+(state.nexAutoChoices?.[key]===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label>').join('');
-     return '<div class="nex-auto-effect">'+selects+'<small>Selecione duas perícias treinadas distintas. Selecione o dado e o custo liberados pelo NEX.</small></div>'+nexPeritoActivationControl(a);
+     return '<div class="nex-auto-effect d20x-perito-choices">'+selects+'</div>'+nexPeritoActivationControl(a);
    }
    if(a.name==='Especialista em Elemento'||a.name==='Mestre em Elemento'){
      const selected=String(state.nexAutoChoices?.ritualElement||'');
@@ -9960,4 +9964,12 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 @media(max-width:420px){#sheetScreen #n16AbilityList .nex-auto-effect.d20x-ecletico-prepared{grid-template-columns:repeat(2,minmax(0,1fr))!important}#sheetScreen #n16AbilityList .d20x-ecletico-prepared>.actions>strong{grid-column:1/-1;grid-row:2;min-height:0}#sheetScreen #n16AbilityList .d20x-ecletico-prepared>small{grid-row:3}}
 </style>
 
+<style id="d20x-perito-compact-layout">
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-perito-choices,#sheetScreen #n16AbilityList .nex-auto-effect.d20x-perito-compact{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:end!important;gap:6px!important}
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-perito-compact.d20x-perito-multiple{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#sheetScreen #n16AbilityList .d20x-perito-compact>button{height:34px!important;min-height:34px!important;box-sizing:border-box!important;align-self:end!important}
+#sheetScreen #n16AbilityList .d20x-perito-compact>small{grid-column:1/-1!important}
+@media(max-width:520px){#sheetScreen #n16AbilityList .d20x-perito-compact>button{height:40px!important;min-height:40px!important}}
+@media(max-width:380px){#sheetScreen #n16AbilityList .nex-auto-effect.d20x-perito-compact.d20x-perito-multiple{grid-template-columns:repeat(2,minmax(0,1fr))!important}#sheetScreen #n16AbilityList .d20x-perito-multiple>button{grid-column:1/-1}}
+</style>
 </body></html>
