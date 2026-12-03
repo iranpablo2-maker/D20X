@@ -6729,10 +6729,10 @@ function abilityRecords(){
    const blocked=Boolean(pending)||nexAutoPeriodUsed(spec)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||options.length===0;
    const target=active?pending.skill:'';
    const label=spec.replaceWith?'Usar '+spec.replaceWith:spec.attributeOverride?'Usar Intelecto':'Ativar '+(spec.bonusDie?' +1d'+spec.bonusDie:spec.extraDice?' +'+spec.extraDice+'d20':spec.bonus?'+'+spec.bonus:'efeito');
-   return '<div class="nex-auto-effect"><label>Teste da habilidade <select data-nex-auto-skill aria-label="Perícia deste efeito">'+
+   return '<div class="nex-auto-effect'+(active&&spec.id==='ecletico'?' d20x-ecletico-prepared':'')+'"><label>Teste da habilidade <select data-nex-auto-skill aria-label="Perícia deste efeito">'+
       options.map(name=>'<option value="'+escape(name)+'" '+(name===target?'selected':'')+'>'+escape(name)+'</option>').join('')+
       '</select></label><div class="actions">'+
-      (active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button><strong>Preparado para '+escape(target)+'</strong>':
+      (active?(spec.id==='ecletico'?'<strong>Preparado para '+escape(target)+'</strong><button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button>':'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button><strong>Preparado para '+escape(target)+'</strong>'):
         '<button type="button" class="btn sm primary" data-nex-auto-activate="'+escape(spec.id)+'" '+(blocked?'disabled':'')+'>'+
         escape(label)+' ('+spec.cost+' '+(spec.resource==='san'?'SAN':'PE')+')</button>')+
       '</div><small>'+escape(spec.note||'O efeito sera usado no proximo teste da pericia selecionada.')+'</small></div>';
@@ -9947,5 +9947,13 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 
 
 
+
+<style id="d20x-ecletico-prepared-layout">
+#sheetScreen #n16AbilityList .nex-auto-effect.d20x-ecletico-prepared{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,2fr)!important;align-items:end!important;gap:7px 9px!important}
+#sheetScreen #n16AbilityList .d20x-ecletico-prepared>.actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center!important;gap:8px!important}
+#sheetScreen #n16AbilityList .d20x-ecletico-prepared>.actions>strong{min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.35}
+#sheetScreen #n16AbilityList .d20x-ecletico-prepared>.actions>button[data-nex-auto-cancel]{width:100%!important;min-width:0!important;align-self:center!important;margin:0!important}
+@media(max-width:420px){#sheetScreen #n16AbilityList .nex-auto-effect.d20x-ecletico-prepared{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 
 </body></html>
