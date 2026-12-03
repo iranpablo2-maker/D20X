@@ -3386,7 +3386,7 @@ function nexB100WeaponEffects(item,d){
  const favorite=nexTrailIs('Combatente','Aniquilador',10)&&String(state.nexAutoChoices?.favoriteItem||'')===String(item.id);
  const nex=Number(state.nex)||0,R=state.nexAutoRoundUses||{},S=state.nexAutoSceneUses||{};
  const selected=R.b100FavoriteOptions?.item===String(item.id)&&favorite?R.b100FavoriteOptions:null;
- const aimed=R.b100Aim?.item===String(item.id)&&nexTrailIs('Especialista','Atirador de Elite',40);
+ const aimed=ranged&&R.b100Aim?.item===String(item.id)&&nexTrailIs('Especialista','Atirador de Elite',40);
  const sneak=R.b100Sneak?.item===String(item.id)&&nexTrailIs('Especialista','Infiltrador',10);
  const tactical=/t[aá]tic/i.test(String(d.proficiency||''));
  const unarmed=/^(desarmado|ataque desarmado|golpe desarmado)$/i.test(String(d.name||item.name||'').trim());
@@ -5514,10 +5514,10 @@ Object.assign(NEX_ABILITY_EXPLANATIONS,{
  "Cai Dentro": "Custo: 1 PE + reação. Gatilho: aliado escolhido como alvo por adversário em alcance curto. Teste do adversário: Vontade contra DT de Vigor. Falha: o personagem assume o lugar do aliado como alvo, se elegível e ao alcance. Sucesso: o adversário não pode ser afetado pelo mesmo personagem até o fim da cena.",
  "Duro de Matar": "Ao receber dano não paranormal, você pode usar uma reação e gastar 2 PE para reduzir esse dano em 50%. A partir do NEX 85%, o benefício também se aplica ao dano paranormal.",
  "Inquebrável": "Benefício passivo. PV na faixa machucado: Defesa +5 e RD geral 5. Condição morrendo: mantém a capacidade de agir, sem ficar indefeso por essa condição. As demais regras de morrendo continuam válidas.",
- "Mira de Elite": "O especialista aproveita seu Intelecto para aumentar o dano de ataques com armas de fogo de longo alcance. O D20X considera esse atributo nas rolagens dos ataques corretamente identificados como armas de fogo de longo alcance. Outras armas não recebem esse acréscimo.",
- "Disparo Letal": "Após preparar a pontaria, o atirador pode investir PE para tornar o próximo disparo mais ameaçador. O efeito diz respeito à margem de ameaça do tiro preparado e não deve alterar todos os ataques do personagem. O gasto só é registrado ao utilizar a habilidade.",
- "Disparo Impactante": "Permite usar um disparo para deslocar, derrubar ou controlar um inimigo, em vez de tratar o tiro somente como dano. Escolha a manobra e verifique suas condições antes da rolagem. A arma continua sujeita a munição, alcance e proficiência.",
- "Atirar para Matar": "É o ápice da precisão do atirador com armas de fogo, tornando acertos críticos especialmente perigosos. A regra se aplica apenas ao tipo de ataque indicado e ao resultado crítico, não a qualquer dano. O cálculo precisa preservar os outros modificadores pertinentes.",
+ "Mira de Elite": "A ficha recebe a proficiência nas armas de balas longas e acrescenta Intelecto ao dano de jogo desses itens. O bônus é passivo e não altera os valores-base.",
+ "Disparo Letal": "Ao registrar a ação Mirar, gaste 1 PE para aumentar em II a margem de ameaça do próximo teste elegível. O efeito termina ao utilizar o item escolhido ou no fim do próximo turno.",
+ "Disparo Impactante": "Por 2 PE, substitua o dano de jogo pela resolução de uma manobra elegível. O mestre confirma a situação e informa o resultado oposto; a ficha registra a comparação sem rolar dano.",
+ "Atirar para Matar": "Nos críticos elegíveis, a ficha utiliza o valor máximo dos dados principais após aplicar o multiplicador. Os bônus fixos e dados secundários seguem seus cálculos próprios.",
  "Ataque Furtivo": "Recompensa uma ofensiva contra inimigos desprevenidos ou em posição vulnerável, acrescentando dano nas circunstâncias adequadas. Antes de rolar, identifique se o alvo realmente atende à condição de surpresa ou flanqueamento. Esse dano extra não faz parte de todos os ataques do infiltrador.",
  "Gatuno": "Aprimora a mobilidade e a prática de atividades clandestinas. O D20X aplica automaticamente +5 em Atletismo e Crime a partir do marco correspondente da trilha. Benefícios ligados ao deslocamento furtivo devem ser verificados conforme as condições da cena.",
  "Assassinar": "Transforma a preparação e a observação de um alvo em uma ofensiva particularmente eficiente. A habilidade potencializa o Ataque Furtivo somente quando o alvo foi analisado e as condições foram satisfeitas. Não afeta inimigos escolhidos aleatoriamente sem preparação.",
@@ -6423,6 +6423,13 @@ function abilityRecords(){
 
  function nexOfficialAbilityControls(a){
    if(a.homebrew||/homebrew/i.test(a.source))return '';
+   if(/^Trilha: Atirador de Elite/.test(a.source)){
+     const R=state.nexAutoRoundUses||{},eligible=(state.items||[]).filter(i=>i.equipped===true&&i.category==='Arma'&&Number(i.quantity??1)>0),detail=i=>window.NEX_ITEM_EDITOR?.weaponDetails?.(i)||i.nexInfo||{},opts=(items)=>items.map(i=>'<option value="'+escape(String(i.id))+'">'+escape(i.name)+'</option>').join(''),button=(key,label,disabled=false)=>'<button class="btn sm nex-activation-red" type="button" data-nex-auto-resource="'+key+'" '+(disabled?'disabled':'')+'>'+label+'</button>',wrap=(html)=>'<div class="nex-auto-effect">'+html+'</div>';
+     if(a.name==='Mira de Elite')return wrap('<small>Proficiência: armas de balas longas · Bônus no dano de jogo: +'+Math.max(0,Number(state.attributes?.int)||0)+' (Intelecto). Aplicação passiva apenas nos itens elegíveis.</small>');
+     if(a.name==='Disparo Letal'){const list=eligible.filter(i=>/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(detail(i).kind||''))),active=R.b100Aim;return wrap(active?'<small>Ativo · +2 na margem de ameaça do próximo teste elegível.</small>'+button('eliteAimEnd','Encerrar'):('<label>Item equipado<select data-nex-auto-resource-kind>'+opts(list)+'</select></label>'+button('eliteAim','Ativar · 1 PE',!list.length||Number(state.peCurrent)<1)+'<small>Confirme a ação Mirar no RPG. O bônus se encerra no teste do item ou no fim do próximo turno.</small>'));}
+     if(a.name==='Disparo Impactante'){const list=eligible.filter(i=>/fogo/i.test(String(detail(i).kind||''))),active=R.b100Impact;return wrap(active?'<small>Preparado: '+escape(active.maneuver)+' · use o item selecionado em Combate.</small>'+button('eliteImpactEnd','Cancelar'):('<label>Item equipado<select data-nex-auto-resource-kind>'+opts(list)+'</select></label><label>Manobra de RPG<select data-d20x-elite-maneuver>'+['Derrubar','Desarmar','Empurrar','Quebrar'].map(n=>'<option>'+n+'</option>').join('')+'</select></label><label>Resultado oposto informado pelo mestre<input type="number" data-d20x-elite-opposed min="0" max="999" value="15"></label>'+button('eliteImpact','Ativar · 2 PE',!list.length||Number(state.peCurrent)<2)+'<small>O próximo teste do item resolve a manobra fictícia em vez de rolar dano; 2 PE são descontados na resolução. Confirme a elegibilidade com o mestre.</small>'));}
+     if(a.name==='Atirar para Matar')return wrap('<small>Passivo · dados principais no valor máximo nos críticos elegíveis do RPG. Bônus fixos e efeitos secundários mantêm seus cálculos próprios.</small>');
+   }
    if(a.name==='Eloquência'&&/^Trilha: Negociador/.test(a.source)){
      const active=state.nexAutoSceneUses?.eloquencia;
      const summary=active?'<small>Teste: '+escape(String(active.result))+' · Alvos fascinados: '+escape(String(active.affected.length))+'</small><button class="btn sm" type="button" data-nex-auto-resource="eloquenciaEnd">Encerrar concentração</button>':'';
@@ -6739,7 +6746,7 @@ function abilityRecords(){
      if(!passive)return '';
      if(a.name==='Casca Grossa' && /^Trilha: Tropa de Choque/.test(a.source))return `Bônus aplicado automaticamente: +${passive.pv} PV máximos e +${Math.max(0,nexB150Attribute('vig'))} no bloqueio treinado.`;
      if(a.name==='Inventário Otimizado' && /^Trilha: Técnico/.test(a.source))return `Capacidade calculada com Força + Intelecto.`;
-     if(a.name==='Mira de Elite'&&/^Trilha: Atirador de Elite/.test(a.source))return 'Bônus automático de Intelecto no dano de ataques identificados como arma de fogo de longo alcance.';
+     if(a.name==='Mira de Elite'&&/^Trilha: Atirador de Elite/.test(a.source))return 'Proficiência e bônus de Intelecto automáticos nos itens de balas longas.';
      if(a.name==='Sangue de Ferro' && passive.pvPower)return `Bônus aplicado automaticamente: +${passive.pvPower} PV máximos.`;
      if(a.name==='Reflexos Defensivos' && passive.defensiveReflexes)return 'Bônus aplicado automaticamente: +2 Defesa, +2 Fortitude, Reflexos e Vontade.';
      if(a.name==='Iniciativa Aprimorada' && /^Trilha: Operações Especiais/.test(a.source))return 'Bônus aplicado automaticamente: +5 Iniciativa. A ação adicional da primeira rodada deve ser usada durante o combate.';
@@ -6867,6 +6874,19 @@ function abilityRecords(){
    if(nextScene){state.nexLastSkillRoll=null;state.nexTrailLastMelee=null;state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.nexAutoTaticaReserve=0;state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;}
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
+     if(['eliteAim','eliteAimEnd','eliteImpact','eliteImpactEnd'].includes(key)){
+       const aim=key.startsWith('eliteAim'),field=aim?'b100Aim':'b100Impact',min=aim?40:65;
+       if(!nexTrailIs('Especialista','Atirador de Elite',min))return;
+       const rounds=state.nexAutoRoundUses||(state.nexAutoRoundUses={});
+       if(key.endsWith('End')){delete rounds[field];save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;}
+       if(rounds[field])return;
+       const id=box?.querySelector('[data-nex-auto-resource-kind]')?.value,item=(state.items||[]).find(i=>i.equipped===true&&i.category==='Arma'&&Number(i.quantity??1)>0&&String(i.id)===id),d=item&&(window.NEX_ITEM_EDITOR?.weaponDetails?.(item)||item.nexInfo||{}),cost=aim?1:2;
+       if(!item||!(aim?/disparo|fogo|dist[aâ]ncia|arremesso/i:/fogo/i).test(String(d?.kind||'')))return toast('Selecione um item elegível equipado.');
+       if(Number(state.peCurrent)<cost||cost>maxValues().peLimit+nexOfficialActionPeBonus())return toast('PE insuficientes ou limite de PE excedido.');
+       if(aim){state.peCurrent-=1;rounds[field]={item:id,remaining:2};}
+       else{const maneuver=box.querySelector('[data-d20x-elite-maneuver]')?.value,opposed=Number(box.querySelector('[data-d20x-elite-opposed]')?.value);if(!['Derrubar','Desarmar','Empurrar','Quebrar'].includes(maneuver)||!Number.isInteger(opposed)||opposed<0||opposed>999)return toast('Informe a manobra e o resultado oposto.');rounds[field]={item:id,maneuver,opposed};}
+       save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
+     }
      if(key==='eloquenciaStart'||key==='eloquenciaEnd'){
        if(!nexTrailIs('Especialista','Negociador',10))return;
        if(key==='eloquenciaEnd'){delete state.nexAutoSceneUses?.eloquencia;save();renderStats();return;}
@@ -7187,7 +7207,7 @@ function abilityRecords(){
        }else return;
        save();renderStats();return;
      }
-     if(key==='novaRodada'){state.nexTrailLastMelee=null;state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;const apeg='b189:Apego Angustiado';if(state.nexAutoSceneUses?.[apeg]){if(nexHasSheetPower('Apego Angustiado')&&Number(state.pvCurrent)<=0){const loss=Math.min(2,Math.max(0,Number(state.sanCurrent)||0));state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-2);logResult('Apego Angustiado','SAN','Custo de rodada de RPG',loss);}else delete state.nexAutoSceneUses[apeg];}if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);state.nexAutoRoundUses={};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
+     if(key==='novaRodada'){state.nexTrailLastMelee=null;state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;const apeg='b189:Apego Angustiado';if(state.nexAutoSceneUses?.[apeg]){if(nexHasSheetPower('Apego Angustiado')&&Number(state.pvCurrent)<=0){const loss=Math.min(2,Math.max(0,Number(state.sanCurrent)||0));state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-2);logResult('Apego Angustiado','SAN','Custo de rodada de RPG',loss);}else delete state.nexAutoSceneUses[apeg];}if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);const aim=state.nexAutoRoundUses?.b100Aim,remaining=Number(aim?.remaining||1)-1;state.nexAutoRoundUses=aim&&remaining>0?{b100Aim:{...aim,remaining}}:{};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
      else if(key==='profeciaTemp'){
        if(state.origin!=='Profetizado'||!confirm('O mestre confirmou o acontecimento previsto?'))return;
        nexAbilityTempGrant('pe',2,true);state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),profeciaTemp:true};logResult('Luta ou Fuga','PE temporários','Premonição confirmada',2);
@@ -8726,7 +8746,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261129inventoryfix1"></script>
 <script src="d20x-item-modifiers.js?v=20261129basicFinal"></script>
-<script src="d20x-item-editor.js?v=20261202skillLabels2"></script>
+<script src="d20x-item-editor.js?v=20261203elite1"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -9309,7 +9329,7 @@ function powerSet(){
 function profs(){
  const s=new Set(['Armas simples']),p=powerSet(),cls=String(state.class||'');
  if(cls==='Combatente'){s.add('Armas táticas');s.add('Proteções leves');}
- if(cls==='Especialista')s.add('Proteções leves');
+ if(cls==='Especialista'){s.add('Proteções leves');if(nexTrailIs('Especialista','Atirador de Elite',10))s.add('Armas de balas longas');}
  if(cls==='Combatente'&&p.has('protecao pesada'))s.add('Proteções pesadas');
  if(cls==='Especialista'&&p.has('ninja urbano'))s.add('Armas táticas (exceto fogo)');
  if(cls==='Especialista'&&p.has('balistica avancada'))s.add('Armas táticas de fogo');
