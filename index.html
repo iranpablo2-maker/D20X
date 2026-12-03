@@ -5822,7 +5822,8 @@ window.NEX_DETAILED_DESCRIPTION=nexDetailedDescription;
    const candidates=clean.length?clean:sentences;
    const short=candidates.length>1&&candidates.slice(0,2).join(' ').length<=320?candidates.slice(0,2).join(' '):candidates[0];
    const own=/homebrew|personalizada/i.test(source)?'':/^Trilha:/i.test(source)?d20xTrailNotes[name]:/^Classe:/i.test(source)?d20xClassNotes[name]:/^Poder de (Combatente|Especialista|Ocultista)/i.test(source)?d20xClassPowerNotes[name]:/^(?:Poder Paranormal|Poderes Paranormais)/i.test(source)?d20xParanormalNotes[name]:'';
-   return {summary:own||short,metadata:parts.filter(p=>metadata.test(p)&&!/^Aplicação na ficha:/i.test(p))};
+   const trailSummary=/^Trilha:/i.test(source)&&!/homebrew|personalizada/i.test(source)?main.join('\n\n'):'';
+   return {summary:own||trailSummary||short,metadata:parts.filter(p=>metadata.test(p)&&!/^Aplicação na ficha:/i.test(p))};
  };
 
 /* Notas locais de consulta: não são incluídas em fichas, campanhas ou catálogos compartilhados. */
