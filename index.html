@@ -9426,7 +9426,7 @@ document.addEventListener('change',function(event){
   $id('d20xRestSleepBenefit').textContent='+'+(gain+(meal==='nutritious'?unit:0))+' PV'+(pd?'':' · +'+(gain+(meal==='energetic'?unit:0))+' PE');
   $id('d20xRestRelaxBenefit').textContent='+'+(gain+relaxBonus+group)+' '+(pd?'PD':'SAN');
   $id('d20xRestFavoriteBenefit').textContent=meal?mealNames[meal]:'Escolher prato';
-  $id('d20xRestGroupWrap').hidden=pd;$id('d20xRestGroup').value=String(group);
+  $id('d20xRestGroupWrap').hidden=pd;$id('d20xRestGroup').value=String(group);$id('d20xRestGroup').disabled=r.actions.some(x=>x.kind==='relax');
   $id('d20xRestReviewHint').textContent=meal==='quick'?'+5 no teste de revisão':'Teste conforme a cena';
   const prep=state.nexAutoMissionUses||{},ex=Number(prep.d20xExercise)||0,rd=Number(prep.d20xReading)||0;
   $id('d20xRestTraining').hidden=!ex&&!rd;$id('d20xRestExerciseWrap').hidden=!ex;$id('d20xRestReadWrap').hidden=!rd;
@@ -9463,7 +9463,7 @@ document.addEventListener('change',function(event){
  function showExtraPanel(id){const open=$id(id).hidden;closeExtraPanels();closeCustom();customFeedback.hidden=true;$id(id).hidden=!open;}
  function feedback(msg){customFeedback.textContent=msg;customFeedback.hidden=false;}
  $id('d20xRestMealChoice').addEventListener('change',updateMealHint);
- $id('d20xRestGroup').addEventListener('change',e=>{const r=rest(),old=Number(r.groupRelax)||0,next=Math.max(0,Math.min(20,Math.floor(Number(e.target.value)||0)));r.groupRelax=next;if(!active()&&next>old&&r.actions.some(x=>x.kind==='relax'))resource('san',next-old);persist();});
+ $id('d20xRestGroup').addEventListener('change',e=>{const r=rest();if(r.actions.some(x=>x.kind==='relax')){renderExtras();return;}r.groupRelax=Math.max(0,Math.min(20,Math.floor(Number(e.target.value)||0)));persist();});
  for(const [id,key] of [['d20xRestExerciseUse','d20xExerciseArmed'],['d20xRestReadUse','d20xReadingArmed']])$id(id).addEventListener('change',e=>{state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),[key]:e.target.checked};persist();});
  const reviewSkill=$id('d20xRestReviewSkill'),reviewRoll=$id('d20xRestReviewRoll');
  reviewSkill.replaceChildren(...SKILL_DATA.map(([name])=>new Option(name,name)));reviewSkill.value='Percepção';
