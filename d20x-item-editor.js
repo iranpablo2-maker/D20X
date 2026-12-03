@@ -54,6 +54,7 @@ function detail(item){
   proficiency:proficiency||unavailable,
   kind:sub[1]||unavailable,
   wield:sub[2]||unavailable,
+  ammo:pairs['municao']||getStat('Munição')||model.ammo||model.ammunition||'',
   damage:pairs.dano||getStat('Dano')||unavailable,
   secondary:pairs['dano secundario']||getStat('Dano secundário')||'—',
   secondaryType:pairs['tipo do dano secundario']||'Normal',
@@ -819,6 +820,20 @@ document.addEventListener('click',e=>{
  const namedSkillDice=typeof nexOfficialExtraSkillRows==='function'?nexOfficialExtraSkillRows(w.skillName):[];
  const namedSkillText=[...namedSkillRows.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)),...namedSkillDice.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)+'d20')];
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
+ const impact=state.nexAutoRoundUses?.b100Impact;
+ if(impact?.item===String(item.id)&&nexTrailIs('Especialista','Atirador de Elite',65)){
+  if(Number(state.peCurrent)<2+(hasEnergy?2:0)){toast('PE insuficientes para resolver o efeito de RPG.');return;}
+  const success=natural!==1&&attack>impact.opposed;
+  state.peCurrent-=2+(hasEnergy?2:0);
+  delete state.nexAutoRoundUses.b100Impact;if(w.effects.aimed)delete state.nexAutoRoundUses.b100Aim;
+  if(pendingMatches)nexAutoAttackCommit(prepared,'attack');
+  if(pendingSkillMatches){if(pending.onceScene)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),[pending.id]:true};if(pending.onceSession)state.nexAutoSessionUses={...(state.nexAutoSessionUses||{}),[pending.id]:true};state.nexAutoPending=null;}
+  if(typeof d20xConsumeCustomInterludeSkills==='function')d20xConsumeCustomInterludeSkills(w.skillName);
+  const result=success?'Sucesso':natural===1?'Falha natural':attack===impact.opposed?'Empate · mestre resolve':'Falha';
+  const info=rolls.join(', ')+' → '+attack+' · Oposto '+impact.opposed+' · '+result+' · 2 PE · Sem dano';
+  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>Disparo Impactante</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div><div class="nex-weapon-roll-detail"><b>'+safe(impact.maneuver)+'</b><div>'+safe(info)+'</div>'+namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+(w.effects.aimed?'<div>Disparo Letal: +2 margem (consumido)</div>':'')+'</div>';
+  weaponRollPanel.hidden=false;positionWeaponRoll(button);logResult('Disparo Impactante',impact.maneuver,info,attack);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
+ }
  const critical=natural!==1&&natural>=w.threshold;
  const rollColor=natural===1?'#ff5252':critical?'#4ade80':'';
  const secondaryExpression=String(w.d.secondary||'').trim().replace(/\s+/g,'');
@@ -832,7 +847,9 @@ document.addEventListener('click',e=>{
  if(w.extraDamage&&!extra){toast('Dano extra do item inválido. Confira a melhoria da munição.');return;}
  if(w.d.criticalExtraDamage&&!curseExtra){toast('Dano de maldição inválido. Confira a configuração do item.');return;}
  if(hasSecondary&&!secondary){toast('Dano secundário inválido. Use, por exemplo, 1d6 ou 2d4+2.');return;}
- const originBonus=(typeof nexOfficialAttackDamageBonus==='function'?nexOfficialAttackDamageBonus({attackKind:w.effects.melee?'melee':/fogo/i.test(String(w.d.kind||''))?(/longa/i.test(String(w.d.ammo||w.d.ammunition||''))?'longFirearm':'firearm'):''}):0)+(state.origin==='Ex-Militar'&&typeof nex12Orig==='function'?Number(nex12Orig()?.damage)||0:0);
+ const longAmmo=/longa/i.test(String(w.d.ammo||w.d.ammunition||''));
+ const eliteBonus=longAmmo&&/fogo/i.test(String(w.d.kind||''))&&nexTrailIs('Especialista','Atirador de Elite',10)?Math.max(0,Number(state.attributes?.int)||0):0;
+ const originBonus=(typeof nexOfficialAttackDamageBonus==='function'?nexOfficialAttackDamageBonus({attackKind:w.effects.melee?'melee':/fogo/i.test(String(w.d.kind||''))?(longAmmo?'longFirearm':'firearm'):''}):0)+(state.origin==='Ex-Militar'&&typeof nex12Orig==='function'?Number(nex12Orig()?.damage)||0:0);
  const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+(Number(w.hb?.dano)||0)+preparedDamage;
  const sneak=w.effects.sneakDice?weaponDice(w.effects.sneakDice+'d6',1):null;
   const sneakAbilityName=sneak&&state.nexAutoSceneUses?.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?'Ataque Furtivo · Assassinar':'Ataque Furtivo';
@@ -877,6 +894,9 @@ document.addEventListener('click',e=>{
  (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+(pending.extraDice?' · '+safe('+'+pending.extraDice+'d20'):'')+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.scale===2?'Potência Máxima · '+prepared.p.name:prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
  (hasEnergy?'<div>Energética ativada: -2 PE, +5 ataque, dano Energia (ignora RD)</div>':'')+
+ (w.effects.aimed?'<div>Disparo Letal: +2 margem de ameaça</div>':'')+
+ (eliteBonus?'<div>Mira de Elite: +'+safe(eliteBonus)+' (Intelecto)</div>':'')+
+ (critical&&w.effects.maxCritical?'<div>Atirar para Matar: dados principais maximizados</div>':'')+
  (w.effects.ignoreRD?'<div>Modificador de RD do RPG: '+safe(w.effects.ignoreRD)+'</div>':'')+
  (w.effects.wide?'<div>Efeito adicional registrado para resolução pelo mestre.</div>':'')+
  (sneak?'<div>'+safe(sneakAbilityName)+': '+safe(sneak.detail)+'</div>':'')+
@@ -890,8 +910,8 @@ document.addEventListener('click',e=>{
  weaponRollPanel.style.removeProperty('border-color');
  positionWeaponRoll(button);
  if(typeof logResult==='function'){
-  logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(namedSkillText.length?' · '+namedSkillText.join(' · '):'')+(pendingSkillMatches?' · '+pending.name+': '+preparedSkill+(pending.extraDice?' · +'+pending.extraDice+'d20':''):'')+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:''),attack);
-  logResult(w.d.name+' — dano principal',damage.expression,damageDetail,damage.total+originBonus+itemBonus);
+  logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(namedSkillText.length?' · '+namedSkillText.join(' · '):'')+(pendingSkillMatches?' · '+pending.name+': '+preparedSkill+(pending.extraDice?' · +'+pending.extraDice+'d20':''):'')+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:'')+(w.effects.aimed?' · Disparo Letal: +2 margem de ameaça':''),attack);
+  logResult(w.d.name+' — dano principal',damage.expression,damageDetail+(eliteBonus?' · Mira de Elite: +'+eliteBonus:'')+(critical&&w.effects.maxCritical?' · Atirar para Matar: dados principais maximizados':''),damage.total+originBonus+itemBonus);
   if(secondary)logResult(w.d.name+' — dano secundário ('+(w.d.secondaryType||'Normal')+')',secondary.expression,secondaryDetail,secondary.total);
   if(sneak)logResult(sneakAbilityName,sneak.expression,sneak.detail,sneak.total);
    if(packRoll)logResult('Chuva de Balas',packRoll.expression,packRoll.detail,packRoll.total);
@@ -1022,5 +1042,5 @@ by('nexEditorForm').addEventListener('submit',event=>{
 document.addEventListener('keydown',event=>{if(!modal.hidden&&event.key==='Escape'){event.preventDefault();close();}});
 renderInventory();
 renderAttacks();
-window.NEX_ITEM_EDITOR={open,enhance};
+window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail};
 })();
