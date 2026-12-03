@@ -2503,6 +2503,24 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen #n16AbilityList .d20x-paramedico-check span{flex:1 1 auto;min-width:0;overflow-wrap:normal;white-space:normal}
 @media(max-width:420px){#sheetScreen #n16AbilityList .d20x-paramedico-top{grid-template-columns:minmax(0,1fr)}#sheetScreen #n16AbilityList .d20x-paramedico-top button.d20x-paramedico-btn{width:100%!important}}
 </style>
+<style id="d20x-skill-attribute-stable">
+/* Render the attribute as a centered abbreviation, without a boxed dropdown. */
+#sheetScreen #skillsList .nexv16-skill-row select.nex-attr-skill-picker[data-nex-skill-attr]{
+ appearance:none!important;-webkit-appearance:none!important;-moz-appearance:none!important;
+ display:block!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:27px!important;min-height:27px!important;max-height:27px!important;
+ background:transparent!important;background-image:none!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ padding:0!important;margin:0 auto!important;
+ color:#ffb0b7!important;-webkit-text-fill-color:#ffb0b7!important;
+ font-size:11px!important;font-weight:700!important;line-height:normal!important;
+ text-align:center!important;text-align-last:center!important;
+ text-overflow:clip!important;cursor:pointer!important;
+}
+#sheetScreen #skillsList .nexv16-skill-row select.nex-attr-skill-picker[data-nex-skill-attr]:focus-visible{outline:1px solid #A92837!important;outline-offset:1px}
+#sheetScreen #skillsList .nexv16-skill-row select.nex-attr-skill-picker[data-nex-skill-attr] option{background:#171317!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -5151,7 +5169,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
        <button class="nex-skill-dice-button" type="button" title="Rolar teste de ${escape(name)}" aria-label="Rolar teste de ${escape(name)}" data-nex-skill-roll="${escape(name)}"><img src="${NEX_SKILL_DICE_ICON}" alt="" aria-hidden="true"></button>
        <span>${escape(name)}${skillOnly.has(name)?'*':''}${skillLoad.has(name)?'+':''}</span>
      </div>
-     <select class="nexv16-attr nex-attr-skill-picker" data-nex-skill-attr="${escape(name)}" aria-label="Atributo de ${escape(name)}" title="Trocar atributo da perícia">
+     <select class="nexv16-attr nex-attr-skill-picker" style="appearance:none!important;-webkit-appearance:none!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:center!important;text-align-last:center!important;width:100%!important;min-width:0!important;max-width:100%!important" data-nex-skill-attr="${escape(name)}" aria-label="Atributo de ${escape(name)}" title="Trocar atributo da perícia">
        ${Object.entries(n16SkillAttr).map(([key,short])=>`<option value="${key}" ${effectiveAttr===key?'selected':''}>${short}</option>`).join('')}
      </select>
      <span class="nexv16-total" title="${escape([nexSkillRowsText(nexSkillNamedModifiers(name,training)),nexSkillRowsText([...nexOfficialExtraSkillRows(name),...d20xConditionDiceRows(name,effectiveAttr)],'d20')].filter(Boolean).join(' · '))}">(${total>=0?'+':''}${total})</span>
@@ -9831,26 +9849,6 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 <style id="d20x-consistent-sheet-tabs-skills">
 /* A mesma identidade da ficha normal, inclusive na mesa e em janelas estreitas.
    A compactação depende da largura real da coluna, não da largura do monitor. */
-#sheetScreen .nexv16-table-scroll{
- container-type:inline-size; min-width:0!important;
-}
-#sheetScreen .nexv16-skill-head,#sheetScreen .nexv16-skill-row{
- grid-template-columns:minmax(125px,1fr) 46px 48px 64px 65px!important;
- gap:5px!important;min-width:390px!important;width:100%!important;
-}
-#sheetScreen .nexv16-skill-row .nexv16-skill-name{min-width:0!important}
-#sheetScreen .nexv16-skill-row .nexv16-skill-name span{overflow-wrap:normal;white-space:normal}
-@container (max-width:389px){
- #sheetScreen .nexv16-skill-head,#sheetScreen .nexv16-skill-row{
-  grid-template-columns:minmax(102px,1fr) 36px 39px 44px 44px!important;
-  gap:3px!important;min-width:288px!important;padding-left:3px!important;padding-right:3px!important;
- }
- #sheetScreen .nexv16-skill-row select.nex57-training-select,
- #sheetScreen .nexv16-skill-row select.nex-attr-skill-picker{
-  width:100%!important;min-width:0!important;max-width:100%!important;padding-left:2px!important;padding-right:2px!important;
- }
- #sheetScreen .nexv16-skill-row input[data-n16-other]{padding:3px!important}
-}
 #sheetScreen .right > nav.tabs,
 body.nex-vtt-sheet-overlay #sheetScreen .right > nav.tabs{
  display:flex!important;flex-wrap:wrap!important;align-items:stretch!important;justify-content:flex-start!important;
