@@ -957,6 +957,7 @@ html,body{background:#000!important;background-image:none!important}
 #sheetScreen .n193-resource-bar.n193-life{--nex-resource-color:#b72429}
 #sheetScreen .n193-resource-bar.n193-sanity{--nex-resource-color:#1676d2}
 #sheetScreen .n193-resource-bar.n193-effort{--nex-resource-color:#ff8414}
+#sheetScreen .n193-resource-bar.n193-effort.d20x-determination{--nex-resource-color:#288B49!important}
 #sheetScreen .n193-resource-bar > *{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){#sheetScreen .n193-resource-bar::before{transition:none}}
 </style><style id="nex-v2045-logo-button">#nexBrandHome{appearance:none;display:flex;gap:12px;align-items:center;border:0;background:transparent;padding:0;margin:0;color:inherit;text-align:left;cursor:pointer}#nexBrandHome:hover .brand-mark{box-shadow:0 0 0 3px #8f202321,0 0 15px #b62c4050}#nexBrandHome:focus-visible{outline:2px solid #c13a4a;outline-offset:5px;border-radius:5px}#nexBrandHome .subtitle{display:block}</style><style id="nex-v2047-mobile">
@@ -2827,10 +2828,6 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #d20xAttrArtDialog .d20x-rest-check{display:flex;align-items:center;gap:9px;font-size:13px;padding:10px 8px;background:#202024;border-radius:5px;cursor:pointer}
 #d20xAttrArtDialog #d20xNoSanity{width:17px;height:17px;accent-color:#A92837}
 #d20xAttrArtDialog #d20xPdNote{color:#bcb6bc;line-height:1.5;font-size:11px}
-#d20xAttrArtDialog #d20xMentalDamage{display:grid;gap:8px;border-top:1px solid #38343a;padding-top:12px}
-#d20xAttrArtDialog #d20xMentalDamage label{display:grid;gap:4px}
-#d20xAttrArtDialog #d20xMentalAmount{width:100%;background:#111;color:white;border:1px solid #444;padding:7px;border-radius:4px}
-#d20xAttrArtDialog #d20xMentalDamage button{background:#A92837;color:white;border:0;border-radius:4px;padding:8px}
 #d20xAttrArtDialog .d20x-art-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 #d20xAttrArtDialog .d20x-art-head strong{font-size:15px}
 #d20xAttrArtDialog .d20x-art-close{background:transparent;border:0;color:#ddd;font-size:25px;cursor:pointer}
@@ -9804,7 +9801,7 @@ document.addEventListener('change',function(event){
 <div class="d20x-settings-tabs" role="group" aria-label="Configurações"><button type="button" data-d20x-settings-tab="art" aria-pressed="true">Atributos</button><button type="button" data-d20x-settings-tab="rules" aria-pressed="false">Regras opcionais</button></div>
 <section id="d20xSettingsArt"><div class="d20x-art-grid" id="d20xAttrArtOptions"></div>
 <p>Escolha um tema. A imagem selecionada fica salva nesta ficha.</p>
-<p id="d20xAttrArtFeedback" role="status"></p></section><div id="d20xSettingsRules" hidden><section class="d20x-settings-rules" aria-label="Regras opcionais de Sobrevivendo ao Horror"><h3>Sobrevivendo ao Horror</h3><p>Regras opcionais da ficha</p><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"> Jogando sem Sanidade (PD)</label><small id="d20xPdNote" class="hint"></small><div id="d20xMentalDamage" hidden><label>Dano mental final de RPG <input id="d20xMentalAmount" type="number" min="0" max="9999" value="0"></label><button class="btn sm" type="button" data-d20x-rest="mental">Aplicar aos PD</button></div></section></div>
+<p id="d20xAttrArtFeedback" role="status"></p></section><div id="d20xSettingsRules" hidden><section class="d20x-settings-rules" aria-label="Regras opcionais de Sobrevivendo ao Horror"><h3>Sobrevivendo ao Horror</h3><p>Regras opcionais da ficha</p><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"> Jogando sem Sanidade (PD)</label><small id="d20xPdNote" class="hint"></small></section></div>
 </dialog>
 <script id="d20x-op-rest-conditions">
 (function(){
@@ -9825,10 +9822,13 @@ document.addEventListener('change',function(event){
   const pd=active(),r=rest(),q=$id('d20xRestQuality');refreshMaintenance();const customResource=$id('d20xRestCustomResource');customResource.options[2].textContent=pd?'Determinação (PD)':'Pontos de esforço (PE)';customResource.options[3].hidden=pd;customResource.options[3].disabled=pd;if(pd&&customResource.value==='san')customResource.value='';$id('d20xRestCustomValueWrap').hidden=!customResource.value;
   $id('d20xNoSanity').checked=pd;$id('d20xNoSanity').disabled=!['Combatente','Especialista','Ocultista'].includes(state.class)||state.autoRules===false;
   const san=$id('sanCurrent')?.closest('.n193-resource');if(san)san.classList.toggle('d20x-sanity-hidden',pd);
-  const pe=$id('peCurrent')?.closest('.n193-resource')?.querySelector('.n193-resource-label');
+  const peInput=$id('peCurrent'),peBar=peInput?.closest('.n193-resource-bar'),pe=peInput?.closest('.n193-resource')?.querySelector('.n193-resource-label');
+  if(peBar){peBar.classList.toggle('d20x-determination',pd);for(const button of peBar.querySelectorAll('[data-resource-change="pe"]')){const delta=Number(button.dataset.resourceDelta);button.setAttribute('aria-label',(delta<0?'Gastar ':'Recuperar ')+Math.abs(delta)+' '+(pd?'PD':'PE'));}}
+  if(peInput)peInput.setAttribute('aria-label',pd?'PD atuais':'PE atuais');$id('peMaxText')?.setAttribute('title',pd?'PD máximos':'PE máximo');
+  const turnLabel=$id('peTurnNotice')?.querySelector('span');if(turnLabel)turnLabel.textContent=pd?'PD / TURNO':'PE / TURNO';
   if(pe){const t=[...pe.childNodes].find(n=>n.nodeType===3);if(t)t.nodeValue=pd?'DETERMINAÇÃO':'ESFORÇO';}
-  $id('d20xPdNote').textContent=pd?'PD substitui PE e SAN na barra principal. Custos de PE usam PD. Use o campo abaixo para registrar dano mental final; outras interações de SAN ainda precisam de revisão.':'Opção disponível para as três classes básicas, com progressão automática. Os valores normais são preservados.';
-  $id('d20xMentalDamage').hidden=!pd;
+  $id('d20xPdNote').textContent=pd?'PD substitui PE e SAN na barra principal. Ajuste os PD diretamente na barra. Algumas interações de SAN ainda precisam de revisão.':'Opção disponível para as três classes básicas, com progressão automática. Os valores normais são preservados.';
+
   q.value=['0.5','1','2','3'].includes(String(r.quality))?String(r.quality):'1';
   const gain=Math.floor(base().peLimit*Number(q.value));
   $id('d20xRestCount').textContent=String(r.actions.length);
@@ -9904,7 +9904,6 @@ document.addEventListener('change',function(event){
   if(cond==='add'){const name=conditionSelect.value,rows=conditions();if(!names.includes(name))return toast('Selecione uma condição.');const repeated=rows.some(x=>x.name===name),upgrade=({Abalado:'Apavorado',Fatigado:'Exausto',Fraco:'Debilitado',Frustrado:'Esmorecido',Debilitado:'Inconsciente',Exausto:'Inconsciente'})[name];if(repeated&&!upgrade)return toast('Esta condição já está registrada.');const next=repeated?upgrade:name;state.d20xConditions=[...rows.filter(x=>x.name!==name&&x.name!==next),{name:next,note:$id('d20xConditionNote').value.trim().slice(0,100)}];$id('d20xConditionNote').value='';conditionSelect.value='';updateConditionEffect();persist();renderSkills();return;}
   if(cond==='remove'){const i=Number(b.dataset.index);state.d20xConditions=conditions().filter((x,j)=>j!==i);persist();renderSkills();return;}
   if(act==='reset'){closeCustom();closeExtraPanels();document.querySelectorAll('#interludio .d20x-interlude-action').forEach(el=>el.open=false);customFeedback.hidden=true;customFeedback.textContent='';state.d20xInterlude={actions:[],quality:'1',groupRelax:0,reviewPending:null};state.nexAutoInterludeUses={};state.nexAutoTaticaReserve=0;const prep=state.nexAutoMissionUses||{};for(const key of ['d20xExercise','d20xReading','d20xExerciseArmed','d20xReadingArmed'])delete prep[key];$id('d20xRestMealChoice').value='favorite';$id('d20xRestMaintenanceItem').value='';$id('d20xRestReviewScene').value='';$id('d20xRestReviewApproach').value='';$id('d20xRestReviewDT').value='';$id('d20xRestReviewSkill').value='Percepção';$id('d20xRestReviewRoll').dataset.nexSkillRoll='Percepção';$id('d20xRestReviewOutcomeChoice').value='';$id('d20xRestReviewClue').value='';$id('d20xRestReviewClueWrap').hidden=true;$id('d20xRestReviewOutcome').hidden=true;persist();renderSkills();toast('Novo interlúdio iniciado.');return;}
-  if(act==='mental'){if(!pd)return;const n=Math.min(9999,Math.max(0,Math.floor(Number($id('d20xMentalAmount').value)||0)));if(n){resource('pe',-n);logResult('Dano mental de RPG','PD','Valor final informado',n);persist();}return;}
   const gain=Math.floor(base().peLimit*Number(r.quality||1));
   let label='';
   const meal=mealOf(r),unit=Math.max(0,Number(base().peLimit)||0);
