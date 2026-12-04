@@ -2996,6 +2996,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .right > nav.tabs > .tab[data-tab="d20x-
 </section>
 <div id="sheetScreen" class="hide"><div class="shell"><div class="mini-nav"><strong>◈ FICHA DO PERSONAGEM <span style="color:#b07179">/ FICHA OPERACIONAL</span></strong><span id="nex29SheetSaveIndicator" hidden aria-hidden="true"></span></div>
 <section class="nex216-identity" aria-label="Identificação do personagem">
+<button type="button" id="d20xAttrArtToggle" title="Imagem dos atributos" aria-label="Personalizar imagem dos atributos" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .5 1.8-2.1 2.1-1.8-.5-1.6.7-.9 1.9h-3l-.9-1.9-1.6-.7-1.8.5-2.1-2.1.5-1.8-.7-1.6-1.9-.9v-3l1.9-.9.7-1.6-.5-1.8 2.1-2.1 1.8.5 1.6-.7.9-1.9h3l.9 1.9 1.6.7 1.8-.5 2.1 2.1-.5 1.8.7 1.6 1.9.9v3l-1.9.9Z"/></svg></button>
   <div class="nex216-portrait-block">
     <div class="portrait" id="portraitPreview" role="button" tabindex="0" aria-label="Adicionar ou trocar a foto do personagem" title="Clique para adicionar ou trocar a foto"><svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></div>
     <input type="file" id="portraitInput" accept="image/*" hidden>
@@ -3709,6 +3710,7 @@ function renderAttributes(){
  }).join('')+
  '<button type="button" class="nex-attributes-pencil" id="nexAttributesEdit" title="Editar atributos" aria-label="Editar atributos" aria-pressed="false">'+NEX_ATTR_PENCIL+'</button>';
  if(editing)nexAttributesToggle(true);
+ if(typeof window.d20xApplyAttributeArt==='function')window.d20xApplyAttributeArt();
 }
 const NEX_ATTR_PENCIL='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.83 2.83 0 0 0-4-4l-11 11L4 20Z"/></svg>';
 const NEX_ATTR_SAVE='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 3h14l3 3v15H3V3Z"/><path d="M7 3v7h10V3M7 21v-8h10v8"/></svg>';
@@ -10005,4 +10007,82 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 @media(max-width:520px){#sheetScreen #n16AbilityList .d20x-perito-compact>button{height:40px!important;min-height:40px!important}}
 @media(max-width:380px){#sheetScreen #n16AbilityList .nex-auto-effect.d20x-perito-compact.d20x-perito-multiple{grid-template-columns:repeat(2,minmax(0,1fr))!important}#sheetScreen #n16AbilityList .d20x-perito-multiple>button{grid-column:1/-1}}
 </style>
+
+<style id="d20x-attribute-theme-style">
+#sheetScreen .nex216-identity{position:relative!important;padding-right:42px!important}
+#sheetScreen #d20xAttrArtToggle{position:absolute!important;top:6px;right:8px;width:30px;height:30px;display:grid;place-items:center;background:transparent;border:0;color:#ccc;border-radius:4px;padding:0;z-index:4;cursor:pointer}
+#sheetScreen #d20xAttrArtToggle:hover,#sheetScreen #d20xAttrArtToggle:focus-visible{color:#ef6975;background:#271619}
+#d20xAttrArtDialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(380px,100vw);height:100%;max-height:100%;max-width:100%;border:0;border-left:1px solid #393139;padding:18px;background:#151517;color:#eee;box-shadow:-12px 0 36px #0008;overflow:auto}
+#d20xAttrArtDialog::backdrop{background:#0007}
+#d20xAttrArtDialog .d20x-art-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#d20xAttrArtDialog .d20x-art-head strong{font-size:15px}
+#d20xAttrArtDialog .d20x-art-close{background:transparent;border:0;color:#ddd;font-size:25px;cursor:pointer}
+#d20xAttrArtDialog .d20x-art-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#d20xAttrArtDialog .d20x-art-option{background:#101012;color:#eee;border:1px solid #38343a;border-radius:6px;display:grid;gap:6px;padding:7px;min-width:0;text-align:center;cursor:pointer}
+#d20xAttrArtDialog .d20x-art-option[aria-pressed="true"]{border:2px solid #A92837;padding:6px}
+#d20xAttrArtDialog .d20x-art-option img{width:100%;aspect-ratio:1;object-fit:contain;background:#000;border-radius:3px;display:block}
+#d20xAttrArtDialog .d20x-art-option:disabled{opacity:.6;cursor:default}
+#d20xAttrArtDialog .d20x-art-import{margin-top:14px;width:100%;background:#A92837;color:white;border:0;padding:9px;border-radius:4px;font-weight:600;cursor:pointer}
+#d20xAttrArtDialog p{color:#aaa;font-size:12px;line-height:1.5;margin:10px 0}
+#sheetScreen #attributes.attributes[data-d20x-attr-theme]:not([data-d20x-attr-theme="padrao"]){background:#000 var(--d20x-attr-theme-image) center / 100% 100% no-repeat!important;aspect-ratio:1/1!important;height:auto!important}
+#sheetScreen #attributes[data-d20x-attr-theme]:not([data-d20x-attr-theme="padrao"]) .attr{left:var(--d20x-x)!important;top:var(--d20x-y)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
+</style>
+<dialog id="d20xAttrArtDialog" aria-labelledby="d20xAttrArtTitle">
+<div class="d20x-art-head"><strong id="d20xAttrArtTitle">Imagem dos atributos</strong><button class="d20x-art-close" id="d20xAttrArtClose" type="button" aria-label="Fechar">×</button></div>
+<div class="d20x-art-grid" id="d20xAttrArtOptions"></div>
+<input type="file" id="d20xAttrArtFiles" accept="image/webp,image/png,image/jpeg" multiple hidden>
+<button type="button" class="d20x-art-import" id="d20xAttrArtImport">Importar imagens dos temas</button>
+<p>Selecione as cinco imagens Atributos_Morte, Atributos_Sangue, Atributos_Energia, Atributos_Medo e Atributos_Conhecimento. A imagem escolhida fica salva nesta ficha.</p>
+<p id="d20xAttrArtFeedback" role="status"></p>
+</dialog>
+<script id="d20x-attribute-theme-script">
+(function(){
+const themes=[
+{key:'padrao',name:'Padrão',src:'./d20x-atributos.svg?v=20261126losangos2'},
+{key:'morte',name:'Morte',file:'Morte',pos:{int:[50,13],agi:[20,37],vig:[80,37],for:[33,70],pre:[67,70]}},
+{key:'sangue',name:'Sangue',file:'Sangue',pos:{int:[50,12],agi:[20,36],vig:[81,36],for:[33,70],pre:[67,70]}},
+{key:'energia',name:'Energia',file:'Energia',pos:{int:[50,14],agi:[21,36],vig:[80,36],for:[32,70],pre:[68,70]}},
+{key:'medo',name:'Medo',file:'Medo',pos:{int:[50,14],agi:[22,35],vig:[78,35],for:[32,64],pre:[68,64]}},
+{key:'conhecimento',name:'Conhecimento',file:'Conhecimento',pos:{int:[50,14],agi:[24,35],vig:[76,35],for:[33,66],pre:[67,66]}}
+];
+const dialog=document.getElementById('d20xAttrArtDialog'),grid=document.getElementById('d20xAttrArtOptions'),toggle=document.getElementById('d20xAttrArtToggle'),files=document.getElementById('d20xAttrArtFiles'),feedback=document.getElementById('d20xAttrArtFeedback');
+if(!dialog||!grid||!toggle||!files)return;
+const store='d20x_attribute_theme_images_v1';let imported={};try{imported=JSON.parse(localStorage.getItem(store)||'{}')||{}}catch(e){}
+const available=new Map();function src(t){return imported[t.key]||t.src||'./assets/atributos/Atributos_'+t.file+'.webp'}
+function selected(){return themes.find(t=>t.key===state.d20xAttributeTheme)||themes[0]}
+function apply(){
+ const area=document.getElementById('attributes');if(!area)return;
+ const t=selected(),url=src(t);area.dataset.d20xAttrTheme=t.key;
+ if(t.key==='padrao'||(!imported[t.key]&&!available.get(t.key))){area.dataset.d20xAttrTheme='padrao';area.style.removeProperty('--d20x-attr-theme-image');return}
+ area.style.setProperty('--d20x-attr-theme-image','url("'+url+'")');
+ for(const [k,xy] of Object.entries(t.pos||{})){const node=area.querySelector('.attr-'+k);if(node){node.style.setProperty('--d20x-x',xy[0]+'%');node.style.setProperty('--d20x-y',xy[1]+'%')}}
+}
+window.d20xApplyAttributeArt=apply;
+function draw(){
+ grid.replaceChildren();
+ for(const t of themes){
+ const b=document.createElement('button');b.type='button';b.className='d20x-art-option';b.dataset.theme=t.key;b.setAttribute('aria-pressed',String(selected().key===t.key));
+ const img=document.createElement('img');img.alt=t.name;img.src=src(t);img.addEventListener('error',()=>{img.remove();if(t.key!=='padrao'){b.disabled=true;b.title='Importe a imagem deste tema';available.set(t.key,false)}},{once:true});
+ const label=document.createElement('span');label.textContent=t.name;b.append(img,label);grid.append(b);
+ }
+}
+for(const t of themes.slice(1)){const im=new Image();im.onload=()=>{available.set(t.key,true);apply()};im.onerror=()=>{available.set(t.key,false)};im.src=src(t)}
+toggle.addEventListener('click',()=>{draw();feedback.textContent='';if(!dialog.open)dialog.showModal()});
+document.getElementById('d20xAttrArtClose').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
+grid.addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b||b.disabled)return;state.d20xAttributeTheme=b.dataset.theme;apply();save();draw()});
+document.getElementById('d20xAttrArtImport').addEventListener('click',()=>files.click());
+files.addEventListener('change',async()=>{
+ let added=0;const next={...imported};
+ for(const f of files.files||[]){const key=f.name.toLowerCase().replace(/\.[^.]+$/,'').replace(/^atributos[_ -]*/,'');if(!themes.some(t=>t.key===key&&t.key!=='padrao')||f.size>1000000)continue;
+ try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f)});if(!/^data:image\/(?:webp|png|jpeg);base64,/.test(data))continue;
+ await new Promise((resolve,reject)=>{const im=new Image();im.onload=resolve;im.onerror=reject;im.src=data});next[key]=data;added++}catch(e){}
+ }
+ files.value='';if(!added){feedback.textContent='Nenhuma imagem reconhecida. Confira os nomes dos arquivos.';return}
+ try{localStorage.setItem(store,JSON.stringify(next));imported=next;for(const key of Object.keys(imported))available.set(key,true);apply();draw();feedback.textContent=added+' tema(s) importado(s).'}catch(e){feedback.textContent='Não foi possível guardar as imagens neste navegador.'}
+});
+apply();
+})();
+</script>
+
 </body></html>
