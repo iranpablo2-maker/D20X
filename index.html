@@ -10026,6 +10026,14 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 #d20xAttrArtDialog p{color:#aaa;font-size:12px;line-height:1.5;margin:10px 0}
 #sheetScreen #attributes.attributes[data-d20x-attr-theme]{background:#000 var(--d20x-attr-theme-image) center / 100% 100% no-repeat!important;aspect-ratio:1/1!important;height:auto!important}
 #sheetScreen #attributes[data-d20x-attr-theme] .attr{left:var(--d20x-x)!important;top:var(--d20x-y)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
+/* The actual artwork is square. Scale the glyphs with its own width, not the viewport. */
+#sheetScreen #attributes.attributes[data-d20x-attr-theme]{container-type:inline-size;min-height:0!important;max-height:none!important;box-sizing:border-box!important;border:0!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr{width:15%!important;height:10%!important;padding:0!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr :is(.nex-attr-roll,.nex-attr-editor){inset:auto!important;transform:none!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;margin:0!important;padding:0!important;text-align:center!important;line-height:1!important;font-size:clamp(15px,5vw,25px)!important;font-size:clamp(14px,7.2cqw,27px)!important;font-variant-numeric:tabular-nums;font-weight:700!important;box-sizing:border-box!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr .nex-attr-roll{align-items:center!important;justify-content:center!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr .nex-attr-editor{appearance:textfield!important;text-align:center!important}
+#sheetScreen #attributes[data-d20x-attr-theme="medo"] .attr :is(.nex-attr-roll,.nex-attr-editor){font-size:clamp(13px,6.5cqw,24px)!important}
+
 </style>
 <dialog id="d20xAttrArtDialog" aria-labelledby="d20xAttrArtTitle">
 <div class="d20x-art-head"><strong id="d20xAttrArtTitle">Imagem dos atributos</strong><button class="d20x-art-close" id="d20xAttrArtClose" type="button" aria-label="Fechar">×</button></div>
@@ -10036,12 +10044,168 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 <script id="d20x-attribute-theme-script">
 (function(){
 const themes=[
-{key:'padrao',name:'Normal',file:'Normal',pos:{int:[50,17.2],agi:[20,40.1],vig:[80.1,40.1],for:[30.5,74.1],pre:[69.2,74.1]}},
-{key:'morte',name:'Morte',file:'Morte',pos:{int:[50,13],agi:[20,37],vig:[80,37],for:[33,70],pre:[67,70]}},
-{key:'sangue',name:'Sangue',file:'Sangue',pos:{int:[50,12],agi:[20,36],vig:[81,36],for:[33,70],pre:[67,70]}},
-{key:'energia',name:'Energia',file:'Energia',pos:{int:[50,14],agi:[21,36],vig:[80,36],for:[32,70],pre:[68,70]}},
-{key:'medo',name:'Medo',file:'Medo',pos:{int:[50,14],agi:[22,35],vig:[78,35],for:[32,64],pre:[68,64]}},
-{key:'conhecimento',name:'Conhecimento',file:'Conhecimento',pos:{int:[50,14],agi:[24,35],vig:[76,35],for:[33,66],pre:[67,66]}}
+  {
+    "key": "padrao",
+    "name": "Normal",
+    "file": "Normal",
+    "pos": {
+      "int": [
+        50,
+        17.5
+      ],
+      "agi": [
+        20,
+        41
+      ],
+      "vig": [
+        80.1,
+        41
+      ],
+      "for": [
+        30.5,
+        75
+      ],
+      "pre": [
+        69.5,
+        75
+      ]
+    }
+  },
+  {
+    "key": "morte",
+    "name": "Morte",
+    "file": "Morte",
+    "pos": {
+      "int": [
+        50,
+        18.6
+      ],
+      "agi": [
+        20.5,
+        39.8
+      ],
+      "vig": [
+        79.7,
+        39.8
+      ],
+      "for": [
+        31,
+        71.8
+      ],
+      "pre": [
+        69,
+        71.8
+      ]
+    }
+  },
+  {
+    "key": "sangue",
+    "name": "Sangue",
+    "file": "Sangue",
+    "pos": {
+      "int": [
+        50,
+        17
+      ],
+      "agi": [
+        19.3,
+        40.3
+      ],
+      "vig": [
+        80.8,
+        40.3
+      ],
+      "for": [
+        30.3,
+        74.5
+      ],
+      "pre": [
+        70,
+        74.5
+      ]
+    }
+  },
+  {
+    "key": "energia",
+    "name": "Energia",
+    "file": "Energia",
+    "pos": {
+      "int": [
+        50,
+        18.5
+      ],
+      "agi": [
+        21.6,
+        39.6
+      ],
+      "vig": [
+        78.1,
+        39.6
+      ],
+      "for": [
+        31.1,
+        72.1
+      ],
+      "pre": [
+        68.2,
+        72.1
+      ]
+    }
+  },
+  {
+    "key": "medo",
+    "name": "Medo",
+    "file": "Medo",
+    "pos": {
+      "int": [
+        49.8,
+        17.2
+      ],
+      "agi": [
+        22.1,
+        37.4
+      ],
+      "vig": [
+        77.8,
+        37.4
+      ],
+      "for": [
+        32,
+        65.3
+      ],
+      "pre": [
+        67.8,
+        65.3
+      ]
+    }
+  },
+  {
+    "key": "conhecimento",
+    "name": "Conhecimento",
+    "file": "Conhecimento",
+    "pos": {
+      "int": [
+        50,
+        18.5
+      ],
+      "agi": [
+        24.4,
+        38.2
+      ],
+      "vig": [
+        75.5,
+        38.2
+      ],
+      "for": [
+        32.5,
+        67.4
+      ],
+      "pre": [
+        67.5,
+        67.4
+      ]
+    }
+  }
 ];
 const dialog=document.getElementById('d20xAttrArtDialog'),grid=document.getElementById('d20xAttrArtOptions'),toggle=document.getElementById('d20xAttrArtToggle'),feedback=document.getElementById('d20xAttrArtFeedback');
 if(!dialog||!grid||!toggle)return;
