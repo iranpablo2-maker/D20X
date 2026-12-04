@@ -1333,6 +1333,7 @@ html,body{background:#000!important;background-image:none!important}
 #sheetScreen #overview #n16AbilityList{display:grid;gap:5px}
 #sheetScreen #overview #d20xAbilityFilters{display:flex!important;flex-wrap:wrap;gap:5px;margin:0 0 10px}
 #sheetScreen #overview #d20xAbilityFilters button{flex:0 0 auto;min-height:30px;padding:5px 9px;border:1px solid #454047;border-radius:4px;background:#202024;color:#c9c5ca;font-size:11px;font-weight:650;cursor:pointer}
+#sheetScreen #overview #d20xAbilityFilters button[hidden]{display:none!important}
 #sheetScreen #overview #d20xAbilityFilters button[aria-pressed="true"]{background:#A92837!important;color:#fff!important;border-color:#A92837!important}
 #sheetScreen #overview #n16AbilityList [data-nex-ability-id][hidden],#sheetScreen #overview #n16AbilityList .d20x-multi-ability-group[hidden],#sheetScreen #overview #n16AbilityList .d20x-ability-filter-empty[hidden]{display:none!important}
 #sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry{margin:0;border:0;border-radius:3px;background:#202023}
@@ -3207,7 +3208,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   <p id="n19TrailHint" class="hint">A escolha de trilha é liberada a partir de 10% de NEX.</p>
   <select id="n19TrailSelect" aria-label="Escolher trilha" disabled><option value="">Disponível no NEX 10%</option></select>
 </section>
-<div id="d20xAbilityFilters" role="group" aria-label="Categorias de habilidades"><button type="button" data-d20x-ability-filter="all" aria-pressed="true">Todos</button><button type="button" data-d20x-ability-filter="trail" aria-pressed="false">Trilha</button><button type="button" data-d20x-ability-filter="powers" aria-pressed="false">Poderes</button><button type="button" data-d20x-ability-filter="origin" aria-pressed="false">Origem</button><button type="button" data-d20x-ability-filter="class" aria-pressed="false">Classe</button><button type="button" data-d20x-ability-filter="paranormal" aria-pressed="false">Paranormais</button><button type="button" data-d20x-ability-filter="homebrew" aria-pressed="false">Homebrew</button></div>
+<div id="d20xAbilityFilters" role="group" aria-label="Categorias de habilidades"><button type="button" data-d20x-ability-filter="all" aria-pressed="true">Todos</button><button type="button" data-d20x-ability-filter="trail" aria-pressed="false">Trilha</button><button type="button" data-d20x-ability-filter="powers" aria-pressed="false">Poderes</button><button type="button" data-d20x-ability-filter="origin" aria-pressed="false">Origem</button><button type="button" data-d20x-ability-filter="class" aria-pressed="false">Classe</button><button type="button" data-d20x-ability-filter="paranormal" aria-pressed="false">Paranormais</button><button type="button" data-d20x-ability-filter="age" aria-pressed="false" hidden>Peso da Idade</button></div>
 <div id="n16AbilityList" class="nexv16-list" aria-live="polite"></div>
 <span id="nexMirror" hidden>5%</span>
 <details class="ability"><summary>Veterano de Combate <span style="font-size:10px;color:#da8b96">(Ex-Militar)</span></summary><div class="inside">Você recebe <strong>+1 PV a cada 5% de NEX</strong>. Além disso, seus ataques com armas de fogo ou corpo a corpo causam <strong>+2 de dano</strong>. <p id="bonusDetails" style="margin-top:8px;color:#dea3ab"></p></div></details>
@@ -5994,6 +5995,12 @@ function nexAbilityPublication(a){
 function abilityRecords(){
    const entries=[];
    const agePower=d20xAgePowerRecord();if(agePower)entries.push({name:agePower.name,source:agePower.source||'Classe: '+state.class,detail:agePower.detail,id:null,catalogKey:agePower.key,ageGranted:true});
+   if(d20xAgeActive()){
+     const age=d20xAgeProfile();
+     for(const key of Object.keys(D20X_AGE_DRAWBACKS)){
+       if(d20xAgeHas(key)){const [name,detail]=D20X_AGE_DRAWBACKS[key];entries.push({name,source:'Peso da Idade · '+age.name,detail,id:null,ageDrawback:true});}
+     }
+   }
    const multi=state.nexAutoSceneUses?.b100Multi;
    if(nexTrailIs('Combatente','Agente Secreto',99)&&multi?.cls&&multi.trail){const stages=N19_TRAIL_ABILITIES[multi.cls]?.[multi.trail]||[];stages.slice(0,3).forEach(([name,detail],i)=>entries.push({name,detail,source:'Trilha: '+multi.trail+' · NEX '+[10,40,65][i]+'% (Multifacetado)',id:null}));}
    if(nexHasDirectPower('Dominar Habilidade Ritualística'))for(const g of state.nexAutoChoices?.b100TrailGrants||[]){const stage=N19_TRAIL_ABILITIES.Ocultista?.[g.trail]?.[[10,40,65,99].indexOf(g.nex)];if(stage&&Number(state.nex)>=g.nex)entries.push({name:stage[0],detail:stage[1],source:'Trilha: '+g.trail+' · NEX '+g.nex+'% (Dominar Habilidade Ritualística)',id:null});}
@@ -6880,7 +6887,8 @@ function abilityRecords(){
  let d20xAbilityFilterOwner=null,d20xAbilityFilter='all';
  function d20xAbilityCategories(a){
    const source=String(a.source||''),key=String(a.catalogKey||''),categories=new Set();
-   const homebrew=a.homebrew===true||/homebrew|personalizada/i.test(source)||/^(homebrew:|nexhb:)/i.test(key);
+   if(a.ageDrawback)return ['age'];
+   if(a.ageGranted)categories.add('age');
    const archive=key.startsWith('arquivos:')?(window.NEX_ARQUIVOS?.powers||[]).find(x=>x.name===a.name):null;
    const paranormal=key.startsWith('paranormal:')||/poder(?:es)? paranormal/i.test(source)||archive?.category==='Paranormal'||(window.NEX_SAH?.paranormal||[]).some(x=>x.name===a.name)&&(/poder/i.test(source)||a.removeKind==='power');
    if(/^Trilha\b/i.test(source)||key.startsWith('trail:'))categories.add('trail');
@@ -6888,17 +6896,19 @@ function abilityRecords(){
    if(/^Classe:/i.test(source)&&!a.ageGranted&&!a.grantedPower&&!/^(power:|general:|arquivos:)/.test(key))categories.add('class');
    if(paranormal)categories.add('paranormal');
    if(paranormal||a.ageGranted||a.grantedPower||a.removeKind==='power'||/^(power:|general:|paranormal:|arquivos:)/.test(key)||/poder/i.test(source)&&!categories.has('trail'))categories.add('powers');
-   if(homebrew||!categories.size)categories.add('homebrew');
+   if(!categories.size)categories.add('powers');
    return [...categories];
  }
  function d20xApplyAbilityFilter(){
    const list=$id('n16AbilityList'),bar=$id('d20xAbilityFilters');if(!list||!bar)return;
    if(d20xAbilityFilterOwner!==state){d20xAbilityFilterOwner=state;d20xAbilityFilter='all';}
-   for(const b of bar.querySelectorAll('[data-d20x-ability-filter]'))b.setAttribute('aria-pressed',String(b.dataset.d20xAbilityFilter===d20xAbilityFilter));
+   const ageEnabled=d20xAgeActive();if(!ageEnabled&&d20xAbilityFilter==='age')d20xAbilityFilter='all';
+   for(const b of bar.querySelectorAll('[data-d20x-ability-filter]')){if(b.dataset.d20xAbilityFilter==='age')b.hidden=!ageEnabled;b.setAttribute('aria-pressed',String(b.dataset.d20xAbilityFilter===d20xAbilityFilter));}
    const cards=[...list.querySelectorAll('[data-nex-ability-id]')];
    for(const card of cards)card.hidden=d20xAbilityFilter!=='all'&&!String(card.dataset.d20xAbilityCategories||'').split(' ').includes(d20xAbilityFilter);
    for(const group of list.querySelectorAll('.d20x-multi-ability-group'))group.hidden=![...group.querySelectorAll('[data-nex-ability-id]')].some(card=>!card.hidden);
    let empty=list.querySelector('.d20x-ability-filter-empty');if(!empty){empty=document.createElement('div');empty.className='nexv16-empty d20x-ability-filter-empty';empty.textContent='Nenhuma habilidade nesta categoria.';list.append(empty);}
+   empty.textContent=d20xAbilityFilter==='age'?'Nenhum peso da idade selecionado. Confira as regras opcionais da ficha.':'Nenhuma habilidade nesta categoria.';
    empty.hidden=d20xAbilityFilter==='all'||cards.some(card=>!card.hidden);
    const originalEmpty=list.querySelector('.nexv16-empty:not(.d20x-ability-filter-empty)');if(originalEmpty)originalEmpty.hidden=d20xAbilityFilter!=='all';
  }
