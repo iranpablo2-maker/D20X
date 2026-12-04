@@ -3280,6 +3280,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Apavorado','Asfixiado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Esmorecido','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Petrificado','Sangrando','Surdo','Surpreendido','Vulnerável'];}
 function d20xConditionSet(){
  const s=new Set((Array.isArray(state.d20xConditions)?state.d20xConditions:[]).map(x=>x?.name).filter(Boolean));
+ if(d20xAgeHas('distraido')&&state.d20xAgeRuntime?.surprised)s.add('Surpreendido');if(d20xAgeHas('pulmao')&&state.d20xAgeRuntime?.fatigued)s.add('Fatigado');
  const add=(name,...children)=>{if(s.has(name))children.forEach(x=>s.add(x));};
  add('Exausto','Debilitado','Lento','Vulnerável');add('Fatigado','Fraco','Vulnerável');add('Enredado','Lento','Vulnerável');add('Cego','Desprevenido','Lento');add('Agarrado','Desprevenido','Imóvel');add('Atordoado','Desprevenido');add('Surpreendido','Desprevenido');add('Morrendo','Inconsciente');add('Petrificado','Inconsciente');add('Inconsciente','Indefeso');add('Paralisado','Imóvel','Indefeso');add('Indefeso','Desprevenido');
  if(nexHasSheetPower('Precognição')&&nexPowerAffinity('Precognição'))s.delete('Desprevenido');
@@ -3511,10 +3512,24 @@ function nexMonstruosoDescription(name,element){
  'Ser Aterrorizante':{Sangue:'Força +1 e Intelecto −1. Pode recuperar PV em eventos elegíveis e obtém acesso a Forma Monstruosa.',Morte:'Vigor +1 e Presença −1 adicional. Imunidade a Morte; retorno condicional e acesso a Fim Inevitável conforme as regras da mesa.',Conhecimento:'Intelecto +1 e Força −1. Percepção às cegas e acesso ao ritual especial de Conhecimento de 4º círculo.',Energia:'Agilidade +1 e Força −1. Deslocamento de 12 m, flutuação e imunidade a paralisia física. Acesso a Deflagração de Energia; limitações de equipamento e demais efeitos ficam com o mestre.'}};
  const detail=descriptions[name]?.[element];return detail?(name==='Ser Assustador'?common65:common99)+' '+detail:'';
 }
-const D20X_AGE_DRAWBACKS={catarata:['Catarata','−5 em Percepção e Pontaria.'],definhamento:['Definhamento','−5 em Fortitude; manobras: conferir com o mestre.'],devagar:['Devagar, Jovem!','−3 m de deslocamento; sem investida.'],distraido:['Distraído','Primeira rodada de ação e investigação afetada; controle na mesa.'],fragil:['Frágil','−2 PV máximos por etapa de NEX.'],gota:['Gota','Testes de AGI e esquiva têm custo fictício de 1d6 PV; controle na mesa.'],juntas:['Juntas Duras','−5 em Acrobacia e Reflexos.'],melancolico:['Melancólico','−1 PE máximo por etapa de NEX.'],tempo:['No Meu Tempo','−5 em Intuição e Vontade.'],pulmao:['Pulmão Ruim','Testes de FOR têm custo fictício de 1d6 PV; restrições de fôlego e investida na mesa.'],rabugento:['Rabugento','−5 em PRE e perícias associadas, salvo Intimidação.'],recurvado:['Recurvado','Porte pequeno, sem bônus de Furtividade; demais efeitos na mesa.'],sono:['Sono Ruim','Descanso reduzido em um grau.'],teimoso:['Teimoso','Não participa de bônus de ajuda; controle na mesa.'],tosse:['Tosse','Teste de 1d6 em rodadas e interações previstas; controle na mesa.']};
+const D20X_AGE_DRAWBACKS={"catarata":["Catarata","Testes de Percepção e Pontaria recebem −5 no resultado final."],"definhamento":["Definhamento","Redução de 5 no total de Fortitude e das manobras do RPG."],"devagar":["Devagar, Jovem!","Deslocamento da ficha: −3 m. Investida indisponível."],"distraido":["Distraído","No início de uma cena de ação, registre Surpreendido durante a rodada inicial. Em investigação, a primeira vez de agir é perdida."],"fragil":["Frágil","Máximo de PV reduzido em 2 por cada etapa de 5% de NEX."],"gota":["Gota","A cada teste que utiliza AGI ou uso da reação Esquiva, desconte 1d6 dos PV da ficha."],"juntas":["Juntas Duras","Acrobacia e Reflexos recebem −5 no total."],"melancolico":["Melancólico","Máximo de PE (ou PD, na variante) reduzido em 1 por etapa de 5% de NEX."],"tempo":["No Meu Tempo","Intuição e Vontade: penalidade fixa de 5."],"pulmao":["Pulmão Ruim","Testes que usam FOR custam 1d6 PV. Investida gera Fatigado até a cena terminar. Testes de fôlego começam na primeira rodada."],"rabugento":["Rabugento","Subtraia 5 dos testes com PRE, exceto Intimidação."],"recurvado":["Recurvado","Porte Pequeno, sem o bônus de Furtividade. Demais efeitos de porte dependem da situação."],"sono":["Sono Ruim","Use o grau de descanso imediatamente inferior. Descanso ruim não restaura PV nem PE."],"teimoso":["Teimoso","Bônus de ajuda de outros personagens não são recebidos nem concedidos."],"tosse":["Tosse","Em ação ou investigação, 1d6 por rodada: 1 impede o turno. Em interpretação, teste de perícia com PRE: 1 no d6 reduz o resultado em 5."]};
 function d20xAgeProfile(years=state.d20xAgeYears){const n=Number(years);return !Number.isInteger(n)||n<9?{name:'Jovem',count:0,steps:0}:n<=12?{name:'Criança',count:0,steps:0,child:true}:n<=16?{name:'Adolescente',count:0,steps:0,teen:true}:n<=24?{name:'Jovem',count:0,steps:0}:n<=44?{name:'Adulto',count:1,steps:0,adult:true}:n<=64?{name:'Maduro',count:2,steps:1}:{name:'Idoso',count:3,steps:2,elder:true};}
 function d20xAgeActive(){return state.d20xAgeEnabled===true;}
 function d20xAgeHas(k){return d20xAgeActive()&&(state.d20xAgeDrawbacks||[]).slice(0,d20xAgeProfile().count).includes(k);}
+function d20xAgeRuntime(){return state.d20xAgeRuntime||(state.d20xAgeRuntime={scene:'interpretacao',round:0,skip:false,surprised:false,fatigued:false});}
+function d20xAgeDie(){return 1+crypto.getRandomValues(new Uint32Array(1))[0]%6;}
+function d20xAgeTestCost(attr,dodge=false){
+ const key=(dodge||attr==='agi')&&d20xAgeHas('gota')?'Gota':attr==='for'&&d20xAgeHas('pulmao')?'Pulmão Ruim':'';
+ if(!key)return 0;const n=d20xAgeDie();if(typeof window.NEX_TEMP_RESOURCE_CHANGE==='function')window.NEX_TEMP_RESOURCE_CHANGE('pv',-n);else state.pvCurrent=Math.max(0,Number(state.pvCurrent||0)-n);
+ logResult(key,'1d6','Custo de PV do personagem',n);save();return n;
+}
+function d20xAgeSceneStart(scene){state.d20xAgeRuntime={scene,round:0,skip:false,surprised:false,fatigued:false};}
+function d20xAgeRound(){
+ const r=d20xAgeRuntime();r.round++;r.skip=false;r.surprised=false;const notices=[];
+ if(d20xAgeHas('distraido')&&r.round===1){if(r.scene==='acao'){r.surprised=true;notices.push('Distraído: Surpreendido nesta rodada.');}if(r.scene==='investigacao'){r.skip=true;notices.push('Distraído: primeiro turno indisponível.');}}
+ if(d20xAgeHas('tosse')&&['acao','investigacao'].includes(r.scene)){const n=d20xAgeDie();if(n===1)r.skip=true;notices.push('Tosse: '+n+' no d6'+(n===1?' · turno indisponível.':''));}
+ r.notice=notices.join(' ')||'Rodada registrada.';return r.notice;
+}
 function d20xAgeAttrCap(k){if(!d20xAgeActive())return 9;const p=d20xAgeProfile();return p.child&&['for','vig'].includes(k)?1:p.teen&&k==='for'?2:9;}
 function d20xAgeSkillRows(name){if(!d20xAgeActive())return [];const p=d20xAgeProfile(),attr=state.skills?.[name]?.attr||SKILL_DATA.find(x=>x[0]===name)?.[1];return nexSkillRows([['Idade: criança',p.child?(['Fortitude','Reflexos','Vontade'].includes(name)?5:name==='Furtividade'?2:0):0],['Catarata',d20xAgeHas('catarata')&&['Percepção','Pontaria'].includes(name)?-5:0],['Definhamento',d20xAgeHas('definhamento')&&name==='Fortitude'?-5:0],['Juntas Duras',d20xAgeHas('juntas')&&['Acrobacia','Reflexos'].includes(name)?-5:0],['No Meu Tempo',d20xAgeHas('tempo')&&['Intuição','Vontade'].includes(name)?-5:0],['Rabugento',d20xAgeHas('rabugento')&&attr==='pre'&&name!=='Intimidação'?-5:0]]);}
 function d20xAgeResource(m){if(!d20xAgeActive())return m;const n=Math.max(0,LEVELS.indexOf(Number(state.nex)));return {...m,pv:Math.max(0,m.pv-(d20xAgeHas('fragil')?2*n:0)),pe:Math.max(0,m.pe+(d20xAgeProfile().teen?5:0)-(d20xAgeHas('melancolico')?n:0))};}
@@ -3976,7 +3991,7 @@ function nexRollAttackDamage(a,extra=0,onlySecondary=false){
  logResult(label+' — dano total',main+' + '+secondary,mainResult.rolls+' + '+secondaryResult.rolls,total);
  toast(label+' · dano principal '+mainResult.total+' + secundário ('+secondaryType+') '+secondaryResult.total+' = '+total);
 }
-function attributeRoll(key,label,bonus=0){if(key==='pre'&&d20xAgeHas('rabugento'))bonus-=5;const value=nexB150Attribute(key)+(key==='pre'?nexItemBonuses().presence:0)+nexSkillRowsTotal(d20xConditionDiceRows(null,key));const num=value<=0?2-value:Math.max(1,Math.min(20,value));let rolls=[];for(let i=0;i<num;i++){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls.push(buf[0]%20+1);}if(state.nexAutoChoices?.luckEnabled&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls[i]=buf[0]%20+1;}}const die=value<=0?Math.min(...rolls):Math.max(...rolls);logResult(label,(value<=0?num+'d20 (pior)':num+'d20 (melhor)')+(bonus?' + '+bonus:''),'['+rolls.join(', ')+'] → '+die,die+bonus);}
+function attributeRoll(key,label,bonus=0){if(key==='pre'&&d20xAgeHas('rabugento'))bonus-=5;const value=nexB150Attribute(key)+(key==='pre'?nexItemBonuses().presence:0)+nexSkillRowsTotal(d20xConditionDiceRows(null,key));const num=value<=0?2-value:Math.max(1,Math.min(20,value));let rolls=[];for(let i=0;i<num;i++){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls.push(buf[0]%20+1);}if(state.nexAutoChoices?.luckEnabled&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls[i]=buf[0]%20+1;}}const die=value<=0?Math.min(...rolls):Math.max(...rolls);logResult(label,(value<=0?num+'d20 (pior)':num+'d20 (melhor)')+(bonus?' + '+bonus:''),'['+rolls.join(', ')+'] → '+die,die+bonus);d20xAgeTestCost(key);}
 function applyClass(){const m=maxValues();state.pvCurrent=Math.min(Math.max(0,int(state.pvCurrent)),m.pv);state.peCurrent=Math.min(Math.max(0,int(state.peCurrent)),m.pe);state.sanCurrent=Math.min(Math.max(0,int(state.sanCurrent)),m.san);renderStats();save();}
 function bind(){for(const n of LEVELS){let opt=document.createElement('option');opt.value=n;opt.textContent=n+'%';$('nex').append(opt);}
  document.addEventListener('input',e=>{const el=e.target;if(el.matches('[data-field]')){const k=el.dataset.field;state[k]=k==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(k==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}renderStats();save();}if(el.matches('[data-attr]')){state.attributes[el.dataset.attr]=clamp(int(el.value),0,9);el.classList.toggle("nex-digit-12",[1,2].includes(state.attributes[el.dataset.attr]));const d=document.querySelector('[data-attr-display="'+el.dataset.attr+'"]');if(d)d.textContent=state.attributes[el.dataset.attr];renderStats();save();}if(el.matches('[data-attack-field]')){const a=state.attacks.find(x=>String(x.id)===el.closest('[data-attack-id]').dataset.attackId);if(a){a[el.dataset.attackField]=el.value;if(el.dataset.attackField==='secondary'){const button=el.closest('[data-attack-id]')?.querySelector('[data-roll-secondary]');if(button)button.hidden=!String(el.value||'').trim();}save();}}if(el.matches('[data-item-field]')){const i=state.items.find(x=>String(x.id)===el.closest('[data-item-id]').dataset.itemId);if(i){i[el.dataset.itemField]=el.type==='number'?int(el.value):el.value;save();}}});
@@ -5957,6 +5972,7 @@ window.NEX_LOCAL_RULE_NOTE=function(){return '';};
 
 // Referência bibliográfica separada da categoria de habilidade, que é usada pelas automações.
 function nexAbilityPublication(a){
+  if(a?.ageDrawback)return 'Livro Básico';
   const name=String(a?.name||'').trim(), source=String(a?.source||''), key=String(a?.key||a?.catalogKey||'');
   if(!name||a?.homebrew||/homebrew|personalizada/i.test(source)||/^(homebrew:|nexhb:)/.test(key))return '';
   const sah=window.NEX_SAH||{}, as=window.NEX_ARQUIVOS||{};
@@ -6562,6 +6578,20 @@ function abilityRecords(){
  }
 
  function nexOfficialAbilityControls(a){
+   if(a.ageDrawback){
+     const key=Object.keys(D20X_AGE_DRAWBACKS).find(k=>D20X_AGE_DRAWBACKS[k][0]===a.name),r=state.d20xAgeRuntime||{},btn=(action,label)=>'<button type="button" class="btn sm nex-activation-red" data-d20x-age-action="'+action+'">'+label+'</button>';
+     const scene='<label>Tipo de cena<select data-d20x-age-scene>'+[['acao','Ação'],['investigacao','Investigação'],['interpretacao','Interpretação']].map(([v,n])=>'<option value="'+v+'" '+((r.scene||'interpretacao')===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+     let controls='';
+     if(key==='gota')controls=btn('dodge','Registrar esquiva · 1d6 PV');
+     if(key==='pulmao')controls=(d20xAgeHas('devagar')?'<small>Investida indisponível.</small>':btn('charge','Registrar investida'))+'<small>Fôlego: teste desde a primeira rodada.</small>';
+     if(key==='distraido'||key==='tosse')controls=scene+btn('round','Avançar rodada')+btn('scene','Nova cena')+'<small>Rodada '+(Number(r.round)||0)+' · '+escape(r.notice||'Selecione o tipo de cena.')+'</small>';
+     if(key==='definhamento')controls='<small>Fortitude e manobras de Força Opressora: automáticas. Outras manobras: −5, resolvidas conforme a mesa.</small>';
+     if(key==='devagar')controls='<small>Deslocamento calculado na ficha: '+d20xAgeSpeed(Number(state.speed)||0)+' m.</small>';
+     if(key==='fragil'||key==='melancolico')controls='<small>Redução automática no máximo do recurso: −'+(Math.max(0,LEVELS.indexOf(Number(state.nex)))*(key==='fragil'?2:1))+' pontos.</small>';
+     if(key==='recurvado'||key==='teimoso')controls='<small>Regra registrada; efeitos de interação entre personagens são confirmados pelo mestre.</small>';
+     if(!controls)controls='<small>Modificador aplicado automaticamente na ficha.</small>';
+     return '<div class="nex-auto-effect">'+controls+'</div>';
+   }
    if(a.homebrew||/homebrew/i.test(a.source))return '';
    if(/^Trilha: Atirador de Elite/.test(a.source)){
      const R=state.nexAutoRoundUses||{},eligible=(state.items||[]).filter(i=>i.equipped===true&&i.category==='Arma'&&Number(i.quantity??1)>0),detail=i=>window.NEX_ITEM_EDITOR?.weaponDetails?.(i)||i.nexInfo||{},opts=(items)=>items.map(i=>'<option value="'+escape(String(i.id))+'">'+escape(i.name)+'</option>').join(''),button=(key,label,disabled=false)=>'<button class="btn sm nex-activation-red" type="button" data-nex-auto-resource="'+key+'" '+(disabled?'disabled':'')+'>'+label+'</button>',wrap=(html)=>'<div class="nex-auto-effect">'+html+'</div>';
@@ -8029,6 +8059,8 @@ function abilityRecords(){
    const paranoiaSkill=nexHasSheetPower('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaSkill;if(paranoiaSkill===true||paranoiaSkill===calculationName){others+=5;namedModifiers.push({name:'Paranoia Defensiva',value:5});}
    if(calculationName==='Percepção'&&((d20xConditionSet().has('Cego')&&state.d20xConditionTurn?.sense==='visual')||(d20xConditionSet().has('Surdo')&&state.d20xConditionTurn?.sense==='auditory'))){show(button,'Percepção','Indisponível','Sentido afetado pela condição',0,true,null);return;}
    if(calculationName==='Reflexos'&&d20xConditionSet().has('Indefeso')){logResult('Reflexos','Falha automática','Condição ativa',0);show(button,'Reflexos','Falha automática','Condição ativa',0,true,null);return;}
+   if(d20xAgeHas('definhamento')&&forcaPending){others-=5;namedModifiers.push({name:'Definhamento · manobra',value:-5});}
+   if(d20xAgeHas('tosse')&&attr==='pre'&&(state.d20xAgeRuntime?.scene||'interpretacao')==='interpretacao'){const n=d20xAgeDie();if(n===1){others-=5;namedModifiers.push({name:'Tosse',value:-5});}logResult('Tosse','1d6','Teste de interpretação',n);}
    const namedDice=[...nexOfficialExtraSkillRows(calculationName),...d20xConditionDiceRows(name,attr),...nexSkillRows([['Primeira Impressão',firstImpression?2:0],['Mutação',state.origin==='Experimento'&&calculationName==='Diplomacia'?-1:0]])];
     const extraDice=nexSkillRowsTotal(namedDice)+Number(pending?.extraDice||0);
    const pool=count+extraDice;
@@ -8053,6 +8085,7 @@ function abilityRecords(){
     const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+(remainder?' · Outros '+(remainder>=0?'+':'')+remainder:'')+(namedText?' · '+namedText:'');
    const label=forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
    logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),detail,result);
+   d20xAgeTestCost(attr);
    nexAutoSpecialSkillCommit(specialAttack);
    if(review&&reviewRest&&Array.isArray(reviewRest.actions)){const success=result>=reviewDT;reviewRest.actions.push({kind:'review',label:'Revisar caso: '+reviewScene,scene:reviewScene,approach:reviewApproach,skill:name,dt:reviewDT,result,success});reviewRest.reviewPending=success?reviewRest.actions.length-1:null;logResult('Revisar caso',reviewScene,'DT '+reviewDT+' · '+(success?'Sucesso':'Falha'),result);const feedback=document.getElementById('d20xRestCustomFeedback');feedback.textContent='Revisão: '+result+' / DT '+reviewDT+' · '+(success?'Sucesso — confirme o resultado com o mestre':'Falha');feedback.hidden=false;document.getElementById('d20xRestReviewOutcomeChoice').value='';document.getElementById('d20xRestReviewClue').value='';document.getElementById('d20xRestReviewClueWrap').hidden=true;document.getElementById('d20xRestReviewOutcome').hidden=!success;}
    show(button,review?'Revisar caso · '+label:label,expression,detail,result,false,chosen);
@@ -8340,8 +8373,8 @@ update();
     const fortTrained=number(fort.training)>=5;
     const reflTrained=number(refl.training)>=5&&!d20xConditionSet().has('Indefeso');
     const itemSkills=typeof nexItemBonuses==='function'?(nexItemBonuses().skills||{}):{};
-    const fortBonus=number(fort.training)+number(fort.other)+number(itemSkills.Fortitude);
-    const reflBonus=number(refl.training)+number(refl.other)+number(itemSkills.Reflexos);
+    const fortBonus=number(fort.training)+number(fort.other)+number(itemSkills.Fortitude)+nexSkillRowsTotal(d20xAgeSkillRows('Fortitude'));
+    const reflBonus=number(refl.training)+number(refl.other)+number(itemSkills.Reflexos)+nexSkillRowsTotal(d20xAgeSkillRows('Reflexos'));
     const casca=fortTrained&&nexTrailIs('Combatente','Tropa de Choque',10)?Math.max(0,nexB150Attribute('vig')):0;
     byId('nex20Block').textContent=String(fortTrained?Math.max(0,fortBonus+extras.block+casca):0);
     byId('nex20Dodge').textContent=String(d20xConditionSet().has('Indefeso')?0:Math.max(0,(reflTrained?defense+reflBonus:0)+extras.dodge));
@@ -9928,6 +9961,10 @@ document.addEventListener('change',function(event){
 <p>Os temas personalizados ficam guardados nesta ficha, neste navegador.</p>
 <p id="d20xAttrArtFeedback" role="status"></p></section><div id="d20xSettingsRules" hidden><section class="d20x-settings-rules" aria-label="Regras opcionais de Sobrevivendo ao Horror"><h3>Sobrevivendo ao Horror</h3><p>Regras opcionais da ficha</p><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"> Jogando sem Sanidade (PD)</label><small id="d20xPdNote" class="hint"></small></section><section class="d20x-age-panel" aria-label="Personagens de idade variada"><h3>Personagens de idade variada</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xAgeEnable"><span>Personagens de idade variada</span></label><div id="d20xAgeFields" hidden><label>Idade do personagem<input id="d20xAgeYears" type="number" min="9" max="999" step="1" value="20"></label><p id="d20xAgeSummary" role="status"></p><div id="d20xAgeDrawbacks"></div><div id="d20xAgePowerWrap" hidden><label>Poder adicional de classe<select id="d20xAgePower"></select></label><p>Confirme os pré-requisitos com o mestre.</p></div><p id="d20xAgeNotes"></p></div></section></div>
 </dialog>
+<script id="d20x-age-actions">
+document.addEventListener('change',e=>{const select=e.target.closest('[data-d20x-age-scene]');if(!select||!d20xAgeActive())return;d20xAgeSceneStart(select.value);renderStats();save();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-action]');if(!b||!d20xAgeActive())return;const act=b.dataset.d20xAgeAction;if(act==='dodge'&&d20xAgeHas('gota'))d20xAgeTestCost('agi',true);else if(act==='charge'&&d20xAgeHas('pulmao')&&!d20xAgeHas('devagar'))d20xAgeRuntime().fatigued=true;else if(act==='round'&&(d20xAgeHas('tosse')||d20xAgeHas('distraido')))toast(d20xAgeRound());else if(act==='scene')d20xAgeSceneStart(state.d20xAgeRuntime?.scene||'interpretacao');renderStats();save();});
+</script>
 <script id="d20x-age-settings">
 (function(){
  const by=id=>document.getElementById(id),enabled=by('d20xAgeEnable'),years=by('d20xAgeYears'),fields=by('d20xAgeFields'),drawbacks=by('d20xAgeDrawbacks'),power=by('d20xAgePower');
@@ -9943,7 +9980,7 @@ document.addEventListener('change',function(event){
  }
  function progression(){const now=LEVELS.indexOf(Number(state.nex));const old=Number(state.d20xAgeAppliedSteps)||0;const desired=d20xAgeActive()&&now>0?d20xAgeProfile().steps:0;if(now>0){const original=Math.max(1,now-old),next=Math.min(LEVELS.length-1,original+desired);state.nex=LEVELS[next];state.d20xAgeAppliedSteps=next-original;const el=by('nex');if(el)el.value=String(state.nex);}else state.d20xAgeAppliedSteps=0;}
  function update(){renderStats();renderAttributes();if(typeof renderSkills==='function')renderSkills();save();refresh();}
- enabled.addEventListener('change',()=>{state.d20xAgeEnabled=enabled.checked;if(!state.d20xAgeYears)state.d20xAgeYears=20;progression();update();});
+ enabled.addEventListener('change',()=>{state.d20xAgeEnabled=enabled.checked;if(!enabled.checked)delete state.d20xAgeRuntime;if(!state.d20xAgeYears)state.d20xAgeYears=20;progression();update();});
  years.addEventListener('change',()=>{const n=Number(years.value);if(!Number.isInteger(n)||n<9||n>999){years.value=state.d20xAgeYears||20;return;}state.d20xAgeYears=n;state.d20xAgeDrawbacks=(state.d20xAgeDrawbacks||[]).slice(0,d20xAgeProfile().count);progression();update();});
  power.addEventListener('change',()=>{state.d20xAgePower=power.value;update();});
  const old=renderStats;renderStats=function(...args){const r=old.apply(this,args);if(by('d20xAttrArtDialog')?.open)refresh();return r;};
@@ -9982,11 +10019,11 @@ document.addEventListener('change',function(event){
   $id('d20xPdNote').textContent=pd?'PD substitui PE e SAN na barra principal. O seletor mostra o nível equivalente ao NEX. Ao desativar, PE e SAN voltam ao máximo. Algumas interações de SAN ainda precisam de revisão.':'Opção disponível para as três classes básicas, com progressão automática. Ao ativar, PD começa no máximo.';
 
   q.value=['0.5','1','2','3'].includes(String(r.quality))?String(r.quality):'1';
-  const gain=Math.floor(base().peLimit*d20xAgeRest(q.value));
+  const gain=Math.floor(base().peLimit*d20xAgeRest(q.value)),normalRestGain=Math.floor(base().peLimit*Number(q.value)),rested=d20xAgeRest(q.value)>0;
   $id('d20xRestCount').textContent=String(r.actions.length);
   const meal=mealOf(r),unit=Math.max(0,Number(base().peLimit)||0),relaxBonus=!pd&&meal==='favorite'?2:0,group=!pd?Math.max(0,Number(r.groupRelax)||0):0;
-  $id('d20xRestSleepBenefit').textContent='+'+(gain+(meal==='nutritious'?unit:0))+' PV'+(pd?'':' · +'+(gain+(meal==='energetic'?unit:0))+' PE');
-  $id('d20xRestRelaxBenefit').textContent='+'+(gain+relaxBonus+group)+' '+(pd?'PD':'SAN');
+  $id('d20xRestSleepBenefit').textContent='+'+(rested?gain+(meal==='nutritious'?unit:0):0)+' PV'+(pd?'':' · +'+(rested?gain+(meal==='energetic'?unit:0):0)+' PE');
+  $id('d20xRestRelaxBenefit').textContent='+'+(normalRestGain+relaxBonus+group)+' '+(pd?'PD':'SAN');
   $id('d20xRestFavoriteBenefit').textContent=meal?mealNames[meal]:'Escolher prato';
   $id('d20xRestGroupWrap').hidden=pd;$id('d20xRestGroup').value=String(group);$id('d20xRestGroup').disabled=false;
   $id('d20xRestReviewHint').textContent=meal==='quick'?'+5 no teste de revisão':'Teste conforme a cena';
@@ -10010,7 +10047,7 @@ document.addEventListener('change',function(event){
  const turn=()=>state.d20xConditionTurn||(state.d20xConditionTurn={number:0});
  for(const [id,key] of [['d20xConditionDefenseMode','defenseMode'],['d20xConditionActionMode','actionMode'],['d20xConditionSense','sense'],['d20xConditionCustomLoss','customLoss'],['d20xConditionDuration','duration']])$id(id).addEventListener('change',e=>{turn()[key]=e.target.value;persist();});
  const gameRoll=faces=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return n[0]%faces+1;};
- function advanceConditions(){const t=turn(),s=d20xConditionSet(),messages=[];t.number=(Number(t.number)||0)+1;t.actionMode='';let rows=conditions(),loss=0;
+ function advanceConditions(){const t=turn(),messages=[];if(d20xAgeHas('distraido')||d20xAgeHas('tosse'))messages.push(d20xAgeRound());const s=d20xConditionSet();t.number=(Number(t.number)||0)+1;t.actionMode='';let rows=conditions(),loss=0;
   if(s.has('Em Chamas')){const n=gameRoll(6);loss+=n;messages.push('Em Chamas: −'+n+' PV');}
   if(s.has('Sangrando')){const pool=nexB150Attribute('vig')+nexSkillRowsTotal(d20xConditionDiceRows(null,'vig')),rolls=Array.from({length:pool<=0?2-pool:pool},()=>gameRoll(20)),value=pool<=0?Math.min(...rolls):Math.max(...rolls);if(value>=20){rows=rows.filter(x=>x.name!=='Sangrando');messages.push('Sangrando: condição encerrada');}else{const n=gameRoll(6);loss+=n;messages.push('Sangrando: −'+n+' PV');}logResult('Condição de RPG · Vigor','DT 20',rolls.join(', '),value);}
   if(s.has('Confuso')){const n=gameRoll(6);t.confusion=n;if(n===6){rows=rows.filter(x=>x.name!=='Confuso');messages.push('Confusão encerrada');}else messages.push('Confuso: resultado '+n+'/6 — mestre resolve a ação de RPG');}else delete t.confusion;
@@ -10053,7 +10090,7 @@ document.addEventListener('change',function(event){
  document.addEventListener('click',event=>{
   const b=event.target.closest('button[data-d20x-rest],button[data-d20x-condition]');if(!b)return;
   const act=b.dataset.d20xRest,cond=b.dataset.d20xCondition,r=rest(),pd=active();
-  if(cond==='turn'){advanceConditions();return;}if(cond==='scene'){state.d20xConditionTurn={number:0};persist();return;}
+  if(cond==='turn'){advanceConditions();return;}if(cond==='scene'){state.d20xConditionTurn={number:0};d20xAgeSceneStart(state.d20xAgeRuntime?.scene||'interpretacao');persist();return;}
   if(cond==='add'){const name=conditionSelect.value,rows=conditions();if(!names.includes(name))return toast('Selecione uma condição.');const repeated=rows.some(x=>x.name===name),upgrade=({Abalado:'Apavorado',Fatigado:'Exausto',Fraco:'Debilitado',Frustrado:'Esmorecido',Debilitado:'Inconsciente',Exausto:'Inconsciente'})[name];if(repeated&&!upgrade)return toast('Esta condição já está registrada.');const next=repeated?upgrade:name;state.d20xConditions=[...rows.filter(x=>x.name!==name&&x.name!==next),{name:next,note:$id('d20xConditionNote').value.trim().slice(0,100)}];$id('d20xConditionNote').value='';conditionSelect.value='';updateConditionEffect();persist();renderSkills();return;}
   if(cond==='remove'){const i=Number(b.dataset.index);state.d20xConditions=conditions().filter((x,j)=>j!==i);persist();renderSkills();return;}
   if(act==='reset'){closeCustom();closeExtraPanels();document.querySelectorAll('#interludio .d20x-interlude-action').forEach(el=>el.open=false);customFeedback.hidden=true;customFeedback.textContent='';state.d20xInterlude={actions:[],quality:'1',groupRelax:0,reviewPending:null};state.nexAutoInterludeUses={};state.nexAutoTaticaReserve=0;const prep=state.nexAutoMissionUses||{};for(const key of ['d20xExercise','d20xReading','d20xExerciseArmed','d20xReadingArmed'])delete prep[key];$id('d20xRestMealChoice').value='favorite';$id('d20xRestMaintenanceItem').value='';$id('d20xRestReviewScene').value='';$id('d20xRestReviewApproach').value='';$id('d20xRestReviewDT').value='';$id('d20xRestReviewSkill').value='Percepção';$id('d20xRestReviewRoll').dataset.nexSkillRoll='Percepção';$id('d20xRestReviewOutcomeChoice').value='';$id('d20xRestReviewClue').value='';$id('d20xRestReviewClueWrap').hidden=true;$id('d20xRestReviewOutcome').hidden=true;persist();renderSkills();toast('Novo interlúdio iniciado.');return;}
@@ -10061,12 +10098,12 @@ document.addEventListener('change',function(event){
   let label='';
   const meal=mealOf(r),unit=Math.max(0,Number(base().peLimit)||0);
   if(act==='sleep'){label='Dormir';const rested=d20xAgeRest(r.quality||1)>0;resource('pv',rested?gain+(meal==='nutritious'?unit:0):0);if(!pd)resource('pe',rested?gain+(meal==='energetic'?unit:0):0);}
-  else if(act==='relax'){label='Relaxar';resource(pd?'pe':'san',gain+(!pd?(meal==='favorite'?2:0)+(Number(r.groupRelax)||0):0));}
+  else if(act==='relax'){label='Relaxar';const normalGain=Math.floor(base().peLimit*Number(r.quality||1));resource(pd?'pe':'san',normalGain+(!pd?(meal==='favorite'?2:0)+(Number(r.groupRelax)||0):0));}
   else if(act==='meal'){showExtraPanel('d20xRestMealPanel');return;}
   else if(act==='mealConfirm'){const choice=$id('d20xRestMealChoice').value;if(!mealNames[choice])return;
    // Refeições novas afetam as ações seguintes; não reaplicam bônus retroativos.
    if(choice==='favorite'){if(pd){state.temporaryResources={...(state.temporaryResources||{}),pe:(Number(state.temporaryResources?.pe)||0)+2};}else if(!meal&&r.actions.some(x=>x.kind==='relax'))resource('san',2);}
-   if(!meal&&r.actions.some(x=>x.kind==='sleep')){if(choice==='nutritious')resource('pv',unit);if(choice==='energetic'&&!pd)resource('pe',unit);}
+   if(!meal&&r.actions.some(x=>x.kind==='sleep')&&d20xAgeRest(r.quality||1)>0){if(choice==='nutritious')resource('pv',unit);if(choice==='energetic'&&!pd)resource('pe',unit);}
    r.actions.push({kind:'meal',meal:choice,label:mealNames[choice]});logResult('Interlúdio',mealNames[choice],'Refeição registrada',1);closeExtraPanels();feedback(mealNames[choice]+' registrado.');persist();return;}
   else if(act==='exercise'||act==='read'){const key=act==='exercise'?'d20xExercise':'d20xReading',attr=act==='exercise'?'vig':'int',prep=state.nexAutoMissionUses||(state.nexAutoMissionUses={}),cap=Math.max(0,Number(nexB150Attribute(attr))||0);if((Number(prep[key])||0)>=cap)return toast('Limite de bônus de preparação atingido.');prep[key]=(Number(prep[key])||0)+1;label=act==='exercise'?'Exercitar-se':'Ler';feedback(label+' · +1d6 disponível');}
   else if(act==='maintenance'){showExtraPanel('d20xRestMaintenancePanel');return;}
