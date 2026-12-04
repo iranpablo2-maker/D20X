@@ -8096,8 +8096,10 @@ document.addEventListener('change',function(event){
    // de um valor legado do antigo seletor de progressão (agora removido).
    if(Object.prototype.hasOwnProperty.call(CLASS_RULES,state.class))state.autoRules=true;
    const next=limits(), old=snapshots.get(state);
+   const pdMode=state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class)&&state.autoRules!==false;
    if(old){
      for(const [key,field] of resourceKeys){
+       if(key!=='pv'&&old.pdMode!==pdMode)continue;
        if(next[key]!==old[key]){
          // Ao mudar o máximo, mantém a quantidade de pontos já consumidos.
          const missing=Math.max(0,old[key]-int(state[field]));
@@ -8106,7 +8108,7 @@ document.addEventListener('change',function(event){
      }
    }
    previousRenderStats();
-   snapshots.set(state,limits());
+   snapshots.set(state,{...limits(),pdMode});
  };
  // Anula o segundo clamp antecipado da função antiga, pois o render acima já
  // faz essa operação preservando a quantidade de pontos perdidos.
@@ -8810,8 +8812,9 @@ const PARANORMAL=[
    const nex=Number(state.nex);
    const index=LEVELS.indexOf(nex);
    const next=index>=0&&index<LEVELS.length-1?LEVELS[index+1]:null;
-   by('nexProgressCurrent').textContent='NEX '+nex+'%';
-   by('nexProgressFill').style.width=Math.max(0,Math.min(100,nex))+'%';
+   const pd=state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class)&&state.autoRules!==false;
+   by('nexProgressCurrent').textContent=pd?'Nível '+Math.max(0,index):'NEX '+nex+'%';
+   by('nexProgressFill').style.width=Math.max(0,Math.min(100,pd?index*5:nex))+'%';
    if(next===null){
      by('nexProgressNext').textContent='Progressão máxima';
      by('nexProgressComparison').textContent='Os recursos atuais continuam calculados pela ficha.';
@@ -8822,8 +8825,8 @@ const PARANORMAL=[
    try{state.nex=next;future=maxValues();}
    finally{state.nex=original;}
    const diff=(a,b)=>((b-a)>=0?'+':'')+String(b-a);
-   by('nexProgressNext').textContent='Próximo marco: NEX '+next+'%';
-   by('nexProgressComparison').textContent='Prévia no próximo NEX: PV '+diff(current.pv,future.pv)+' · PE '+diff(current.pe,future.pe)+' · SAN '+diff(current.san,future.san);
+   by('nexProgressNext').textContent=pd?'Próximo nível: '+(index+1):'Próximo marco: NEX '+next+'%';
+   by('nexProgressComparison').textContent=pd?'Prévia no próximo nível: PV '+diff(current.pv,future.pv)+' · PD '+diff(current.pe,future.pe):'Prévia no próximo NEX: PV '+diff(current.pv,future.pv)+' · PE '+diff(current.pe,future.pe)+' · SAN '+diff(current.san,future.san);
  }
  const originalRenderStats=renderStats;
  renderStats=function(...args){
@@ -9832,7 +9835,7 @@ document.addEventListener('change',function(event){
  const $id=id=>document.getElementById(id);
  const names=d20xConditionCatalog();
  const conditionSelect=$id('d20xConditionChoice');if(conditionSelect.options.length!==names.length+1){conditionSelect.replaceChildren(new Option('Selecione uma condição',''),...names.map(name=>new Option(name,name)));}
- const active=()=>state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class);
+ const active=()=>state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class)&&state.autoRules!==false;
  const base=()=>typeof window.NEX_RESOURCE_BASE_MAX==='function'?window.NEX_RESOURCE_BASE_MAX():maxValues();
  const rest=()=>{if(!state.d20xInterlude||typeof state.d20xInterlude!=='object')state.d20xInterlude={actions:[],quality:'1'};if(!Array.isArray(state.d20xInterlude.actions))state.d20xInterlude.actions=[];return state.d20xInterlude;};
  const conditions=()=>Array.isArray(state.d20xConditions)?state.d20xConditions.filter(x=>x&&names.includes(x.name)):[];
@@ -9845,13 +9848,17 @@ document.addEventListener('change',function(event){
  function renderExtras(){
   const pd=active(),r=rest(),q=$id('d20xRestQuality');refreshMaintenance();const customResource=$id('d20xRestCustomResource');customResource.options[2].textContent=pd?'Determinação (PD)':'Pontos de esforço (PE)';customResource.options[3].hidden=pd;customResource.options[3].disabled=pd;if(pd&&customResource.value==='san')customResource.value='';$id('d20xRestCustomValueWrap').hidden=!customResource.value;
   $id('d20xNoSanity').checked=pd;$id('d20xNoSanity').disabled=!['Combatente','Especialista','Ocultista'].includes(state.class)||state.autoRules===false;
+  const progress=$id('nex'),progressLabel=progress?.closest('label')?.querySelector('span');if(progressLabel)progressLabel.textContent=pd?'NÍVEL':'NEX';
+  if(progress){progress.setAttribute('aria-label',pd?'Nível do personagem':'NEX do personagem');for(const option of progress.options){const n=Number(option.value),level=LEVELS.indexOf(n);option.textContent=pd&&level>=0?String(level):n+'%';option.hidden=pd&&n===0;option.disabled=pd&&n===0;}}
+  $id('nexProgressPanel')?.setAttribute('aria-label',pd?'Prévia de progressão por nível':'Prévia de progressão por NEX');
+  const detail=$id('peTurnNoticeDetail');if(detail&&pd)detail.textContent='Nível '+LEVELS.indexOf(Number(state.nex))+': '+$id('peTurnNoticeValue').textContent+' PD por turno.';
   const san=$id('sanCurrent')?.closest('.n193-resource');if(san)san.classList.toggle('d20x-sanity-hidden',pd);
   const peInput=$id('peCurrent'),peBar=peInput?.closest('.n193-resource-bar'),pe=peInput?.closest('.n193-resource')?.querySelector('.n193-resource-label');
   if(peBar){peBar.classList.toggle('d20x-determination',pd);for(const button of peBar.querySelectorAll('[data-resource-change="pe"]')){const delta=Number(button.dataset.resourceDelta);button.setAttribute('aria-label',(delta<0?'Gastar ':'Recuperar ')+Math.abs(delta)+' '+(pd?'PD':'PE'));}}
   if(peInput)peInput.setAttribute('aria-label',pd?'PD atuais':'PE atuais');$id('peMaxText')?.setAttribute('title',pd?'PD máximos':'PE máximo');
   const turnLabel=$id('peTurnNotice')?.querySelector('span');if(turnLabel)turnLabel.textContent=pd?'PD / TURNO':'PE / TURNO';
   if(pe){const t=[...pe.childNodes].find(n=>n.nodeType===3);if(t)t.nodeValue=pd?'DETERMINAÇÃO':'ESFORÇO';}
-  $id('d20xPdNote').textContent=pd?'PD substitui PE e SAN na barra principal. Ajuste os PD diretamente na barra. Algumas interações de SAN ainda precisam de revisão.':'Opção disponível para as três classes básicas, com progressão automática. Os valores normais são preservados.';
+  $id('d20xPdNote').textContent=pd?'PD substitui PE e SAN na barra principal. O seletor mostra o nível equivalente ao NEX. Ao desativar, PE e SAN voltam ao máximo. Algumas interações de SAN ainda precisam de revisão.':'Opção disponível para as três classes básicas, com progressão automática. Ao ativar, PD começa no máximo.';
 
   q.value=['0.5','1','2','3'].includes(String(r.quality))?String(r.quality):'1';
   const gain=Math.floor(base().peLimit*Number(q.value));
@@ -9918,9 +9925,9 @@ document.addEventListener('change',function(event){
  $id('d20xRestQuality').addEventListener('change',e=>{rest().quality=e.target.value;persist();});
  $id('d20xNoSanity').addEventListener('change',e=>{
   const enable=e.target.checked;if(enable&&(!['Combatente','Especialista','Ocultista'].includes(state.class)||state.autoRules===false)){renderExtras();return;}if(enable===(state.d20xNoSanity===true)){renderExtras();return;}
-  if(enable){const old=base(),previous=state.d20xNormalResources;state.d20xNormalResources={pe:state.peCurrent,san:state.sanCurrent,tempPe:state.temporaryResources?.pe||0,tempSan:state.temporaryResources?.san||0};state.d20xNoSanity=true;const cap=base().pe;state.peCurrent=Math.max(0,cap-Math.max(0,old.pe-Number(state.peCurrent||0)));state.sanCurrent=0;if(state.temporaryResources)state.temporaryResources.san=0;}
-  else{const b=state.d20xNormalResources||{};state.d20xNoSanity=false;state.peCurrent=Math.min(base().pe,Number(b.pe??state.peCurrent)||0);state.sanCurrent=Math.min(base().san,Number(b.san??base().san)||0);if(state.temporaryResources){state.temporaryResources.pe=Number(b.tempPe)||0;state.temporaryResources.san=Number(b.tempSan)||0;}}
-  persist();
+  if(enable){state.d20xNormalResources={tempPe:state.temporaryResources?.pe||0,tempSan:state.temporaryResources?.san||0};state.d20xNoSanity=true;const caps=base();state.peCurrent=caps.pe;state.sanCurrent=0;if(state.temporaryResources){state.temporaryResources.pe=0;state.temporaryResources.san=0;}}
+  else{const b=state.d20xNormalResources||{};state.d20xNoSanity=false;const caps=base();state.peCurrent=caps.pe;state.sanCurrent=caps.san;if(state.temporaryResources){state.temporaryResources.pe=Number(b.tempPe)||0;state.temporaryResources.san=Number(b.tempSan)||0;}delete state.d20xNormalResources;}
+  renderStats();save();
  });
  document.addEventListener('click',event=>{
   const b=event.target.closest('button[data-d20x-rest],button[data-d20x-condition]');if(!b)return;
