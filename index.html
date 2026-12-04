@@ -8084,12 +8084,13 @@ function abilityRecords(){
     const remainder=others-nexSkillRowsTotal(namedModifiers)-pendingBonus;
     const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+(remainder?' · Outros '+(remainder>=0?'+':'')+remainder:'')+(namedText?' · '+namedText:'');
    const label=forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
+   const rollAnchor=button.getBoundingClientRect();
    const ageCost=d20xAgeTestCost(attr);
-   const rollDetail=detail+(ageCost?' · Custo: '+ageCost+' PV':'');
+   const rollDetail=detail;
    logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),rollDetail,result);
    nexAutoSpecialSkillCommit(specialAttack);
    if(review&&reviewRest&&Array.isArray(reviewRest.actions)){const success=result>=reviewDT;reviewRest.actions.push({kind:'review',label:'Revisar caso: '+reviewScene,scene:reviewScene,approach:reviewApproach,skill:name,dt:reviewDT,result,success});reviewRest.reviewPending=success?reviewRest.actions.length-1:null;logResult('Revisar caso',reviewScene,'DT '+reviewDT+' · '+(success?'Sucesso':'Falha'),result);const feedback=document.getElementById('d20xRestCustomFeedback');feedback.textContent='Revisão: '+result+' / DT '+reviewDT+' · '+(success?'Sucesso — confirme o resultado com o mestre':'Falha');feedback.hidden=false;document.getElementById('d20xRestReviewOutcomeChoice').value='';document.getElementById('d20xRestReviewClue').value='';document.getElementById('d20xRestReviewClueWrap').hidden=true;document.getElementById('d20xRestReviewOutcome').hidden=!success;}
-   show(button,review?'Revisar caso · '+label:label,expression,rollDetail,result,false,chosen);
+   show({getBoundingClientRect:()=>rollAnchor},review?'Revisar caso · '+label:label,expression,rollDetail,result,false,chosen);
    if(firstImpression){state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),firstImpression:true};save();}
    if(calculationName==='Iniciativa'&&nexHasSheetPower('Proativo')&&rolls.some(n=>n>=19)){toast('Proativo: ação adicional no primeiro turno do RPG.');logResult('Proativo','Iniciativa','Benefício registrado',1);}
    if(pending?.id==='improvisarComponentes')toast(result>=15?'DT 15 atingida; confirme os componentes com o mestre.':'DT 15 não atingida.');
