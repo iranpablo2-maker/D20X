@@ -3736,6 +3736,28 @@ function nexRitualAdjustMaxSan(resourceMax){
  return adjusted;
 }
 function maxValues(){if(int(state.nex)===0){return nexRitualAdjustMaxSan({pv:Math.max(0,8+int(state.attributes.vig)),pe:Math.max(0,1+int(state.attributes.pre)),san:8,bonus:0,peLimit:1});}const level=LEVELS.indexOf(int(state.nex,5));const steps=Math.max(0,level-1);const bonus=state.origin==='Ex-Militar'?level:0;const vig=nexB150Attribute('vig'),pre=nexB150Attribute(nexB150PeAttr()||(nexOfficialPassiveBonuses().rational?'int':'pre'));const rules=CLASS_RULES[state.class];if(rules&&state.autoRules!==false){return nexRitualAdjustMaxSan({pv:Math.max(0,rules.pv+vig+steps*(rules.pvStep+vig)+bonus+(state.class==='Combatente'&&nexHasSheetPower('Vitalidade Sofrida')?4+2*steps:0)),pe:Math.max(0,rules.pe+pre+steps*(rules.peStep+pre)),san:Math.max(0,rules.san+steps*rules.sanStep-(state.origin==='Cultista Arrependido'?Math.ceil(rules.san/2):0)),bonus,peLimit:level});}return nexRitualAdjustMaxSan({pv:Math.max(0,int(state.basePv)+steps*int(state.pvStep)+bonus),pe:Math.max(0,int(state.basePe)+steps*int(state.peStep)),san:Math.max(0,int(state.baseSan)+steps*int(state.sanStep)-(state.origin==='Cultista Arrependido'?Math.ceil(int(state.baseSan)/2):0)),bonus,peLimit:level});}
+function d20xAbilityResourceText(value,pd){
+ const original=String(value??'');if(!pd)return original;
+ return original.replace(/\bPontos? de Esforço\b/gi,m=>/^pontos\b/i.test(m)?(m[0]==='P'?'Pontos de Determinação':'pontos de determinação'):(m[0]==='P'?'Ponto de Determinação':'ponto de determinação')).replace(/\bPE\b/g,'PD');
+}
+function d20xRefreshAbilityResourceLabels(root){
+ if(!root)return;
+ const pd=state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class)&&state.autoRules!==false;
+ const cache=d20xRefreshAbilityResourceLabels.cache||(d20xRefreshAbilityResourceLabels.cache=new WeakMap());
+ const update=(node,key,current,write)=>{
+  let entry=cache.get(node);if(!entry){entry={};cache.set(node,entry);}
+  const previous=entry[key],original=previous&&previous.display===current?previous.original:current;
+  const display=d20xAbilityResourceText(original,pd);entry[key]={original,display};if(display!==current)write(display);
+ };
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ for(let n=walk.nextNode();n;n=walk.nextNode()){
+  const p=n.parentElement;if(!p||p.closest('script,style,textarea,[contenteditable="true"],.nex-sheet-ability-source,.nexv16-name'))continue;
+  if(p.tagName==='OPTION'&&!p.hasAttribute('value')&&pd&&d20xAbilityResourceText(n.nodeValue,true)!==n.nodeValue)p.value=p.value;
+  update(n,'text',n.nodeValue,v=>{n.nodeValue=v});
+ }
+ const elements=[root,...root.querySelectorAll('[title],[aria-label],[placeholder]')];
+ for(const el of elements)for(const attr of ['title','aria-label','placeholder'])if(el.hasAttribute(attr))update(el,attr,el.getAttribute(attr),v=>el.setAttribute(attr,v));
+}
 function save(show=false){try{localStorage.setItem(KEY,JSON.stringify(state));if(show)toast('Ficha salva neste navegador.');}catch(e){toast('Não foi possível salvar. Exporte um backup em JSON.');}}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -6906,6 +6928,7 @@ function abilityRecords(){
      const moreInfo=abilityDetail?.querySelector('.nex-ability-extra');
      if(moreInfo)abilityDetail.appendChild(moreInfo);
    }
+   d20xRefreshAbilityResourceLabels(list);
  }
 
  function nexSyncTrailCost(box){
@@ -6926,6 +6949,7 @@ function abilityRecords(){
      const elo=box.querySelector('[data-nex-auto-resource="eloquenciaStart"]');if(elo){const raw=box.querySelector('[data-d20x-eloquencia-targets]')?.value.trim()||'',values=raw.split(',').map(x=>x.trim()),valid=!!raw&&values.every(x=>/^\d{1,3}h?$/i.test(x)),cost=d20xConditionCost(values.length);elo.textContent=valid?'Ativar · '+cost+' PE':'Ativar · 1 PE por alvo';elo.disabled=!valid;}
      const trick=box.querySelector('[data-nex-auto-resource="truqueMestre"]');if(trick){const field=box.querySelector('[data-nex-auto-resource-kind]'),n=Number(field?.value),cost=n+5,valid=!!field?.value&&Number.isInteger(n)&&n>=0;trick.textContent=valid?'Ativar · '+cost+' PE':'Ativar';trick.disabled=!valid||!box.querySelector('[data-d20x-truque-name]')?.value.trim();trick.classList.add('nex-activation-red');}
      const contact=box.querySelector('[data-nex-auto-resource="conhecoCara"]');if(contact&&box.classList.contains('d20x-negociador-controls'))contact.disabled=!box.querySelector('[data-d20x-contact-name]')?.value.trim()||!box.querySelector('[data-d20x-contact-favor]')?.value.trim();
+    d20xRefreshAbilityResourceLabels(box);
    }
   document.addEventListener('change',event=>{
      if(event.target.matches('[data-b100-effect],[data-nex-auto-resource-kind],[data-nex-auto-paramedic-dice],[data-nex-auto-paramedic-move],[data-d20x-motivador-dice]')){
@@ -9851,7 +9875,8 @@ document.addEventListener('change',function(event){
   const tabList=$id('d20xConditionTabList');if(tabList){tabList.replaceChildren(...Array.from(list.children,el=>el.cloneNode(true)));tabList.hidden=!rows.length;}
   if(typeof window.D20X_REFRESH_CONDITION_CATALOG==='function')window.D20X_REFRESH_CONDITION_CATALOG();
  }
- const oldRender=renderStats;renderStats=function(...args){const result=oldRender.apply(this,args);renderExtras();return result;};
+ const oldRender=renderStats;renderStats=function(...args){const result=oldRender.apply(this,args);renderExtras();d20xRefreshAbilityResourceLabels($id('originDescription'));d20xRefreshAbilityResourceLabels($id('n16AbilityList'));return result;};
+ const abilityList=$id('n16AbilityList');if(abilityList){let pending=false;const labelObserver=new MutationObserver(()=>{if(pending)return;pending=true;queueMicrotask(()=>{pending=false;d20xRefreshAbilityResourceLabels(abilityList);});});labelObserver.observe(abilityList,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});}
  function resource(k,n){if(typeof window.NEX_TEMP_RESOURCE_CHANGE==='function')window.NEX_TEMP_RESOURCE_CHANGE(k,n);else{const field=k+'Current';state[field]=Math.max(0,Math.min(base()[k],Number(state[field]||0)+n));}}
  function persist(){save();renderStats();}
  const turn=()=>state.d20xConditionTurn||(state.d20xConditionTurn={number:0});
