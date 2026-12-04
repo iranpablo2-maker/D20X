@@ -2805,6 +2805,39 @@ body.nex-vtt-sheet-overlay #sheetScreen .right > nav.tabs > .tab[data-tab="d20x-
 #sheetScreen #interludio #d20xInterludeToggle[aria-expanded="true"] .d20x-interlude-panel-chevron{transform:rotate(225deg);margin:3px 2px 0 0}
 #sheetScreen #interludio #d20xInterludeToggle:focus-visible{outline:1px solid #A92837!important;outline-offset:2px}
 </style>
+<style id="d20x-attribute-theme-style">
+#sheetScreen .nex216-identity{position:relative!important;padding-right:42px!important;box-sizing:border-box!important;min-width:0!important}
+#sheetScreen .nex216-identity>.nex216-portrait-block{grid-column:1!important;grid-row:1!important;min-width:0!important}
+#sheetScreen .nex216-identity>.nex216-fields{grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important;max-width:100%!important}
+#sheetScreen .nex216-identity>.nex216-metadata{grid-column:3;grid-row:1}
+@media(max-width:899px){#sheetScreen .nex216-identity>.nex216-metadata{grid-column:1;grid-row:2}#sheetScreen .nex216-identity>.nex216-fields{grid-row:1 / span 2!important}}
+body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity>.nex216-fields{grid-row:1!important}
+body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!important}
+#sheetScreen #d20xAttrArtToggle{position:absolute!important;inset:6px 8px auto auto!important;grid-area:auto!important;width:30px!important;height:30px!important;min-width:30px!important;max-width:30px!important;min-height:30px!important;max-height:30px!important;display:grid!important;place-items:center!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#ccc!important;border-radius:4px!important;padding:0!important;margin:0!important;z-index:220!important;cursor:pointer}
+#sheetScreen #d20xAttrArtToggle:hover,#sheetScreen #d20xAttrArtToggle:focus-visible{color:#ef6975;background:#271619}
+#d20xAttrArtDialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(380px,100vw);height:100%;max-height:100%;max-width:100%;border:0;border-left:1px solid #393139;padding:18px;background:#151517;color:#eee;box-shadow:-12px 0 36px #0008;overflow:auto}
+#d20xAttrArtDialog::backdrop{background:#0007}
+#d20xAttrArtDialog .d20x-art-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#d20xAttrArtDialog .d20x-art-head strong{font-size:15px}
+#d20xAttrArtDialog .d20x-art-close{background:transparent;border:0;color:#ddd;font-size:25px;cursor:pointer}
+#d20xAttrArtDialog .d20x-art-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#d20xAttrArtDialog .d20x-art-option{background:#101012;color:#eee;border:1px solid #38343a;border-radius:6px;display:grid;gap:6px;padding:7px;min-width:0;text-align:center;cursor:pointer}
+#d20xAttrArtDialog .d20x-art-option[aria-pressed="true"]{border:2px solid #A92837;padding:6px}
+#d20xAttrArtDialog .d20x-art-option img{width:100%;aspect-ratio:1;object-fit:contain;background:#000;border-radius:3px;display:block}
+#d20xAttrArtDialog .d20x-art-option:disabled{opacity:.6;cursor:default}
+#d20xAttrArtDialog .d20x-art-import{margin-top:14px;width:100%;background:#A92837;color:white;border:0;padding:9px;border-radius:4px;font-weight:600;cursor:pointer}
+#d20xAttrArtDialog p{color:#aaa;font-size:12px;line-height:1.5;margin:10px 0}
+#sheetScreen #attributes.attributes[data-d20x-attr-theme]{background:#000 var(--d20x-attr-theme-image) center / 100% 100% no-repeat!important;aspect-ratio:1/1!important;height:auto!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr{left:var(--d20x-x)!important;top:var(--d20x-y)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
+/* The actual artwork is square. Scale the glyphs with its own width, not the viewport. */
+#sheetScreen #attributes.attributes[data-d20x-attr-theme]{container-type:inline-size;min-height:0!important;max-height:none!important;box-sizing:border-box!important;border:0!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr{width:15%!important;height:10%!important;padding:0!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr :is(.nex-attr-roll,.nex-attr-editor){inset:auto!important;transform:none!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;margin:0!important;padding:0!important;text-align:center!important;line-height:1!important;font-size:clamp(15px,5vw,25px)!important;font-size:clamp(14px,7.2cqw,27px)!important;font-variant-numeric:tabular-nums;font-weight:700!important;box-sizing:border-box!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr .nex-attr-roll{align-items:center!important;justify-content:center!important}
+#sheetScreen #attributes[data-d20x-attr-theme] .attr .nex-attr-editor{appearance:textfield!important;text-align:center!important}
+#sheetScreen #attributes[data-d20x-attr-theme="medo"] .attr :is(.nex-attr-roll,.nex-attr-editor){font-size:clamp(13px,6.5cqw,24px)!important}
+
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261129carteirada2"></script>
@@ -2996,7 +3029,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .right > nav.tabs > .tab[data-tab="d20x-
 </section>
 <div id="sheetScreen" class="hide"><div class="shell"><div class="mini-nav"><strong>◈ FICHA DO PERSONAGEM <span style="color:#b07179">/ FICHA OPERACIONAL</span></strong><span id="nex29SheetSaveIndicator" hidden aria-hidden="true"></span></div>
 <section class="nex216-identity" aria-label="Identificação do personagem">
-<button type="button" id="d20xAttrArtToggle" title="Imagem dos atributos" aria-label="Personalizar imagem dos atributos" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .5 1.8-2.1 2.1-1.8-.5-1.6.7-.9 1.9h-3l-.9-1.9-1.6-.7-1.8.5-2.1-2.1.5-1.8-.7-1.6-1.9-.9v-3l1.9-.9.7-1.6-.5-1.8 2.1-2.1 1.8.5 1.6-.7.9-1.9h3l.9 1.9 1.6.7 1.8-.5 2.1 2.1-.5 1.8.7 1.6 1.9.9v3l-1.9.9Z"/></svg></button>
+<button type="button" style="position:absolute;top:6px;right:8px;width:30px;height:30px;background:transparent;border:0;color:#ccc;padding:0" id="d20xAttrArtToggle" title="Imagem dos atributos" aria-label="Personalizar imagem dos atributos" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .5 1.8-2.1 2.1-1.8-.5-1.6.7-.9 1.9h-3l-.9-1.9-1.6-.7-1.8.5-2.1-2.1.5-1.8-.7-1.6-1.9-.9v-3l1.9-.9.7-1.6-.5-1.8 2.1-2.1 1.8.5 1.6-.7.9-1.9h3l.9 1.9 1.6.7 1.8-.5 2.1 2.1-.5 1.8.7 1.6 1.9.9v3l-1.9.9Z"/></svg></button>
   <div class="nex216-portrait-block">
     <div class="portrait" id="portraitPreview" role="button" tabindex="0" aria-label="Adicionar ou trocar a foto do personagem" title="Clique para adicionar ou trocar a foto"><svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></div>
     <input type="file" id="portraitInput" accept="image/*" hidden>
@@ -4243,11 +4276,11 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
        }
      }catch(error){}
      visible(restoredScreen);
-     if(!window.NEX_F5_RESTORE_CAMPAIGN||restoredScreen!=='campaigns'){
-       document.documentElement.removeAttribute('data-nex-restoring');
-       document.getElementById('nex-f5-restore-style')?.remove();
-     }
      if(restoredScreen==='sheet')try{rehydrate();}catch(error){console.warn('NEX: ficha recuperada parcialmente',error);}
+      if(!window.NEX_F5_RESTORE_CAMPAIGN||restoredScreen!=='campaigns'){
+        const reveal=()=>{try{if(restoredScreen==='sheet'&&typeof window.d20xApplyAttributeArt==='function')window.d20xApplyAttributeArt();}finally{document.documentElement.removeAttribute('data-nex-restoring');document.getElementById('nex-f5-restore-style')?.remove();}};
+        if(restoredScreen==='sheet'&&document.readyState==='loading')document.addEventListener('DOMContentLoaded',reveal,{once:true});else reveal();
+      }
      if(previousNavigation?.screen===restoredScreen&&Number.isFinite(Number(previousNavigation.scrollY))){
        requestAnimationFrame(()=>window.scrollTo(0,Math.max(0,Math.min(200000,Number(previousNavigation.scrollY)))));
      }
@@ -10008,33 +10041,7 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
 @media(max-width:380px){#sheetScreen #n16AbilityList .nex-auto-effect.d20x-perito-compact.d20x-perito-multiple{grid-template-columns:repeat(2,minmax(0,1fr))!important}#sheetScreen #n16AbilityList .d20x-perito-multiple>button{grid-column:1/-1}}
 </style>
 
-<style id="d20x-attribute-theme-style">
-#sheetScreen .nex216-identity{position:relative!important;padding-right:42px!important}
-#sheetScreen #d20xAttrArtToggle{position:absolute!important;top:6px;right:8px;width:30px;height:30px;display:grid;place-items:center;background:transparent;border:0;color:#ccc;border-radius:4px;padding:0;z-index:4;cursor:pointer}
-#sheetScreen #d20xAttrArtToggle:hover,#sheetScreen #d20xAttrArtToggle:focus-visible{color:#ef6975;background:#271619}
-#d20xAttrArtDialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(380px,100vw);height:100%;max-height:100%;max-width:100%;border:0;border-left:1px solid #393139;padding:18px;background:#151517;color:#eee;box-shadow:-12px 0 36px #0008;overflow:auto}
-#d20xAttrArtDialog::backdrop{background:#0007}
-#d20xAttrArtDialog .d20x-art-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-#d20xAttrArtDialog .d20x-art-head strong{font-size:15px}
-#d20xAttrArtDialog .d20x-art-close{background:transparent;border:0;color:#ddd;font-size:25px;cursor:pointer}
-#d20xAttrArtDialog .d20x-art-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-#d20xAttrArtDialog .d20x-art-option{background:#101012;color:#eee;border:1px solid #38343a;border-radius:6px;display:grid;gap:6px;padding:7px;min-width:0;text-align:center;cursor:pointer}
-#d20xAttrArtDialog .d20x-art-option[aria-pressed="true"]{border:2px solid #A92837;padding:6px}
-#d20xAttrArtDialog .d20x-art-option img{width:100%;aspect-ratio:1;object-fit:contain;background:#000;border-radius:3px;display:block}
-#d20xAttrArtDialog .d20x-art-option:disabled{opacity:.6;cursor:default}
-#d20xAttrArtDialog .d20x-art-import{margin-top:14px;width:100%;background:#A92837;color:white;border:0;padding:9px;border-radius:4px;font-weight:600;cursor:pointer}
-#d20xAttrArtDialog p{color:#aaa;font-size:12px;line-height:1.5;margin:10px 0}
-#sheetScreen #attributes.attributes[data-d20x-attr-theme]{background:#000 var(--d20x-attr-theme-image) center / 100% 100% no-repeat!important;aspect-ratio:1/1!important;height:auto!important}
-#sheetScreen #attributes[data-d20x-attr-theme] .attr{left:var(--d20x-x)!important;top:var(--d20x-y)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
-/* The actual artwork is square. Scale the glyphs with its own width, not the viewport. */
-#sheetScreen #attributes.attributes[data-d20x-attr-theme]{container-type:inline-size;min-height:0!important;max-height:none!important;box-sizing:border-box!important;border:0!important}
-#sheetScreen #attributes[data-d20x-attr-theme] .attr{width:15%!important;height:10%!important;padding:0!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
-#sheetScreen #attributes[data-d20x-attr-theme] .attr :is(.nex-attr-roll,.nex-attr-editor){inset:auto!important;transform:none!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;margin:0!important;padding:0!important;text-align:center!important;line-height:1!important;font-size:clamp(15px,5vw,25px)!important;font-size:clamp(14px,7.2cqw,27px)!important;font-variant-numeric:tabular-nums;font-weight:700!important;box-sizing:border-box!important}
-#sheetScreen #attributes[data-d20x-attr-theme] .attr .nex-attr-roll{align-items:center!important;justify-content:center!important}
-#sheetScreen #attributes[data-d20x-attr-theme] .attr .nex-attr-editor{appearance:textfield!important;text-align:center!important}
-#sheetScreen #attributes[data-d20x-attr-theme="medo"] .attr :is(.nex-attr-roll,.nex-attr-editor){font-size:clamp(13px,6.5cqw,24px)!important}
 
-</style>
 <dialog id="d20xAttrArtDialog" aria-labelledby="d20xAttrArtTitle">
 <div class="d20x-art-head"><strong id="d20xAttrArtTitle">Imagem dos atributos</strong><button class="d20x-art-close" id="d20xAttrArtClose" type="button" aria-label="Fechar">×</button></div>
 <div class="d20x-art-grid" id="d20xAttrArtOptions"></div>
@@ -10214,7 +10221,7 @@ function selected(){return themes.find(t=>t.key===state.d20xAttributeTheme)||the
 function apply(){
  const area=document.getElementById('attributes');if(!area)return;
  const t=selected(),url=src(t);area.dataset.d20xAttrTheme=t.key;
- if(!available.get(t.key)){area.removeAttribute('data-d20x-attr-theme');area.style.removeProperty('--d20x-attr-theme-image');return}
+ if(available.get(t.key)===false){area.removeAttribute('data-d20x-attr-theme');area.style.removeProperty('--d20x-attr-theme-image');return}
  area.style.setProperty('--d20x-attr-theme-image','url("'+url+'")');
  for(const [k,xy] of Object.entries(t.pos||{})){const node=area.querySelector('.attr-'+k);if(node){node.style.setProperty('--d20x-x',xy[0]+'%');node.style.setProperty('--d20x-y',xy[1]+'%')}}
 }
@@ -10227,7 +10234,7 @@ function draw(){
  const label=document.createElement('span');label.textContent=t.name;b.append(img,label);grid.append(b);
  }
 }
-for(const t of themes){const im=new Image();im.onload=()=>{available.set(t.key,true);apply()};im.onerror=()=>{available.set(t.key,false)};im.src=src(t)}
+for(const t of themes){const im=new Image();im.onload=()=>{available.set(t.key,true);apply()};im.onerror=()=>{available.set(t.key,false);if(selected().key===t.key)apply()};im.src=src(t)}
 toggle.addEventListener('click',()=>{draw();feedback.textContent='';if(!dialog.open)dialog.showModal()});
 document.getElementById('d20xAttrArtClose').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
