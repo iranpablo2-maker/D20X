@@ -3008,7 +3008,7 @@ if(new URLSearchParams(location.search).get('integrado')==='1'){
   <h2>Criar Campanha</h2>
   <form id="createCampaign">
    <label for="campaignNameOnline">Nome*</label><input id="campaignNameOnline" maxlength="100" placeholder="Nova campanha" required>
-   <label for="campaignSystemOnline">Sistema*</label><select id="campaignSystemOnline" required style="display:block;width:100%;max-width:380px;background:#101012;color:#eee;border:1px solid #373438;border-radius:5px;padding:11px"><option>Ordem Paranormal</option><option>Assimilação</option><option>Sacramento</option></select>
+   <label for="campaignSystemOnline">Sistema*</label><select id="campaignSystemOnline" required style="display:block;width:100%;max-width:380px;background:#101012;color:#eee;border:1px solid #373438;border-radius:5px;padding:11px"><option>Ordem Paranormal</option><option>Assimilação</option><option>Sacramento</option><option>Argus D20</option></select>
    <label>Escudo do Mestre Privado</label><small>Essa opção pode ser editada após a criação da campanha.</small>
    <div class="private-toggle" role="group" aria-label="Escudo do Mestre Privado"><button type="button" id="privateOff" aria-pressed="false">DESLIGADO</button><button type="button" id="privateOn" aria-pressed="true">LIGADO</button></div>
    <label for="campaignDescriptionOnline">Descrição</label><textarea id="campaignDescriptionOnline" maxlength="3000" placeholder="Conte um pouco sobre sua campanha..."></textarea>
@@ -3153,7 +3153,7 @@ if(new URLSearchParams(location.search).get('integrado')==='1'){
      </form>
     </section>
     <div id="sheets" class="grid room-sheets"></div>
-    <dialog id="nexCampaignSheetDialog" class="nex-sheet-preview"><header><h2 id="nexCampaignSheetTitle">Ficha do personagem</h2><button type="button" id="nexCampaignSheetClose" aria-label="Fechar">×</button></header><div id="nexCampaignSheetBody"></div></dialog>
+    <dialog id="nexCampaignSheetDialog" class="nex-sheet-preview"><style>#room .d20x-system-sheet-dialog{width:min(98vw,1250px);max-height:96vh;padding:10px}#room .d20x-system-sheet-dialog header{margin-bottom:4px}#room .d20x-system-sheet-dialog #nexCampaignSheetBody>button{margin-bottom:6px}</style><header><h2 id="nexCampaignSheetTitle">Ficha do personagem</h2><button type="button" id="nexCampaignSheetClose" aria-label="Fechar">×</button></header><div id="nexCampaignSheetBody"></div></dialog>
    </section>
   </div>
  </section>
@@ -3248,6 +3248,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
  let publicSheets=[],privateSheets=[];
  function campaignSheetSystem(sheet){return sheet?.fullSheet?.systemName||sheet?.fullSheet?.system||sheet?.systemName||sheet?.system||'Ordem Paranormal';}
  function currentCampaignSystem(){return roomData?.system||'Ordem Paranormal';}
+ function campaignProgress(sheet){const system=campaignSheetSystem(sheet);return system==='Ordem Paranormal'?'NEX '+(Number(sheet.nex)||0)+'%':system==='Argus D20'?'Nível '+(Number(sheet.fullSheet?.argusLevel||sheet.level)||1):system;}
  function refreshRoomSheets(){roomSheets=(gm?[...publicSheets,...privateSheets]:publicSheets.slice()).filter(sheet=>campaignSheetSystem(sheet)===currentCampaignSystem());drawSheets();drawMembers();renderQuota();renderSlotManagement();renderVttSheets();window.dispatchEvent(new Event('nex:campaign-sheets-updated'));if(publicSheets.length)syncOwnCharacterPhotos();}
  let activeVttMiniSheetId=null;
  function vttStatValue(sheet,keys){
@@ -3290,7 +3291,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    }
    const info=document.createElement('span');
    const name=document.createElement('strong');name.textContent=sheet.name||'Personagem';
-   const meta=document.createElement('small');meta.textContent='NEX '+(Number(sheet.nex)||0)+'%';
+   const meta=document.createElement('small');meta.textContent=campaignProgress(sheet);
    info.append(name,meta);btn.append(info);list.append(btn);
   }
  }
@@ -3308,7 +3309,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    if(photo){const img=document.createElement('img');img.src=photo;img.alt='';button.append(img);}
    else{const avatar=document.createElement('span');avatar.className='nex-vtt-avatar';avatar.textContent=String(sheet.name||'P')[0].toUpperCase();button.append(avatar);}
    const info=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');
-   name.textContent=sheet.name||'Personagem';meta.textContent='NEX '+(Number(sheet.nex)||0)+'%'+(sheet.isHidden?' · Oculta':'');
+   name.textContent=sheet.name||'Personagem';meta.textContent=campaignProgress(sheet)+(sheet.isHidden?' · Oculta':'');
    info.append(name,meta);button.append(info);list.append(button);
   }
   if(!allowed.length){const note=document.createElement('p');note.className='nex-vtt-sheet-note';note.textContent=gm?'Nenhuma ficha disponível nesta campanha.':'Nenhuma ficha atribuída a você.';list.append(note);}
@@ -3370,7 +3371,29 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   for(const sh of targets)for(const effect of vttAbilityEffects(sh.fullSheet)){const remove=document.createElement('button');remove.type='button';remove.textContent='Remover '+effect.label+' · '+(sh.name||'Personagem');panel.append(remove);remove.addEventListener('click',async()=>{remove.disabled=true;try{await changeVttEffects(sh.id,rows=>rows.filter(e=>e.id!==effect.id));}catch(error){notice(String(error.message||error));}finally{remove.disabled=false;}});}
   list.append(panel);
  }
- function openManualCampaignSheet(sheet){const data=sheet.fullSheet||{},body=$('nexCampaignSheetBody');$('nexCampaignSheetTitle').textContent=sheet.name||'Personagem';body.replaceChildren();const add=(label,value)=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(String(value??'')));p.style.whiteSpace='pre-wrap';body.append(p);};add('Sistema',campaignSheetSystem(sheet));add('Conceito',data.concept);for(const f of (Array.isArray(data.fields)?data.fields:[]))add(f.label,f.value);for(const [label,key] of [['Perícias e habilidades','skills'],['Inventário','inventory'],['História e anotações','notes']])if(data[key])add(label,data[key]);$('nexCampaignSheetDialog').showModal();}
+ function openManualCampaignSheet(sheet){
+  const data=sheet.fullSheet,system=campaignSheetSystem(sheet),dialog=$('nexCampaignSheetDialog'),body=$('nexCampaignSheetBody');
+  if(!data||typeof data!=='object'||!['Assimilação','Sacramento','Argus D20'].includes(system)){notice('Ficha deste sistema indisponível.');return;}
+  const canEdit=gm||assignedTo(sheet,uid),openedRoom=roomId,openedUser=uid;
+  $('nexCampaignSheetTitle').textContent=(sheet.name||'Personagem')+' · '+system;body.replaceChildren();
+  // Mantém a ficha fora dos painéis ocultos do Tabletop, dentro da própria sala.
+  $('room').append(dialog);dialog.classList.add('d20x-system-sheet-dialog');
+  const status=document.createElement('p');status.setAttribute('role','status');status.textContent=canEdit?'Edite a ficha e salve as alterações na campanha.':'Visualização · somente leitura.';
+  const frame=document.createElement('iframe');frame.title='Ficha de '+system;frame.style.cssText='width:100%;height:65vh;border:0;display:block;background:#0b0b0d';frame.d20xCampaignSheet={data:JSON.parse(JSON.stringify(data)),system,editable:canEdit};
+  frame.src=system==='Argus D20'?'./argus-d20.html?campaignSheet=1&v=20261204campaignSystems':'./fichas-universais.html?campaignSheet=1&system='+encodeURIComponent(system)+'&v=20261204campaignSystems';
+  const save=document.createElement('button');save.type='button';save.textContent='Salvar ficha na campanha';save.hidden=!canEdit;save.disabled=true;
+  frame.addEventListener('load',()=>{save.disabled=!canEdit||typeof frame.contentWindow?.d20xCampaignExport!=='function';if(canEdit&&save.disabled)status.textContent='Não foi possível carregar o editor da ficha.'});
+  save.onclick=async()=>{if(!canEdit||roomId!==openedRoom||uid!==openedUser)return;save.disabled=true;status.textContent='Salvando...';try{
+   const updated=JSON.parse(JSON.stringify(frame.contentWindow.d20xCampaignExport()));
+   if(!updated||updated.systemName!==system||JSON.stringify(updated).length>450000)throw Error('Ficha inválida ou acima do limite de compartilhamento.');
+   const current=roomSheets.find(x=>x.id===sheet.id);if(!current||campaignSheetSystem(current)!==system||!(gm||assignedTo(current,uid)))throw Error('Sem permissão de edição.');
+   const stat=(v,fallback)=>Math.max(0,Math.min(9999,Math.trunc(Number(v??fallback)||0)));
+   await runTransaction(db,async tr=>{const ref=campaignSheetRef(current),snap=await tr.get(ref);if(!snap.exists())throw Error('Ficha não encontrada.');const saved=snap.data();if(campaignSheetSystem(saved)!==system)throw Error('Sistema incompatível.');if(!gm&&(saved.controllerUid||saved.ownerUid)!==uid)throw Error('Sem permissão de edição.');tr.update(ref,{fullSheet:updated,name:String(updated.name||saved.name||'Personagem').slice(0,100),pv:stat(updated.pvCurrent,saved.pv),pe:stat(updated.peCurrent,saved.pe),san:stat(updated.sanCurrent,saved.san),updatedAt:serverTimestamp()});});
+   status.textContent='Alterações salvas na campanha.';
+  }catch(error){status.textContent='Falha ao salvar: '+(error.message||error);}finally{save.disabled=false;}};
+  body.append(status,save,frame);if(!dialog.open)dialog.showModal();
+ }
+ $('nexCampaignSheetDialog').addEventListener('close',()=>{const dialog=$('nexCampaignSheetDialog');if(dialog.classList.contains('d20x-system-sheet-dialog')){$('nexCampaignSheetBody').replaceChildren();dialog.classList.remove('d20x-system-sheet-dialog');}});
  function openVttSheet(id){
   const sheet=roomSheets.find(item=>item.id===id);
   if(!sheet||(!gm&&(sheet.isHidden||!assignedTo(sheet,uid))))return;
@@ -3567,7 +3590,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    const added=roomSheets.some(sheet=>sheet.linkedAgentId===a.id&&sheet.ownerUid===uid);
    const limitReached=!gm&&!added&&playerCount(uid)>=characterLimit(uid);
    const date=a.createdAt?new Date(a.createdAt).toLocaleDateString('pt-BR'):'Data não informada';
-   return '<article class="agent-picker-card"><div class="agent-picker-info">'+(safePortrait(a.portrait)?'<img class="agent-picker-avatar" src="'+escape(a.portrait)+'" alt="">':'')+'<div><strong>'+escape(a.name)+'</strong><small>'+escape(a.className||'Classe não informada')+' · NEX '+escape(a.nex)+'%</small><small>Registrado em '+escape(date)+'</small></div></div><button type="button" data-select-agent="'+escape(a.id)+'" '+(limitReached?'disabled':'')+'>'+(added?'Atualizar':limitReached?'Sem vagas':'Adicionar')+'</button></article>';
+   return '<article class="agent-picker-card"><div class="agent-picker-info">'+(safePortrait(a.portrait)?'<img class="agent-picker-avatar" src="'+escape(a.portrait)+'" alt="">':'')+'<div><strong>'+escape(a.name)+'</strong><small>'+escape(a.className||'Classe não informada')+' · '+escape(a.system==='Ordem Paranormal'?'NEX '+(Number(a.nex)||0)+'%':a.system==='Argus D20'?'Nível '+(Number(a.level)||1):a.system)+'</small><small>Registrado em '+escape(date)+'</small></div></div><button type="button" data-select-agent="'+escape(a.id)+'" '+(limitReached?'disabled':'')+'>'+(added?'Atualizar':limitReached?'Sem vagas':'Adicionar')+'</button></article>';
   }).join(''):'<p>Nenhum personagem encontrado. Crie um personagem no D20X.</p>';
  }catch(err){grid.textContent='Erro ao carregar personagens: '+err.message;}
 }
@@ -3680,9 +3703,9 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   const payload={
     name:String(data.name||'Personagem sem nome').slice(0,100),
     nex:Math.max(0,Math.min(99,Math.trunc(Number(data.nex)||0))),
-    pv:Math.max(0,Math.trunc(Number(data.pv)||0)),
-    pe:Math.max(0,Math.trunc(Number(data.pe)||0)),
-    san:Math.max(0,Math.trunc(Number(data.san)||0)),
+    pv:Math.max(0,Math.trunc(Number(data.pvCurrent??data.pv)||0)),
+    pe:Math.max(0,Math.trunc(Number(data.peCurrent??data.pe)||0)),
+    san:Math.max(0,Math.trunc(Number(data.sanCurrent??data.san)||0)),
     notes:'Ficha completa vinculada ao D20X',
     fullSheet:data,linkedAgentId:agentId,sheetFormat:'nex-agent-v1',
     updatedAt:serverTimestamp()
@@ -3729,7 +3752,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    try{window.parent.postMessage({type:'nex-campaign-view',mode},location.origin);}catch(error){}
   }
  }
- const campaignSystems=["Ordem Paranormal","Assimilação","Sacramento"]; let campaignSystemFilter=campaignSystems[0];
+ const campaignSystems=["Ordem Paranormal","Assimilação","Sacramento","Argus D20"]; let campaignSystemFilter=campaignSystems[0];
  window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="d20x-campaign-system")return;const selected=event.data.system;if(!campaignSystems.includes(selected))return;campaignSystemFilter=selected;renderLibrary();});
  function renderLibrary(){
   const all=new Map();
@@ -4975,7 +4998,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   const ref=doc(db,'campaigns',id);
   const snap=await getDoc(ref);
   if(!snap.exists()){notice('Campanha não encontrada.');return;}
-  roomId=id;roomData=snap.data();gm=roomData.gmUid===uid;
+  roomId=id;roomData=snap.data();gm=roomData.gmUid===uid;campaignSystemFilter=currentCampaignSystem();if(window.parent!==window)window.parent.postMessage({type:'d20x-campaign-system-created',system:campaignSystemFilter},location.origin);
   window.dispatchEvent(new CustomEvent('nex:vtt-library-role-refresh',{detail:{campaignId:id}}));
   chatReset(id);
   if(!gm)syncOwnMemberProfile(id).catch(error=>console.warn('Perfil do jogador indisponível',error));
@@ -5085,14 +5108,14 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
     const mine=assignedTo(s,uid);
     const editable=gm;
     const name=String(s.name||'Personagem sem nome');
-    const cls=String(s.className||s.fullSheet?.class||s.fullSheet?.classe||'Classe não informada');
+    const cls=String(s.className||s.fullSheet?.class||s.fullSheet?.classe||s.fullSheet?.concept||campaignSheetSystem(s));
     const photo=sheetPortrait(s);
     const pic=photo?'<img class="nex-character-photo" src="'+escape(photo)+'" alt="Retrato de '+escape(name)+'" loading="lazy">':'<span class="nex-character-photo nex-character-placeholder" aria-hidden="true">'+escape(name.slice(0,1).toUpperCase())+'</span>';
     const assigned=String(s.controllerUid||s.ownerUid||'');
     const responsible=assigned===roomData?.gmUid?'Mestre':(roomMembers.find(m=>m.uid===assigned)?.name||'Jogador');
     const editors=assigned===roomData?.gmUid?'Mestre':responsible+' e Mestre';
     const managing='<div class="nex-character-responsible"><small class="nex-character-meta-label">Jogador responsável</small><strong class="nex-character-meta-value">'+escape(responsible)+'</strong><small class="nex-character-meta-editors">Pode editar: '+escape(s.isHidden?'Somente o Mestre (oculta)':editors)+'</small></div>';
-    return '<article class="nex-character-card" data-card-layout="referencia-20261113">'+pic+'<div class="nex-character-info"><strong title="'+escape(name)+'">'+escape(name)+'</strong><span>'+escape(cls)+'</span><small>NEX '+escape(s.nex)+'%'+(!mine?' · Jogador da campanha':'')+'</small>'+(s.isHidden?'<span class="nex-hidden-label">🔒 Oculta</span>':'')+'<button type="button" data-open-campaign-sheet="'+escape(s.id)+'">Acessar Ficha</button>'+managing+'</div>'+(editable?'<details class="nex-character-settings"><summary aria-label="Opções do personagem" title="Opções do personagem">⚙</summary><button type="button" data-toggle-private-sheet="'+escape(s.id)+'">'+(s.isHidden?'Mostrar ficha':'Ocultar ficha')+'</button><button type="button" data-remove-campaign-sheet="'+escape(s.id)+'">Remover da campanha</button></details>':'')+'</article>';
+    return '<article class="nex-character-card" data-card-layout="referencia-20261113">'+pic+'<div class="nex-character-info"><strong title="'+escape(name)+'">'+escape(name)+'</strong><span>'+escape(cls)+'</span><small>'+escape(campaignProgress(s))+(!mine?' · Jogador da campanha':'')+'</small>'+(s.isHidden?'<span class="nex-hidden-label">🔒 Oculta</span>':'')+'<button type="button" data-open-campaign-sheet="'+escape(s.id)+'">Acessar Ficha</button>'+managing+'</div>'+(editable?'<details class="nex-character-settings"><summary aria-label="Opções do personagem" title="Opções do personagem">⚙</summary><button type="button" data-toggle-private-sheet="'+escape(s.id)+'">'+(s.isHidden?'Mostrar ficha':'Ocultar ficha')+'</button><button type="button" data-remove-campaign-sheet="'+escape(s.id)+'">Remover da campanha</button></details>':'')+'</article>';
   }).join(''):'<p class="room-note">Ainda não há personagens nesta campanha. Use “Adicionar Personagens” para escolher uma ficha da sua conta D20X.</p>';
  }
  $('gmSheetAssignments').addEventListener('click',event=>{

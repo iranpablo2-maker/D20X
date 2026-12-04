@@ -100,7 +100,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 100
         && request.resource.data.description is string
         && request.resource.data.privateShield is bool
-        && (!request.resource.data.keys().hasAny(['system']) || request.resource.data.system in ['Ordem Paranormal','Assimilação','Sacramento'])
+        && (!request.resource.data.keys().hasAny(['system']) || request.resource.data.system in ['Ordem Paranormal','Assimilação','Sacramento','Argus D20'])
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp;
       allow update: if nexGM(cid)
