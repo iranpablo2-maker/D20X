@@ -6583,7 +6583,7 @@ function abilityRecords(){
      const scene='<label>Tipo de cena<select data-d20x-age-scene>'+[['acao','Ação'],['investigacao','Investigação'],['interpretacao','Interpretação']].map(([v,n])=>'<option value="'+v+'" '+((r.scene||'interpretacao')===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
      let controls='';
      if(key==='gota')controls=btn('dodge','Registrar esquiva · 1d6 PV');
-     if(key==='pulmao')controls=(d20xAgeHas('devagar')?'<small>Investida indisponível.</small>':btn('charge','Registrar investida'))+'<small>Fôlego: teste desde a primeira rodada.</small>';
+     if(key==='pulmao')controls=(d20xAgeHas('devagar')?'<small>Investida indisponível.</small>':'')+'<small>Fôlego: teste desde a primeira rodada.</small>';
      if(key==='distraido'||key==='tosse')controls=scene+btn('round','Avançar rodada')+btn('scene','Nova cena')+'<small>Rodada '+(Number(r.round)||0)+' · '+escape(r.notice||'Selecione o tipo de cena.')+'</small>';
      if(key==='definhamento')controls='<small>Fortitude e manobras de Força Opressora: automáticas. Outras manobras: −5, resolvidas conforme a mesa.</small>';
      if(key==='devagar')controls='<small>Deslocamento calculado na ficha: '+d20xAgeSpeed(Number(state.speed)||0)+' m.</small>';
