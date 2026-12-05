@@ -519,7 +519,7 @@
  `;
  document.head.appendChild(threatStyle);
 
- const nativeStyle=document.createElement('style');nativeStyle.textContent='#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-attributes,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-major,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-badges,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-info,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-vital-editor,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="status"]>.nex-hb-threat-inline-section,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="combate"]>:not(#d20xNativeHbCombat),#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="descricao"] .nex-hb-threat-inline-section:has([data-nex-threat-text="enigma"]){display:none!important}#nex51AdvancedMount:not([data-native-hb="1"]) #d20xNativeHbCombat{display:none!important}#d20xNativeHbFields,#d20xNativeHbCombat{padding:10px 0}#d20xNativeHbFields label,#d20xNativeHbCombat label{display:grid;gap:6px}#d20xNativeHbCombat textarea{min-height:140px}#nex51AdvancedMount [hidden]{display:none!important}';document.head.append(nativeStyle);
+ const nativeStyle=document.createElement('style');nativeStyle.textContent='#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-attributes,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-major,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-badges,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-info,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-vital-editor,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="status"]>.nex-hb-threat-inline-section,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="combate"]>:not(#d20xNativeHbCombat),#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="descricao"] .nex-hb-threat-inline-section:has([data-nex-threat-text="enigma"]){display:none!important}#nex51AdvancedMount:not([data-native-hb="1"]) #d20xNativeHbCombat{display:none!important}#d20xNativeHbFields,#d20xNativeHbCombat{padding:10px 0}#d20xNativeHbFields label,#d20xNativeHbCombat label{display:grid;gap:6px}#d20xNativeHbCombat textarea{min-height:140px}#nex51AdvancedMount[data-native-hb="1"] [hidden]{display:none!important}';document.head.append(nativeStyle);
 
 
  let tab='ameacas',skillTab='origens',ritualFilter='Todas',itemTab='Armas',paranormalSection='itens',cursedKind='Itens Paranormais',opened=null;
@@ -798,11 +798,11 @@
  function adaptNativeEditor(type){
   let box=$('d20xNativeHbFields');
   if(!box){box=document.createElement('div');box.id='d20xNativeHbFields';box.className='nex52-full nex-hb-threat-grid';$('nexHbDescHome').before(box);}
-  const previous=Object.fromEntries([...box.querySelectorAll('[data-native-hb]')].map(x=>[x.dataset.nativeHb,x.value]));
-  box.replaceChildren();box.hidden=!nativeSystem();
+  const previous=Object.fromEntries([...mount.querySelectorAll('[data-native-hb]')].map(x=>[x.dataset.nativeHb,x.value]));
+  box.replaceChildren();$('d20xNativeHbCombat')?.replaceChildren();box.hidden=!nativeSystem();
   mount.dataset.nativeHb=nativeSystem()?'1':'0';
   if(!nativeSystem())return;
-  const threat=isThreatType(type);
+  const threat=isThreatType(type);if(!$('nex51Edit').value){const nativeName=type==='poder_paranormal'?(librarySystem==='Sacramento'?'carta de Sina':'assimilação'):type==='trilha'?(librarySystem==='Sacramento'?'redenção':'propósito'):type==='origem'?(librarySystem==='Sacramento'?'conceito':'origem'):type==='poder_geral'?(librarySystem==='Sacramento'?'habilidade':'característica'):LABEL[type].toLocaleLowerCase('pt-BR');$('nex52EditorTitle').textContent='Adicionar '+nativeName;}
   if(threat){
    const target=mount.querySelector('[data-threat-editor-panel="status"]');target.append(box);
    box.className='nex52-full nex-hb-threat-grid d20x-native-hb-threat';
@@ -1828,6 +1828,7 @@
   $('nex52Editor')?.scrollIntoView({block:'start',behavior:'smooth'});
  });
  window.addEventListener('nex:create-campaign-threat-native',event=>{
+  if(nativeSystem())setLibrarySystem(SYSTEMS[0]);
   const campaignId=String(event.detail?.campaignId||'');
   if(!campaignId)return;
   tab='ameacas';$('nex51Search').value='';closeEditor();renderLibrary();
@@ -1839,6 +1840,7 @@
   $('nex52Editor')?.scrollIntoView({block:'start',behavior:'smooth'});
  });
  window.addEventListener('nex:edit-campaign-threat-native',event=>{
+  if(nativeSystem())setLibrarySystem(SYSTEMS[0]);
   const {campaignId,entryId,threat}=event.detail||{};
   if(!campaignId||!entryId||!threat)return;
   tab='ameacas';$('nex51Search').value='';closeEditor();renderLibrary();
@@ -1856,6 +1858,7 @@
   else message('Não foi possível salvar na campanha: '+String(details.error||'verifique a conexão'));
  });
  window.addEventListener('nex:create-campaign-npc-native',event=>{
+  if(nativeSystem())setLibrarySystem(SYSTEMS[0]);
   const campaignId=String(event.detail?.campaignId||'');
   if(!campaignId)return;
   tab='npcs';$('nex51Search').value='';closeEditor();renderLibrary();
@@ -1866,6 +1869,7 @@
   $('nex52Save').textContent='Salvar na campanha';
  });
  window.addEventListener('nex:edit-campaign-npc-native',event=>{
+  if(nativeSystem())setLibrarySystem(SYSTEMS[0]);
   const details=event.detail||{},campaignId=String(details.campaignId||''),entryId=String(details.entryId||'');
   if(!campaignId||!entryId||!details.npc)return;
   const incoming=details.npc;
