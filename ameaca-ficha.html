@@ -163,7 +163,7 @@ h2{font-size:18px;font-weight:600;margin:22px 0 9px}.skills{display:grid;gap:6px
   #hero .portrait{width:96px!important;height:96px!important;min-width:96px!important;max-width:96px!important;min-height:96px!important;max-height:96px!important;flex-basis:96px!important}
 }
 </style><script src="./d20x-roll-popup.js?v=20261129rollfix1"></script>
-</head>
+<style>body.d20x-shared-threat{background:transparent}.d20x-shared-threat .shell{padding:0 0 24px}.d20x-shared-threat [hidden]{display:none!important}.d20x-shared-threat .attributes{overflow-x:auto}@media(max-width:420px){.d20x-shared-threat .attributes{gap:3px}.d20x-shared-threat .attributes strong{font-size:22px}}</style></head>
 <body>
 <div class="shell">
 <nav class="threat-sheet-brand"><span class="brand">D20X</span></nav>
@@ -283,10 +283,12 @@ function threatFacts(x){
 
 const images={"Energia":"./assets/rituais/energia-carta.webp?v=20261126","Morte":"./assets/rituais/morte-carta.webp?v=20261126","Sangue":"./assets/rituais/sangue-carta.webp?v=20261126","Conhecimento":"./assets/rituais/conhecimento-carta.webp?v=20261126","Medo":"./assets/rituais/medo-carta.webp?v=20261126","Realidade":"./assets/rituais/realidade-carta.webp?v=20261126","Transmissão":"./assets/rituais/transmissao-carta.webp?v=20261126"};
 const $=id=>document.getElementById(id), esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const key=new URLSearchParams(location.search).get("id");
+const sharedParams=new URLSearchParams(location.search);
+let sharedRecord=null;try{const bridge=window.parent!==window&&sharedParams.get("sharedSystem")==="1"?window.frameElement?.d20xThreatRecord:null;if(bridge&&["Argus D20","Assimilação","Sacramento"].includes(bridge.system)&&bridge.record&&typeof bridge.record==="object")sharedRecord=bridge;}catch(error){}
+const key=sharedParams.get("id");
 const razielTrueKey="Arquivos Secretos — Julho::O Verdadeiro Raziel";
 const razielBaseKey="Arquivos Secretos — Julho::Raziel";
-const baseThreat=records.find(x=>threatKey(x)===(key===razielTrueKey?razielBaseKey:key));
+const baseThreat=sharedRecord?{name:String(sharedRecord.record.name||"Sem nome"),source:sharedRecord.system,category:String(sharedRecord.record.category||"Ameaça"),element:"",sharedId:String(sharedRecord.record.id||sharedRecord.record.name||"registro")}:records.find(x=>threatKey(x)===(key===razielTrueKey?razielBaseKey:key));
 let currentForm=key===razielTrueKey?"alternativa":"normal";
 let threat=currentForm==="alternativa"&&baseThreat?{...baseThreat,name:"O Verdadeiro Raziel"}:baseThreat;
 // Uma ficha na biblioteca; as formas alternativas são consultadas no mesmo painel.
@@ -436,6 +438,7 @@ function switchThreatForm(){
 }
 function activate(tab){activeTab=tab;for(const x of ["status","combat","description"]){$(x).hidden=x!==tab;document.querySelector('[data-tab="'+x+'"]').setAttribute("aria-selected",String(x===tab))}}
 function render(){
+ if(sharedRecord){renderSharedThreat();return;}
  if(!threat)return;
  const d=getData();
  // Segurança para não ocultar os atributos nas duas formas mesmo com dados antigos no navegador.
@@ -558,10 +561,32 @@ function explainThreatAbility(ability,threatData){
 
  activate(activeTab);
 }
+
+function renderSharedThreat(){
+ const r=sharedRecord.record, system=sharedRecord.system;
+ const value=v=>v==null?'':String(v), present=v=>v!==null&&v!==undefined&&v!=='';
+ const title=$('hero');title.style.setProperty('--art','linear-gradient(110deg,#46131c,#151016)');
+ const photo=r.photo;if(typeof photo==='string'&&photo.length<2000000&&/^data:image\/(?:png|jpeg|webp);base64,/i.test(photo)){const wrap=document.createElement('div');wrap.className='portrait-switch';const p=document.createElement('div');p.className='portrait';const im=document.createElement('img');im.src=photo;im.alt='';p.append(im);wrap.append(p);title.prepend(wrap)}
+ $('source').textContent=system;$('name').textContent=value(r.name)||'Sem nome';
+ $('kind').textContent=[r.type,r.size].filter(present).join(' · ');
+ $('element').textContent=value(r.category)||'Ameaça';$('vdBadge').textContent=present(r.level)?'Nível '+r.level:'';$('vdBadge').hidden=!present(r.level);$('formSwitch').hidden=true;
+ let attributes=r.attributes;if(typeof attributes==='string'){attributes=Object.fromEntries(attributes.split(/\n/).map(line=>{const p=line.indexOf(':');return p<0?null:[line.slice(0,p).trim(),line.slice(p+1).trim()]}).filter(x=>x&&x[0]));}
+ const attrs=attributes&&typeof attributes==='object'&&!Array.isArray(attributes)?Object.entries(attributes).filter(([k,v])=>present(k)&&present(v)):[];const statItems=[['Defesa',r.defense],['Deslocamento',r.movement??r.speed],['PV máximos',r.pv],['PM máximos',r.pm]].filter(([,v])=>present(v));
+ const attrHtml=attrs.length?'<div class="attributes" style="grid-template-columns:repeat('+Math.min(attrs.length,6)+',minmax(0,1fr))">'+attrs.map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>':'';
+ const stats=statItems.length?'<div class="stats">'+statItems.map(([k,v])=>'<div class="stat"><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>':'';
+ const rows=(title,data)=>Array.isArray(data)&&data.length?'<h2>'+esc(title)+'</h2><div class="skills">'+data.map(row=>Array.isArray(row)?'<div class="skill"><span>'+esc(row[0])+'</span><strong>'+esc(row[1])+'</strong></div>':'<div class="skill">'+esc(typeof row==='object'?(row.name||row.description||''):row)+'</div>').join('')+'</div>':typeof data==='string'&&data.trim()?section(title,data):'';
+ $('status').innerHTML=attrHtml+stats+rows('Testes de resistência',r.saves)+rows('Perícias',r.skills)+rows('Resistências',r.resistances)+rows('Imunidades',r.immunities)+rows('Vulnerabilidades',r.weaknesses);
+ const folds=(label,data)=>{const entries=Array.isArray(data)?data:present(data)?String(data).split(/\n+/).filter(v=>v.trim()):[];if(!entries.length)return '';return '<h2>'+esc(label)+'</h2>'+entries.map((v,i)=>{const obj=typeof v==='object'&&v!==null?v:{description:v};const name=obj.name||String(obj.description||'').split(/[:—]/)[0].slice(0,90)||label+' '+(i+1);const desc=[obj.type,obj.test&&'Teste: '+obj.test,obj.damage&&'Dano: '+obj.damage,obj.description||obj.effect].filter(Boolean).join('\n');return '<details class="action threat-action-fold"><summary class="threat-action-heading"><span class="threat-action-name">'+esc(name)+'</span><span class="threat-action-arrow" aria-hidden="true">⌄</span></summary><div class="threat-action-content"><p class="lines">'+esc(desc)+'</p></div></details>'}).join('')};
+ $('combat').innerHTML=folds('Ataques e ações',r.actions??r.attacks)+folds('Habilidades especiais',r.abilities)||'<p class="muted">Nenhuma ação cadastrada.</p>';
+ $('description').innerHTML='<h2>'+esc(r.name||'Sem nome')+'</h2><p class="muted">'+esc(system)+'</p>'+ (present(r.notes??r.note??r.description)?'<p class="lines">'+esc(r.notes??r.note??r.description)+'</p>':'<p class="muted">Nenhuma descrição cadastrada.</p>');
+ if(!$('status').innerHTML)$('status').textContent='Nenhum atributo ou recurso cadastrado.';
+ updateThreatHP(r.pv);activate(activeTab);
+}
+
 const NEX_THREAT_HP_STORAGE='nex_threat_hp_v1:';
 let hpState=null;
 function hpStorageKey(){
- const id=baseThreat?threatKey(baseThreat):'';
+ const id=sharedRecord?sharedRecord.system+'::'+baseThreat.sharedId:baseThreat?threatKey(baseThreat):'';
  return NEX_THREAT_HP_STORAGE+encodeURIComponent(id)+(currentForm==='alternativa'?':alternativa':':normal');
 }
 function updateThreatHP(baseMaximum){
@@ -633,6 +658,7 @@ const embedded=new URLSearchParams(location.search).get("embedded")==="1";
 if(embedded){
  document.querySelector(".brand").textContent="NEX | Ficha de Ameaça";
 }
+if(sharedRecord){document.querySelector(".threat-sheet-brand").hidden=true;$("d20xDirectThreatLicense").hidden=true;document.body.classList.add("d20x-shared-threat");}
 // Ajusta a altura da ficha para que a biblioteca use a barra de rolagem do site.
 let nexLastSheetHeight=0;
 function nexReportSheetHeight(){
@@ -656,4 +682,4 @@ if(threat&&new URLSearchParams(location.search).get('campaignEditSource')==='1'&
  },location.origin);
 }
 </script>
-<footer id="threatLicenseFooter" style="text-align:center;padding:12px;font:13px system-ui;color:#c7b6b8">Material de fã não oficial. Aviso: terror e violência fictícia. <a href="./licenca-d20x.html" style="color:#f1b8c0">Licença e privacidade</a></footer><script>if(embedded&&nexPublicLibrary&&window.parent!==window){document.getElementById("threatLicenseFooter").hidden=true;document.getElementById("d20xDirectThreatLicense").hidden=true;}</script></body></html>
+<footer id="threatLicenseFooter" style="text-align:center;padding:12px;font:13px system-ui;color:#c7b6b8">Material de fã não oficial. Aviso: terror e violência fictícia. <a href="./licenca-d20x.html" style="color:#f1b8c0">Licença e privacidade</a></footer><script>if(sharedRecord||(embedded&&nexPublicLibrary&&window.parent!==window)){document.getElementById("threatLicenseFooter").hidden=true;document.getElementById("d20xDirectThreatLicense").hidden=true;}</script></body></html>
