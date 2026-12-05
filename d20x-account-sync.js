@@ -32,7 +32,7 @@ if(!open.isConnected)(document.querySelector('.topinner')||document.body).append
 const menu=document.createElement('div');
 menu.id='nexAccountMenu';
 menu.hidden=true;
-menu.innerHTML='<button type="button" id="nexAccountMenuProfile"><span class="nex-account-menu-icon">◉</span>Ver Perfil</button><button type="button" id="nexAccountMenuLogout"><span class="nex-account-menu-icon">↪</span>Desconectar</button>';
+menu.innerHTML='<button type="button" id="nexAccountMenuProfile"><span class="nex-account-menu-icon">◉</span>Ver Perfil</button><button type="button" id="nexAccountMenuManage"><span class="nex-account-menu-icon">⚙</span>Conta e dados</button><button type="button" id="nexAccountMenuLogout"><span class="nex-account-menu-icon">↪</span>Desconectar</button>';
 document.body.append(menu);
 css.textContent+=`
 #nexAccountMenu{position:fixed;z-index:100000;right:14px;top:60px;width:215px;max-width:calc(100vw - 28px);padding:6px;background:#151416;border:1px solid #8c3644;border-radius:8px;box-shadow:0 12px 28px #0009;display:flex;flex-direction:column;gap:3px}
@@ -76,6 +76,22 @@ css.textContent+=`
 #nexProfileStatus{display:block;min-height:1.5em;color:#f5bac3;font-size:12px;margin-top:12px}
 @media(max-width:470px){#nexProfileDialog .nex-profile-content{flex-direction:column}#nexProfileDialog .nex-profile-avatar{width:80px;height:80px;flex-basis:80px;font-size:33px}}
 `;
+css.textContent+=`
+@media(max-width:760px), (max-height:500px) and (pointer:coarse){
+ :is(#nexAccountDialog,#nexProfileDialog,#nexPhotoCropDialog,#nexLegacyPrivacyDialog){box-sizing:border-box!important;width:min(calc(100% - 24px),460px)!important;max-width:calc(100% - 24px)!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;padding:16px!important;margin:auto;overflow:auto!important;overscroll-behavior:contain;overflow-wrap:anywhere}
+ :is(#nexAccountDialog,#nexProfileDialog,#nexPhotoCropDialog) :is(input,button){box-sizing:border-box;max-width:100%;min-width:0}
+ :is(#nexAccountDialog,#nexProfileDialog,#nexPhotoCropDialog,#nexAccountMenu) button{min-height:44px;touch-action:manipulation}
+ #nexAccountClose,#nexProfileClose,#nexCropClose{min-width:44px;flex:none}
+ #nexAccountDialog input,#nexProfileDialog input{font-size:16px!important}
+ #nexAccountDialog .nex-account-actions,#nexProfileDialog .nex-profile-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%}
+ #nexAccountDialog .nex-account-actions button,#nexProfileDialog .nex-profile-actions button{width:100%;white-space:normal}
+ #nexProfileDialog form{width:100%;flex:auto}
+ #nexProfileDialog .nex-profile-content{flex-direction:column;align-items:stretch}
+ #nexProfileDialog .nex-profile-avatar{align-self:center;flex:none;width:80px;height:80px}
+ #nexAccountMenu{max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
+ #nexPhotoCropCanvas{max-width:100%;max-height:42dvh;object-fit:contain}
+}
+`;
 const profile=document.createElement('dialog');
 profile.id='nexProfileDialog';
 profile.setAttribute('aria-label','Meu perfil D20X');
@@ -89,17 +105,30 @@ document.body.append(cropDialog);
 const $=id=>document.getElementById(id);
 const status=t=>{$('nexAccountStatus').textContent=t;};
 const message=t=>{$('nexAccountMessage').textContent=t;};
+function placeAccountMenu(){
+ if(menu.hidden)return;
+ const rect=open.getBoundingClientRect();
+ const vw=document.documentElement.clientWidth;
+ const vh=window.visualViewport?.height||window.innerHeight;
+ const top=window.visualViewport?.offsetTop||0;
+ menu.style.maxHeight=Math.max(80,vh-16)+'px';
+ const height=menu.getBoundingClientRect().height;
+ menu.style.top=Math.max(top+8,Math.min(rect.bottom+8,top+vh-height-8))+'px';
+ menu.style.right=Math.max(8,Math.min(vw-menu.offsetWidth-8,vw-rect.right))+'px';
+}
+function closeAccountMenu(){menu.hidden=true;}
 open.addEventListener('click',()=>{
  if(window.NEX_ACCOUNT_USER){
   menu.hidden=!menu.hidden;
-  if(!menu.hidden){
-   const rect=open.getBoundingClientRect();
-   menu.style.top=Math.min(window.innerHeight-65,rect.bottom+8)+'px';
-   menu.style.right=Math.max(8,window.innerWidth-rect.right)+'px';
-  }
- }else panel.showModal();
+  if(!menu.hidden)placeAccountMenu();
+ }else if(!panel.open)panel.showModal();
 });
-document.addEventListener('click',event=>{if(!menu.contains(event.target)&&event.target!==open)menu.hidden=true;});
+$('nexAccountMenuManage').onclick=()=>{closeAccountMenu();if(!panel.open)panel.showModal();};
+document.addEventListener('click',event=>{if(!menu.contains(event.target)&&!open.contains(event.target))closeAccountMenu();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){closeAccountMenu();open.focus();}});
+window.addEventListener('resize',placeAccountMenu);
+window.visualViewport?.addEventListener('resize',placeAccountMenu);
+window.visualViewport?.addEventListener('scroll',placeAccountMenu);
 $('nexAccountClose').onclick=()=>panel.close();
 if(!cfg?.apiKey||!cfg?.projectId){status('Configuração do Firebase não encontrada.');message('Confira firebase-config.js.');}
 else{
@@ -325,14 +354,15 @@ else{
    }
  };
  function currentProfile(){
-  const raw=current?.uid?localStorage.getItem('nex_account_profile_'+current.uid):null;
-  try{const profile=JSON.parse(raw||'{}');if(!profile||typeof profile!=='object'||Array.isArray(profile))return {};if(Object.prototype.hasOwnProperty.call(profile,'age')){delete profile.age;try{if(current?.uid)localStorage.setItem('nex_account_profile_'+current.uid,JSON.stringify(profile));}catch{}}return profile;}catch{return {};}
+  try{const raw=current?.uid?localStorage.getItem('nex_account_profile_'+current.uid):null;
+  const profile=JSON.parse(raw||'{}');if(!profile||typeof profile!=='object'||Array.isArray(profile))return {};if(Object.prototype.hasOwnProperty.call(profile,'age')){delete profile.age;try{if(current?.uid)localStorage.setItem('nex_account_profile_'+current.uid,JSON.stringify(profile));}catch{}}return profile;}catch{return {};}
  }
  function updateHeaderAvatar(){
    const user=current;
    if(!user){
      open.textContent='Conta D20X';
-     open.classList.remove('nex-header-avatar');
+    open.setAttribute('aria-label','Entrar ou criar conta D20X');
+    open.classList.remove('nex-header-avatar');
      open.style.removeProperty('background-image');
      open.style.removeProperty('background-color');
      return;
@@ -462,10 +492,10 @@ else{
  }
  $('nexAccountMenuProfile').onclick=()=>{
    if(!current)return;
-   menu.hidden=true;
-   updateProfileDisplay();
+   closeAccountMenu();
+    updateProfileDisplay();
    $('nexProfileStatus').textContent='';
-   profile.showModal();
+   if(!profile.open)profile.showModal();
  };
  $('nexProfileClose').onclick=()=>profile.close();
  const profileStatus=text=>{$('nexProfileStatus').textContent=text;};
@@ -507,7 +537,9 @@ else{
    const msg={
     'auth/popup-closed-by-user':'A janela de login foi fechada. Tente novamente.',
     'auth/cancelled-popup-request':'A tentativa anterior foi cancelada. Tente novamente.',
-    'auth/popup-blocked':'O navegador bloqueou a janela do Google. Permita pop-ups para este site.',
+    'auth/popup-blocked':'O navegador bloqueou a janela do Google. Abra o D20X diretamente no navegador e tente novamente.',
+    'auth/web-storage-unsupported':'O navegador não disponibilizou armazenamento para o login. Abra o D20X em uma aba normal do navegador, sem apagar os dados do site.',
+    'auth/operation-not-supported-in-this-environment':'Este navegador não suporta a janela de login. Abra o site diretamente no navegador do celular.',
     'auth/unauthorized-domain':'O domínio deste site não foi autorizado no Firebase. Adicione d20x.pages.dev em Authentication → Configurações → Domínios autorizados.',
     'auth/account-exists-with-different-credential':'Este e-mail já está associado a outro método de login. Entre pelo método original.',
     'auth/network-request-failed':'Erro de conexão. Confira sua internet.'
@@ -592,7 +624,7 @@ else{
   updateHeaderAvatar();
   open.title=user?(user.email||'Conta D20X conectada'):'Entrar ou criar conta';
   if(user)$('nexProfileEmail').value=user.email||'';
-  menu.hidden=true;
+  closeAccountMenu();
   if(user){
    $('nexAccountWho').textContent=user.email||'Conta conectada';
    if(panel.open)panel.close();
