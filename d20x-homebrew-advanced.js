@@ -4,6 +4,7 @@
  const KEY='nex_homebrew_advanced_v2051';
  const SYSTEMS=['Ordem Paranormal','Assimilação','Sacramento','Argus D20'];
  let librarySystem=SYSTEMS[0];
+ const nativeSystem=()=>['Sacramento','Assimilação'].includes(librarySystem);
  const libraryKey=(system=librarySystem)=>system===SYSTEMS[0]?KEY:'d20x_homebrew_advanced_v1:'+encodeURIComponent(system);
  const LABEL={ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
  const TABS={ameacas:['ameaca'],npcs:['npc'],habilidades:['origem','poder_paranormal','poder_geral','poder','habilidade','trilha'],rituais:['ritual'],itens:['item'],melhorias:['melhoria'],paranormal:['item','maldicao']};
@@ -95,7 +96,7 @@
  }
  const valid=x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.id==='string'&&/^[\w-]{3,100}$/.test(x.id)&&Object.hasOwn(LABEL,x.type)&&typeof x.name==='string'&&x.name.trim().length>0;
  const normalize=x=>({
-   id:x.id,type:x.type,name:cut(x.name,90),description:cut(x.description,2000),
+   id:x.id,type:x.type,name:cut(x.name,90),description:cut(x.description,2000),nativeFields:Object.fromEntries(Object.entries(x.nativeFields&&typeof x.nativeFields==='object'?x.nativeFields:{}).filter(([k])=>['kind','cost','requirement','rank','dor','vida','defesa','acoes','teste','pool','objective','activations','skills','notes'].includes(k)).map(([k,v])=>[k,cut(v,4000)])),
    originShareId:cut(x.originShareId||'',100),originItemId:cut(x.originItemId||'',100),originalCreatorUid:cut(x.originalCreatorUid||'',150),
    requirements:cut(x.requirements,650),minNex:num(x.minNex,0,99,5),
    className:['Livre','Geral','Combatente','Especialista','Ocultista'].includes(x.className)?(x.className==='Livre'&&['poder_geral','poder','habilidade'].includes(x.type)?'Geral':x.className):(['poder_geral','poder','habilidade'].includes(x.type)?'Geral':'Livre'),
@@ -518,6 +519,9 @@
  `;
  document.head.appendChild(threatStyle);
 
+ const nativeStyle=document.createElement('style');nativeStyle.textContent='#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-attributes,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-major,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-badges,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-info,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-vital-editor,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="status"]>.nex-hb-threat-inline-section,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="combate"]>:not(#d20xNativeHbCombat),#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="descricao"] .nex-hb-threat-inline-section:has([data-nex-threat-text="enigma"]){display:none!important}#nex51AdvancedMount:not([data-native-hb="1"]) #d20xNativeHbCombat{display:none!important}#d20xNativeHbFields,#d20xNativeHbCombat{padding:10px 0}#d20xNativeHbFields label,#d20xNativeHbCombat label{display:grid;gap:6px}#d20xNativeHbCombat textarea{min-height:140px}#nex51AdvancedMount [hidden]{display:none!important}';document.head.append(nativeStyle);
+
+
  let tab='ameacas',skillTab='origens',ritualFilter='Todas',itemTab='Armas',paranormalSection='itens',cursedKind='Itens Paranormais',opened=null;
  const titleFor=t=>t==='ameacas'?'Ameaças':t==='npcs'?'NPCs':t==='habilidades'?'Habilidades':t==='rituais'?'Rituais':t==='paranormal'?'Paranormal':'Itens';
  const currentTypes=()=>tab==='habilidades'?SKILL_TABS[skillTab]:tab==='paranormal'?(paranormalSection==='maldicoes'?['maldicao']:['item']):TABS[tab];
@@ -780,7 +784,72 @@
    syncItemCategoryFields();
    syncCursedWeaponElement();
    syncParanormalWeaponTier();
+   adaptNativeEditor(type);
  }
+ 
+ function nativeEditorFields(type){
+  const sac=librarySystem==='Sacramento';
+  if(isThreatType(type))return sac?[['kind','Tipo (comum ou especial)'],['rank','Nível de Canalhice'],['vida','Círculos de Vida'],['dor','Círculos de Dor'],['defesa','Defesa'],['acoes','Ações por turno'],['teste','Teste (1d6 + bônus)'],['activations','Habilidades e ações','textarea']]:type==='ameaca'?[['pool','Conjunto de dados (d6, d10, d12)'],['objective','Objetivo de neutralização'],['activations','Ativações e custos em símbolos','textarea']]:[['kind','Conceito / origem'],['vida','Saúde total'],['skills','Instintos, conhecimentos e práticas','textarea'],['activations','Características e assimilações','textarea']];
+  if(type==='item')return [['kind',sac?'Tipo de equipamento':'Tipo (equipamento, artefato ou recurso)'],['cost',sac?'Preço':'Custo / recursos'],['requirement','Requisitos ou condições de uso']];
+  if(type==='melhoria'||type==='maldicao')return [['kind','Categoria'],['requirement','Requisitos'],['cost','Custo']];
+  if(type==='poder_paranormal'||type==='ritual')return [['kind',sac?'Tipo de carta de Sina':'Tipo de assimilação'],['cost','Custo / ativação'],['requirement','Condições de uso']];
+  return [['kind',sac?'Categoria de habilidade / redenção':'Tipo de característica / origem'],['requirement','Requisitos'],['cost','Custo / ativação']];
+ }
+ function adaptNativeEditor(type){
+  let box=$('d20xNativeHbFields');
+  if(!box){box=document.createElement('div');box.id='d20xNativeHbFields';box.className='nex52-full nex-hb-threat-grid';$('nexHbDescHome').before(box);}
+  const previous=Object.fromEntries([...box.querySelectorAll('[data-native-hb]')].map(x=>[x.dataset.nativeHb,x.value]));
+  box.replaceChildren();box.hidden=!nativeSystem();
+  mount.dataset.nativeHb=nativeSystem()?'1':'0';
+  if(!nativeSystem())return;
+  const threat=isThreatType(type);
+  if(threat){
+   const target=mount.querySelector('[data-threat-editor-panel="status"]');target.append(box);
+   box.className='nex52-full nex-hb-threat-grid d20x-native-hb-threat';
+   mount.querySelector('[data-threat-editor-tab="combate"]').textContent='COMBATE';
+   $('nexHbThreatAddAction').hidden=true;
+  }else{
+   $('nexHbDescHome').before(box);box.className='nex52-full nex-hb-threat-grid';
+  }
+  for(const id of ['nex55ClassField','nex51NexField','nex53ParanormalElementField','nex55OriginSkills','nex53TrailFields','nex52RitualFields','nexHbEffectBonusHome','nexHbImprovementFields','nexHbCurseFields','nex52ItemFields'])$(id).hidden=true;
+  $('nex55DescriptionField').hidden=false;
+  $('nex55DescriptionLabel').textContent='Descrição';
+  $('nex51Description').placeholder='Descreva o conteúdo e seus efeitos no jogo';
+  $('nex51Description').required=false;
+  for(const [key,label,typeField] of nativeEditorFields(type)){
+   const l=document.createElement('label');l.textContent=label;
+   const input=document.createElement(typeField==='textarea'?'textarea':'input');if(typeField==='textarea')input.rows=3;input.maxLength=4000;input.dataset.nativeHb=key;input.value=previous[key]??(librarySystem==='Sacramento'&&threat?({kind:'Comum',rank:'1',dor:'6',defesa:'5',teste:'1d6+1'}[key]||''):'');
+   l.append(input);box.append(l);
+  }
+  if(threat){const act=box.querySelector('[data-native-hb="activations"]');const combat=mount.querySelector('[data-threat-editor-panel="combate"]');let nativeCombat=$('d20xNativeHbCombat');if(!nativeCombat){nativeCombat=document.createElement('div');nativeCombat.id='d20xNativeHbCombat';nativeCombat.className='nex-hb-threat-grid';combat.append(nativeCombat)}nativeCombat.replaceChildren();if(act)nativeCombat.append(act.closest('label'));}
+ }
+ function readNativeFields(){
+  return Object.fromEntries([...mount.querySelectorAll('[data-native-hb]')].map(x=>[x.dataset.nativeHb,x.value]));
+ }
+ function fillNativeFields(item){
+  if(!nativeSystem())return;
+  for(const e of mount.querySelectorAll('[data-native-hb]'))if(item.nativeFields?.[e.dataset.nativeHb]!=null)e.value=item.nativeFields[e.dataset.nativeHb];
+ }
+ function nativeLabels(){
+  const native=nativeSystem(),sac=librarySystem==='Sacramento';
+  for(const b of mount.querySelectorAll('[data-nex53-skill]')){
+   const k=b.dataset.nex53Skill;
+   const names=native?(sac?{origens:'Conceitos',paranormais:'Cartas de Sina',gerais:'Habilidades',trilhas:'Redenção'}:{origens:'Origens',paranormais:'Assimilações',gerais:'Características',trilhas:'Propósitos'}):{origens:'Origens',paranormais:'Poderes Paranormais',gerais:'Poderes Gerais',trilhas:'Trilhas'};
+   b.textContent=names[k]||b.textContent;
+  }
+  const p=mount.querySelector('[data-nex52-tab="paranormal"]');p.textContent=native?'REGISTROS ANTERIORES':'PARANORMAL';
+  p.hidden=native&&!read().some(x=>['ritual','maldicao'].includes(x.type)||x.type==='item'&&x.category==='Itens Amaldiçoados');
+ }
+ function nativeThreatDetails(item){
+  const f=item.nativeFields||{},sac=librarySystem==='Sacramento';
+  const labels=sac?{kind:'Tipo',rank:'NdC',vida:'Vida',dor:'Dor',defesa:'Defesa',acoes:'Ações por turno',teste:'Teste'}:{kind:'Conceito',vida:'Saúde',pool:'Conjunto de dados',objective:'Objetivo de neutralização',skills:'Aptidões'};
+  const stats=Object.entries(labels).filter(([key])=>f[key]).map(([key,label])=>'<div class="nex-hb-threat-stat"><small>'+esc(label)+'</small><strong>'+esc(f[key])+'</strong></div>').join('');
+  return '<section class="nex-hb-threat-sheet" data-nex-threat-preview style="--nex-threat-bg:none;--nex-threat-accent:#A92837"><div class="nex-hb-threat-sheet-head"><div><small>'+esc(librarySystem)+'</small><h2>'+esc(item.name)+'</h2></div></div>'+
+  (f.vida?'<div class="nex-hb-threat-pv">'+esc(f.vida)+(sac?' VIDA':' SAÚDE')+'</div>':'')+
+  '<nav class="nex-hb-threat-tabs" role="tablist"><button type="button" data-threat-preview-tab="status" aria-selected="true">STATUS</button><button type="button" data-threat-preview-tab="combate" aria-selected="false">COMBATE</button><button type="button" data-threat-preview-tab="descricao" aria-selected="false">DESCRIÇÃO</button></nav>'+
+  '<div class="nex-hb-threat-panel" data-threat-preview-panel="status"><div class="nex-hb-threat-stat-grid">'+stats+'</div></div><div class="nex-hb-threat-panel" data-threat-preview-panel="combate" hidden><p style="white-space:pre-wrap">'+esc(f.activations||'Nenhuma ação cadastrada.')+'</p></div><div class="nex-hb-threat-panel" data-threat-preview-panel="descricao" hidden><p style="white-space:pre-wrap">'+esc(item.description||'')+'</p></div></section>';
+ }
+
  const effectEditing=Object.create(null);
  function getEffects(scope){return scope==='main'?effectRows:scope==='improvement'?improvementRows:(trailRows[scope]||(trailRows[scope]=[]));}
  function compactEffectLabel(b){
@@ -1256,6 +1325,7 @@
   }
  });
  function threatDetails(item){
+  if(nativeSystem()&&Object.keys(item.nativeFields||{}).length)return nativeThreatDetails(item);
   const t=normalizeThreat(item);
   const threatBg=THREAT_BG[t.element]||THREAT_BG.Medo;
   const block=(label,value)=>'<div class="nex-hb-threat-stat"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';
@@ -1439,7 +1509,7 @@
   root.querySelectorAll('[data-threat-preview-panel]').forEach(panel=>{panel.hidden=panel.dataset.threatPreviewPanel!==tab;});
  });
  function resetForm(){
-   $('nex51Form').reset();$('nex51Edit').value='';
+   $('d20xNativeHbFields')?.replaceChildren();$('d20xNativeHbCombat')?.replaceChildren();$('nex51Form').reset();$('nex51Edit').value='';
    populateThreatSheet(null);
    threatImage='';$('nexHbThreatFile').value='';$('nexHbThreatPreview').hidden=true;$('nexHbThreatPreview').removeAttribute('src');$('nexHbThreatRemovePhoto').hidden=true;
    customItemImprovements=[];renderItemImprovements();
@@ -1548,10 +1618,11 @@
      if(item.type==='trilha')TRAIL_NEX.forEach((n,i)=>{const step=(item.trailAbilities||[])[i]||{};$('nex53TrailName'+n).value=step.name||'';$('nex53TrailDescription'+n).value=step.description||'';trailRows[n]=parseEffects(step.bonuses,step.bonusType,step.bonusValue,step.bonusSkill);renderEffects(String(n));});
      $('nex52EditorTitle').textContent='Editar '+item.name;
    }
-   editorFields();$('nex52Editor').hidden=false;
+   editorFields();if(item)fillNativeFields(item);$('nex52Editor').hidden=false;
    $('nex52Editor').scrollIntoView({block:'start',behavior:'smooth'});
  }
  function meta(item){
+   if(nativeSystem()&&Object.keys(item.nativeFields||{}).length)return [item.nativeFields.kind||({'ameaca':'Ameaça','npc':'NPC','item':'Equipamento','poder_paranormal':librarySystem==='Sacramento'?'Carta de Sina':'Assimilação','trilha':librarySystem==='Sacramento'?'Redenção':'Propósito'}[item.type]||'Habilidade'),item.nativeFields.rank?'NdC '+item.nativeFields.rank:librarySystem];
    if(item.type==='npc')return ['NPC','Ficha personalizada'];
    if(item.type==='ameaca')return ['VD: '+item.vd,item.creatureType+' - '+item.size];
    if(item.type==='ritual')return [item.ritualType+' · '+item.circle+'º círculo · '+item.element,item.execution+' · '+item.range];
@@ -1576,10 +1647,10 @@
  function card(item){
    const details=meta(item);
    const threat=isThreatType(item.type);
-   const bg=item.type==='ameaca'?(THREAT_BG[item.threatSheet?.element]||THREAT_BG.Sangue):null;
+   const bg=item.type==='ameaca'&&!nativeSystem()?(THREAT_BG[item.threatSheet?.element]||THREAT_BG.Sangue):null;
    const theme=bg?' style="--nex-threat-card-bg:url(&quot;./assets/rituais/'+esc(bg.file)+'&quot;);--nex-threat-card-accent:'+esc(bg.color)+'"':'';
    const portrait=threat&&item.image?'<img class="nex-hb-threat-card-portrait" src="'+esc(item.image)+'" alt="" loading="lazy">':'';
-   const tag=item.type==='ameaca'?'<span class="nex-hb-threat-card-element">'+esc(item.threatSheet?.element||'Sangue')+'</span>':'';
+   const tag=item.type==='ameaca'&&!nativeSystem()?'<span class="nex-hb-threat-card-element">'+esc(item.threatSheet?.element||'Sangue')+'</span>':'';
    return '<article class="nex52-card nex52-card-'+(item.type==='npc'?'npc':threat?'threat':item.type==='ritual'?'ritual':item.type==='item'?'item':'ability')+'"'+theme+'>'+
     portrait+'<div class="nex52-card-data"><strong>'+esc(item.name)+'</strong>'+tag+'<span>'+esc(details[0])+'</span><span>'+esc(details[1])+'</span></div>'+
     '<div class="nex52-card-controls"><button type="button" data-nex52-settings="'+esc(item.id)+'" class="nex52-gear" aria-label="Opções para '+esc(item.name)+'" aria-expanded="false">⚙</button>'+
@@ -1600,7 +1671,7 @@
    if(chosen&&agents.some(x=>x.id===chosen)&&![...sel.options].find(x=>x.value===chosen)?.disabled)sel.value=chosen;
  }
  function renderLibrary(){
-   const records=read(),types=currentTypes();
+   nativeLabels();const records=read(),types=currentTypes();
    $('nex53SkillTabs').hidden=tab!=='habilidades';
    mount.querySelectorAll('[data-nex53-skill]').forEach(button=>{const selected=tab==='habilidades'&&button.dataset.nex53Skill===skillTab;button.setAttribute('aria-selected',String(selected));button.classList.toggle('active',selected);});
    const visible=records.filter(x=>types.includes(x.type)&&(tab!=='itens'||canonicalCategory(x.category)===itemTab&&itemTab!=='Itens Amaldiçoados')&&(tab!=='paranormal'||paranormalSection==='maldicoes'||(x.category==='Itens Amaldiçoados'&&x.cursedKind===cursedKind)));
@@ -1883,7 +1954,7 @@
    if(editing&&!old){message('O conteúdo original não foi encontrado.');return;}
    const count=all.filter(x=>currentTypes().includes(x.type)&&(tab!=='paranormal'||paranormalSection==='maldicoes'||x.category==='Itens Amaldiçoados')).length;
    if(!editing&&count>=50){message('Limite de 50 homebrews para esta categoria.');return;}
-   if(type==='trilha'&&TRAIL_NEX.some(n=>!cut($('nex53TrailName'+n).value,90))){message('Informe o nome das quatro habilidades da trilha: 10%, 40%, 65% e 99%.');return;}
+   if(!nativeSystem()&&type==='trilha'&&TRAIL_NEX.some(n=>!cut($('nex53TrailName'+n).value,90))){message('Informe o nome das quatro habilidades da trilha: 10%, 40%, 65% e 99%.');return;}
     if((type==='trilha'&&!TRAIL_NEX.every(n=>effectsValid(getEffects(String(n)))))||(type!=='trilha'&&effectApplicable({type,ritualType:$('nex53RitualType').value,category:tab==='paranormal'?'Itens Amaldiçoados':$('nex52Category').value})&&!effectsValid(effectRows))){message('Escolha a perícia para todos os bônus de perícia.');return;}
     if(type==='item'&&isCursedEditor()&&cursedNoSkill()&&effectRows.some(b=>b.type==='pericia')){message('Armas, Munições e Proteções amaldiçoadas não podem ter bônus de perícia.');return;}
     if(type==='melhoria'&&IMPROVEMENT_NO_SKILL.includes($('nexHbImprovementTarget').value)&&improvementRows.some(b=>b.type==='pericia')){message('Armas, Munições e Proteções não podem ter bônus de perícia.');return;}
@@ -1893,8 +1964,8 @@
    if(type==='item'&&tab==='paranormal'&&cursedKind==='Acessórios Amaldiçoados'&&$('nexHbAccessoryBonus').value!==''&&!FALLBACK_SKILLS.includes($('nexHbAccessorySkill').value)){message('Selecione a perícia beneficiada.');return;}
    if(type==='maldicao'&&!cut($('nex51Description').value,2000)){message('Preencha a descrição da maldição.');return;}
    if(type==='melhoria'&&!cut($('nex51Description').value,2000)){message('Preencha a descrição da melhoria.');return;}
-   if(type==='item'&&(tab==='paranormal'?cursedKind==='Armas Amaldiçoadas':itemTab==='Armas')&&(!$('nexHbWeaponDamage').value.trim()||!/^([1-9]|1\d|20)(?:[-–]20)?$/.test($('nexHbWeaponCritical').value.trim())||!/^\d+$/.test($('nexHbWeaponMultiplier').value.trim())||Number($('nexHbWeaponMultiplier').value)<1)){message('Confira dano, crítico e multiplicador da arma.');return;}
-   if(type==='item'&&(tab==='paranormal'?cursedKind==='Proteções Amaldiçoadas':itemTab==='Proteções')&&(!/^\d+$/.test($('nexHbProtectionDefense').value)||Number($('nexHbProtectionDefense').value)>100)){message('Informe defesa válida entre 0 e 100.');return;}
+   if(!nativeSystem()&&type==='item'&&(tab==='paranormal'?cursedKind==='Armas Amaldiçoadas':itemTab==='Armas')&&(!$('nexHbWeaponDamage').value.trim()||!/^([1-9]|1\d|20)(?:[-–]20)?$/.test($('nexHbWeaponCritical').value.trim())||!/^\d+$/.test($('nexHbWeaponMultiplier').value.trim())||Number($('nexHbWeaponMultiplier').value)<1)){message('Confira dano, crítico e multiplicador da arma.');return;}
+   if(!nativeSystem()&&type==='item'&&(tab==='paranormal'?cursedKind==='Proteções Amaldiçoadas':itemTab==='Proteções')&&(!/^\d+$/.test($('nexHbProtectionDefense').value)||Number($('nexHbProtectionDefense').value)>100)){message('Informe defesa válida entre 0 e 100.');return;}
    if(type==='item'&&!cut($('nex51Description').value,2000)){message('Preencha a descrição do item.');return;}
    if(type==='item'&&tab==='paranormal'&&cursedKind==='Armas Amaldiçoadas'&&$('nexHbTier').value==='0'){message('Escolha uma categoria entre I e IV.');return;}
     if(type==='item'&&(tab==='itens'&&itemTab==='Geral'||isCursedEditor()&&cursedKind==='Itens Paranormais')&&$('nexHbTag').value==='Explosivos'){
@@ -1903,7 +1974,7 @@
    if(type==='item'&&(!['0','I','II','III','IV'].includes($('nexHbTier').value)||!/^\d+$/.test($('nexHbSpaces').value)||Number($('nexHbSpaces').value)>100)){message('Categoria ou espaços inválidos.');return;}
    if(type==='poder_paranormal' && !cut($('nex51Description').value,2000)){message('Preencha a descrição do poder paranormal.');return;}
    if(type==='ritual'&&['Dano','Cura'].includes($('nex53RitualType').value)&&(Number($('nex53DiscenteCircle').value)<Number($('nex51Circle').value)||Number($('nex53VerdadeiroCircle').value)<Number($('nex53DiscenteCircle').value))){message('O círculo Discente deve ser igual ou superior ao básico; o Verdadeiro não pode ser menor que o Discente.');return;}
-   if(type==='origem'){
+   if(!nativeSystem()&&type==='origem'){
      const first=$('nex55Skill1').value,second=$('nex55Skill2').value,available=api()?.skillNames?.()||FALLBACK_SKILLS;
      if(!first||!second||first===second||!available.includes(first)||!available.includes(second)){
        message('Escolha duas perícias diferentes para a origem.');return;
@@ -1913,7 +1984,7 @@
    if(type==='item')$('nex52Category').value=tab==='paranormal'?'Itens Amaldiçoados':itemTab;
    const record=normalize({
      id:editing||'hb51_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9),
-     type,name,description:$('nex51Description').value,requirements:$('nex51Requirements').value,
+     type,name,nativeFields:nativeSystem()?readNativeFields():old?.nativeFields,description:$('nex51Description').value,requirements:$('nex51Requirements').value,
      className:$('nex51Class').value,minNex:['trilha','origem','poder_geral','poder','habilidade'].includes(type)?(old?.minNex??(type==='trilha'?10:5)):$('nex51Nex').value,circle:$('nex51Circle').value,
      element:type==='maldicao'?$('nexHbCurseElement').value:type==='item'&&tab==='paranormal'?$('nexHbElement').value:type==='poder_paranormal'?$('nex53ParanormalElement').value:$('nex51Element').value,cost:($('nex51Cost')?.value||old?.cost||0),vd:$('nex52VD').value,
      ritualType:type==='ritual'?$('nex53RitualType').value:(old?.ritualType||'Suporte'),
@@ -2086,7 +2157,7 @@
   librarySystem=system;
   mount.dataset.homebrewSystem=system;
   tab='ameacas';skillTab='origens';itemTab='Armas';paranormalSection='itens';cursedKind='Itens Paranormais';ritualFilter='Todas';$('nex51Search').value='';
-  let warning='';try{migrateLegacy(system)}catch(error){console.warn(error);warning='Não foi possível importar a biblioteca anterior. Os registros originais foram preservados.'}
+  resetForm();let warning='';try{migrateLegacy(system)}catch(error){console.warn(error);warning='Não foi possível importar a biblioteca anterior. Os registros originais foram preservados.'}
   renderLibrary();message(warning);
  }
 
