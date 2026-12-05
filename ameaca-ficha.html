@@ -663,7 +663,7 @@ if(sharedRecord){document.querySelector(".threat-sheet-brand").hidden=true;$("d2
 let nexLastSheetHeight=0;
 function nexReportSheetHeight(){
  if(window.parent===window)return;
- const height=Math.ceil(document.body.scrollHeight);
+ const height=Math.ceil(sharedRecord?document.querySelector(".shell").getBoundingClientRect().height:document.body.scrollHeight);
  if(height>0&&Math.abs(height-nexLastSheetHeight)>2){
   nexLastSheetHeight=height;
   window.parent.postMessage({type:"nex-threat-sheet-height",height},location.origin);
