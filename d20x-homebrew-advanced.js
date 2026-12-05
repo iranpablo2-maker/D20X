@@ -2,6 +2,9 @@
 (()=>{
  'use strict';
  const KEY='nex_homebrew_advanced_v2051';
+ const SYSTEMS=['Ordem Paranormal','Assimilação','Sacramento','Argus D20'];
+ let librarySystem=SYSTEMS[0];
+ const libraryKey=(system=librarySystem)=>system===SYSTEMS[0]?KEY:'d20x_homebrew_advanced_v1:'+encodeURIComponent(system);
  const LABEL={ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
  const TABS={ameacas:['ameaca'],npcs:['npc'],habilidades:['origem','poder_paranormal','poder_geral','poder','habilidade','trilha'],rituais:['ritual'],itens:['item'],melhorias:['melhoria'],paranormal:['item','maldicao']};
  const SKILL_TABS={origens:['origem'],paranormais:['poder_paranormal'],gerais:['poder_geral','poder','habilidade'],trilhas:['trilha']};
@@ -158,26 +161,26 @@
      return {nex:n,name:cut(saved.name,90),description:cut(saved.description,1600),bonusType:'',bonusValue:0,bonuses:parseEffects(saved.bonuses,saved.bonusType,saved.bonusValue,saved.bonusSkill)};
    }):[]
  });
- const DELETED_KEY=KEY+'_deleted_ids_v1';
- function readDeletedIds(){
-  try{const entries=JSON.parse(localStorage.getItem(DELETED_KEY)||'[]');return new Set(Array.isArray(entries)?entries.filter(x=>typeof x==='string'&&/^[\w-]{3,100}$/.test(x)).slice(-2000):[]);}
+ const deletedKey=(system=librarySystem)=>libraryKey(system)+'_deleted_ids_v1';
+ function readDeletedIds(system=librarySystem){
+  try{const entries=JSON.parse(localStorage.getItem(deletedKey(system))||'[]');return new Set(Array.isArray(entries)?entries.filter(x=>typeof x==='string'&&/^[\w-]{3,100}$/.test(x)).slice(-2000):[]);}
   catch{return new Set();}
  }
- function markDeletedId(id){
-  const deleted=readDeletedIds();deleted.add(id);
-  const data=JSON.stringify([...deleted].slice(-2000));localStorage.setItem(DELETED_KEY,data);
-  if(localStorage.getItem(DELETED_KEY)!==data)throw Error('Exclusão não confirmada');
+ function markDeletedId(id,system=librarySystem){
+  const deleted=readDeletedIds(system);deleted.add(id);
+  const data=JSON.stringify([...deleted].slice(-2000));localStorage.setItem(deletedKey(system),data);
+  if(localStorage.getItem(deletedKey(system))!==data)throw Error('Exclusão não confirmada');
  }
- function read(){
-   try{const list=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(list)?list.filter(valid).filter(x=>!readDeletedIds().has(x.id)).map(normalize):[];}
+ function read(system=librarySystem){
+   try{const list=JSON.parse(localStorage.getItem(libraryKey(system))||'[]'),deleted=readDeletedIds(system);return Array.isArray(list)?list.filter(valid).filter(x=>!deleted.has(x.id)).map(normalize):[];}
    catch(error){console.warn('NEX: falha ao ler homebrews',error);return [];}
  }
- function write(items){
+ function write(items,system=librarySystem){
    if(!Array.isArray(items)||items.length>300||!items.every(valid))throw Error('Biblioteca inválida');
-   const deleted=readDeletedIds();
+   const deleted=readDeletedIds(system);
    const value=JSON.stringify(items.filter(x=>!deleted.has(x.id)).map(normalize));
-   localStorage.setItem(KEY,value);
-   if(localStorage.getItem(KEY)!==value)throw Error('Gravação não confirmada');
+   localStorage.setItem(libraryKey(system),value);
+   if(localStorage.getItem(libraryKey(system))!==value)throw Error('Gravação não confirmada');
  }
  const mount=$('nex51AdvancedMount'),sheet=$('nex51SheetMount');
  if(!mount||!sheet)return;
@@ -1580,12 +1583,12 @@
    return '<article class="nex52-card nex52-card-'+(item.type==='npc'?'npc':threat?'threat':item.type==='ritual'?'ritual':item.type==='item'?'item':'ability')+'"'+theme+'>'+
     portrait+'<div class="nex52-card-data"><strong>'+esc(item.name)+'</strong>'+tag+'<span>'+esc(details[0])+'</span><span>'+esc(details[1])+'</span></div>'+
     '<div class="nex52-card-controls"><button type="button" data-nex52-settings="'+esc(item.id)+'" class="nex52-gear" aria-label="Opções para '+esc(item.name)+'" aria-expanded="false">⚙</button>'+
-    '<div class="nex52-settings" data-nex52-menu="'+esc(item.id)+'" hidden><button type="button" data-nex52-share="'+esc(item.id)+'">Compartilhar</button><button type="button" data-nex52-delete="'+esc(item.id)+'">Excluir</button></div>'+
+    '<div class="nex52-settings" data-nex52-menu="'+esc(item.id)+'" hidden>'+(librarySystem===SYSTEMS[0]?'<button type="button" data-nex52-share="'+esc(item.id)+'">Compartilhar</button>':'')+'<button type="button" data-nex52-delete="'+esc(item.id)+'">Excluir</button></div>'+
     '<button type="button" class="nex52-open" data-nex52-edit="'+esc(item.id)+'">Editar</button></div></article>';
  }
  function targetOptions(){
    const sel=$('nex51Target');const previous=sel.value;
-   const agents=api()?.ready()?api().listAgents():[];
+   const agents=librarySystem===SYSTEMS[0]&&api()?.ready()?api().listAgents():[];
    const power=opened?read().find(x=>x.id===opened):null;
    const limited=power&&['poder_geral','poder','habilidade'].includes(power.type)&&!['Geral','Livre'].includes(power.className);
    sel.innerHTML='<option value="">Selecione um personagem</option>'+agents.map(a=>{
@@ -1688,7 +1691,7 @@
      (item.type==='item'&&item.category==='Itens Amaldiçoados'&&item.cursedKind==='Munições Amaldiçoadas'?'<p>'+esc(item.cursedAmmoType)+' · '+esc(item.cursedAmmoBonus)+'</p>':'')+
      (item.type==='item'&&item.category==='Itens Amaldiçoados'&&item.cursedKind==='Acessórios Amaldiçoados'?'<p>'+esc(item.cursedAccessoryType)+' · '+esc(item.cursedAccessoryBenefit)+'</p>':'')+
      (item.type==='item'&&item.customImprovements?.length?'<h4>Melhorias</h4><p>'+item.customImprovements.map(esc).join(' · ')+'</p>':'')+ritualDetails(item)+trailDetails(item);
-   targetOptions();$('nex52Apply').hidden=(item.type==='melhoria'||item.type==='maldicao'||isThreatType(item.type));$('nex51Target').closest('label').hidden=item.type==='melhoria'||item.type==='maldicao'||isThreatType(item.type);const d=$('nex52Detail');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
+   targetOptions();$('nex52Apply').hidden=librarySystem!==SYSTEMS[0]||item.type==='melhoria'||item.type==='maldicao'||isThreatType(item.type);$('nex51Target').closest('label').hidden=librarySystem!==SYSTEMS[0]||item.type==='melhoria'||item.type==='maldicao'||isThreatType(item.type);const d=$('nex52Detail');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
  }
  $('nex51Type').addEventListener('change',editorFields);
   $('nexHbBonusType').addEventListener('change',()=>{$('nexHbBonusSkillField').hidden=$('nexHbBonusType').value!=='pericia';});
@@ -2009,7 +2012,7 @@
      if(group==='paranormal'){paranormalSection=record.type==='maldicao'?'maldicoes':'itens';cursedKind=record.cursedKind||'Itens Paranormais';}
      if(group==='habilidades'){const category=Object.keys(SKILL_TABS).find(k=>SKILL_TABS[k].includes(record.type));if(category)skillTab=category;}
      closeEditor();renderLibrary();
-     if(record.type==='origem')document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));
+     if(librarySystem===SYSTEMS[0]&&record.type==='origem')document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));
      message(editing?'Homebrew atualizado. Fichas já associadas continuam com a versão anterior.':'Homebrew salvo!');
    }catch(error){console.error(error);message('Falha ao salvar o homebrew neste dispositivo.');}
    }catch(error){
@@ -2038,6 +2041,7 @@
    if(btn.dataset.nex52View)view(item);
  });
  $('nex52Apply').addEventListener('click',()=>{
+   if(librarySystem!==SYSTEMS[0])return;
    const item=read().find(x=>x.id===opened),agentId=$('nex51Target').value;
    if(!item||!agentId){message('Selecione um personagem antes de adicionar.');return;}
    try{
@@ -2051,10 +2055,45 @@
    try{api().detach(b.dataset.nex52Detach);renderSheet();message('Homebrew removido da ficha.');}
    catch(error){console.error(error);message('Não foi possível remover o homebrew.');}
  });
- window.NEX51={renderLibrary,renderSheet,readLibrary:read,
+ 
+ function migrateLegacy(system){
+  if(system===SYSTEMS[0])return;
+  const dest=libraryKey(system),marker=dest+':legacyImported';
+  if(localStorage.getItem(marker))return;
+  const legacyKey=system==='Argus D20'?'d20x_argus_homebrew_v1':'d20x_universal_records:'+encodeURIComponent(system)+':homebrew';
+  const raw=JSON.parse(localStorage.getItem(legacyKey)||'[]');
+  if(!Array.isArray(raw))return;
+  const current=read(system),seen=new Set(current.map(x=>x.id)),deleted=readDeletedIds(system);
+  const types={'Ameaças':'ameaca','Criatura':'ameaca','NPC':'npc','NPCs':'npc','Habilidades':'habilidade','Origens':'origem','Poderes Gerais':'poder_geral','Poderes Paranormais':'poder_paranormal','Trilhas':'trilha','Itens':'item','Armas':'item','Munições':'item','Proteções':'item','Itens Gerais':'item','Itens Amaldiçoados':'item','Melhorias':'melhoria','Maldições':'maldicao','Magias':'ritual','Geral':'item'};
+  for(const [index,x] of raw.entries()){
+   if(!x||typeof x!=='object'||!String(x.name||'').trim())continue;
+   const rawId=String(x.id||index),id='legacy_'+rawId.replace(/[^\w-]/g,'_').slice(0,85);
+   if(seen.has(id)||deleted.has(id))continue;
+   const type=types[x.category]||'habilidade';
+   const attrs=typeof x.attributes==='object'&&x.attributes?x.attributes:Object.fromEntries(String(x.attributes||'').split('\n').map(v=>v.split(':')).filter(v=>v.length===2).map(([k,v])=>[k.trim(),v.trim()]));
+   const attributeMap=Object.fromEntries(Object.entries(attrs).map(([k,v])=>[k.toLowerCase(),v]));
+   const notes=[x.note??x.notes??x.description,x.type&&'Tipo: '+x.type,x.level&&'Nível / referência: '+x.level,x.pm!==''&&x.pm!=null?'Recurso: '+x.pm:'',x.attributes&&'Atributos anteriores: '+(typeof x.attributes==='object'?Object.entries(x.attributes).map(([k,v])=>k+': '+v).join(' · '):x.attributes),x.attacks&&'Ações: '+x.attacks,x.abilities&&'Habilidades: '+x.abilities,x.saves&&'Testes: '+x.saves,x.skills&&'Perícias: '+x.skills].filter(Boolean).join('\n\n');
+   const record=normalize({id,type,name:String(x.name),description:notes,image:x.photo||x.image,category:type==='item'?canonicalCategory(x.category):'Geral',creatureType:x.type,size:x.size,threatSheet:{attributes:attributeMap,pv:x.pv,defense:x.defense,deslocamento:x.movement,resistencias:x.resistances,imunidades:x.immunities,vulnerabilidades:x.weaknesses,habilidades:x.abilities,notas:[x.attacks,x.saves,x.skills].filter(Boolean).join('\n')}});
+   current.push(record);seen.add(id);
+  }
+  if(current.length>300)throw Error('Biblioteca anterior excede o limite; dados originais preservados.');
+  if(raw.length)write(current,system);
+  localStorage.setItem(marker,'1');
+ }
+ function setLibrarySystem(system){
+  if(!SYSTEMS.includes(system)||system===librarySystem)return;
+  closeDialog();closeEditor();
+  librarySystem=system;
+  mount.dataset.homebrewSystem=system;
+  tab='ameacas';skillTab='origens';itemTab='Armas';paranormalSection='itens';cursedKind='Itens Paranormais';ritualFilter='Todas';$('nex51Search').value='';
+  let warning='';try{migrateLegacy(system)}catch(error){console.warn(error);warning='Não foi possível importar a biblioteca anterior. Os registros originais foram preservados.'}
+  renderLibrary();message(warning);
+ }
+
+ window.NEX51={renderLibrary,renderSheet,setLibrarySystem,readLibrary:()=>read(SYSTEMS[0]),readSystemLibrary:system=>read(system),
   importHomebrews:(items,shareId,authorUid)=>{
    if(!Array.isArray(items)||!items.length||items.length>20||typeof shareId!=='string')throw Error('Pacote inválido');
-   const current=read(),next=current.slice(),deleted=readDeletedIds(),added=[];
+   const current=read(SYSTEMS[0]),next=current.slice(),deleted=readDeletedIds(SYSTEMS[0]),added=[];
    for(const incoming of items){
     if(!incoming||!valid(incoming))throw Error('Homebrew compartilhado inválido');
     if(current.some(x=>x.originShareId===shareId&&x.originItemId===incoming.id))continue;
@@ -2064,7 +2103,7 @@
     next.push(copy);added.push(copy);
    }
    if(added.length){
-    write(next);
+    write(next,SYSTEMS[0]);
     renderLibrary();
     document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));
     window.dispatchEvent(new Event('nex-auto-local-change'));
@@ -2086,5 +2125,5 @@
    const url=new URL(location.href);url.searchParams.delete('createNpc');history.replaceState(history.state,'',url);
   },{once:true});
  }
- resetForm();renderLibrary();
+ mount.dataset.homebrewSystem=librarySystem;resetForm();renderLibrary();
 })();
