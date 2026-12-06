@@ -746,19 +746,19 @@ window.NEX_SAH={
       "Bibliotecário": [
         [
           "Conhecimento Prático",
-          "NEX 10% — por 2 PE, use INT como atributo-base de perícia, exceto Luta e Pontaria. Se já tiver Conhecimento Aplicado, reduza o custo dessa habilidade em 1 PE em vez disso."
+          "NEX 10% — Ao fazer um teste de perícia, você pode gastar 2 PE para usar Intelecto (INT) no lugar do atributo original. Não se aplica a Luta ou Pontaria. Se possuir Conhecimento Aplicado, em vez deste efeito, o custo de Conhecimento Aplicado passa de 2 PE para 1 PE."
         ],
         [
           "Leitor Contumaz",
-          "NEX 40% — cada dado da ação Ler vira d8 e pode beneficiar qualquer perícia. Ao aplicar o bônus, 2 PE acrescentam um d8."
+          "NEX 40% — Quando realizar a ação Ler, use d8 no lugar dos dados originais da leitura. O bônus obtido pode ser aplicado a qualquer perícia. Ao usar esse bônus em um teste, você pode gastar 2 PE para acrescentar mais 1d8 ao bônus."
         ],
         [
           "Rato de Biblioteca",
-          "NEX 65% — uma vez por cena, em local com muitos livros, alguns minutos ou uma rodada de investigação permitem receber os benefícios de Ler ou Revisar Caso."
+          "NEX 65% — Uma vez por cena, em um local com muitos livros, você pode dedicar alguns minutos à leitura (ou uma rodada durante uma cena de investigação) para receber os benefícios de uma das ações: Ler ou Revisar Caso."
         ],
         [
           "A Força do Saber",
-          "NEX 99% — INT +1. Some INT ao total de PE e selecione uma perícia para usar INT como atributo-base."
+          "NEX 99% — Aumente seu Intelecto (INT) em +1. Some o valor de INT ao seu total de PE. Escolha uma perícia: ela passa a usar Intelecto como atributo-base."
         ]
       ],
       "Perseverante": [
