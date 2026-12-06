@@ -4032,6 +4032,11 @@ function renderAttacks(){const list=$('attacksList');if(list)list.innerHTML='';}
 function renderInventory(){ $('inventoryList').innerHTML=state.items.length?state.items.map(i=>`<div class="item" data-item-id="${escapeHtml(i.id)}"><div class="item-head"><strong>${escapeHtml(i.name||'Item')}</strong><button class="btn sm" data-delete-item="${escapeHtml(i.id)}">Excluir</button></div><div class="item-grid"><div class="field"><label>Nome</label><input data-item-field="name" value="${escapeHtml(i.name||'')}"></div><div class="field"><label>Quantidade</label><input type="number" min="0" data-item-field="quantity" value="${clamp(int(i.quantity),0,9999)}"></div><div class="field"><label>Detalhes</label><input data-item-field="detail" value="${escapeHtml(i.detail||'')}"></div></div></div>`).join(''):'<p class="hint">Inventário vazio.</p>';}
 function renderPortrait(){const box=$('portraitPreview'); if(!box) return; if(state.photo){box.innerHTML='<img src="'+escapeHtml(state.photo)+'" alt="Foto do personagem">';}else{box.innerHTML='<svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>';}}
 function renderFields(){document.querySelectorAll('[data-field]').forEach(el=>{let k=el.dataset.field;el.value=k==='autoRules'?String(state.autoRules!==false):(state[k]??'');});const classSelect=$('class');if(classSelect){const mundane=classSelect.querySelector('option[value="Mundano"],option:last-child');if(mundane)mundane.hidden=int(state.nex)!==0;classSelect.disabled=int(state.nex)===0;}renderPortrait();renderStats();renderAttributes();renderSkills();renderAttacks();renderInventory();}
+function d20xGraphicRollDice(values,chosen){
+ if(!Array.isArray(values)||!values.length)return '';
+ const selected=values.indexOf(chosen);
+ return '<div class="d20x-graphic-roll" aria-label="Dados rolados">'+values.map((v,i)=>'<span class="d20x-graphic-die'+(i===selected?' is-chosen':'')+'" title="Dado '+(i+1)+': '+Number(v)+(i===selected?' — resultado utilizado':'')+'"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="die-shell" d="M32 3 59 18 59 46 32 61 5 46 5 18Z"/><path class="die-lines" d="M32 3 17 43 47 43 32 3 M5 18 17 43 5 46 M59 18 47 43 59 46 M17 43 32 61 47 43"/><text x="32" y="34" text-anchor="middle" dominant-baseline="central">'+Number(v)+'</text></svg><span class="d20x-graphic-sr">'+Number(v)+(i===selected?' selecionado':'')+'</span></span>').join('')+'</div>';
+}
 function logResult(label,expression,rolls,total){
  log.unshift({label,expression,rolls,total});log=log.slice(0,40);
  // A ficha da mesa reutiliza esta rolagem pronta, sem sortear dados novamente.
@@ -8201,6 +8206,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
  function show(button,title,math,detail,result,unavailable,chosenDie){
    const body=document.getElementById('nex25RollBody');
    body.innerHTML='<div class="nex25-result-top"><div class="nex25-roll-symbol" aria-hidden="true">⬢</div><div class="nex25-roll-info"><div class="nex25-roll-title">'+escapeHtml(title)+'</div><div class="nex25-roll-math">'+escapeHtml(math)+'</div><div class="nex25-roll-detail">'+escapeHtml(detail)+'</div></div><div class="nex25-result-number'+(unavailable?' nex25-unavailable':chosenDie===20?' nex26-critical':chosenDie===1?' nex26-fumble':'')+'">'+(unavailable?'—':String(result))+'</div></div>';
+   if(state.d20xGraphicDice===true&&!unavailable){const raw=String(detail).match(/\[([\d,\s]+)\]/);const values=raw?raw[1].split(',').map(v=>Number(v.trim())).filter(v=>Number.isInteger(v)&&v>=1&&v<=20):[];if(values.length)body.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,chosenDie));}
    pop.hidden=false;pop.classList.remove('nex25-above');
    const rect=button.getBoundingClientRect();
    const width=pop.offsetWidth, height=pop.offsetHeight;
@@ -9193,6 +9199,7 @@ const PARANORMAL=[
  function show(anchor,name,rolls,chosen,total,bonus){
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   document.getElementById('nexAttributeRollPopupBody').innerHTML='<div class="nex-attr-popup-line"><span class="nex-attr-popup-symbol"></span><div><div class="nex-attr-popup-name">'+esc(name)+'</div><div class="nex-attr-popup-detail">['+esc(rolls.join(', '))+'] '+(bonus?' + '+bonus:'')+'</div></div><span class="nex-attr-popup-total"><span>= </span><span style="color:'+(chosen===20?'#4ade80':chosen===1?'#ff5252':'#fff')+'">'+esc(total)+'</span></span></div>';
+  if(state.d20xGraphicDice===true)document.getElementById('nexAttributeRollPopupBody').insertAdjacentHTML('beforeend',d20xGraphicRollDice(rolls,chosen));
   popup.hidden=false;
   const rect=anchor.getBoundingClientRect(),width=popup.offsetWidth,height=popup.offsetHeight;
   popup.style.left=Math.max(8,Math.min(rect.left,innerWidth-width-8))+'px';
@@ -10264,10 +10271,22 @@ document.addEventListener('change',function(event){
 #sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element]>.nexv16-detail{background:rgba(8,7,10,.64)!important;color:#f2f2f4!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element] .nex-ability-description{background:transparent!important}
 </style>
-<style id="d20x-incursor-controls">#sheetScreen .d20x-incursor-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}#sheetScreen .d20x-incursor-controls>small{flex-basis:100%;color:#ddd}#sheetScreen .d20x-incursor-controls>label{flex:1 1 120px;min-width:0}#sheetScreen .d20x-incursor-controls button{background:#A92837!important;border-color:#A92837!important;color:#fff!important;flex:1 1 135px}#sheetScreen .d20x-incursor-controls button:disabled{opacity:.5}</style>
+<style id="d20x-graphic-dice-style">
+.d20x-graphic-roll{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px;max-height:180px;overflow:auto}
+.d20x-graphic-die{display:block;position:relative;width:46px;height:46px;flex:0 0 46px}
+.d20x-graphic-die svg{display:block;width:100%;height:100%}
+.d20x-graphic-die .die-shell{fill:#222328;stroke:#666873;stroke-width:2}
+.d20x-graphic-die .die-lines{fill:none;stroke:#666873;stroke-width:1;opacity:.65}
+.d20x-graphic-die text{fill:#f5f5f5;font-size:20px;font-weight:800;paint-order:stroke;stroke:#222328;stroke-width:3px}
+.d20x-graphic-die.is-chosen .die-shell{fill:#702330;stroke:#ec596c;stroke-width:3}
+.d20x-graphic-die.is-chosen .die-lines{stroke:#ec596c}
+.d20x-graphic-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#d20xAttrArtDialog #d20xGraphicDice{appearance:auto;width:17px!important;height:17px!important;min-width:17px!important;accent-color:#a92837}
+#d20xSettingsDice{padding:10px 0}
+</style><style id="d20x-incursor-controls">#sheetScreen .d20x-incursor-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}#sheetScreen .d20x-incursor-controls>small{flex-basis:100%;color:#ddd}#sheetScreen .d20x-incursor-controls>label{flex:1 1 120px;min-width:0}#sheetScreen .d20x-incursor-controls button{background:#A92837!important;border-color:#A92837!important;color:#fff!important;flex:1 1 135px}#sheetScreen .d20x-incursor-controls button:disabled{opacity:.5}</style>
 <dialog id="d20xAttrArtDialog" aria-labelledby="d20xAttrArtTitle">
 <div class="d20x-art-head"><strong id="d20xAttrArtTitle">Configurações da ficha</strong><button class="d20x-art-close" id="d20xAttrArtClose" type="button" aria-label="Fechar">×</button></div>
-<div class="d20x-settings-tabs" role="group" aria-label="Configurações"><button type="button" data-d20x-settings-tab="art" aria-pressed="true">Atributos</button><button type="button" data-d20x-settings-tab="rules" aria-pressed="false">Regras opcionais</button></div>
+<div class="d20x-settings-tabs" role="group" aria-label="Configurações"><button type="button" data-d20x-settings-tab="art" aria-pressed="true">Atributos</button><button type="button" data-d20x-settings-tab="rules" aria-pressed="false">Regras opcionais</button><button type="button" data-d20x-settings-tab="dice" aria-pressed="false">Dados</button></div><section id="d20xSettingsDice" hidden><h3>Visual das rolagens</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xGraphicDice"><span>Exibir dados D20 gráficos</span></label><p>Mostra os dados de atributos e perícias com o resultado utilizado em vermelho. Não altera as rolagens.</p><div id="d20xGraphicDicePreview"></div></section>
 <section id="d20xSettingsArt">
 <div class="d20x-settings-tabs" role="group" aria-label="Categorias de temas"><button type="button" data-d20x-art-category="standard" aria-pressed="true">Padrão</button><button type="button" data-d20x-art-category="custom" aria-pressed="false">Personalizados</button></div>
 <div class="d20x-art-grid" id="d20xAttrArtOptions"></div>
@@ -10831,7 +10850,8 @@ resetButton.addEventListener('click',()=>{if(!draft||draftOwner!==state)return;d
 by('d20xCustomCancel').addEventListener('click',()=>{discard();feedback.textContent='Edição cancelada.';});
 saveButton.addEventListener('click',()=>{if(!draft||draftOwner!==state||!validImage(draft.image)||!draft.name.trim()||importButton.disabled)return;const rows=customs(),existing=rows.findIndex(t=>t.id===draft.id);if(existing<0&&rows.length>=MAX_CUSTOM){feedback.textContent='Limite de 10 temas por ficha.';return;}const name=draft.name.trim().slice(0,60);const id=existing>=0?rows[existing].id:customKey+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));const item={id,name,image:draft.image,pos:positions(draft.pos)};if(existing>=0)rows[existing]=item;else rows.push(item);store(rows);state.d20xAttributeTheme=id;apply();if(reportSave('Tema salvo e aplicado.')){draft=null;draftOwner=null;}else draft.id=id;draw();});
 list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(draft){feedback.textContent='Salve ou cancele a edição antes de escolher outro tema.';return;}const rows=customs(),id=b.dataset.customUse||b.dataset.customEdit||b.dataset.customDelete,t=rows.find(x=>x.id===id);if(!t)return;if(b.dataset.customEdit){begin(t);return;}if(b.dataset.customDelete){if(!confirm('Excluir o tema '+t.name+'?'))return;store(rows.filter(x=>x.id!==id));if(state.d20xAttributeTheme===id)state.d20xAttributeTheme='padrao';apply();draw();reportSave('Tema excluído.');return;}store(rows);state.d20xAttributeTheme=id;apply();draw();reportSave('Tema aplicado.');});
-function settingsTab(key){document.getElementById('d20xSettingsArt').hidden=key!=='art';document.getElementById('d20xSettingsRules').hidden=key!=='rules';dialog.querySelectorAll('[data-d20x-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSettingsTab===key)));}
+function settingsTab(key){document.getElementById('d20xSettingsDice').hidden=key!=='dice';if(key==='dice'){by('d20xGraphicDice').checked=state.d20xGraphicDice===true;by('d20xGraphicDicePreview').innerHTML=d20xGraphicRollDice([10,3,17],17);}document.getElementById('d20xSettingsArt').hidden=key!=='art';document.getElementById('d20xSettingsRules').hidden=key!=='rules';dialog.querySelectorAll('[data-d20x-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSettingsTab===key)));}
+by('d20xGraphicDice').addEventListener('change',e=>{state.d20xGraphicDice=e.target.checked;save();});
 dialog.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-settings-tab]');if(b)settingsTab(b.dataset.d20xSettingsTab);const cat=e.target.closest('[data-d20x-art-category]');if(cat)artCategory(cat.dataset.d20xArtCategory);});
 toggle.addEventListener('click',()=>{if(dialog.open)return;draft=null;draftOwner=null;draw();artCategory(selected().custom?'custom':'standard');feedback.textContent='';settingsTab('art');renderStats();dialog.showModal()});
 document.getElementById('d20xAttrArtClose').addEventListener('click',()=>dialog.close());
