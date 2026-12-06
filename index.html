@@ -2553,6 +2553,15 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #n16AbilityList [data-nex-ability-id] .d20x-auto-organized :is(button,select,input):focus-visible{outline:2px solid #e26979!important;outline-offset:2px}
 @media(max-width:520px){#n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-auto-organized:not(.d20x-special-attack-layout){grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))!important;gap:7px!important}#n16AbilityList [data-nex-ability-id] .d20x-auto-organized:not(.d20x-special-attack-layout) :is(select,button,input:not([type=checkbox]):not([type=radio]):not([type=range])){min-height:40px!important;height:auto!important}}
 </style>
+<style id="d20x-knowledge-controls-layout">
+#sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-knowledge-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:end!important;gap:8px!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-knowledge-controls>.actions{display:flex!important;align-items:stretch!important;margin:0!important;padding:0!important;min-width:0}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-knowledge-controls>label>select,#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-knowledge-controls>.actions>button{height:40px!important;min-height:40px!important;width:100%!important;min-width:0;box-sizing:border-box!important;margin:0!important;padding:4px 8px!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-knowledge-controls>.actions>button{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.25!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-knowledge-controls>.d20x-knowledge-status{grid-column:1/-1;font-size:12px;line-height:1.4;color:#e9d7de;overflow-wrap:anywhere}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-knowledge-controls>small{grid-column:1/-1}
+@media(max-width:360px){#sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-knowledge-controls{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 <style id="d20x-paramedico-layout">
 #sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-paramedico-box{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;min-width:0}
 #sheetScreen #n16AbilityList .d20x-paramedico-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px;min-width:0}
@@ -5694,7 +5703,9 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   SKILL_DATA.map(([name,attr])=>{
    const skill=state.skills[name]||{attr,training:0};
    const training=int(skill.training),other=int(skill.other),official=nexOfficialPassiveBonuses();
-   const effectiveAttr=(nexHasSheetPower('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[name])||(nexTrailIs('Especialista','Bibliotecário',99)&&state.nexAutoChoices?.forcaSaberSkill===name?'int':name==='Intimidação'&&nexHasSheetPower('Valentão')&&state.nexAutoChoices?.valentaoForce?'for':name==='Ocultismo'&&nexHasSheetPower('Olhar Sinistro')?'pre':name==='Vontade'&&official.rational?'int':(skill.attr||attr));
+   const pending=state.nexAutoPending;
+   const preparedAttr=pending?.kind==='skill'&&pending.skill===name&&Object.prototype.hasOwnProperty.call(n16SkillAttr,pending.attributeOverride)?pending.attributeOverride:'';
+   const effectiveAttr=preparedAttr||(nexHasSheetPower('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[name])||(nexTrailIs('Especialista','Bibliotecário',99)&&state.nexAutoChoices?.forcaSaberSkill===name?'int':name==='Intimidação'&&nexHasSheetPower('Valentão')&&state.nexAutoChoices?.valentaoForce?'for':name==='Ocultismo'&&nexHasSheetPower('Olhar Sinistro')?'pre':name==='Vontade'&&official.rational?'int':(skill.attr||attr));
    const resistance=0; // Reflexos Defensivos já está em nexOfficialSkillBonus.
    const total=training+other+(nexItemBonuses().skills[name]||0)+(nexHomebrewBonuses().pericia||0)+(nexHomebrewBonuses()[({Iniciativa:'iniciativa',Fortitude:'fortitude',Reflexos:'reflexos',Vontade:'vontade'})[name]]||0)+resistance+(name==='Iniciativa'?official.initiative:0)+nexOfficialSkillBonus(name)+nexOfficialGrantedSkillBonus(name,training);
    return `<div class="nexv16-skill-row ${training>0||nexOfficialGrantedSkillBonus(name,training)>=5?'trained':''}">
@@ -5702,7 +5713,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
        <button class="nex-skill-dice-button" type="button" title="Rolar teste de ${escape(name)}" aria-label="Rolar teste de ${escape(name)}" data-nex-skill-roll="${escape(name)}"><img src="${NEX_SKILL_DICE_ICON}" alt="" aria-hidden="true"></button>
        <span>${escape(name)}${skillOnly.has(name)?'*':''}${skillLoad.has(name)?'+':''}</span>
      </div>
-     <select class="nexv16-attr nex-attr-skill-picker" style="appearance:none!important;-webkit-appearance:none!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:center!important;text-align-last:center!important;width:100%!important;min-width:0!important;max-width:100%!important" data-nex-skill-attr="${escape(name)}" aria-label="Atributo de ${escape(name)}" title="Trocar atributo da perícia">
+     <select class="nexv16-attr nex-attr-skill-picker" style="appearance:none!important;-webkit-appearance:none!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:center!important;text-align-last:center!important;width:100%!important;min-width:0!important;max-width:100%!important" data-nex-skill-attr="${escape(name)}" aria-label="Atributo de ${escape(name)}" ${preparedAttr?'disabled':''} title="${escape(preparedAttr?pending.name+': '+n16SkillAttr[preparedAttr]+' até rolar esta perícia.':'Trocar atributo da perícia')}">
        ${Object.entries(n16SkillAttr).map(([key,short])=>`<option value="${key}" ${effectiveAttr===key?'selected':''}>${short}</option>`).join('')}
      </select>
      <span class="nexv16-total" title="${escape([nexSkillRowsText(nexSkillNamedModifiers(name,training)),nexSkillRowsText([...nexOfficialExtraSkillRows(name),...d20xConditionDiceRows(name,effectiveAttr)],'d20')].filter(Boolean).join(' · '))}">(${total>=0?'+':''}${total})</span>
@@ -7020,6 +7031,15 @@ function abilityRecords(){
    const blocked=Boolean(pending)||nexAutoPeriodUsed(spec)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||options.length===0;
    const target=active?pending.skill:'';
    const label=spec.replaceWith?'Usar '+spec.replaceWith:spec.attributeOverride?'Usar Intelecto':'Ativar '+(spec.bonusDie?' +1d'+spec.bonusDie:spec.extraDice?' +'+spec.extraDice+'d20':spec.bonus?'+'+spec.bonus:'efeito');
+   if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
+     return '<div class="nex-auto-effect d20x-knowledge-controls"><label>Teste da habilidade <select data-nex-auto-skill aria-label="Perícia deste efeito" '+(active?'disabled':'')+'>'+
+       options.map(name=>'<option value="'+escape(name)+'" '+(name===target?'selected':'')+'>'+escape(name)+'</option>').join('')+
+       '</select></label><div class="actions">'+
+       (active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar e devolver PE</button>':
+         '<button type="button" class="btn sm primary" data-nex-auto-activate="'+escape(spec.id)+'" '+(blocked?'disabled':'')+'>'+escape(label)+' ('+spec.cost+' PE)</button>')+
+       '</div>'+(active?'<strong class="d20x-knowledge-status" role="status">Preparado para '+escape(target)+' usando INT</strong>':'')+
+       '<small>O efeito será usado no próximo teste da perícia selecionada.</small></div>';
+   }
    return '<div class="nex-auto-effect'+(active&&spec.id==='ecletico'?' d20x-ecletico-prepared':'')+'"><label>Teste da habilidade <select data-nex-auto-skill aria-label="Perícia deste efeito">'+
       options.map(name=>'<option value="'+escape(name)+'" '+(name===target?'selected':'')+'>'+escape(name)+'</option>').join('')+
       '</select></label><div class="actions">'+
@@ -9162,6 +9182,8 @@ const PARANORMAL=[
   if(!select)return;
   const name=select.dataset.nexSkillAttr;
   const valid=['agi','for','int','pre','vig'];
+   const pending=state.nexAutoPending;
+   if(pending?.kind==='skill'&&pending.skill===name&&valid.includes(pending.attributeOverride)){select.value=pending.attributeOverride;return;}
   if(!state.skills?.[name]||!valid.includes(select.value))return;
   state.skills[name].attr=select.value;
   save();
