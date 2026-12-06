@@ -2976,7 +2976,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 </style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
-<script src="d20x-sobrevivendo-ao-horror.js?v=20261206bibliotecario"></script>
+<script src="d20x-sobrevivendo-ao-horror.js?v=20261206perseverante"></script>
 <script src="d20x-arquivos-secretos.js?v=20261129equipmentfix1"></script>
 <header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div></header>
 <nav class="nex-ref-nav" aria-label="Navegação principal">
@@ -6414,7 +6414,7 @@ function abilityRecords(){
  function nexBatchSkillControl(a){
    const spec=nexAutoActivationSpec(a);if(!spec)return '';
    const opts=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec.id;
-   return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar efeito</button>':'<button type="button" class="btn sm" data-nex-auto-activate="'+escape(spec.id)+'" '+(pending||nexAutoPeriodUsed(spec)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||opts.length===0?'disabled':'')+'>Preparar '+escape(spec.replaceWith?'teste com '+spec.replaceWith:'+'+spec.bonus)+(spec.cost?' · '+spec.cost+' '+(spec.resource==='san'?'SAN':'PE'):'')+'</button>')+'<small>'+escape(spec.note||'')+'</small></div>';
+   return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar efeito</button>':'<button type="button" class="btn sm" data-nex-auto-activate="'+escape(spec.id)+'" '+(pending||nexAutoPeriodUsed(spec)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||opts.length===0?'disabled':'')+'>Preparar '+escape(spec.replaceWith?'teste com '+spec.replaceWith:spec.extraDice?'+'+spec.extraDice+'d20':'+'+spec.bonus)+(spec.cost?' · '+spec.cost+' '+(spec.resource==='san'?'SAN':'PE'):'')+'</button>')+'<small>'+escape(spec.note||'')+'</small></div>';
  }
  // Extensão de automações: cada ação valida a habilidade, recursos e período da ficha.
  const nexBatch50Specs={
@@ -6726,6 +6726,12 @@ function abilityRecords(){
      return '<div class="nex-auto-effect">'+controls+'</div>';
    }
    if(a.homebrew||/homebrew/i.test(a.source))return '';
+   if(/^Trilha: Perseverante/.test(a.source)){
+     const S=state.nexAutoSceneUses||{},R=state.nexAutoRoundUses||{},btn=(key,label,off=false)=>'<button type="button" class="btn sm nex-activation-red" data-nex-auto-resource="'+key+'" '+(off?'disabled':'')+'>'+label+'</button>',reset=(key)=>'<button type="button" class="btn sm d20x-biblio-reset" data-nex-auto-resource="'+key+'" title="Reiniciar contador" aria-label="Reiniciar contador">↻</button>',counter=(label,n,max,key)=>'<div class="d20x-biblio-uses"><strong>'+label+': '+n+'/'+max+'</strong>'+reset(key)+'</div>',wrap=html=>'<div class="nex-auto-effect d20x-biblio-controls">'+html+'</div>';
+     if(a.name==='Fuga Obstinada'){const fails=Math.min(4,Number(S.persevFails)||0);return wrap('<small>Prepare +1d20 gratuitamente para cada teste de fuga. Em perseguição, registre as falhas confirmadas pelo mestre.</small>'+counter('Falhas na perseguição',fails,4,'persevFugaReset')+btn('persevFugaFail','Registrar falha',fails>=4)+(fails>=4?'<small>Limite atingido: confirme a captura com o mestre.</small>':'') )+nexBatchSkillControl(a);}
+     if(a.name==='Determinação Inquestionável'){const names=[...new Set((state.d20xConditions||[]).map(x=>x.name))].filter(n=>['Abalado','Apavorado','Atordoado','Confuso','Fascinado','Paralisado','Pasmo','Perturbado','Frustrado','Esmorecido'].includes(n)),used=!!S.determinacao,cost=d20xConditionCost(5);return wrap(counter('Usos por cena',used?1:0,1,'persevDetReset')+'<label>Condição ativa<select data-nex-auto-resource-kind '+(used||!names.length?'disabled':'')+'>'+names.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label>'+btn('persevDet','Remover condição · '+cost+' PE',used||!names.length||Number(state.peCurrent)<cost)+'<small>Ação padrão. Confirme com o mestre se a origem da condição permite removê-la.</small>');}
+     if(a.name==='Só Mais um Passo...'){const used=!!R['b100:Só Mais um Passo...'];return wrap(counter('Usos por rodada',used?1:0,1,'persevPassoReset')+'<small>Quando um dano elegível reduziria seus PV a zero, a ficha oferece a opção de gastar 5 PE e permanecer com 1 PV. Dano massivo não permite o uso.</small>');}
+   }
    if(/^Trilha: Atirador de Elite/.test(a.source)){
      const R=state.nexAutoRoundUses||{},eligible=(state.items||[]).filter(i=>i.equipped===true&&i.category==='Arma'&&Number(i.quantity??1)>0),detail=i=>window.NEX_ITEM_EDITOR?.weaponDetails?.(i)||i.nexInfo||{},opts=(items)=>items.map(i=>'<option value="'+escape(String(i.id))+'">'+escape(i.name)+'</option>').join(''),button=(key,label,disabled=false)=>'<button class="btn sm nex-activation-red" type="button" data-nex-auto-resource="'+key+'" '+(disabled?'disabled':'')+'>'+label+'</button>',wrap=(html)=>'<div class="nex-auto-effect">'+html+'</div>';
      if(a.name==='Mira de Elite')return wrap('<small>Proficiência: armas de balas longas · Bônus no dano de jogo: +'+Math.max(0,Number(state.attributes?.int)||0)+' (Intelecto). Aplicação passiva apenas nos itens elegíveis.</small>');
@@ -7233,7 +7239,17 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    if(nextScene){state.nexLastSkillRoll=null;state.nexTrailLastMelee=null;state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.nexAutoTaticaReserve=0;state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;}
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
-      if(key==='ratoReset'){if(!nexTrailIs('Especialista','Bibliotecário',65))return;if(state.nexAutoSceneUses){delete state.nexAutoSceneUses.ratoBiblioteca;delete state.nexAutoSceneUses.ratoRevisar;}save();renderStats();return;}
+      if(['persevFugaReset','persevFugaFail','persevDetReset','persevDet','persevPassoReset'].includes(key)){
+         const min=key.startsWith('persevFuga')?40:key==='persevPassoReset'?99:65;if(!nexTrailIs('Especialista','Perseverante',min))return;
+         const S=state.nexAutoSceneUses||(state.nexAutoSceneUses={}),R=state.nexAutoRoundUses||(state.nexAutoRoundUses={});
+         if(key==='persevFugaReset')delete S.persevFails;
+         if(key==='persevFugaFail')S.persevFails=Math.min(4,(Number(S.persevFails)||0)+1);
+         if(key==='persevDetReset')delete S.determinacao;
+         if(key==='persevPassoReset')delete R['b100:Só Mais um Passo...'];
+         if(key==='persevDet'){const n=box.querySelector('[data-nex-auto-resource-kind]')?.value,cost=d20xConditionCost(5);if(S.determinacao||Number(state.peCurrent)<cost||!['Abalado','Apavorado','Atordoado','Confuso','Fascinado','Paralisado','Pasmo','Perturbado','Frustrado','Esmorecido'].includes(n)||!(state.d20xConditions||[]).some(x=>x.name===n))return;if(!confirm('O mestre confirmou que '+n+' pode ser removida por esta habilidade?'))return;state.peCurrent-=cost;state.d20xConditions=state.d20xConditions.filter(x=>x.name!==n);S.determinacao=true;logResult('Determinação Inquestionável',''+cost+' PE','Condição removida: '+n,1);}
+         save();renderStats();if(typeof renderSkills==='function')renderSkills();return;
+       }
+       if(key==='ratoReset'){if(!nexTrailIs('Especialista','Bibliotecário',65))return;if(state.nexAutoSceneUses){delete state.nexAutoSceneUses.ratoBiblioteca;delete state.nexAutoSceneUses.ratoRevisar;}save();renderStats();return;}
        if(key==='motivatorEnd'){if(!nexTrailIs('Especialista','Negociador',40))return;if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.motivatorDice;save();renderStats();return;}
      if(['eliteAim','eliteAimEnd','eliteImpact','eliteImpactEnd'].includes(key)){
        const aim=key.startsWith('eliteAim'),field=aim?'b100Aim':'b100Impact',min=aim?40:65;
@@ -9637,7 +9653,10 @@ body > #nexVttSheetClose[hidden]{display:none!important}
    const cost=-delta;
    const used=Math.min(t[key],cost);
    t[key]-=used;
-   state[field]=Math.max(0,original-(cost-used));
+   const next=Math.max(0,original-(cost-used));
+   if(key==='pv'&&original>0&&next===0&&nexTrailIs('Especialista','Perseverante',99)&&!state.nexAutoRoundUses?.['b100:Só Mais um Passo...']&&Number(state.peCurrent)>=d20xConditionCost(5)&&confirm('Dano reduziria seus PV a zero. O dano NÃO é massivo e o mestre confirmou que pode usar Só Mais um Passo...?')&&confirm('Gastar '+d20xConditionCost(5)+' PE para permanecer com 1 PV?')){
+     const price=d20xConditionCost(5);state.peCurrent-=price;state[field]=1;state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),'b100:Só Mais um Passo...':true};logResult('Só Mais um Passo...',''+price+' PE','Dano fatal evitado',1);
+   }else state[field]=next;
   }else if(delta>0){
    // Cura e recuperação não recriam pontos temporários já gastos.
    state[field]=Math.min(cap,original+delta);
