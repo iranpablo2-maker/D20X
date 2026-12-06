@@ -764,19 +764,19 @@ window.NEX_SAH={
       "Perseverante": [
         [
           "Soluções Improvisadas",
-          "NEX 10% — pague 2 PE para repetir um dado do teste recém-realizado e conservar o melhor resultado. Limite: uma vez por teste."
+          "NEX 10% — Após realizar um teste, você pode gastar 2 PE para rolar novamente um dos dados e conservar o resultado mais favorável. Escolha o dado do último teste na ficha. Pode usar esta habilidade apenas uma vez por teste."
         ],
         [
           "Fuga Obstinada",
-          "NEX 40% — +1d20 em testes de fuga, mesmo fora de perseguições. Como presa em perseguição, suporta até quatro falhas antes de ser alcançado."
+          "NEX 40% — Você recebe +1d20 em testes feitos para fugir, mesmo fora de uma cena de perseguição. Prepare gratuitamente o bônus para a perícia usada na fuga. Quando for a presa em uma perseguição, pode acumular até quatro falhas antes de ser alcançado."
         ],
         [
           "Determinação Inquestionável",
-          "NEX 65% — uma vez por cena, ação padrão e 5 PE removem do próprio personagem uma condição de medo, mental ou de paralisia, conforme exceções determinadas pelo mestre."
+          "NEX 65% — Uma vez por cena, você pode gastar uma ação padrão e 5 PE para remover de si uma condição de medo, mental ou de paralisia. Selecione uma condição ativa na ficha e confirme sua elegibilidade com o mestre. Algumas causas podem impedir a remoção."
         ],
         [
           "Só Mais um Passo...",
-          "NEX 99% — uma vez por rodada, gaste 5 PE para manter 1 PV quando o dano de jogo reduziria sua vida a zero, exceto dano massivo."
+          "NEX 99% — Uma vez por rodada, quando sofrer dano que reduziria seus PV a zero, você pode gastar 5 PE para permanecer com 1 PV. Não funciona contra dano massivo. Ao receber dano pela ficha, confirme se a habilidade pode ser utilizada antes de gastar os PE."
         ]
       ],
       "Muambeiro": [
