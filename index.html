@@ -2559,6 +2559,18 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen #n16AbilityList .d20x-biblio-controls :is(button,select){width:100%!important;min-width:0;min-height:40px!important;box-sizing:border-box;margin:0!important}
 #sheetScreen #n16AbilityList .d20x-biblio-controls .d20x-biblio-uses{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;flex-wrap:nowrap!important}
 #sheetScreen #n16AbilityList .d20x-biblio-controls .d20x-biblio-uses > strong{color:#e0445a!important;background:transparent!important;width:auto!important;flex:0 0 auto!important;margin:0!important}
+#sheetScreen #n16AbilityList .d20x-solucoes{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px!important}
+#sheetScreen #n16AbilityList .d20x-solucoes-dice{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important}
+#sheetScreen #n16AbilityList .d20x-solucoes-die{position:relative!important;display:block!important;width:54px!important;height:54px!important;min-width:0!important;margin:0!important;cursor:pointer}
+#sheetScreen #n16AbilityList .d20x-solucoes-die input,#sheetScreen #n16AbilityList .d20x-solucoes-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);opacity:0}
+#sheetScreen #n16AbilityList .d20x-solucoes-die svg{width:100%;height:100%;display:block;overflow:visible}
+#sheetScreen #n16AbilityList .d20x-solucoes-die .die-shell{fill:#222328;stroke:#666873;stroke-width:2}
+#sheetScreen #n16AbilityList .d20x-solucoes-die .die-lines{fill:none;stroke:#666873;stroke-width:1;opacity:.65}
+#sheetScreen #n16AbilityList .d20x-solucoes-die svg text{fill:#f5f5f5;font-size:20px;font-weight:800;paint-order:stroke;stroke:#222328;stroke-width:3px}
+#sheetScreen #n16AbilityList .d20x-solucoes-die input:checked+svg .die-shell{fill:#702330;stroke:#ec596c;stroke-width:3}
+#sheetScreen #n16AbilityList .d20x-solucoes-die input:checked+svg .die-lines{stroke:#ec596c}
+#sheetScreen #n16AbilityList .d20x-solucoes-die input:focus-visible+svg{outline:2px solid #ec596c;border-radius:6px}
+#sheetScreen #n16AbilityList .d20x-solucoes-die input:disabled+svg{opacity:.65;cursor:default}
 #sheetScreen #n16AbilityList .d20x-biblio-controls .d20x-biblio-uses > button.d20x-biblio-reset{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 26px!important;width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important;color:#e0445a!important;font-size:16px!important;line-height:1!important}
 @media(max-width:360px){#sheetScreen #n16AbilityList .d20x-biblio-controls .d20x-biblio-buttons{grid-template-columns:1fr}}
 #sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-knowledge-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:end!important;gap:8px!important}
@@ -6794,6 +6806,10 @@ function abilityRecords(){
    if(rrKinds[a.name]){
      const key=rrKinds[a.name],valid=last&&Array.isArray(last.rolls)&&!last.used?.[key]&&(key!=='mapaCeleste'||last.name==='Sobrevivência');
      const available=valid?last.rolls.map((v,i)=>({v,i})).filter(x=>key!=='percepcaoParanormal'||x.v<10):[];
+     if(key==='solucoes'){
+       const has=last&&Array.isArray(last.rolls)&&last.rolls.length,spent=!!last?.used?.solucoes,cost=d20xConditionCost(2);
+       return '<div class="nex-auto-effect d20x-solucoes"><small>'+(has?'Último teste: '+escape(last.name):'Realize um teste de perícia primeiro.')+'</small>'+(has?'<div class="d20x-solucoes-dice" role="group" aria-label="Escolher dado para repetir">'+last.rolls.map((v,i)=>'<label class="d20x-solucoes-die"><input type="radio" name="d20x-solucoes-die" data-nex-auto-resource-kind value="'+i+'" '+(i===0?'checked ':'')+(spent?'disabled':'')+'><svg viewBox="0 0 64 64" aria-hidden="true"><path class="die-shell" d="M32 3 59 18 59 46 32 61 5 46 5 18Z"/><path class="die-lines" d="M32 3 17 43 47 43 32 3 M5 18 17 43 5 46 M59 18 47 43 59 46 M17 43 32 61 47 43"/><text x="32" y="34" text-anchor="middle" dominant-baseline="central">'+escape(String(v))+'</text></svg><span class="d20x-solucoes-sr">Dado '+(i+1)+': '+escape(String(v))+'</span></label>').join('')+'</div>':'')+'<button type="button" class="btn sm nex-activation-red" data-nex-auto-resource="solucoes" '+(!valid||!available.length||Number(state.peCurrent)<cost?'disabled':'')+'>'+(spent?'Utilizada neste teste':'Repetir dado · '+cost+' PE')+'</button><small>'+(spent?'Faça um novo teste para utilizar novamente.':'Selecione um dado. O melhor resultado será mantido.')+'</small></div>';
+     }
      return affinityControl+'<div class="nex-auto-effect">'+(valid?'<small>Último teste: '+escape(last.name)+' ['+escape(last.rolls.join(', '))+']</small>':'<small>Role um teste elegível primeiro.</small>')+(key!=='mapaCeleste'?'<label>Dado <select data-nex-auto-resource-kind>'+available.map(x=>'<option value="'+x.i+'">'+(x.i+1)+'º: '+x.v+'</option>').join('')+'</select></label>':'')+'<button type="button" class="btn sm" data-nex-auto-resource="'+key+'" '+(!valid||!available.length||(key!=='percepcaoParanormal'&&Number(state.peCurrent)<2)?'disabled':'')+'>Repetir '+(key==='mapaCeleste'?'teste · 2 PE':key==='solucoes'?'dado · 2 PE':'dado elegível')+'</button><small>Confirme a condição narrativa prevista na habilidade.</small></div>';
    }
    if(a.name==='Servidor Público'||a.name==='Espírito Cívico')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="espiritoCivico">Registrar +2 no auxílio · 1 PE</button><small>O bônus é aplicado ao aliado na mesa.</small></div>';
@@ -7756,10 +7772,10 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
      else if(['mapaCeleste','solucoes','percepcaoParanormal'].includes(key)){
        const l=state.nexLastSkillRoll,eligible=key==='mapaCeleste'?state.origin==='Mateiro'&&l?.name==='Sobrevivência':key==='solucoes'?nexTrailIs('Especialista','Perseverante',10):nexHasSheetPower('Percepção Paranormal');
        if(!eligible||!l||!Array.isArray(l.rolls)||l.used?.[key])return;
-       const cost=key==='percepcaoParanormal'?0:2;if(Number(state.peCurrent)<cost)return toast('PE insuficientes.');
+       const cost=key==='percepcaoParanormal'?0:key==='solucoes'?d20xConditionCost(2):2;if(Number(state.peCurrent)<cost)return toast('PE insuficientes.');
        const before=[...l.rolls],after=[...before],choose=xs=>l.lower?Math.min(...xs):Math.max(...xs);
        if(key==='mapaCeleste'){for(let i=0;i<after.length;i++)after[i]=roll(20);if(choose(after)<choose(before))after.splice(0,after.length,...before);}
-       else{const i=Number(box.querySelector('[data-nex-auto-resource-kind]')?.value);if(!Number.isInteger(i)||i<0||i>=before.length||(key==='percepcaoParanormal'&&before[i]>=10))return;const v=roll(20);after[i]=key==='solucoes'?(l.lower?Math.min(v,before[i]):Math.max(v,before[i])):v;
+       else{const i=Number((key==='solucoes'?box.querySelector('[data-nex-auto-resource-kind]:checked'):box.querySelector('[data-nex-auto-resource-kind]'))?.value);if(!Number.isInteger(i)||i<0||i>=before.length||(key==='percepcaoParanormal'&&before[i]>=10))return;const v=roll(20);after[i]=key==='solucoes'?(l.lower?Math.min(v,before[i]):Math.max(v,before[i])):v;
        if(key==='percepcaoParanormal'&&nexPowerAffinity('Percepção Paranormal')){const j=after.findIndex((x,k)=>k!==i&&x<10);if(j>=0&&confirm('Repetir também o dado '+(j+1)+' pela afinidade?'))after[j]=roll(20);}}
        state.peCurrent-=cost;l.rolls=after;l.used={...(l.used||{}),[key]:true};logResult('Repetição — '+l.name,'d20',before.join(', ')+' → '+after.join(', '),choose(after)+Number(l.bonus||0));
      }else if(key==='espiritoCivico'){
