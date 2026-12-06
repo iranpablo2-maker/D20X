@@ -10007,7 +10007,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
  const nav=make('div','nex52-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label',threat?'Categorias de ameaças':'Tipos de homebrew');host.append(nav);
  const filters=make('div',threat?'d20x-section-system-tabs':'nex52-tabs nex53-subtabs');host.append(filters);
  const toolbar=make('div','nex52-toolbar'),count=make('strong','','');count.setAttribute('aria-live','polite');
- const add=btn(threat?'Adicionar':'Adicionar','btn primary sm',()=>openEditor(null));toolbar.append(count,add);host.append(toolbar);
+ toolbar.append(count);if(!threat||!['Assimilação','Sacramento','Argus D20'].includes(system)){toolbar.append(btn('Adicionar','btn primary sm',()=>openEditor(null)));}host.append(toolbar);
  const searchWrap=make('label','nex52-search'),search=make('input');searchWrap.append(make('span','','⌕'));search.type='search';search.placeholder=threat?'Buscar ameaça ou NPC':'Buscar homebrew';search.setAttribute('aria-label',search.placeholder);searchWrap.append(search);host.append(searchWrap);
  const editor=make('section','nex52-editor');editor.hidden=true;const head=make('div','nex52-editor-head'),title=make('strong','','Adicionar');head.append(title,btn('×','',()=>{editor.hidden=true;editing=null}));editor.append(head);
  const form=make('form','nex52-form');
