@@ -4032,13 +4032,24 @@ function renderAttacks(){const list=$('attacksList');if(list)list.innerHTML='';}
 function renderInventory(){ $('inventoryList').innerHTML=state.items.length?state.items.map(i=>`<div class="item" data-item-id="${escapeHtml(i.id)}"><div class="item-head"><strong>${escapeHtml(i.name||'Item')}</strong><button class="btn sm" data-delete-item="${escapeHtml(i.id)}">Excluir</button></div><div class="item-grid"><div class="field"><label>Nome</label><input data-item-field="name" value="${escapeHtml(i.name||'')}"></div><div class="field"><label>Quantidade</label><input type="number" min="0" data-item-field="quantity" value="${clamp(int(i.quantity),0,9999)}"></div><div class="field"><label>Detalhes</label><input data-item-field="detail" value="${escapeHtml(i.detail||'')}"></div></div></div>`).join(''):'<p class="hint">Inventário vazio.</p>';}
 function renderPortrait(){const box=$('portraitPreview'); if(!box) return; if(state.photo){box.innerHTML='<img src="'+escapeHtml(state.photo)+'" alt="Foto do personagem">';}else{box.innerHTML='<svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>';}}
 function renderFields(){document.querySelectorAll('[data-field]').forEach(el=>{let k=el.dataset.field;el.value=k==='autoRules'?String(state.autoRules!==false):(state[k]??'');});const classSelect=$('class');if(classSelect){const mundane=classSelect.querySelector('option[value="Mundano"],option:last-child');if(mundane)mundane.hidden=int(state.nex)!==0;classSelect.disabled=int(state.nex)===0;}renderPortrait();renderStats();renderAttributes();renderSkills();renderAttacks();renderInventory();}
-function d20xGraphicRollDice(values,chosen){
+function d20xGraphicRollDice(values,chosen,faces=20){
  if(!Array.isArray(values)||!values.length)return '';
- const selected=values.indexOf(chosen);
- return '<div class="d20x-graphic-roll" aria-label="Dados rolados">'+values.map((v,i)=>'<span class="d20x-graphic-die'+(i===selected?' is-chosen':'')+'" title="Dado '+(i+1)+': '+Number(v)+(i===selected?' — resultado utilizado':'')+'"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="die-shell" d="M32 3 59 18 59 46 32 61 5 46 5 18Z"/><path class="die-lines" d="M32 3 17 43 47 43 32 3 M5 18 17 43 5 46 M59 18 47 43 59 46 M17 43 32 61 47 43"/><text x="32" y="34" text-anchor="middle" dominant-baseline="central">'+Number(v)+'</text></svg><span class="d20x-graphic-sr">'+Number(v)+(i===selected?' selecionado':'')+'</span></span>').join('')+'</div>';
+ const selected=values.indexOf(chosen),animated=state.d20xAnimatedDice===true;
+ return '<div class="d20x-graphic-roll" aria-label="Dados rolados">'+values.map((v,i)=>{
+ const f=Number(Array.isArray(faces)?faces[i]:faces)||20,poly=f===20?'M32 3 59 18 59 46 32 61 5 46 5 18Z':f===6?'M7 7H57V57H7Z':f===4?'M32 5 59 57H5Z':'M32 3 59 20 53 53 32 61 11 53 5 20Z';
+ return '<span class="d20x-graphic-die'+(i===selected?' is-chosen':'')+(animated?' is-animated':'')+'" style="animation-delay:'+Math.min(i*65,520)+'ms" title="d'+f+' · Dado '+(i+1)+': '+Number(v)+(i===selected?' — resultado utilizado':'')+'"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="die-shell" d="'+poly+'"/>'+(f===20?'<path class="die-lines" d="M32 3 17 43 47 43 32 3 M5 18 17 43 5 46 M59 18 47 43 59 46 M17 43 32 61 47 43"/>':'')+'<text x="32" y="'+(f===4?39:30)+'" text-anchor="middle" dominant-baseline="central">'+Number(v)+'</text>'+(f!==20?'<text class="die-face-label" x="32" y="48" text-anchor="middle">d'+f+'</text>':'')+'</svg><span class="d20x-graphic-sr">d'+f+': '+Number(v)+(i===selected?' selecionado':'')+'</span></span>';
+ }).join('')+'</div>';
 }
-function logResult(label,expression,rolls,total){
- log.unshift({label,expression,rolls,total});log=log.slice(0,40);
+function d20xShowGenericGraphicResult(label,expression,detail,total,graphics){
+ if(state.d20xGraphicDice!==true||!graphics?.values?.length||document.body.classList.contains('nex-vtt-sheet-overlay'))return;
+ let pop=document.getElementById('d20xGenericGraphicResult');
+ if(!pop){pop=document.createElement('aside');pop.id='d20xGenericGraphicResult';pop.setAttribute('role','status');pop.setAttribute('aria-live','polite');document.body.appendChild(pop);document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true;});document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target))pop.hidden=true;});}
+ pop.innerHTML='<button type="button" aria-label="Fechar resultado" class="d20x-generic-close">×</button><div class="d20x-generic-head"><div><strong>'+escapeHtml(String(label))+'</strong><small>'+escapeHtml(String(expression))+'</small></div><b>'+escapeHtml(String(total))+'</b></div><small>'+escapeHtml(String(detail))+'</small>'+d20xGraphicRollDice(graphics.values,graphics.chosen,graphics.faces);
+ pop.querySelector('button').onclick=()=>{pop.hidden=true;};pop.hidden=false;
+}
+function logResult(label,expression,rolls,total,graphics){
+ log.unshift({label,expression,rolls,total,graphics});log=log.slice(0,40);
+ if(graphics&&!graphics.inline)d20xShowGenericGraphicResult(label,expression,rolls,total,graphics);
  // A ficha da mesa reutiliza esta rolagem pronta, sem sortear dados novamente.
  const screen=document.getElementById('sheetScreen');
  if(document.body.classList.contains('nex-vtt-sheet-overlay')&&screen&&!screen.classList.contains('hide')){
@@ -4047,7 +4058,7 @@ function logResult(label,expression,rolls,total){
  }
 }
 function nexValidDiceExpression(expr){const clean=String(expr).replace(/\s/g,'').toLowerCase();if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)||clean.length>90)return false;let rolled=0;for(const token of clean.match(/[+-]?(?:\d*d\d+|\d+)/g)||[]){const core=token.replace(/^[+-]/,'');if(!core.includes('d'))continue;const [raw,faces]=core.split('d');const count=raw===''?1:Number(raw);if(!Number.isInteger(count)||count<1||count>50||!Number.isInteger(Number(faces))||Number(faces)<2||Number(faces)>1000||rolled+count>70)return false;rolled+=count;}return true;}
-function dice(expr,label,extra=0){const clean=String(expr).replace(/\s/g,'').toLowerCase();if(!nexValidDiceExpression(expr)){toast('Expressão de dados inválida ou fora do limite.');return;}if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)||clean.length>90){toast('Expressão inválida. Use, por exemplo, 2d6+3.');return;}const tokens=clean.match(/[+-]?(?:\d*d\d+|\d+)/g)||[];let total=extra;let parts=[];let rolled=0,luckUsed=false;for(let token of tokens){const sign=token.startsWith('-')?-1:1;const core=token.replace(/^[+-]/,'');if(core.includes('d')){let [count,faces]=core.split('d').map(Number);if(!count)count=1;if(count>50||faces>1000||faces<2||count<1||rolled+count>70){toast('Limite: 50 dados por termo, até d1000.');return;}let results=[];for(let j=0;j<count;j++){const rand=new Uint32Array(1);crypto.getRandomValues(rand);let value=rand[0]%faces+1;if(!luckUsed&&value===1&&state.nexAutoChoices?.luckEnabled&&nexHasSheetPower('Afortunado')&&(faces!==20||nexPowerAffinity('Afortunado'))){crypto.getRandomValues(rand);value=rand[0]%faces+1;luckUsed=true;}results.push(value);total+=sign*value;}rolled+=count;parts.push(`${sign<0?'-':''}[${results.join(', ')}]`);}else{total+=sign*Number(core);parts.push(token);}}if(extra)parts.push(`bônus ${extra>=0?'+':''}${extra}`);logResult(label,clean+(extra?(extra>=0?'+':'')+extra:''),parts.join(' '),total);}
+function dice(expr,label,extra=0){const clean=String(expr).replace(/\s/g,'').toLowerCase();if(!nexValidDiceExpression(expr)){toast('Expressão de dados inválida ou fora do limite.');return;}if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)||clean.length>90){toast('Expressão inválida. Use, por exemplo, 2d6+3.');return;}const tokens=clean.match(/[+-]?(?:\d*d\d+|\d+)/g)||[];let total=extra;let parts=[],graphicValues=[],graphicFaces=[];let rolled=0,luckUsed=false;for(let token of tokens){const sign=token.startsWith('-')?-1:1;const core=token.replace(/^[+-]/,'');if(core.includes('d')){let [count,faces]=core.split('d').map(Number);if(!count)count=1;if(count>50||faces>1000||faces<2||count<1||rolled+count>70){toast('Limite: 50 dados por termo, até d1000.');return;}let results=[];for(let j=0;j<count;j++){const rand=new Uint32Array(1);crypto.getRandomValues(rand);let value=rand[0]%faces+1;if(!luckUsed&&value===1&&state.nexAutoChoices?.luckEnabled&&nexHasSheetPower('Afortunado')&&(faces!==20||nexPowerAffinity('Afortunado'))){crypto.getRandomValues(rand);value=rand[0]%faces+1;luckUsed=true;}results.push(value);graphicValues.push(value);graphicFaces.push(faces);total+=sign*value;}rolled+=count;parts.push(`${sign<0?'-':''}[${results.join(', ')}]`);}else{total+=sign*Number(core);parts.push(token);}}if(extra)parts.push(`bônus ${extra>=0?'+':''}${extra}`);logResult(label,clean+(extra?(extra>=0?'+':'')+extra:''),parts.join(' '),total,{values:graphicValues,faces:graphicFaces});}
 function nexOfficialAttackDamageBonus(a){
   if(!a||typeof a!=='object')return 0;
   if(state.origin==='Lutador'&&a.attackKind==='melee')return 2;
@@ -4133,7 +4144,7 @@ function nexRollAttackDamage(a,extra=0,onlySecondary=false){
  const secondaryResult=log[0];
  const total=Number(mainResult.total)+Number(secondaryResult.total);
  window.NEX_TRAIL_LAST_MELEE(a.attackKind==='melee',total);
- logResult(label+' — dano total',main+' + '+secondary,mainResult.rolls+' + '+secondaryResult.rolls,total);
+ logResult(label+' — dano total',main+' + '+secondary,mainResult.rolls+' + '+secondaryResult.rolls,total,{values:[...(mainResult.graphics?.values||[]),...(secondaryResult.graphics?.values||[])],faces:[...(mainResult.graphics?.faces||[]),...(secondaryResult.graphics?.faces||[])]});
  toast(label+' · dano principal '+mainResult.total+' + secundário ('+secondaryType+') '+secondaryResult.total+' = '+total);
 }
 function attributeRoll(key,label,bonus=0){if(key==='pre'&&d20xAgeHas('rabugento'))bonus-=5;const value=nexB150Attribute(key)+(key==='pre'?nexItemBonuses().presence:0)+nexSkillRowsTotal(d20xConditionDiceRows(null,key));const num=value<=0?2-value:Math.max(1,Math.min(20,value));let rolls=[];for(let i=0;i<num;i++){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls.push(buf[0]%20+1);}if(state.nexAutoChoices?.luckEnabled&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls[i]=buf[0]%20+1;}}const die=value<=0?Math.min(...rolls):Math.max(...rolls);const ageCost=d20xAgeTestCost(key);logResult(label,(value<=0?num+'d20 (pior)':num+'d20 (melhor)')+(bonus?' + '+bonus:''),'['+rolls.join(', ')+'] → '+die+(ageCost?' · −'+ageCost+' PV':''),die+bonus);}
@@ -7621,7 +7632,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        const l=state.nexLastSkillRoll;if(!nexTrailIs('Combatente','Agente Secreto',40)||Number(state.peCurrent)<2)return;
        if(!l||!['Diplomacia','Enganação'].includes(l.name)||!Array.isArray(l.rolls)||!l.rolls.length||l.used?.sorriso){toast('Não há um teste elegível para repetir. Nenhum PE foi gasto.');return;}
        const before=[...l.rolls],after=before.map(()=>roll(20));state.peCurrent-=2;l.rolls=after;l.used={...(l.used||{}),sorriso:true};
-       logResult('O Sorriso — '+l.name,'Repetição',before.join(', ')+' → '+after.join(', '),(l.lower?Math.min(...after):Math.max(...after))+Number(l.bonus||0));
+       logResult('O Sorriso — '+l.name,'Repetição',before.join(', ')+' → '+after.join(', '),(l.lower?Math.min(...after):Math.max(...after))+Number(l.bonus||0),{values:after,chosen:l.lower?Math.min(...after):Math.max(...after),faces:20});
      }else if(key==='sangueVivoAtivar'||key==='sangueVivoCura'){
        const pv=Number(state.pvCurrent)||0,cap=Math.floor(maxValues().pv/2);
        if(!nexHasSheetPower('Sangue Vivo')||pv<=0||pv>cap)return;
@@ -7782,7 +7793,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        if(key==='mapaCeleste'){for(let i=0;i<after.length;i++)after[i]=roll(20);if(choose(after)<choose(before))after.splice(0,after.length,...before);}
        else{const i=Number((key==='solucoes'?box.querySelector('[data-nex-auto-resource-kind]:checked'):box.querySelector('[data-nex-auto-resource-kind]'))?.value);if(!Number.isInteger(i)||i<0||i>=before.length||(key==='percepcaoParanormal'&&before[i]>=10))return;const v=roll(20);after[i]=key==='solucoes'?(l.lower?Math.min(v,before[i]):Math.max(v,before[i])):v;
        if(key==='percepcaoParanormal'&&nexPowerAffinity('Percepção Paranormal')){const j=after.findIndex((x,k)=>k!==i&&x<10);if(j>=0&&confirm('Repetir também o dado '+(j+1)+' pela afinidade?'))after[j]=roll(20);}}
-       state.peCurrent-=cost;l.rolls=after;l.used={...(l.used||{}),[key]:true};logResult('Repetição — '+l.name,'d20',before.join(', ')+' → '+after.join(', '),choose(after)+Number(l.bonus||0));
+       state.peCurrent-=cost;l.rolls=after;l.used={...(l.used||{}),[key]:true};logResult('Repetição — '+l.name,'d20',before.join(', ')+' → '+after.join(', '),choose(after)+Number(l.bonus||0),{values:after,chosen:choose(after),faces:20});
      }else if(key==='espiritoCivico'){
        if(state.origin!=='Servidor Público'||Number(state.peCurrent)<1)return;state.peCurrent--;logResult('Espírito Cívico','Auxílio','Bônus do aliado',2);
      }else if(key==='multifacetadoReset'){
@@ -8203,10 +8214,10 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    do{crypto.getRandomValues(raw);}while(raw[0]>=limit);
    return raw[0]%20+1;
  }
- function show(button,title,math,detail,result,unavailable,chosenDie){
+ function show(button,title,math,detail,result,unavailable,chosenDie,extraGraphics){
    const body=document.getElementById('nex25RollBody');
    body.innerHTML='<div class="nex25-result-top"><div class="nex25-roll-symbol" aria-hidden="true">⬢</div><div class="nex25-roll-info"><div class="nex25-roll-title">'+escapeHtml(title)+'</div><div class="nex25-roll-math">'+escapeHtml(math)+'</div><div class="nex25-roll-detail">'+escapeHtml(detail)+'</div></div><div class="nex25-result-number'+(unavailable?' nex25-unavailable':chosenDie===20?' nex26-critical':chosenDie===1?' nex26-fumble':'')+'">'+(unavailable?'—':String(result))+'</div></div>';
-   if(state.d20xGraphicDice===true&&!unavailable){const raw=String(detail).match(/\[([\d,\s]+)\]/);const values=raw?raw[1].split(',').map(v=>Number(v.trim())).filter(v=>Number.isInteger(v)&&v>=1&&v<=20):[];if(values.length)body.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,chosenDie));}
+   if(state.d20xGraphicDice===true&&!unavailable){const raw=String(detail).match(/\[([\d,\s]+)\]/);const values=raw?raw[1].split(',').map(v=>Number(v.trim())).filter(v=>Number.isInteger(v)&&v>=1&&v<=20):[];if(extraGraphics?.values?.length)body.insertAdjacentHTML('beforeend',d20xGraphicRollDice(extraGraphics.values,chosenDie,extraGraphics.faces));else if(values.length)body.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,chosenDie));}
    pop.hidden=false;pop.classList.remove('nex25-above');
    const rect=button.getBoundingClientRect();
    const width=pop.offsetWidth, height=pop.offsetHeight;
@@ -8278,7 +8289,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),rollDetail,result);
    nexAutoSpecialSkillCommit(specialAttack);
    if(review&&reviewRest&&Array.isArray(reviewRest.actions)){if(nexTrailIs('Especialista','Bibliotecário',65)&&state.nexAutoSceneUses?.ratoRevisar&&!state.nexAutoSceneUses?.ratoBiblioteca){state.nexAutoSceneUses.ratoBiblioteca=true;delete state.nexAutoSceneUses.ratoRevisar;}const success=result>=reviewDT;reviewRest.actions.push({kind:'review',label:'Revisar caso: '+reviewScene,scene:reviewScene,approach:reviewApproach,skill:name,dt:reviewDT,result,success});reviewRest.reviewPending=success?reviewRest.actions.length-1:null;logResult('Revisar caso',reviewScene,'DT '+reviewDT+' · '+(success?'Sucesso':'Falha'),result);const feedback=document.getElementById('d20xRestCustomFeedback');feedback.textContent='Revisão: '+result+' / DT '+reviewDT+' · '+(success?'Sucesso — confirme o resultado com o mestre':'Falha');feedback.hidden=false;document.getElementById('d20xRestReviewOutcomeChoice').value='';document.getElementById('d20xRestReviewClue').value='';document.getElementById('d20xRestReviewClueWrap').hidden=true;document.getElementById('d20xRestReviewOutcome').hidden=!success;}
-   show({getBoundingClientRect:()=>rollAnchor},review?'Revisar caso · '+label:label,expression,rollDetail,result,false,chosen);
+   show({getBoundingClientRect:()=>rollAnchor},review?'Revisar caso · '+label:label,expression,rollDetail,result,false,chosen,{values:[...rolls,...(caosActive?[caosRoll]:[]),...(bonusRoll?[bonusRoll]:[]),...(prepRoll?[prepRoll]:[])],faces:[...rolls.map(()=>20),...(caosActive?[20]:[]),...(bonusRoll?[pending.bonusDie]:[]),...(prepRoll?[prepKey==='d20xReading'&&reader?8:6]:[])]});
    if(firstImpression){state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),firstImpression:true};save();}
    if(calculationName==='Iniciativa'&&nexHasSheetPower('Proativo')&&rolls.some(n=>n>=19)){toast('Proativo: ação adicional no primeiro turno do RPG.');logResult('Proativo','Iniciativa','Benefício registrado',1);}
    if(pending?.id==='improvisarComponentes')toast(result>=15?'DT 15 atingida; confirme os componentes com o mestre.':'DT 15 não atingida.');
@@ -10272,6 +10283,18 @@ document.addEventListener('change',function(event){
 #sheetScreen #overview #n16AbilityList .nex-sheet-ability-entry[data-d20x-monster-element] .nex-ability-description{background:transparent!important}
 </style>
 <style id="d20x-graphic-dice-style">
+@keyframes d20xDiceSpinIn{0%{transform:rotate(-540deg) scale(.35);opacity:0}65%{transform:rotate(20deg) scale(1.08);opacity:1}100%{transform:rotate(0) scale(1);opacity:1}}
+.d20x-graphic-die.is-animated{animation:d20xDiceSpinIn .55s cubic-bezier(.22,.9,.24,1) both;transform-origin:center}
+.d20x-graphic-die text.die-face-label{font-size:9px;stroke-width:1px}
+#d20xGenericGraphicResult{position:fixed;bottom:18px;right:18px;z-index:2147483000;width:min(340px,calc(100vw - 36px));box-sizing:border-box;background:#202020;border:1px solid #cf4450;border-radius:10px;padding:16px;color:#fff;box-shadow:0 10px 35px #000c;overflow-wrap:anywhere}
+#d20xGenericGraphicResult[hidden]{display:none!important}
+#d20xGenericGraphicResult small{display:block;color:#ababba;font-size:12px}
+#d20xGenericGraphicResult .d20x-generic-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-right:16px;margin-bottom:8px}
+#d20xGenericGraphicResult .d20x-generic-head b{font-size:28px}
+#d20xGenericGraphicResult .d20x-generic-close{position:absolute;top:3px;right:5px;background:none;border:0;color:inherit;font-size:22px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.d20x-graphic-die.is-animated{animation:none!important}}
+@media(max-width:640px){.d20x-graphic-roll .d20x-graphic-die{width:40px;height:40px;flex-basis:40px}}
+
 .d20x-graphic-roll{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px;max-height:180px;overflow:auto}
 .d20x-graphic-die{display:block;position:relative;width:46px;height:46px;flex:0 0 46px}
 .d20x-graphic-die svg{display:block;width:100%;height:100%}
@@ -10281,12 +10304,12 @@ document.addEventListener('change',function(event){
 .d20x-graphic-die.is-chosen .die-shell{fill:#702330;stroke:#ec596c;stroke-width:3}
 .d20x-graphic-die.is-chosen .die-lines{stroke:#ec596c}
 .d20x-graphic-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#d20xAttrArtDialog #d20xGraphicDice{appearance:auto;width:17px!important;height:17px!important;min-width:17px!important;accent-color:#a92837}
+#d20xAttrArtDialog #d20xGraphicDice,#d20xAttrArtDialog #d20xAnimatedDice{appearance:auto;width:17px!important;height:17px!important;min-width:17px!important;accent-color:#a92837}
 #d20xSettingsDice{padding:10px 0}
 </style><style id="d20x-incursor-controls">#sheetScreen .d20x-incursor-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px}#sheetScreen .d20x-incursor-controls>small{flex-basis:100%;color:#ddd}#sheetScreen .d20x-incursor-controls>label{flex:1 1 120px;min-width:0}#sheetScreen .d20x-incursor-controls button{background:#A92837!important;border-color:#A92837!important;color:#fff!important;flex:1 1 135px}#sheetScreen .d20x-incursor-controls button:disabled{opacity:.5}</style>
 <dialog id="d20xAttrArtDialog" aria-labelledby="d20xAttrArtTitle">
 <div class="d20x-art-head"><strong id="d20xAttrArtTitle">Configurações da ficha</strong><button class="d20x-art-close" id="d20xAttrArtClose" type="button" aria-label="Fechar">×</button></div>
-<div class="d20x-settings-tabs" role="group" aria-label="Configurações"><button type="button" data-d20x-settings-tab="art" aria-pressed="true">Atributos</button><button type="button" data-d20x-settings-tab="rules" aria-pressed="false">Regras opcionais</button><button type="button" data-d20x-settings-tab="dice" aria-pressed="false">Dados</button></div><section id="d20xSettingsDice" hidden><h3>Visual das rolagens</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xGraphicDice"><span>Exibir dados D20 gráficos</span></label><p>Mostra os dados de atributos e perícias com o resultado utilizado em vermelho. Não altera as rolagens.</p><div id="d20xGraphicDicePreview"></div></section>
+<div class="d20x-settings-tabs" role="group" aria-label="Configurações"><button type="button" data-d20x-settings-tab="art" aria-pressed="true">Atributos</button><button type="button" data-d20x-settings-tab="rules" aria-pressed="false">Regras opcionais</button><button type="button" data-d20x-settings-tab="dice" aria-pressed="false">Dados</button></div><section id="d20xSettingsDice" hidden><h3>Visual das rolagens</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xGraphicDice"><span>Exibir dados gráficos</span></label><label class="d20x-rest-check"><input type="checkbox" id="d20xAnimatedDice"><span>Animar dados ao rolar</span></label><p>Mostra os dados de atributos, perícias, danos e outras rolagens compatíveis. O dado selecionado aparece em vermelho. Não altera o resultado.</p><div id="d20xGraphicDicePreview"></div></section>
 <section id="d20xSettingsArt">
 <div class="d20x-settings-tabs" role="group" aria-label="Categorias de temas"><button type="button" data-d20x-art-category="standard" aria-pressed="true">Padrão</button><button type="button" data-d20x-art-category="custom" aria-pressed="false">Personalizados</button></div>
 <div class="d20x-art-grid" id="d20xAttrArtOptions"></div>
@@ -10850,8 +10873,9 @@ resetButton.addEventListener('click',()=>{if(!draft||draftOwner!==state)return;d
 by('d20xCustomCancel').addEventListener('click',()=>{discard();feedback.textContent='Edição cancelada.';});
 saveButton.addEventListener('click',()=>{if(!draft||draftOwner!==state||!validImage(draft.image)||!draft.name.trim()||importButton.disabled)return;const rows=customs(),existing=rows.findIndex(t=>t.id===draft.id);if(existing<0&&rows.length>=MAX_CUSTOM){feedback.textContent='Limite de 10 temas por ficha.';return;}const name=draft.name.trim().slice(0,60);const id=existing>=0?rows[existing].id:customKey+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));const item={id,name,image:draft.image,pos:positions(draft.pos)};if(existing>=0)rows[existing]=item;else rows.push(item);store(rows);state.d20xAttributeTheme=id;apply();if(reportSave('Tema salvo e aplicado.')){draft=null;draftOwner=null;}else draft.id=id;draw();});
 list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(draft){feedback.textContent='Salve ou cancele a edição antes de escolher outro tema.';return;}const rows=customs(),id=b.dataset.customUse||b.dataset.customEdit||b.dataset.customDelete,t=rows.find(x=>x.id===id);if(!t)return;if(b.dataset.customEdit){begin(t);return;}if(b.dataset.customDelete){if(!confirm('Excluir o tema '+t.name+'?'))return;store(rows.filter(x=>x.id!==id));if(state.d20xAttributeTheme===id)state.d20xAttributeTheme='padrao';apply();draw();reportSave('Tema excluído.');return;}store(rows);state.d20xAttributeTheme=id;apply();draw();reportSave('Tema aplicado.');});
-function settingsTab(key){document.getElementById('d20xSettingsDice').hidden=key!=='dice';if(key==='dice'){by('d20xGraphicDice').checked=state.d20xGraphicDice===true;by('d20xGraphicDicePreview').innerHTML=d20xGraphicRollDice([10,3,17],17);}document.getElementById('d20xSettingsArt').hidden=key!=='art';document.getElementById('d20xSettingsRules').hidden=key!=='rules';dialog.querySelectorAll('[data-d20x-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSettingsTab===key)));}
+function settingsTab(key){document.getElementById('d20xSettingsDice').hidden=key!=='dice';if(key==='dice'){by('d20xGraphicDice').checked=state.d20xGraphicDice===true;by('d20xAnimatedDice').checked=state.d20xAnimatedDice===true;by('d20xGraphicDicePreview').innerHTML=d20xGraphicRollDice([10,3,17],17);}document.getElementById('d20xSettingsArt').hidden=key!=='art';document.getElementById('d20xSettingsRules').hidden=key!=='rules';dialog.querySelectorAll('[data-d20x-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSettingsTab===key)));}
 by('d20xGraphicDice').addEventListener('change',e=>{state.d20xGraphicDice=e.target.checked;save();});
+by('d20xAnimatedDice').addEventListener('change',e=>{state.d20xAnimatedDice=e.target.checked;save();by('d20xGraphicDicePreview').innerHTML=d20xGraphicRollDice([10,3,17],17);});
 dialog.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-settings-tab]');if(b)settingsTab(b.dataset.d20xSettingsTab);const cat=e.target.closest('[data-d20x-art-category]');if(cat)artCategory(cat.dataset.d20xArtCategory);});
 toggle.addEventListener('click',()=>{if(dialog.open)return;draft=null;draftOwner=null;draw();artCategory(selected().custom?'custom':'standard');feedback.textContent='';settingsTab('art');renderStats();dialog.showModal()});
 document.getElementById('d20xAttrArtClose').addEventListener('click',()=>dialog.close());
