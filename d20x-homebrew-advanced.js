@@ -1440,14 +1440,14 @@
   const expression=String(formula||'').replace(/\s+/g,'').toLowerCase();
   const parts=expression.match(/[+-]?\d*d\d+|[+-]\d+/g)||[];
   if(!parts.length||parts.join('')!==expression)return null;
-  let total=0;const details=[];
+  let total=0;const details=[],values=[],faces=[];
   for(const part of parts){
    const dice=part.match(/^([+-]?)(\d*)d(\d+)$/);
    if(dice){
     const count=Number(dice[2]||1),sides=Number(dice[3]),sign=dice[1]==='-'?-1:1;
     if(count<1||count>30||![4,6,8,10,12,20,100].includes(sides))return null;
     const rolls=Array.from({length:count},()=>1+Math.floor(Math.random()*sides));
-    const subtotal=rolls.reduce((a,b)=>a+b,0)*sign;
+    values.push(...rolls);faces.push(...rolls.map(()=>sides));const subtotal=rolls.reduce((a,b)=>a+b,0)*sign;
     total+=subtotal;details.push((sign<0?'-':'')+count+'d'+sides+' ['+rolls.join(', ')+']');
    }else{
     const bonus=Number(part);
@@ -1455,7 +1455,7 @@
     total+=bonus;details.push((bonus>=0?'+':'')+bonus);
    }
   }
-  return {total,details:details.join(' ')};
+  return {total,details:details.join(' '),values,faces};
  }
  $('nex52DetailBody').addEventListener('click',event=>{
   const actionRoll=event.target.closest('[data-npc-action-roll]');
@@ -1473,13 +1473,13 @@
     const rolls=Array.from({length:dice.count},()=>1+Math.floor(Math.random()*20));
     const chosen=dice.keepLowest?Math.min(...rolls):Math.max(...rolls);
     formula=dice.count+'d20'+(skill.bonus>=0?'+':'')+skill.bonus;
-    rolled={total:chosen+skill.bonus,details:'['+rolls.join(', ')+'] · '+(dice.keepLowest?'menor ':'maior ')+chosen+' '+(skill.bonus>=0?'+':'')+skill.bonus};
+    rolled={total:chosen+skill.bonus,values:rolls,faces:20,chosen,details:'['+rolls.join(', ')+'] · '+(dice.keepLowest?'menor ':'maior ')+chosen+' '+(skill.bonus>=0?'+':'')+skill.bonus};
    }else{
     formula=extractNpcDiceFormula(action[field]);
     rolled=rollNpcDiceFormula(formula);
    }
    const output=actionRoll.closest('.nex-hb-threat-action')?.querySelector('.nex-hb-action-roll-result');
-   if(output){output.hidden=false;output.textContent=rolled?(action.name||'Habilidade')+' · '+formula+' → '+rolled.details+' = '+rolled.total:'Fórmula de dados inválida.';}
+   if(output){output.hidden=false;output.textContent=rolled?(action.name||'Habilidade')+' · '+formula+' → '+rolled.details+' = '+rolled.total:'Fórmula de dados inválida.';if(rolled?.values?.length&&typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled())output.insertAdjacentHTML('beforeend',d20xGraphicRollDice(rolled.values,rolled.chosen,rolled.faces));}
    return;
   }
 
@@ -1499,6 +1499,7 @@
    if(output){
     output.hidden=false;
     output.textContent=entry.name+': '+dice.count+'d20'+(entry.bonus>=0?'+':'')+entry.bonus+' → ['+rolls.join(', ')+'] · '+(dice.keepLowest?'menor ':'maior ')+chosen+' '+(entry.bonus>=0?'+':'')+entry.bonus+' = '+result;
+    if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled())output.insertAdjacentHTML('beforeend',d20xGraphicRollDice(rolls,chosen,20));
    }
    return;
   }
