@@ -65,6 +65,34 @@
   const flatBonus=parts.filter(p=>p.kind==='number').reduce((sum,p)=>sum+p.value,0);
   return {parts,count:diceParts[0].count,sides:diceParts[0].sides,bonus:flatBonus,text};
  }
+
+ // Shared visual animation: never changes the calculated result.
+ function animateResult(toast, emblem, number, total){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let enabled=true;try{enabled=localStorage.getItem('d20x-dice-animation')!=='off';}catch(e){}
+  if(!enabled)return;
+  let use3D=false;try{use3D=localStorage.getItem('d20x-dice-3d')==='on';}catch(e){}
+  const die=document.createElement('span');die.className='nex-animated-die';die.textContent='◆';
+  emblem.replaceWith(die);
+  die.style.cssText='display:grid;place-items:center;width:32px;height:32px;color:#f8758c;font-size:30px;perspective:250px;transform-style:preserve-3d';
+  if(typeof die.animate!=='function')return;
+  die.animate(use3D?[
+   {transform:'translateY(-40px) rotateX(0deg) rotateY(0deg) scale(.6)'},
+   {transform:'translateY(7px) rotateX(280deg) rotateY(210deg) scale(1.2)'},
+   {transform:'translateY(-12px) rotateX(490deg) rotateY(410deg)'},
+   {transform:'translateY(0) rotateX(720deg) rotateY(720deg)'}
+  ]:[{transform:'translateY(-25px) rotate(0deg)'},{transform:'translateY(5px) rotate(220deg)'},{transform:'translateY(-8px) rotate(430deg)'},{transform:'translateY(0) rotate(720deg)'}],{duration:650,easing:'ease-out'});
+  number.animate([{opacity:0,transform:'scale(.75)'},{opacity:0,offset:.75},{opacity:1,transform:'scale(1)'}],{duration:700});
+ }
+ function addDiceSettings(stack){
+  if(stack.querySelector('.nex-dice-settings'))return;
+  const label=document.createElement('label');label.className='nex-dice-settings';
+  label.style.cssText='pointer-events:auto;align-self:flex-start;display:flex;align-items:center;gap:5px;background:#251c20;color:#f8f4f6;padding:5px 8px;border-radius:5px;font:11px system-ui';
+  const input=document.createElement('input');input.type='checkbox';
+  try{input.checked=localStorage.getItem('d20x-dice-3d')==='on';}catch(e){}
+  input.addEventListener('change',()=>{try{localStorage.setItem('d20x-dice-3d',input.checked?'on':'off');}catch(e){}});
+  label.append(input,document.createTextNode('Dados 3D'));stack.append(label);
+ }
  function roll(options={}){
   let parsed;
   if(options.count!==undefined&&options.count!==null){
@@ -113,7 +141,10 @@
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
   toast.append(emblem,details,number,close);stack.prepend(toast);
-  while(stack.children.length>4)stack.lastElementChild.remove();
+  animateResult(toast,emblem,number,total);
+  addDiceSettings(stack);
+  const toasts=stack.querySelectorAll('.nex-roll20-toast');
+  for(let i=4;i<toasts.length;i++)toasts[i].remove();
   return {total,terms:rollValues.map(x=>({dice:x.nums,selected:x.selected})),pool:usePool,critical:criticalHit};
  }
  // Exibe uma rolagem que a ficha de personagem JA calculou; nunca gera novos dados.
@@ -132,7 +163,10 @@
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
   details.append(title,formula,breakdown);toast.append(emblem,details,number,close);stack.prepend(toast);
-  while(stack.children.length>4)stack.lastElementChild.remove();
+  animateResult(toast,emblem,number,total);
+  addDiceSettings(stack);
+  const toasts=stack.querySelectorAll('.nex-roll20-toast');
+  for(let i=4;i<toasts.length;i++)toasts[i].remove();
   return true;
  }
  const api={roll,showResult,parse,icon,button:(expression,label='Rolar',pool)=>{
