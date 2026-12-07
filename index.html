@@ -2996,6 +2996,20 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #sheetScreen #overview #n19TrailPanel #n19TrailSelect:focus-visible{outline:2px solid #e07b91!important;outline-offset:2px}
 #sheetScreen #overview #n19TrailPanel #n19TrailSelect:disabled{cursor:not-allowed}
 </style>
+<style id="d20x-trail-card-picker">
+#sheetScreen #overview #n19TrailPanel #n19TrailSelect{display:none!important}
+#d20xTrailCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:8px}
+#d20xTrailCards .d20x-trail-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:96px;padding:12px 5px;border:1px solid #44333d;border-radius:9px;background:#201a21;color:#e9dfe5;font:600 11px/1.3 inherit;font-size:11px;font-weight:600;text-align:center;overflow-wrap:anywhere;cursor:pointer;transition:background .15s,border-color .15s}
+#d20xTrailCards .d20x-trail-card:hover{background:#30212a;border-color:#ac6074}
+#d20xTrailCards .d20x-trail-card[aria-pressed=true]{background:#39212b;border-color:#cf748a;box-shadow:inset 0 0 0 1px #cf748a;color:#ffe6ed}
+#d20xTrailCards .d20x-trail-card svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:#ca9ca9}
+#d20xTrailCards .d20x-trail-card[aria-pressed=true] svg{color:#f49cb0}
+#d20xTrailCards .d20x-trail-card[data-current=true]::after{content:'✓';position:absolute;top:5px;right:7px;color:#f49cb0}
+#d20xTrailCards .d20x-trail-card:focus-visible,#d20xTrailConfirm:focus-visible{outline:2px solid #f49cb0;outline-offset:2px}
+#d20xTrailConfirm{width:100%;min-height:34px;border:1px solid #834657;border-radius:7px;background:#39212b;color:#f4dce4;font-size:12px;font-weight:650;cursor:pointer}
+#d20xTrailConfirm:disabled{opacity:.5;cursor:default}
+@media(max-width:420px){#d20xTrailCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261206perseverante"></script>
@@ -3356,6 +3370,8 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   <div class="n19-trail-head"><strong>Trilha da classe</strong><span id="n19TrailStatus" class="n19-tag">NEX 5%</span></div>
   <p id="n19TrailHint" class="hint">A escolha de trilha é liberada a partir de 10% de NEX.</p>
   <select id="n19TrailSelect" aria-label="Escolher trilha" disabled><option value="">Disponível no NEX 10%</option></select>
+  <div id="d20xTrailCards" role="group" aria-label="Trilhas disponíveis"></div>
+  <button type="button" id="d20xTrailConfirm" disabled>Confirmar trilha</button>
 </section>
 <div id="d20xAbilityFilters" role="group" aria-label="Categorias de habilidades"><button type="button" data-d20x-ability-filter="all" aria-pressed="true">Todos</button><button type="button" data-d20x-ability-filter="trail" aria-pressed="false">Trilha</button><button type="button" data-d20x-ability-filter="powers" aria-pressed="false">Poderes</button><button type="button" data-d20x-ability-filter="origin" aria-pressed="false">Origem</button><button type="button" data-d20x-ability-filter="class" aria-pressed="false">Classe</button><button type="button" data-d20x-ability-filter="paranormal" aria-pressed="false">Paranormais</button><button type="button" data-d20x-ability-filter="age" aria-pressed="false" hidden>Peso da Idade</button></div>
 <div id="n16AbilityList" class="nexv16-list" aria-live="polite"></div>
@@ -8475,6 +8491,42 @@ document.addEventListener('change',function(event){
 const $id=id=>document.getElementById(id);
 const select=$id('n19TrailSelect'),status=$id('n19TrailStatus'),hint=$id('n19TrailHint');
 if(!select)return;
+
+const cards=$id('d20xTrailCards'),confirm=$id('d20xTrailConfirm');
+let pending=null, signature='', lastChosen='';
+const symbols=[
+ [/infiltr/i,'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'],
+ [/atirador/i,'<circle cx="12" cy="12" r="8"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/>'],
+ [/m[eé]dic/i,'<path d="M12 21 3 12C-2 6 6 1 12 7c6-6 14-1 9 5Z"/><path d="M5 12h4l2-4 3 8 2-4h4"/>'],
+ [/negociador/i,'<path d="M3 4h15v12H9l-6 4Z"/><path d="M7 8h7m-7 4h7"/>'],
+ [/t[eé]cnic/i,'<path d="M14 6a6 6 0 0 0-7 8L2 19l3 3 6-6a6 6 0 0 0 7-8l-4 4-3-3Z"/>'],
+ [/bibliotec/i,'<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-2-1-6-2-10 1Zm0 0v15"/>']
+];
+function drawTrailCards(cls,trails,chosen,unlocked){
+ if(!cards||!confirm)return;
+ const key=JSON.stringify([cls,trails,unlocked]);
+ if(key!==signature||chosen!==lastChosen){pending=null;signature=key;lastChosen=chosen;}
+ const active=pending??chosen;
+ const renderKey=JSON.stringify([key,chosen,active]);
+ if(cards.dataset.renderKey!==renderKey){
+  cards.dataset.renderKey=renderKey;cards.replaceChildren();
+  for(const name of trails){
+   const b=document.createElement('button');b.type='button';b.className='d20x-trail-card';
+   b.disabled=!unlocked;b.setAttribute('aria-pressed',String(name===active));b.dataset.current=String(name===chosen);
+   const glyph=symbols.find(([re])=>re.test(name))?.[1]||'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/><path d="m8 12 3 3 5-6"/>';
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=glyph;
+   const label=document.createElement('span');label.textContent=name;b.append(svg,label);
+   b.addEventListener('click',()=>{pending=name;drawTrailCards(cls,trails,chosen,unlocked);Array.from(cards.children).find(el=>el.textContent===name)?.focus();});cards.append(b);
+  }
+ }
+ confirm.disabled=!unlocked||!pending||pending===chosen;
+ confirm.textContent=pending&&pending!==chosen?'Confirmar '+pending:chosen?'Trilha selecionada':'Confirmar trilha';
+}
+if(confirm)confirm.addEventListener('click',()=>{
+ if(confirm.disabled||select.disabled||!pending||!Array.from(select.options).some(o=>o.value===pending))return;
+ select.value=pending;pending=null;select.dispatchEvent(new Event('change',{bubbles:true}));
+});
+
 function update(){
   if(typeof nex12Ensure==='function')nex12Ensure();
   const cls=state.class,nex=Number(state.nex)||5;
@@ -8487,6 +8539,7 @@ function update(){
   select.disabled=!unlocked;
   select.value=trails.includes(chosen)?chosen:'';
   status.textContent='NEX '+nex+'%';
+  drawTrailCards(cls,trails,trails.includes(chosen)?chosen:"",unlocked);
   hint.textContent=!unlocked?'Você poderá escolher uma trilha a partir de 10% de NEX.':!chosen?'Escolha uma trilha da sua classe para receber as habilidades correspondentes.':'Habilidades da trilha disponíveis em 10%, 40%, 65% e 99% de NEX.';
 }
 select.addEventListener('change',()=>{
