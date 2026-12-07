@@ -598,17 +598,17 @@ const weaponD20=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return
 function weaponDice(expression,criticalMultiplier=1,maximize=false){
  const expr=String(expression||'').replace(/\s+/g,'').toLowerCase().split('/')[0];
  if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(expr)||expr.length>75)return null;
- let total=0;const parts=[];let countAll=0;
+ let total=0;const parts=[],values=[],sides=[];let countAll=0;
  for(const token of expr.match(/[+-]?(?:\d*d\d+|\d+)/g)||[]){
   const sign=token[0]==='-'?-1:1,core=token.replace(/^[+-]/,'');
   if(!core.includes('d')){const constant=Number(core);if(!Number.isSafeInteger(constant))return null;total+=sign*constant;parts.push(token);continue;}
   let [count,faces]=core.split('d').map(Number);if(!count)count=1;
   count*=criticalMultiplier;countAll+=count;
   if(count<1||count>100||countAll>140||faces<2||faces>1000||!Number.isInteger(count)||!Number.isInteger(faces))return null;
-  const diceValues=[];for(let i=0;i<count;i++){const v=new Uint32Array(1);crypto.getRandomValues(v);const rolled=maximize?faces:v[0]%faces+1;diceValues.push(rolled);total+=sign*rolled;}
+  const diceValues=[];for(let i=0;i<count;i++){const v=new Uint32Array(1);crypto.getRandomValues(v);const rolled=maximize?faces:v[0]%faces+1;diceValues.push(rolled);values.push(rolled);sides.push(faces);total+=sign*rolled;}
   parts.push((sign<0?'-':'')+'['+diceValues.join(', ')+']');
  }
- return {total,detail:parts.join(' + '),expression:expr};
+ return {total,detail:parts.join(' + '),expression:expr,values,faces:sides};
 }
 // Interpreta "18", "18-20", "18/×3" e multiplicadores "3", "x3" ou "×3".
 function weaponCriticalSettings(d){
@@ -715,6 +715,7 @@ function positionWeaponRoll(anchor){
  weaponRollPanel.style.left=Math.max(gap,Math.min(vw-width-gap,rect.right-width-24))+'px';
  weaponRollPanel.style.top=Math.max(gap,Math.min(vh-height-gap,rect.bottom+9))+'px';
 }
+function weaponVisual(label,g){if(!g?.values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return;weaponRollPanel.insertAdjacentHTML('beforeend','<div class="d20x-roll-group"><small>'+safe(label)+'</small>'+d20xGraphicRollDice(g.values,g.chosen,g.faces)+'</div>');}
 function hideWeaponRoll(){weaponRollPanel.hidden=true;}
 document.addEventListener('click',e=>{
  const toggle=e.target.closest('[data-nex-weapon-toggle]');
@@ -758,7 +759,7 @@ document.addEventListener('click',e=>{
     '<div class="nex-weapon-roll-stats"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div></div>'+
     '<div class="nex-weapon-roll-detail">Tipo: '+safe(secondaryWeapon.d.secondaryType||'Normal')+' · '+safe(secondaryRoll.expression)+': '+safe(secondaryRoll.detail)+'</div>';
   weaponRollPanel.hidden=false;
-  positionWeaponRoll(secondaryButton);
+  weaponVisual('Dano secundário',secondaryRoll);positionWeaponRoll(secondaryButton);
   if(typeof logResult==='function')logResult(secondaryWeapon.d.name+' — dano secundário ('+(secondaryWeapon.d.secondaryType||'Normal')+')',secondaryRoll.expression,secondaryRoll.detail,secondaryRoll.total);
   return;
  }
@@ -786,7 +787,7 @@ document.addEventListener('click',e=>{
     (effectRoll?'<div class="nex-weapon-roll-detail"><b>'+safe(c.effectLabel)+':</b> '+safe(effectRoll.expression)+' · '+safe(effectRoll.detail)+' → '+safe(effectRoll.total)+' '+safe(c.effectUnit)+'</div>':'')+
     '<div class="nex-weapon-roll-detail"><b>EFEITO</b></div><div class="nex-weapon-roll-detail">'+safe(c.effect)+'</div>';
   weaponRollPanel.hidden=false;
-  positionWeaponRoll(button);
+  weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual(c.effectLabel,effectRoll);positionWeaponRoll(button);
   if(typeof logResult==='function'){
    logResult(c.name+' — Agilidade',(agi===0?2:agi)+'d20',agiRolls.join(', ')+' → '+agiResult,agiResult);
    if(roll)logResult(c.name+' — dano de RPG',roll.expression,roll.detail,roll.total);
@@ -832,7 +833,7 @@ document.addEventListener('click',e=>{
   const result=success?'Sucesso':natural===1?'Falha natural':attack===impact.opposed?'Empate · mestre resolve':'Falha';
   const info=rolls.join(', ')+' → '+attack+' · Oposto '+impact.opposed+' · '+result+' · 2 PE · Sem dano';
   weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>Disparo Impactante</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div><div class="nex-weapon-roll-detail"><b>'+safe(impact.maneuver)+'</b><div>'+safe(info)+'</div>'+namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+(w.effects.aimed?'<div>Disparo Letal: +2 margem (consumido)</div>':'')+'</div>';
-  weaponRollPanel.hidden=false;positionWeaponRoll(button);logResult('Disparo Impactante',impact.maneuver,info,attack);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
+  weaponRollPanel.hidden=false;weaponVisual('Ataque',{values:rolls,chosen:natural,faces:20});weaponVisual('Bônus',bonusDie);positionWeaponRoll(button);logResult('Disparo Impactante',impact.maneuver,info,attack);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
  }
  const critical=natural!==1&&natural>=w.threshold;
  const rollColor=natural===1?'#ff5252':critical?'#4ade80':'';
@@ -911,6 +912,7 @@ document.addEventListener('click',e=>{
  (secondary||extra||curseExtra||packRoll?'<div>Total: '+safe(totalDamage)+'</div>':'')+'</div>';
  weaponRollPanel.hidden=false;
  weaponRollPanel.style.removeProperty('border-color');
+ weaponVisual('Ataque',{values:rolls,chosen:natural,faces:20});weaponVisual('Bônus',bonusDie);weaponVisual('Dano principal',damage);weaponVisual('Dano secundário',secondary);weaponVisual('Dano adicional',extra);weaponVisual('Maldição',curseExtra);weaponVisual(sneakAbilityName,sneak);weaponVisual('Chuva de Balas',packRoll);
  positionWeaponRoll(button);
  if(typeof logResult==='function'){
   logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(namedSkillText.length?' · '+namedSkillText.join(' · '):'')+(pendingSkillMatches?' · '+pending.name+': '+preparedSkill+(pending.extraDice?' · +'+pending.extraDice+'d20':''):'')+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:'')+(w.effects.aimed?' · Disparo Letal: +2 margem de ameaça':''),attack);
