@@ -3010,6 +3010,30 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #d20xTrailConfirm:disabled{opacity:.5;cursor:default}
 @media(max-width:420px){#d20xTrailCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style id="d20x-trail-compact-progress">
+#sheetScreen #overview #n19TrailPanel:not(.hide){gap:3px!important;padding:6px 9px!important;border-radius:8px!important}
+#sheetScreen #overview #n19TrailPanel .n19-trail-head strong{font-size:10px!important;text-transform:uppercase;letter-spacing:.07em!important}
+#sheetScreen #overview #n19TrailPanel #n19TrailStatus{font-size:9px!important;padding:1px 5px!important}
+#d20xTrailOpen{display:flex;align-items:center;gap:7px;width:100%;min-height:27px;padding:2px 0;border:0;background:transparent;color:#f1e5e9;text-align:left;cursor:pointer;font-size:14px;font-weight:700}
+#d20xTrailOpen:hover{color:#f0a0b0}
+#d20xTrailOpen:focus-visible{outline:2px solid #e58ba0;outline-offset:2px}
+#d20xTrailOpen svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#cf8095}
+#d20xTrailOpen .d20x-trail-chevron{margin-left:auto;width:15px}
+#d20xTrailActiveName{min-width:0;overflow-wrap:anywhere}
+#d20xTrailProgress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#d20xTrailProgress span{font-size:8px;text-align:center;color:#887780;border-top:2px solid #43333c;padding-top:2px;line-height:1.1}
+#d20xTrailProgress span[data-reached=true]{border-color:#bd6077;color:#dcb0bc}
+#d20xTrailDialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 24px));max-height:85dvh;box-sizing:border-box;overflow:auto;background:#19151a;color:#f2e6eb;border:1px solid #68414e;border-radius:12px;padding:12px;box-shadow:0 16px 50px #000b}
+#d20xTrailDialog:not([open]){display:none!important}
+#d20xTrailDialog::backdrop{background:#080609b8}
+.d20x-trail-dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px}
+#d20xTrailClose{border:0;background:transparent;color:#e9c0cb;font-size:22px;cursor:pointer;line-height:1;padding:4px 7px}
+#d20xTrailDialog #d20xTrailCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#d20xTrailDialog #d20xTrailCards .d20x-trail-card{min-height:65px;padding:6px 4px;gap:4px;font-size:10px}
+#d20xTrailDialog #d20xTrailCards .d20x-trail-card svg{width:20px;height:20px}
+#d20xTrailDialog #d20xTrailConfirm{margin-top:10px}
+@media(max-width:320px){#d20xTrailDialog #d20xTrailCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261206perseverante"></script>
@@ -3370,8 +3394,10 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   <div class="n19-trail-head"><strong>Trilha da classe</strong><span id="n19TrailStatus" class="n19-tag">NEX 5%</span></div>
   <p id="n19TrailHint" class="hint">A escolha de trilha é liberada a partir de 10% de NEX.</p>
   <select id="n19TrailSelect" aria-label="Escolher trilha" disabled><option value="">Disponível no NEX 10%</option></select>
-  <div id="d20xTrailCards" role="group" aria-label="Trilhas disponíveis"></div>
-  <button type="button" id="d20xTrailConfirm" disabled>Confirmar trilha</button>
+  <button type="button" id="d20xTrailOpen" aria-haspopup="dialog" aria-controls="d20xTrailDialog"><span class="d20x-trail-active-icon"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></span><span id="d20xTrailActiveName">Escolher trilha</span><svg class="d20x-trail-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div id="d20xTrailProgress" aria-label="Marcos de NEX"><span data-nex="10">10%</span><span data-nex="40">40%</span><span data-nex="65">65%</span><span data-nex="99">99%</span></div>
+  <dialog id="d20xTrailDialog" aria-labelledby="d20xTrailDialogTitle"><div class="d20x-trail-dialog-head"><strong id="d20xTrailDialogTitle">Escolher trilha</strong><button type="button" id="d20xTrailClose" aria-label="Fechar">×</button></div><div id="d20xTrailCards" role="group" aria-label="Trilhas disponíveis"></div>
+  <button type="button" id="d20xTrailConfirm" disabled>Confirmar trilha</button></dialog>
 </section>
 <div id="d20xAbilityFilters" role="group" aria-label="Categorias de habilidades"><button type="button" data-d20x-ability-filter="all" aria-pressed="true">Todos</button><button type="button" data-d20x-ability-filter="trail" aria-pressed="false">Trilha</button><button type="button" data-d20x-ability-filter="powers" aria-pressed="false">Poderes</button><button type="button" data-d20x-ability-filter="origin" aria-pressed="false">Origem</button><button type="button" data-d20x-ability-filter="class" aria-pressed="false">Classe</button><button type="button" data-d20x-ability-filter="paranormal" aria-pressed="false">Paranormais</button><button type="button" data-d20x-ability-filter="age" aria-pressed="false" hidden>Peso da Idade</button></div>
 <div id="n16AbilityList" class="nexv16-list" aria-live="polite"></div>
@@ -8493,6 +8519,19 @@ const select=$id('n19TrailSelect'),status=$id('n19TrailStatus'),hint=$id('n19Tra
 if(!select)return;
 
 const cards=$id('d20xTrailCards'),confirm=$id('d20xTrailConfirm');
+const trailDialog=$id('d20xTrailDialog'),trailOpen=$id('d20xTrailOpen'),trailClose=$id('d20xTrailClose');
+trailOpen.addEventListener('click',()=>{if(!select.disabled&&!trailDialog.open){pending=null;update();trailDialog.showModal();}});
+trailClose.addEventListener('click',()=>trailDialog.close());
+trailDialog.addEventListener('click',e=>{if(e.target===trailDialog){const b=trailDialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)trailDialog.close();}});
+trailDialog.addEventListener('close',()=>{pending=null;update();if(!select.disabled)trailOpen.focus();});
+function updateTrailSummary(chosen,nex,unlocked){
+ $id('d20xTrailActiveName').textContent=chosen||'Escolher trilha';
+ trailOpen.querySelector('.d20x-trail-active-icon svg').innerHTML=symbols.find(([re])=>re.test(chosen))?.[1]||'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/><path d="m8 12 3 3 5-6"/>';
+ trailOpen.disabled=!unlocked;
+ $id('d20xTrailProgress').querySelectorAll('[data-nex]').forEach(el=>{el.dataset.reached=String(nex>=Number(el.dataset.nex));});
+ if(!unlocked&&trailDialog.open)trailDialog.close();
+}
+
 let pending=null, signature='', lastChosen='';
 const symbols=[
  [/infiltr/i,'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'],
@@ -8524,7 +8563,7 @@ function drawTrailCards(cls,trails,chosen,unlocked){
 }
 if(confirm)confirm.addEventListener('click',()=>{
  if(confirm.disabled||select.disabled||!pending||!Array.from(select.options).some(o=>o.value===pending))return;
- select.value=pending;pending=null;select.dispatchEvent(new Event('change',{bubbles:true}));
+ select.value=pending;pending=null;select.dispatchEvent(new Event('change',{bubbles:true}));trailDialog.close();
 });
 
 function update(){
@@ -8540,6 +8579,7 @@ function update(){
   select.value=trails.includes(chosen)?chosen:'';
   status.textContent='NEX '+nex+'%';
   drawTrailCards(cls,trails,trails.includes(chosen)?chosen:"",unlocked);
+  updateTrailSummary(select.value,nex,unlocked);
   hint.textContent=!unlocked?'Você poderá escolher uma trilha a partir de 10% de NEX.':!chosen?'Escolha uma trilha da sua classe para receber as habilidades correspondentes.':'Habilidades da trilha disponíveis em 10%, 40%, 65% e 99% de NEX.';
 }
 select.addEventListener('change',()=>{
