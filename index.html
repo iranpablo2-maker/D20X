@@ -2987,26 +2987,26 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #sheetScreen #attributes:is([data-d20x-attr-theme="morte"],[data-d20x-attr-theme="conhecimento"]) .attr .nex-attr-editor::-webkit-inner-spin-button,#sheetScreen #attributes:is([data-d20x-attr-theme="morte"],[data-d20x-attr-theme="conhecimento"]) .attr .nex-attr-editor::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 <style id="d20x-trail-selector-polish">
-#sheetScreen #overview #n19TrailPanel:not(.hide){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;padding:10px 12px!important;margin:0 0 10px!important;border:1px solid #493137!important;border-radius:10px!important;background:#191518!important;box-shadow:none!important}
+#sheetScreen #overview #n19TrailPanel:not(.hide){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;padding:10px 12px!important;margin:0 0 10px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--panel)!important;box-shadow:none!important}
 #sheetScreen #overview #n19TrailPanel .n19-trail-head{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important}
-#sheetScreen #overview #n19TrailPanel .n19-trail-head strong{font-size:12px!important;letter-spacing:.025em!important;font-weight:650!important;color:#e7dce0!important}
-#sheetScreen #overview #n19TrailPanel #n19TrailStatus{font-size:10px!important;font-weight:600!important;letter-spacing:.04em!important;padding:3px 8px!important;border:1px solid #654049!important;border-radius:5px!important;background:#2d1d23!important;color:#e9a2af!important}
-#sheetScreen #overview #n19TrailPanel #n19TrailSelect{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;padding:0 12px!important;border:1px solid #61404a!important;border-radius:7px!important;background:#111116!important;color:#f2e8ec!important;font-size:13px!important;font-weight:600!important;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-#sheetScreen #overview #n19TrailPanel #n19TrailSelect:hover:not(:disabled){border-color:#b75a6d!important}
-#sheetScreen #overview #n19TrailPanel #n19TrailSelect:focus-visible{outline:2px solid #e07b91!important;outline-offset:2px}
+#sheetScreen #overview #n19TrailPanel .n19-trail-head strong{font-size:12px!important;letter-spacing:.025em!important;font-weight:650!important;color:var(--text)!important}
+#sheetScreen #overview #n19TrailPanel #n19TrailStatus{font-size:10px!important;font-weight:600!important;letter-spacing:.04em!important;padding:3px 8px!important;border:1px solid #7b292f!important;border-radius:5px!important;background:#29161a!important;color:var(--accent)!important}
+#sheetScreen #overview #n19TrailPanel #n19TrailSelect{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;padding:0 12px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:var(--bg)!important;color:var(--text)!important;font-size:13px!important;font-weight:600!important;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+#sheetScreen #overview #n19TrailPanel #n19TrailSelect:hover:not(:disabled){border-color:var(--red)!important}
+#sheetScreen #overview #n19TrailPanel #n19TrailSelect:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
 #sheetScreen #overview #n19TrailPanel #n19TrailSelect:disabled{cursor:not-allowed}
 </style>
 <style id="d20x-trail-card-picker">
 #sheetScreen #overview #n19TrailPanel #n19TrailSelect{display:none!important}
 #d20xTrailCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:8px}
-#d20xTrailCards .d20x-trail-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:96px;padding:12px 5px;border:1px solid #44333d;border-radius:9px;background:#201a21;color:#e9dfe5;font:600 11px/1.3 inherit;font-size:11px;font-weight:600;text-align:center;overflow-wrap:anywhere;cursor:pointer;transition:background .15s,border-color .15s}
-#d20xTrailCards .d20x-trail-card:hover{background:#30212a;border-color:#ac6074}
-#d20xTrailCards .d20x-trail-card[aria-pressed=true]{background:#39212b;border-color:#cf748a;box-shadow:inset 0 0 0 1px #cf748a;color:#ffe6ed}
-#d20xTrailCards .d20x-trail-card svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:#ca9ca9}
-#d20xTrailCards .d20x-trail-card[aria-pressed=true] svg{color:#f49cb0}
-#d20xTrailCards .d20x-trail-card[data-current=true]::after{content:'✓';position:absolute;top:5px;right:7px;color:#f49cb0}
-#d20xTrailCards .d20x-trail-card:focus-visible,#d20xTrailConfirm:focus-visible{outline:2px solid #f49cb0;outline-offset:2px}
-#d20xTrailConfirm{width:100%;min-height:34px;border:1px solid #834657;border-radius:7px;background:#39212b;color:#f4dce4;font-size:12px;font-weight:650;cursor:pointer}
+#d20xTrailCards .d20x-trail-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:96px;padding:12px 5px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font:600 11px/1.3 inherit;font-size:11px;font-weight:600;text-align:center;overflow-wrap:anywhere;cursor:pointer;transition:background .15s,border-color .15s}
+#d20xTrailCards .d20x-trail-card:hover{background:#2d1a1d;border-color:var(--red)}
+#d20xTrailCards .d20x-trail-card[aria-pressed=true]{background:#37191d;border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:var(--text)}
+#d20xTrailCards .d20x-trail-card svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--red)}
+#d20xTrailCards .d20x-trail-card[aria-pressed=true] svg{color:var(--accent)}
+#d20xTrailCards .d20x-trail-card[data-current=true]::after{content:'✓';position:absolute;top:5px;right:7px;color:var(--accent)}
+#d20xTrailCards .d20x-trail-card:focus-visible,#d20xTrailConfirm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#d20xTrailConfirm{width:100%;min-height:34px;border:1px solid var(--red);border-radius:7px;background:#37191d;color:var(--text);font-size:12px;font-weight:650;cursor:pointer}
 #d20xTrailConfirm:disabled{opacity:.5;cursor:default}
 @media(max-width:420px){#d20xTrailCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -3014,20 +3014,20 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #sheetScreen #overview #n19TrailPanel:not(.hide){gap:1px!important;padding:3px 7px!important;margin-bottom:5px!important;border-radius:6px!important}
 #sheetScreen #overview #n19TrailPanel .n19-trail-head strong{font-size:10px!important;text-transform:uppercase;letter-spacing:.07em!important}
 #sheetScreen #overview #n19TrailPanel #n19TrailStatus{font-size:9px!important;padding:1px 5px!important}
-#d20xTrailOpen{display:flex;align-items:center;gap:5px;width:100%;min-height:20px;padding:0;border:0;background:transparent;color:#f1e5e9;text-align:left;cursor:pointer;font-size:12px;font-weight:700}
-#d20xTrailOpen:hover{color:#f0a0b0}
-#d20xTrailOpen:focus-visible{outline:2px solid #e58ba0;outline-offset:2px}
-#d20xTrailOpen svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#cf8095}
+#d20xTrailOpen{display:flex;align-items:center;gap:5px;width:100%;min-height:20px;padding:0;border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer;font-size:12px;font-weight:700}
+#d20xTrailOpen:hover{color:var(--accent)}
+#d20xTrailOpen:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#d20xTrailOpen svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--red)}
 #d20xTrailOpen .d20x-trail-chevron{margin-left:auto;width:15px}
 #d20xTrailActiveName{min-width:0;overflow-wrap:anywhere}
 #d20xTrailProgress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#d20xTrailProgress span{font-size:8px;text-align:center;color:#887780;border-top:2px solid #43333c;padding-top:1px;line-height:1}
-#d20xTrailProgress span[data-reached=true]{border-color:#bd6077;color:#dcb0bc}
-#d20xTrailDialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 24px));max-height:85dvh;box-sizing:border-box;overflow:auto;background:#19151a;color:#f2e6eb;border:1px solid #68414e;border-radius:12px;padding:12px;box-shadow:0 16px 50px #000b}
+#d20xTrailProgress span{font-size:8px;text-align:center;color:var(--muted);border-top:2px solid var(--line);padding-top:1px;line-height:1}
+#d20xTrailProgress span[data-reached=true]{border-color:var(--red);color:var(--accent)}
+#d20xTrailDialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 24px));max-height:85dvh;box-sizing:border-box;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--red);border-radius:12px;padding:12px;box-shadow:0 16px 50px #000b}
 #d20xTrailDialog:not([open]){display:none!important}
-#d20xTrailDialog::backdrop{background:#080609b8}
+#d20xTrailDialog::backdrop{background:#090b0db8}
 .d20x-trail-dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px}
-#d20xTrailClose{border:0;background:transparent;color:#e9c0cb;font-size:22px;cursor:pointer;line-height:1;padding:4px 7px}
+#d20xTrailClose{border:0;background:transparent;color:var(--accent);font-size:22px;cursor:pointer;line-height:1;padding:4px 7px}
 #d20xTrailDialog #d20xTrailCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #d20xTrailDialog #d20xTrailCards .d20x-trail-card{min-height:65px;padding:6px 4px;gap:4px;font-size:10px}
 #d20xTrailDialog #d20xTrailCards .d20x-trail-card svg{width:20px;height:20px}
