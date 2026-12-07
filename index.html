@@ -3011,17 +3011,17 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 @media(max-width:420px){#d20xTrailCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <style id="d20x-trail-compact-progress">
-#sheetScreen #overview #n19TrailPanel:not(.hide){gap:3px!important;padding:6px 9px!important;border-radius:8px!important}
+#sheetScreen #overview #n19TrailPanel:not(.hide){gap:1px!important;padding:3px 7px!important;margin-bottom:5px!important;border-radius:6px!important}
 #sheetScreen #overview #n19TrailPanel .n19-trail-head strong{font-size:10px!important;text-transform:uppercase;letter-spacing:.07em!important}
 #sheetScreen #overview #n19TrailPanel #n19TrailStatus{font-size:9px!important;padding:1px 5px!important}
-#d20xTrailOpen{display:flex;align-items:center;gap:7px;width:100%;min-height:27px;padding:2px 0;border:0;background:transparent;color:#f1e5e9;text-align:left;cursor:pointer;font-size:14px;font-weight:700}
+#d20xTrailOpen{display:flex;align-items:center;gap:5px;width:100%;min-height:20px;padding:0;border:0;background:transparent;color:#f1e5e9;text-align:left;cursor:pointer;font-size:12px;font-weight:700}
 #d20xTrailOpen:hover{color:#f0a0b0}
 #d20xTrailOpen:focus-visible{outline:2px solid #e58ba0;outline-offset:2px}
-#d20xTrailOpen svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#cf8095}
+#d20xTrailOpen svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#cf8095}
 #d20xTrailOpen .d20x-trail-chevron{margin-left:auto;width:15px}
 #d20xTrailActiveName{min-width:0;overflow-wrap:anywhere}
 #d20xTrailProgress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#d20xTrailProgress span{font-size:8px;text-align:center;color:#887780;border-top:2px solid #43333c;padding-top:2px;line-height:1.1}
+#d20xTrailProgress span{font-size:8px;text-align:center;color:#887780;border-top:2px solid #43333c;padding-top:1px;line-height:1}
 #d20xTrailProgress span[data-reached=true]{border-color:#bd6077;color:#dcb0bc}
 #d20xTrailDialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 24px));max-height:85dvh;box-sizing:border-box;overflow:auto;background:#19151a;color:#f2e6eb;border:1px solid #68414e;border-radius:12px;padding:12px;box-shadow:0 16px 50px #000b}
 #d20xTrailDialog:not([open]){display:none!important}
@@ -8524,8 +8524,9 @@ trailOpen.addEventListener('click',()=>{if(!select.disabled&&!trailDialog.open){
 trailClose.addEventListener('click',()=>trailDialog.close());
 trailDialog.addEventListener('click',e=>{if(e.target===trailDialog){const b=trailDialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)trailDialog.close();}});
 trailDialog.addEventListener('close',()=>{pending=null;update();if(!select.disabled)trailOpen.focus();});
+function trailDisplayName(name,cls){return /^Monstruoso\s*[—–-]\s*(Especialista|Ocultista)$/i.test(name)?'Monstruoso '+cls:name;}
 function updateTrailSummary(chosen,nex,unlocked){
- $id('d20xTrailActiveName').textContent=chosen||'Escolher trilha';
+ $id('d20xTrailActiveName').textContent=trailDisplayName(chosen,state.class)||'Escolher trilha';
  trailOpen.querySelector('.d20x-trail-active-icon svg').innerHTML=symbols.find(([re])=>re.test(chosen))?.[1]||'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/><path d="m8 12 3 3 5-6"/>';
  trailOpen.disabled=!unlocked;
  $id('d20xTrailProgress').querySelectorAll('[data-nex]').forEach(el=>{el.dataset.reached=String(nex>=Number(el.dataset.nex));});
@@ -8579,12 +8580,12 @@ function drawTrailCards(cls,trails,chosen,unlocked){
    b.disabled=!unlocked;b.setAttribute('aria-pressed',String(name===active));b.dataset.current=String(name===chosen);
    const glyph=symbols.find(([re])=>re.test(name))?.[1]||'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/><path d="m8 12 3 3 5-6"/>';
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=glyph;
-   const label=document.createElement('span');label.textContent=name;b.append(svg,label);
-   b.addEventListener('click',()=>{pending=name;drawTrailCards(cls,trails,chosen,unlocked);Array.from(cards.children).find(el=>el.textContent===name)?.focus();});cards.append(b);
+   const label=document.createElement('span');label.textContent=trailDisplayName(name,cls);b.dataset.trailName=name;b.append(svg,label);
+   b.addEventListener('click',()=>{pending=name;drawTrailCards(cls,trails,chosen,unlocked);Array.from(cards.children).find(el=>el.dataset.trailName===name)?.focus();});cards.append(b);
   }
  }
  confirm.disabled=!unlocked||!pending||pending===chosen;
- confirm.textContent=pending&&pending!==chosen?'Confirmar '+pending:chosen?'Trilha selecionada':'Confirmar trilha';
+ confirm.textContent=pending&&pending!==chosen?'Confirmar '+trailDisplayName(pending,cls):chosen?'Trilha selecionada':'Confirmar trilha';
 }
 if(confirm)confirm.addEventListener('click',()=>{
  if(confirm.disabled||select.disabled||!pending||!Array.from(select.options).some(o=>o.value===pending))return;
@@ -8599,7 +8600,7 @@ function update(){
   $id('n19TrailPanel').classList.toggle('hide',!unlocked);
   const legacyPanel=$id('n19LegacyTrail'); if(legacyPanel)legacyPanel.classList.toggle('hide',!unlocked);
   const chosen=state.trailByClass?.[cls]||'';
-  select.innerHTML='<option value="">'+(unlocked?'Escolha sua trilha':'Liberada no NEX 10%')+'</option>'+trails.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(t)+'</option>').join('');
+  select.innerHTML='<option value="">'+(unlocked?'Escolha sua trilha':'Liberada no NEX 10%')+'</option>'+trails.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(trailDisplayName(t,cls))+'</option>').join('');
   select.disabled=!unlocked;
   select.value=trails.includes(chosen)?chosen:'';
   status.textContent='NEX '+nex+'%';
