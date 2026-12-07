@@ -136,7 +136,7 @@ function rollSimpleDice(expression){
  if(count<1||count>50||faces<2||faces>1000||multiplier<1||multiplier>100)return null;
  const rolls=Array.from({length:count},()=>die(faces));
  if(state.nexAutoChoices?.luckEnabled&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Afortunado')&&(faces!==20||nexPowerAffinity('Afortunado'))){const i=rolls.indexOf(1);if(i>=0)rolls[i]=die(faces);}
- return {expression:value,rolls,bonus,multiplier,total:rolls.reduce((a,b)=>a+b,bonus)*multiplier};
+ return {expression:value,rolls,faces,bonus,multiplier,total:rolls.reduce((a,b)=>a+b,bonus)*multiplier};
 }
 function occultismRoll(cost,bonus){
  const sk=state.skills?.Ocultismo||{};
@@ -552,7 +552,9 @@ function resolveResistanceRoll(){
  const total=chosen+bonus,dt=Number(modal.querySelector('[data-tk-roll-resistance]')?.dataset.tkTargetDt);
  if(!Number.isFinite(dt))return;
  output.textContent='Dados: ['+values.join(', ')+'] · '+chosen+' + '+bonus+' = '+total+' / DT '+dt+' · '+(total>=dt?'Passou na resistência':'Falhou na resistência')+'. Confira o efeito da resistência na descrição do ritual.';
+ output.insertAdjacentHTML('beforeend',ritualVisual('Resistência',values,20,chosen));
 }
+function ritualVisual(label,values,faces,chosen){if(!values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return '';return '<div class="d20x-roll-group"><small>'+esc(label)+'</small>'+d20xGraphicRollDice(values,chosen,faces)+'</div>';}
 function castingResultHTML(m,check,sanity,effect){
  const rows=[];
  if(check)rows.push('<p><strong>Teste de Ocultismo:</strong> ['+esc(check.rolls.join(', '))+'] → '+check.chosen+' + '+check.training+' treino + '+check.bonus+' bônus = <strong>'+check.total+'</strong> · DT '+check.dt+' ('+(check.passed?'Sucesso':'Falha')+')</p>');
@@ -566,6 +568,7 @@ function castingResultHTML(m,check,sanity,effect){
  rows.push('<p class="tk-sub">Falhar no Teste de Ocultismo não impede a conjuração básica, mas pode causar perda de Sanidade. Confira os efeitos e resistências com o mestre.</p>');
  if(m.powerOptions?.notes?.length)rows.push('<p><strong>Poderes de conjuração:</strong> '+esc(m.powerOptions.notes.join(' · '))+'</p>');
  const infoRows=rows.join('')+renderResistanceRoll(m.r);
+ const graphics=ritualVisual('Teste de Ocultismo',check?.rolls,20,check?.chosen)+ritualVisual('Dano',effect.damage?.rolls,effect.damage?.faces)+ritualVisual('Cura',effect.healing?.rolls,effect.healing?.faces)+ritualVisual('Bônus',effect.buff?.rolls,effect.buff?.faces);
  const details=info(m.r);
  const effectSummary=conciseRitualEffect(details.description||details.note||effect.buffText);
  const castingParameters=ritualCastingParams(details);
@@ -584,12 +587,12 @@ function castingResultHTML(m,check,sanity,effect){
    '<div class="tk-roll-stat"><strong>'+esc(toValue)+'</strong><span>'+toLabel+'</span></div>'+
    '<div class="tk-roll-divider" aria-hidden="true"></div>'+
    '<div class="tk-roll-stat"><strong>'+esc(secondValue)+'</strong><span>'+secondLabel+'</span></div></div>'+
-   publicEffect+
+   graphics+publicEffect+
    '<details class="tk-roll-more"><summary>Detalhes da conjuração</summary><div class="tk-roll-more-body">'+infoRows+'</div></details>'+
    '</div>';
  }
  return '<div class="tk-row"><h3>Conjuração concluída</h3><button type="button" data-tk-modal-close="1">✕</button></div>'+
- '<p><strong>'+esc(m.r.name)+'</strong> · '+esc(m.v)+'</p>'+publicEffect+infoRows+
+ '<p><strong>'+esc(m.r.name)+'</strong> · '+esc(m.v)+'</p>'+graphics+publicEffect+infoRows+
  '<div class="tk-foot"><button type="button" data-tk-modal-close="1">Fechar resultado</button></div>';
 }
 function confirmCast(){
