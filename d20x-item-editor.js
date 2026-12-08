@@ -478,8 +478,8 @@ function combatConsumable(item){
  return {damage,effectDice:isSleep?'1d4':'',effectLabel:isSleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:isSleep?'rodada(s)':'',type:isPem?'Impacto (somente criaturas de Energia)':String(stat(model,'Tipo')||''),range:String(stat(model,'Alcance')||''),tier:String(stat(model,'Categoria')||''),quantity:Number(item.quantity??1),effect:String(window.NEX_ITEM_DESCRIBE?.(model)||model.description||''),name:item.name};
 }
 function grenadeFacts(c){
- const entries=[['Tipo',c.authorial?'Meus Bebês':c.support||!c.damage?'Suporte':'Explosivo'],['Quantidade',c.quantity],['Teste','Agilidade'],['Dano',c.damage],['Tipo de dano',c.type],['Dano secundário',c.secondary],['Tipo secundário',c.secondary?c.secondaryType:''],['Alcance',c.range],['Categoria',c.tier],['Efeito',c.supportName],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração fixa',c.supportDuration],['Rolagem de efeito',c.effectDice?c.effectDice+' '+c.effectUnit:''],['Crítico','Não se aplica']];
- return '<div class="nex-grenade-facts">'+entries.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!==''&&String(v).trim()!=='—').map(([label,value])=>'<div><small>'+safe(label)+'</small><b>'+safe(value)+'</b></div>').join('')+'</div>';
+ const entries=[['Dano',c.damage],['Tipo de dano',c.type],['Dano secundário',c.secondary?c.secondary+' ('+(c.secondaryType||'Normal')+')':''],['Teste','Agilidade'],['Alcance',c.range],['Categoria',c.tier],['Efeito',c.supportName],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration],['Rolagem de efeito',c.effectDice?c.effectDice+' '+c.effectUnit:'']];
+ return entries.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!==''&&String(v).trim()!=='—').map(([label,value])=>'<div><span class="nex-combat-stat-label">'+safe(label)+':</span> <b>'+safe(value)+'</b></div>').join('');
 }
 function card(item,expanded=false){
  const d=detail(item),weapon=d.category==='Arma',id=safe(item.id);
