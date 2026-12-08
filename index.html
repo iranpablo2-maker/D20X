@@ -9842,9 +9842,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
    const used=Math.min(t[key],cost);
    t[key]-=used;
    const next=Math.max(0,original-(cost-used));
-   if(key==='pv'&&original>0&&next===0&&nexTrailIs('Especialista','Perseverante',99)&&!state.nexAutoRoundUses?.['b100:Só Mais um Passo...']&&Number(state.peCurrent)>=d20xConditionCost(5)&&confirm('Só Mais um Passo...: o dano reduziria seus PV a zero. Se o dano NÃO for massivo e o mestre permitir, confirme para gastar '+d20xConditionCost(5)+' PE e permanecer com 1 PV. Caso contrário, cancele.')){
-     const price=d20xConditionCost(5);state.peCurrent-=price;state[field]=1;state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),'b100:Só Mais um Passo...':true};logResult('Só Mais um Passo...',''+price+' PE','Dano fatal evitado',1);
-   }else state[field]=next;
+   state[field]=next;
   }else if(delta>0){
    // Cura e recuperação não recriam pontos temporários já gastos.
    state[field]=Math.min(cap,original+delta);
