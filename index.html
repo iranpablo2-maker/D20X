@@ -5799,23 +5799,24 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      }
      return true;
    },
-   saveMeusBebes:(agentId,item,editId='')=>{
+   saveMeusBebes:(agentId,item,editId='',improvised=false)=>{
      if(!storageReady||!active||active!==agentId||!['Explosivos','Suporte'].includes(item?.itemTag))return false;
-     const before=state.items||[],old=state.nexAutoMissionUses;
+     const before=state.items||[],old=state.nexAutoMissionUses,oldPE=state.peCurrent;
      const previous=editId?before.find(x=>String(x.id)===String(editId)):null;
      if(editId&&(!previous||!(previous.nexMeusBebes||previous.nexSheetExplosive||previous.nexInfo?.tag==='Explosivos'||/^granada\b/i.test(String(previous.name||'')))))return false;
      if(!editId&&!nexHasSheetPower('Meus Bebês'))return false;
+     if(improvised&&(!nexTrailIs('Especialista','Granadeiro Blaster',65)||editId||Number(state.peCurrent)<4||maxValues().peLimit+nexOfficialActionPeBonus()<4)){toast('PE insuficientes ou habilidade indisponível.');return false;}
      const authorial=previous?!!previous.nexMeusBebes:true;
      const limit=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;
      const key='d20xBebesCreated',used=Number(old?.[key]||0);
-     if(!previous&&used>=limit){toast('Limite de equipamentos autorais da missão atingido.');return false;}
+     if(!previous&&!improvised&&used>=limit){toast('Limite de equipamentos autorais da missão atingido.');return false;}
      if(!previous&&before.length>=100){toast('Inventário cheio.');return false;}
      const id=previous?.id||item.id,damage=item.itemTag==='Suporte'?'':item.cursedExplosiveDamage,secondary=item.itemTag==='Suporte'?'':item.cursedExplosiveSecondary;
-     const record={...previous,id,name:item.name,category:'Geral',quantity:previous?.quantity??1,equipped:previous?.equipped===true,spaces:item.itemSpaces,description:item.description,detail:'Categoria: '+item.itemTier,image:item.image,nexMeusBebes:authorial,nexSheetExplosive:!authorial,nexInfo:{...previous?.nexInfo,name:item.name,category:'Geral',tier:item.itemTier,baseTier:item.itemTier,spaces:item.itemSpaces,tag:item.itemTag,damage,secondary,secondaryDamage:secondary,secondaryType:item.cursedExplosiveSecondaryType,multiplier:item.cursedExplosiveMultiplier,range:item.cursedExplosiveRange,description:item.description,image:item.image,effectBonuses:[],effectBonusType:'',effectBonusValue:0,effectBonusSkill:''},nexMeusBebesDefinition:{...item,id,effectBonuses:[],effectBonusType:'',effectBonusValue:0,effectBonusSkill:''}};
+     const record={...previous,id,name:item.name,category:'Geral',quantity:previous?.quantity??1,equipped:previous?.equipped===true,spaces:item.itemSpaces,description:item.description,detail:'Categoria: '+item.itemTier,image:item.image,nexMeusBebes:authorial,nexSheetExplosive:!authorial,nexAbilityTemporary:improvised||!!previous?.nexAbilityTemporary,nexBlasterImprovised:improvised||!!previous?.nexBlasterImprovised,nexInfo:{...previous?.nexInfo,name:item.name,category:'Geral',tier:item.itemTier,baseTier:item.itemTier,spaces:item.itemSpaces,tag:item.itemTag,damage,secondary,secondaryDamage:secondary,secondaryType:item.cursedExplosiveSecondaryType,multiplier:item.cursedExplosiveMultiplier,range:item.cursedExplosiveRange,description:item.description,image:item.image,effectBonuses:[],effectBonusType:'',effectBonusValue:0,effectBonusSkill:''},nexMeusBebesDefinition:{...item,id,effectBonuses:[],effectBonusType:'',effectBonusValue:0,effectBonusSkill:''}};
      state.items=previous?before.map(x=>String(x.id)===String(id)?record:x):[...before,record];
-     if(!previous)state.nexAutoMissionUses={...(old||{}),[key]:used+1};
-     if(!persist()){state.items=before;state.nexAutoMissionUses=old;return false;}
-     renderInventory();renderStats();renderAttacks();toast(previous?'Equipamento atualizado na ficha.':'Meus Bebês: equipamento salvo na ficha.');return true;
+     if(improvised)state.peCurrent-=4;else if(!previous)state.nexAutoMissionUses={...(old||{}),[key]:used+1};
+     if(!persist()){state.items=before;state.nexAutoMissionUses=old;state.peCurrent=oldPE;return false;}
+     renderInventory();renderStats();renderAttacks();toast(improvised?'Equipamento improvisado criado · 4 PE.':previous?'Equipamento atualizado na ficha.':'Meus Bebês: equipamento salvo na ficha.');return true;
    },
    detach:(itemId)=>{
      if(!storageReady||!active)throw Error('Nenhum personagem ativo');
@@ -6856,9 +6857,9 @@ function abilityRecords(){
   }
   const blasterBox=(html,note)=>'<div class="nex-auto-effect d20x-blaster-controls">'+html+(note?'<small>'+escape(note)+'</small>':'')+'</div>';
   if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return blasterBox('<div class="d20x-blaster-status"><strong>Equipamentos autorais</strong><span>'+Number(M.d20xBebesCreated||0)+'/'+total+' criados</span></div>'+btn('b189CreateBebes','Criar Meus Bebês',Number(M.d20xBebesCreated||0)>=total)+'<div class="d20x-blaster-actions">'+act('Registrar reserva',!!M[key])+btn('novaMissao','Nova missão')+'</div>','');}
-  if(n==='Fogo Amigo'){const bonus=nexB150Attribute('int')*(nexHasDirectPower('Perito em Explosivos')?2:1);return blasterBox('<div class="d20x-blaster-actions">'+num('DT base',0,150,15)+act('Calcular DT')+'</div>','Bônus de DT: +'+bonus+' · Alvos excluídos: até '+bonus+'.');}
-  if(n==='O Calor do Momento')return blasterBox('<div class="d20x-blaster-actions">'+act('Improvisar equipamento · 4 PE',Number(state.peCurrent)<4)+btn('b189BlasterRoll','Rolar falha · 1d100',!S[key])+'</div>','Equipamentos improvisados disponíveis: '+Number(S[key]||0)+' · Falha: 1 a 25.');
-  if(n==='Memória Muscular')return blasterBox(act('Usar como ação de movimento · 4 PE',Number(state.peCurrent)<4),'Equipamentos autorais: empunhar como ação livre e dobrar os dados de dano.');
+  if(n==='Fogo Amigo'){const bonus=nexB150Attribute('int')*(nexHasDirectPower('Perito em Explosivos')?2:1);return blasterBox('<div class="d20x-blaster-metrics"><div><small>DT adicional</small><strong>+'+bonus+'</strong></div><div><small>Alvos protegidos</small><strong>'+bonus+'</strong></div><div><small>Área adicional</small><strong>+6 m</strong></div></div><div class="d20x-blaster-actions">'+num('DT base',0,150,15)+act('Calcular DT')+'</div><div class="d20x-blaster-status"><strong>DT final</strong><span data-blaster-dt>'+(15+bonus)+'</span></div>',nexHasDirectPower('Perito em Explosivos')?'Perito em Explosivos adquirido novamente: benefício dobrado.':'Perito em Explosivos concedido pela trilha.');}
+  if(n==='O Calor do Momento'){const items=(state.items||[]).filter(i=>i.nexBlasterImprovised&&Number(i.quantity)>0);return blasterBox('<div class="d20x-blaster-status"><strong>Equipamentos improvisados</strong><span>'+items.length+' disponível(is)</span></div>'+act('Improvisar equipamento · 4 PE',Number(state.peCurrent)<4)+(items.length?'<small>'+escape(items.map(i=>i.name).join(' · '))+'</small>':'')+(Number(S[key]||0)?btn('b189BlasterRoll','Rolar falha de reserva antiga · 1d100'):'') ,'Ação completa. A chance de falha de 25% é rolada ao usar o item improvisado.');}
+  if(n==='Memória Muscular'){const items=(state.items||[]).filter(i=>i.nexMeusBebes&&i.equipped&&Number(i.quantity)>0);return blasterBox('<div class="d20x-blaster-metrics"><div><small>Sacar item autoral</small><strong>Ação livre</strong></div><div><small>Dados de dano</small><strong>×2</strong></div></div>'+sel('Equipamento autoral equipado',[['','Selecione'],...items.map(i=>[String(i.id),i.name])])+act('Usar como ação de movimento · 4 PE',Number(state.peCurrent)<4||!items.length),'Os dados de dano dobram automaticamente; bônus fixos não são multiplicados.');}
   if(s.dtBonus)return box(num('DT-base informada',0,150,15)+act('Calcular DT de RPG'), 'Usa Intelecto e o multiplicador da aquisição elegível. Resolução externa permanece manual.');
   if(s.mission)return box(act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'), 'Reserva de recursos fictícios: '+Number(M[key]||0)+'. Não cria equipamento nem modifica carga automaticamente.');
   if(s.resourceToken)return box(act('Registrar recurso fictício · '+s.cost+' PE'),note);
@@ -7515,8 +7516,10 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        else if(n==='Cai Dentro'){const dt=10+maxValues().peLimit+nexB150Attribute('vig');if(!pe(1))return;record(dt,'Reação registrada · teste de Vontade contra DT '+dt+' a ser resolvido pelo mestre');toast('Cai Dentro ativado. DT de Vigor: '+dt+'.');}
        else if(s.opposed){const dt=s.dt?10+maxValues().peLimit+nexB150Attribute(s.dt):nums[1];if(!valid(nums[0],0,150)||!valid(dt,0,150)||!yes()||!pe(s.cost))return;record(nums[0],(nums[0]>=dt?'Teste atingiu o valor':'Teste abaixo do valor')+' · '+dt);}
        else if(s.prepare){if(!nexTrailIs('Especialista','Infiltrador',65)||!pe(s.cost))return;set('nexAutoRoundUses',mark,true);set('nexAutoSceneUses','b189Prepared',2);record(Number(state.nex)>=99?8:6,'Dados adicionais de Ataque Furtivo preparados');}
-       else if(s.dtBonus){if(!valid(nums[0],0,150)||!yes())return;const mult=n==='Fogo Amigo'&&nexHasDirectPower('Perito em Explosivos')?2:1;record(nums[0]+mult*nexB150Attribute('int'),'DT de jogo calculada');}
+       else if(s.dtBonus){if(!valid(nums[0],0,150)||!yes())return;const mult=n==='Fogo Amigo'&&nexHasDirectPower('Perito em Explosivos')?2:1;const dt=nums[0]+mult*nexB150Attribute('int');record(dt,'DT de resistência calculada');if(n==='Fogo Amigo'){const output=box.querySelector('[data-blaster-dt]');if(output)output.textContent=String(dt);toast('DT final: '+dt);return;}}
        else if(s.mission){if(M[mark]||!yes())return;const level=Number(state.nex),total=level>=99?4:level>=65?3:level>=40?2:1;set('nexAutoMissionUses',mark,total);record(total,n==='Meus Bebês'?'Reserva da missão':'Reserva de recursos fictícios');}
+       else if(n==='O Calor do Momento'){if(!nexTrailIs('Especialista','Granadeiro Blaster',65)||Number(state.peCurrent)<4||maxValues().peLimit+nexOfficialActionPeBonus()<4){toast('PE insuficientes ou limite de PE excedido.');return;}window.dispatchEvent(new CustomEvent('nex:open-meus-bebes',{detail:{improvised:true}}));return;}
+       else if(n==='Memória Muscular'){const item=(state.items||[]).find(i=>i.nexMeusBebes&&i.equipped&&Number(i.quantity)>0&&String(i.id)===select);const rollBtn=item&&[...document.querySelectorAll('[data-nex-weapon-roll]')].find(b=>b.dataset.nexWeaponRoll===String(item.id));if(!item||!rollBtn||!nexTrailIs('Especialista','Granadeiro Blaster',99)){toast('Selecione um equipamento autoral equipado.');return;}if(!pe(4))return;const before=log[0];rollBtn.click();if(log[0]===before){state.peCurrent+=4;toast('Não foi possível realizar a rolagem.');}else record(4,'Uso como ação de movimento · '+item.name);save();renderStats();return;}
        else if(s.resourceToken){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,Number(S[mark]||0)+1);record(1,n==='O Calor do Momento'?'Equipamento improvisado disponível':'Recurso abstrato do RPG registrado');}
        else if(s.sceneToggle){if(!S[mark]&&(!yes()||!pe(s.cost)))return;set('nexAutoSceneUses',mark,!S[mark]);record(S[mark]?0:1);}
        else if(s.sceneDice){if(!S[mark]){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,true);record(1);}else{if(!yes())return;const rolls=Array.from({length:nexPowerAffinity(n)?2:1},()=>roll(10));record(rolls.reduce((v,x)=>v+x,0),rolls.join(', '));}}
@@ -11126,6 +11129,7 @@ apply();
 </script>
 
 <style id="d20x-blaster-final-layout">
+#sheetScreen .d20x-blaster-metrics{display:flex;gap:6px;flex-wrap:wrap}#sheetScreen .d20x-blaster-metrics>div{flex:1 1 75px;background:#222124;border:1px solid #42373b;padding:6px;text-align:center;border-radius:5px}#sheetScreen .d20x-blaster-metrics small,#sheetScreen .d20x-blaster-metrics strong{display:block}#sheetScreen .d20x-blaster-metrics strong{font-size:15px;color:#f4e6e8}#sheetScreen .d20x-blaster-controls [data-blaster-dt]{font-size:16px;font-weight:800;color:#fff}
 #sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-blaster-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-width:0!important;margin:10px 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 #sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-status{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:8px!important;width:100%!important}
 #sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-status>span{white-space:nowrap;font-variant-numeric:tabular-nums}
