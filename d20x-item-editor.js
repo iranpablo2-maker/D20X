@@ -166,6 +166,12 @@ style.textContent=[
 '#nexWeaponRollPopup .nex-weapon-roll-column:last-child{border-right:0}',
 '#nexWeaponRollPopup .nex-weapon-roll-value{font-size:31px;font-weight:900;line-height:1.25;color:#fff}',
 '#nexWeaponRollPopup .nex-weapon-roll-label{font-size:11px;color:#bbb2b7;font-weight:800;text-transform:uppercase}',
+'#nexWeaponRollPopup:has(.nex-weapon-roll-stats.has-secondary){width:min(390px,calc(100vw - 32px))}',
+'#nexWeaponRollPopup .nex-weapon-roll-stats.has-secondary{grid-template-columns: minmax(26px,40px) repeat(3,minmax(0,1fr));gap:5px}',
+'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-hex{width:100%;max-width:40px}',
+'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-column{padding:0 3px}',
+'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-label{font-size:10px;line-height:1.2;overflow-wrap:anywhere}',
+'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-value{font-size:clamp(23px,7vw,31px);overflow-wrap:anywhere}',
 '#nexWeaponRollPopup .nex-weapon-roll-detail{margin-top:11px;font-size:11px;color:#d3b8be;line-height:1.5;overflow-wrap:anywhere}',
 
 '#sheetScreen .nex-item-card-new>summary{padding:11px 12px!important;gap:13px!important;min-height:62px!important}',
@@ -796,8 +802,9 @@ document.addEventListener('click',e=>{
   const effectRoll=c.effectDice?weaponDice(c.effectDice,1):null;
   if((c.damage&&!roll)||(c.secondary&&!secondaryRoll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
   weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(c.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
-    '<div class="nex-weapon-roll-stats"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(agiResult)+'</div><div class="nex-weapon-roll-label">AGILIDADE</div></div>'+
-    (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':'RODADAS')+'</div></div>':'')+'</div>'+
+    '<div class="nex-weapon-roll-stats'+(secondaryRoll?' has-secondary':'')+'"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(agiResult)+'</div><div class="nex-weapon-roll-label">AGILIDADE</div></div>'+
+    (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':'RODADAS')+'</div></div>':'')+
+    (secondaryRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div>':'')+'</div>'+
     '<div class="nex-weapon-roll-detail"><b>Teste de Agilidade:</b> '+safe(agiRolls.join(', '))+' → '+safe(agiResult)+'</div>'+
     (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+safe(c.type)+' · '+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
     (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
@@ -907,9 +914,10 @@ document.addEventListener('click',e=>{
   save();if(typeof renderStats==='function')renderStats();
  }
  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(w.d.name||item.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
- '<div class="nex-weapon-roll-stats"><span class="nex-weapon-roll-hex"></span>'+
+ '<div class="nex-weapon-roll-stats'+(secondary?' has-secondary':'')+'"><span class="nex-weapon-roll-hex"></span>'+
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value" style="'+(rollColor?'color:'+rollColor:'')+'">'+safe(attack)+'</div><div class="nex-weapon-roll-label">ATAQUE</div></div>'+
- '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(totalDamage)+'</div><div class="nex-weapon-roll-label">DANO TOTAL</div></div></div>'+
+ '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(totalDamage)+'</div><div class="nex-weapon-roll-label">DANO TOTAL</div></div>'+
+ (secondary?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondary.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div>':'')+'</div>'+
  '<div class="nex-weapon-roll-detail">'+safe(w.skillName)+': '+safe(detailAttack)+
  (natural===1?'<div style="font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
  namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+
