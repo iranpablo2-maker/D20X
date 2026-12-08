@@ -139,6 +139,15 @@ style.textContent=[
 '#sheetScreen .nex-combat-weapon-main{flex:1;min-width:0}',
 '#sheetScreen .nex-combat-weapon-name{font-size:14px;font-weight:800;line-height:1.5;display:block}',
 '#sheetScreen .nex-combat-weapon-summary{font-size:12px;color:#da4b5b;margin-top:2px;line-height:1.5}',
+'#sheetScreen .nex-grenade-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}',
+'#sheetScreen .nex-grenade-facts>div{display:flex;flex-direction:column;gap:2px;background:#211b20;border:1px solid #4f3038;border-radius:4px;padding:5px 7px;min-width:0}',
+'#sheetScreen .nex-grenade-facts small{font-size:10px;color:#bbaab2;line-height:1.2}',
+'#sheetScreen .nex-grenade-facts b{font-size:12px;color:#f5f0f2;line-height:1.25;overflow-wrap:anywhere}',
+'#sheetScreen .nex-grenade-effect{font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid #a92837;padding:5px 7px;margin-top:7px;color:#d7c8ce}',
+'#sheetScreen .nex-grenade-effect strong{display:block;color:#e44855;margin-bottom:3px}',
+'#sheetScreen .nex-grenade-tag{display:block;font-size:10px;color:#c6a5ae;margin-top:2px}',
+'#nexWeaponRollPopup .nex-grenade-roll-total{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:4px 7px;border:1px solid #63404a;border-radius:4px;color:#e6d8df;font-size:11px}',
+'#nexWeaponRollPopup .nex-grenade-roll-total b{font-size:16px;color:#fff}',
 '#sheetScreen .nex-combat-weapon-details{padding:11px 9px 12px;background:#000!important;font-size:12px;line-height:1.85;color:#e6dfe3}',
 '#sheetScreen .nex-combat-weapon-details b{color:#fff}',
 '#sheetScreen .nex-combat-weapon-details .nex-combat-stat-label{color:#dd4b58}',
@@ -457,7 +466,7 @@ function combatConsumable(item){
   const valid=x=>/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/i.test(x);
   const legacy=item.nexSheetExplosive&&!item.nexMeusBebes;
   const sleep=legacy&&norm(item.name).trim()==='granada de gas sonifero';
-  return {name:item.name,damage:!support&&valid(expr)?expr:'',secondary:!support&&valid(secondary)?secondary:'',type:legacy?String(info.damageType||''):'',effect:String(item.description||d.description||''),support,authorial:!!item.nexMeusBebes,effectDice:sleep?'1d4':'',effectLabel:sleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:sleep?'rodada(s)':''};
+  return {name:item.name,damage:!support&&valid(expr)?expr:'',secondary:!support&&valid(secondary)?secondary:'',type:legacy?String(info.damageType||''):'',secondaryType:String(d.cursedExplosiveSecondaryType||info.secondaryType||'Normal'),range:String(d.cursedExplosiveRange||info.range||''),tier:String(info.tier||d.itemTier||''),quantity:Number(item.quantity??1),effect:String(item.description||d.description||''),support,authorial:!!item.nexMeusBebes,effectDice:sleep?'1d4':'',effectLabel:sleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:sleep?'rodada(s)':''};
  }
  if(!item||!combatConsumableNames.has(norm(item.name).trim()))return null;
  const model=lookup(item);
@@ -466,7 +475,11 @@ function combatConsumable(item){
  const isSleep=norm(item.name).trim()==='granada de gas sonifero';
  const expression=isPem?'6d6':String(stat(model,'Dano')||'').trim();
  const damage=/^\d+d\d+$/i.test(expression)?expression:'';
- return {damage,effectDice:isSleep?'1d4':'',effectLabel:isSleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:isSleep?'rodada(s)':'',type:isPem?'Impacto (somente criaturas de Energia)':String(stat(model,'Tipo')||''),effect:String(window.NEX_ITEM_DESCRIBE?.(model)||model.description||''),name:item.name};
+ return {damage,effectDice:isSleep?'1d4':'',effectLabel:isSleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:isSleep?'rodada(s)':'',type:isPem?'Impacto (somente criaturas de Energia)':String(stat(model,'Tipo')||''),range:String(stat(model,'Alcance')||''),tier:String(stat(model,'Categoria')||''),quantity:Number(item.quantity??1),effect:String(window.NEX_ITEM_DESCRIBE?.(model)||model.description||''),name:item.name};
+}
+function grenadeFacts(c){
+ const entries=[['Tipo',c.authorial?'Meus Bebês':c.support||!c.damage?'Suporte':'Explosivo'],['Quantidade',c.quantity],['Teste','Agilidade'],['Dano',c.damage],['Tipo de dano',c.type],['Dano secundário',c.secondary],['Tipo secundário',c.secondary?c.secondaryType:''],['Alcance',c.range],['Categoria',c.tier],['Duração',c.effectDice?c.effectDice+' '+c.effectUnit:''],['Crítico','Não se aplica']];
+ return '<div class="nex-grenade-facts">'+entries.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!==''&&String(v).trim()!=='—').map(([label,value])=>'<div><small>'+safe(label)+'</small><b>'+safe(value)+'</b></div>').join('')+'</div>';
 }
 function card(item,expanded=false){
  const d=detail(item),weapon=d.category==='Arma',id=safe(item.id);
@@ -695,9 +708,9 @@ renderAttacks=function(){
    const id=safe(item.id),collapsed=!collapsedWeapons.has(String(item.id)),action=c.damage?'Rolar Agilidade e dano':c.effectDice?'Rolar Agilidade e duração do efeito':'Rolar Agilidade e exibir efeito';
    return '<article class="nex-combat-equipped" data-equipped-weapon="'+id+'"><div class="nex-combat-weapon">'+
     '<button type="button" class="nex-combat-weapon-toggle" data-nex-weapon-toggle="'+id+'" aria-expanded="'+(!collapsed)+'" aria-label="Detalhes de '+safe(c.name)+'">'+(collapsed?'⌄':'⌃')+'</button>'+
-    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(c.name)+'</strong></div>'+
+    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(c.name)+'</strong><small class="nex-grenade-tag">'+safe(c.authorial?'Meus Bebês':c.support||!c.damage?'Suporte':'Explosivo')+' · '+safe(c.quantity)+' un.'+(c.damage?' · '+safe(c.damage)+(c.secondary?' + '+safe(c.secondary):''):'')+'</small></div>'+
     '<button type="button" class="nex-combat-die-button" data-nex-weapon-roll="'+id+'" aria-label="'+action+' de '+safe(c.name)+'" title="'+action+'">'+weaponDieSvg+'</button></div>'+
-    '<div class="nex-combat-weapon-details" '+(collapsed?'hidden':'')+'><div class="nex-combat-weapon-summary">'+(c.damage?'Dano: <b>'+safe(c.damage)+' '+safe(c.type)+'</b>':(c.effectDice?'Efeito: <b>'+safe(c.effectDice+' rodada(s) de Fatigado')+'</b>':'Efeito sem dano direto'))+'</div><div>'+safe(c.effect)+'</div>'+
+    '<div class="nex-combat-weapon-details" '+(collapsed?'hidden':'')+'>'+grenadeFacts(c)+(String(c.effect||'').trim()?'<div class="nex-grenade-effect"><strong>Efeito</strong>'+descriptionText(c.effect)+'</div>':'')+
     '<button type="button" class="nex-combat-weapon-remove" data-nex-weapon-remove="'+id+'">Remover</button></div></article>';
   }
   const w=weaponData(item),d=w.d,id=safe(item.id),bonus=w.bonus,damage=String(d.damage||'').trim();
@@ -817,8 +830,9 @@ document.addEventListener('click',e=>{
     (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':'RODADAS')+'</div></div>':'')+
     (secondaryRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div>':'')+'</div>'+
     '<div class="nex-weapon-roll-detail"><b>Teste de Agilidade:</b> '+safe(agiRolls.join(', '))+' → '+safe(agiResult)+'</div>'+
-    (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+safe(c.type)+' · '+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
-    (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
+    (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+(c.type?safe(c.type)+' · ':'')+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
+    (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(c.secondaryType||'Normal')+' · '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
+    (roll&&secondaryRoll?'<div class="nex-grenade-roll-total"><span>Dano total (antes das resistências)</span><b>'+safe(roll.total+secondaryRoll.total)+'</b></div>':'')+
     (effectRoll?'<div class="nex-weapon-roll-detail"><b>'+safe(c.effectLabel)+':</b> '+safe(effectRoll.expression)+' · '+safe(effectRoll.detail)+' → '+safe(effectRoll.total)+' '+safe(c.effectUnit)+'</div>':'')+
     (String(c.effect||'').trim()?'<details class="nex-weapon-roll-effect"><summary>Efeito</summary><div>'+safe(c.effect)+'</div></details>':'');
   weaponRollPanel.hidden=false;
