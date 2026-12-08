@@ -1851,7 +1851,7 @@
  });
  window.addEventListener('nex:open-meus-bebes',event=>{
   const current=api()?.current?.();if(!current?.id){window.dispatchEvent(new CustomEvent('nex:meus-bebes-editor-closed'));return;}
-  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';const draft=event.detail?.item;meusBebesContext={agentId:current.id,itemId: draft?.id||'',original:draft||null};for(const select of [$('nexHbTag'),...document.querySelectorAll('select[data-hb-sync="nexHbTag"]')]){select.innerHTML='<option>Explosivos</option><option>Suporte</option>';select.value='Explosivos';select.disabled=false;}openEditor(draft?normalize({...draft,type:'item',category:'Geral'}):null);$('nexHbTag').value=draft?.itemTag||'Explosivos';syncItemCategoryFields();editorFields();$('nex52EditorTitle').textContent=draft?'Editar '+draft.name:'Criar Meus Bebês';$('nex52Save').textContent='Salvar na ficha';const msg=document.createElement('p');msg.id='d20xBebesEditorMessage';msg.setAttribute('role','status');$('nex52Save').before(msg);$('nex51Name').focus();
+  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';const draft=event.detail?.item;meusBebesContext={agentId:current.id,itemId: draft?.id||'',original:draft||null,improvised:event.detail?.improvised===true};for(const select of [$('nexHbTag'),...document.querySelectorAll('select[data-hb-sync="nexHbTag"]')]){select.innerHTML='<option>Explosivos</option><option>Suporte</option>';select.value='Explosivos';select.disabled=false;}openEditor(draft?normalize({...draft,type:'item',category:'Geral'}):null);$('nexHbTag').value=draft?.itemTag||'Explosivos';syncItemCategoryFields();editorFields();$('nex52EditorTitle').textContent=draft?'Editar '+draft.name:meusBebesContext.improvised?'Improvisar equipamento · 4 PE':'Criar Meus Bebês';$('nex52Save').textContent='Salvar na ficha';const msg=document.createElement('p');msg.id='d20xBebesEditorMessage';msg.setAttribute('role','status');$('nex52Save').before(msg);$('nex51Name').focus();
  });
  window.addEventListener('nex:open-homebrew-npc',()=>{
   tab='npcs';$('nex51Search').value='';closeEditor();renderLibrary();openEditor(null);
@@ -2093,7 +2093,7 @@
    if(meusBebesContext){
     if(record.type!=='item'||record.category!=='Geral'||!['Explosivos','Suporte'].includes(record.itemTag))throw Error('Selecione um equipamento autoral válido.');
     record.effectBonuses=[];record.effectBonusType='';record.effectBonusValue=0;record.effectBonusSkill='';
-    if(!api()?.saveMeusBebes?.(meusBebesContext.agentId,record,meusBebesContext.itemId))throw Error('Não foi possível salvar na ficha.');
+    if(!api()?.saveMeusBebes?.(meusBebesContext.agentId,record,meusBebesContext.itemId,meusBebesContext.improvised))throw Error('Não foi possível salvar na ficha.');
     closeEditor();return;
    }
    if(campaignThreatContext&&record.type==='ameaca'){
