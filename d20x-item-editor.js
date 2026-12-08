@@ -157,22 +157,33 @@ style.textContent=[
 '#sheetScreen .nex-secondary-roll-button:hover{background:#3c2851!important}',
 
 '#nexWeaponRollPopup[hidden]{display:none!important}',
-'#nexWeaponRollPopup{position:fixed;z-index:110010;width:min(310px,calc(100vw - 20px));background:#211e22;color:#fff;border:1px solid #ae3444;border-radius:4px;box-shadow:0 14px 50px #000c;padding:13px 12px;box-sizing:border-box}',
-'#nexWeaponRollPopup .nex-weapon-roll-head{display:flex;gap:9px;align-items:center;justify-content:space-between;font-size:17px;font-weight:800;padding-bottom:12px}',
+'#nexWeaponRollPopup{position:fixed;z-index:110010;width:min(310px,calc(100vw - 20px));background:#211e22;color:#fff;border:1px solid #ae3444;border-radius:4px;box-shadow:0 14px 50px #000c;padding:9px 10px;box-sizing:border-box}',
+'#nexWeaponRollPopup .nex-weapon-roll-head{display:flex;gap:9px;align-items:center;justify-content:space-between;font-size:15px;font-weight:800;padding-bottom:7px}',
 '#nexWeaponRollPopup .nex-weapon-roll-head button{background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1}',
-'#nexWeaponRollPopup .nex-weapon-roll-stats{display:grid;grid-template-columns:46px 1fr 1fr;align-items:center;gap:8px}',
-'#nexWeaponRollPopup .nex-weapon-roll-hex{width:42px;height:42px;background:#ae253c;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}',
+'#nexWeaponRollPopup .nex-weapon-roll-stats{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:5px}',
+'#nexWeaponRollPopup .nex-weapon-roll-hex{width:30px;height:30px;background:#ae253c;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}',
 '#nexWeaponRollPopup .nex-weapon-roll-column{text-align:center;min-width:0;border-right:1px solid #777}',
 '#nexWeaponRollPopup .nex-weapon-roll-column:last-child{border-right:0}',
-'#nexWeaponRollPopup .nex-weapon-roll-value{font-size:31px;font-weight:900;line-height:1.25;color:#fff}',
+'#nexWeaponRollPopup .nex-weapon-roll-value{font-size:26px;font-weight:900;line-height:1.1;color:#fff}',
 '#nexWeaponRollPopup .nex-weapon-roll-label{font-size:11px;color:#bbb2b7;font-weight:800;text-transform:uppercase}',
-'#nexWeaponRollPopup:has(.nex-weapon-roll-stats.has-secondary){width:min(390px,calc(100vw - 32px))}',
-'#nexWeaponRollPopup .nex-weapon-roll-stats.has-secondary{grid-template-columns: minmax(26px,40px) repeat(3,minmax(0,1fr));gap:5px}',
-'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-hex{width:100%;max-width:40px}',
+'#nexWeaponRollPopup:has(.nex-weapon-roll-stats.has-secondary){width:min(320px,calc(100vw - 24px))}',
+'#nexWeaponRollPopup .nex-weapon-roll-stats.has-secondary{grid-template-columns: minmax(20px,30px) repeat(3,minmax(0,1fr));gap:4px}',
+'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-hex{width:100%;max-width:30px}',
 '#nexWeaponRollPopup .has-secondary .nex-weapon-roll-column{padding:0 3px}',
 '#nexWeaponRollPopup .has-secondary .nex-weapon-roll-label{font-size:10px;line-height:1.2;overflow-wrap:anywhere}',
-'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-value{font-size:clamp(23px,7vw,31px);overflow-wrap:anywhere}',
-'#nexWeaponRollPopup .nex-weapon-roll-detail{margin-top:11px;font-size:11px;color:#d3b8be;line-height:1.5;overflow-wrap:anywhere}',
+'#nexWeaponRollPopup .has-secondary .nex-weapon-roll-value{font-size:clamp(20px,6vw,26px);overflow-wrap:anywhere}',
+'#nexWeaponRollPopup .nex-weapon-roll-detail{margin-top:5px;font-size:10px;color:#d3b8be;line-height:1.35;overflow-wrap:anywhere}',
+'#nexWeaponRollPopup .nex-weapon-roll-detail:empty{display:none}',
+'#nexWeaponRollPopup .nex-weapon-roll-visuals{display:grid;gap:2px;margin-top:7px;padding-top:4px;border-top:1px solid #4a383e}',
+'#nexWeaponRollPopup .d20x-roll-group{display:grid!important;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:4px;margin:0!important;padding:0!important;min-width:0;min-height:0}',
+'#nexWeaponRollPopup .d20x-roll-group>small{font-size:10px;line-height:1.2;color:#c8bdc2;overflow-wrap:anywhere}',
+'#nexWeaponRollPopup .d20x-graphic-roll{display:flex!important;align-items:center;flex-wrap:wrap;gap:2px!important;margin:0!important;padding:0!important;max-height:none!important;height:auto!important;min-height:0!important;overflow:visible!important;min-width:0}',
+'#nexWeaponRollPopup .d20x-graphic-roll .d20x-graphic-die{width:32px!important;height:32px!important;flex:0 0 32px!important}',
+'#nexWeaponRollPopup .d20x-graphic-roll .d20x-graphic-die.is-solid{width:38px!important;height:38px!important;flex:0 0 38px!important}',
+'#nexWeaponRollPopup .d20x-graphic-roll .d20x-graphic-die.is-solid.is-d100{width:70px!important;height:70px!important;flex:0 0 70px!important}',
+'#nexWeaponRollPopup .nex-weapon-roll-effect{margin-top:6px;font-size:10px;color:#d3b8be;line-height:1.35;overflow-wrap:anywhere}',
+'#nexWeaponRollPopup .nex-weapon-roll-effect summary{cursor:pointer;color:#f0dfe3;font-weight:700}',
+'#nexWeaponRollPopup .nex-weapon-roll-effect[open] summary{margin-bottom:3px}',
 
 '#sheetScreen .nex-item-card-new>summary{padding:11px 12px!important;gap:13px!important;min-height:62px!important}',
 '#sheetScreen .nex-item-card-new[open]>summary{border-bottom:1px solid #A92837!important}',
@@ -725,10 +736,10 @@ renderAttacks=function(){
  list.prepend(container);
 };
 function positionWeaponRoll(anchor){
- const gap=16,rect=anchor.getBoundingClientRect();
+ const gap=12,rect=anchor.getBoundingClientRect();
  const vw=document.documentElement.clientWidth, vh=document.documentElement.clientHeight;
  weaponRollPanel.style.maxWidth=Math.max(0,vw-gap*2)+'px';
- weaponRollPanel.style.maxHeight=Math.max(0,vh-gap*2)+'px';
+ weaponRollPanel.style.maxHeight=Math.max(0,Math.min(vh-gap*2,Math.max(250,Math.round(vh*.72))))+'px';
  weaponRollPanel.style.overflowY='auto';
  weaponRollPanel.style.right='auto';
  const width=weaponRollPanel.getBoundingClientRect().width;
@@ -736,7 +747,7 @@ function positionWeaponRoll(anchor){
  weaponRollPanel.style.left=Math.max(gap,Math.min(vw-width-gap,rect.right-width-24))+'px';
  weaponRollPanel.style.top=Math.max(gap,Math.min(vh-height-gap,rect.bottom+9))+'px';
 }
-function weaponVisual(label,g){if(!g?.values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return;weaponRollPanel.insertAdjacentHTML('beforeend','<div class="d20x-roll-group"><small>'+safe(label)+'</small>'+d20xGraphicRollDice(g.values,g.chosen,g.faces)+'</div>');}
+function weaponVisual(label,g){if(!g?.values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return;let visuals=weaponRollPanel.querySelector('.nex-weapon-roll-visuals');if(!visuals){visuals=document.createElement('div');visuals.className='nex-weapon-roll-visuals';weaponRollPanel.appendChild(visuals);}visuals.insertAdjacentHTML('beforeend','<div class="d20x-roll-group"><small>'+safe(label)+'</small>'+d20xGraphicRollDice(g.values,g.chosen,g.faces)+'</div>');}
 function hideWeaponRoll(){weaponRollPanel.hidden=true;}
 document.addEventListener('click',e=>{
  const toggle=e.target.closest('[data-nex-weapon-toggle]');
@@ -809,7 +820,7 @@ document.addEventListener('click',e=>{
     (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+safe(c.type)+' · '+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
     (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
     (effectRoll?'<div class="nex-weapon-roll-detail"><b>'+safe(c.effectLabel)+':</b> '+safe(effectRoll.expression)+' · '+safe(effectRoll.detail)+' → '+safe(effectRoll.total)+' '+safe(c.effectUnit)+'</div>':'')+
-    '<div class="nex-weapon-roll-detail"><b>EFEITO</b></div><div class="nex-weapon-roll-detail">'+safe(c.effect)+'</div>';
+    (String(c.effect||'').trim()?'<details class="nex-weapon-roll-effect"><summary>Efeito</summary><div>'+safe(c.effect)+'</div></details>':'');
   weaponRollPanel.hidden=false;
   weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual('Dano secundário',secondaryRoll);weaponVisual(c.effectLabel,effectRoll);positionWeaponRoll(button);
   if(typeof logResult==='function'){
