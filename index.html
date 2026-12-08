@@ -5811,7 +5811,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      if(!previous&&used>=limit){toast('Limite de equipamentos autorais da missão atingido.');return false;}
      if(!previous&&before.length>=100){toast('Inventário cheio.');return false;}
      const id=previous?.id||item.id,damage=item.itemTag==='Suporte'?'':item.cursedExplosiveDamage,secondary=item.itemTag==='Suporte'?'':item.cursedExplosiveSecondary;
-     const record={...previous,id,name:item.name,category:'Geral',quantity:previous?.quantity??1,equipped:previous?.equipped===true,spaces:item.itemSpaces,description:item.description,detail:'Categoria: '+item.itemTier,image:item.image,nexMeusBebes:authorial,nexSheetExplosive:!authorial,nexInfo:{...previous?.nexInfo,name:item.name,category:'Geral',tier:item.itemTier,baseTier:item.itemTier,spaces:item.itemSpaces,tag:item.itemTag,damage,secondary,secondaryDamage:secondary,secondaryType:item.cursedExplosiveSecondaryType,multiplier:item.cursedExplosiveMultiplier,range:item.cursedExplosiveRange,description:item.description,image:item.image,effectBonuses:item.effectBonuses},nexMeusBebesDefinition:{...item,id}};
+     const record={...previous,id,name:item.name,category:'Geral',quantity:previous?.quantity??1,equipped:previous?.equipped===true,spaces:item.itemSpaces,description:item.description,detail:'Categoria: '+item.itemTier,image:item.image,nexMeusBebes:authorial,nexSheetExplosive:!authorial,nexInfo:{...previous?.nexInfo,name:item.name,category:'Geral',tier:item.itemTier,baseTier:item.itemTier,spaces:item.itemSpaces,tag:item.itemTag,damage,secondary,secondaryDamage:secondary,secondaryType:item.cursedExplosiveSecondaryType,multiplier:item.cursedExplosiveMultiplier,range:item.cursedExplosiveRange,description:item.description,image:item.image,effectBonuses:[],effectBonusType:'',effectBonusValue:0,effectBonusSkill:''},nexMeusBebesDefinition:{...item,id,effectBonuses:[],effectBonusType:'',effectBonusValue:0,effectBonusSkill:''}};
      state.items=previous?before.map(x=>String(x.id)===String(id)?record:x):[...before,record];
      if(!previous)state.nexAutoMissionUses={...(old||{}),[key]:used+1};
      if(!persist()){state.items=before;state.nexAutoMissionUses=old;return false;}
@@ -9389,7 +9389,7 @@ const PARANORMAL=[
 })();
 </script>
 <script src="d20x-duplicate-review.js?v=2055"></script>
-<script src="d20x-homebrew-advanced.js?v=20261208support1"></script>
+<script src="d20x-homebrew-advanced.js?v=20261208support2"></script>
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
