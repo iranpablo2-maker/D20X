@@ -466,7 +466,7 @@ function combatConsumable(item){
   const valid=x=>/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/i.test(x);
   const legacy=item.nexSheetExplosive&&!item.nexMeusBebes;
   const sleep=legacy&&norm(item.name).trim()==='granada de gas sonifero';
-  return {name:item.name,damage:!support&&valid(expr)?expr:'',secondary:!support&&valid(secondary)?secondary:'',type:legacy?String(info.damageType||''):'',secondaryType:String(d.cursedExplosiveSecondaryType||info.secondaryType||'Normal'),range:String(d.cursedExplosiveRange||info.range||''),tier:String(info.tier||d.itemTier||''),quantity:Number(item.quantity??1),effect:String(item.description||d.description||''),support,authorial:!!item.nexMeusBebes,effectDice:sleep?'1d4':'',effectLabel:sleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:sleep?'rodada(s)':''};
+  return {name:item.name,damage:!support&&valid(expr)?expr:'',secondary:!support&&valid(secondary)?secondary:'',type:legacy?String(info.damageType||''):'',secondaryType:String(d.cursedExplosiveSecondaryType||info.secondaryType||'Normal'),range:String((support&&d.supportRange)||d.cursedExplosiveRange||info.range||''),supportName:support?String(d.supportEffectName||''):'',supportArea:support?String(d.supportArea||''):'',supportTarget:support?String(d.supportTarget||''):'',supportResistance:support?String(d.supportResistance||''):'',supportDuration:support?String(d.supportDuration||''):'',tier:String(info.tier||d.itemTier||''),quantity:Number(item.quantity??1),effect:String(item.description||d.description||''),support,authorial:!!item.nexMeusBebes,effectDice:support&&d.supportRoll?String(d.supportRoll):sleep?'1d4':'',effectLabel:support&&d.supportRoll?(d.supportEffectName||'Resultado do efeito'):sleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:support&&d.supportRoll?String(d.supportUnit||''):sleep?'rodada(s)':''};
  }
  if(!item||!combatConsumableNames.has(norm(item.name).trim()))return null;
  const model=lookup(item);
@@ -478,7 +478,7 @@ function combatConsumable(item){
  return {damage,effectDice:isSleep?'1d4':'',effectLabel:isSleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:isSleep?'rodada(s)':'',type:isPem?'Impacto (somente criaturas de Energia)':String(stat(model,'Tipo')||''),range:String(stat(model,'Alcance')||''),tier:String(stat(model,'Categoria')||''),quantity:Number(item.quantity??1),effect:String(window.NEX_ITEM_DESCRIBE?.(model)||model.description||''),name:item.name};
 }
 function grenadeFacts(c){
- const entries=[['Tipo',c.authorial?'Meus Bebês':c.support||!c.damage?'Suporte':'Explosivo'],['Quantidade',c.quantity],['Teste','Agilidade'],['Dano',c.damage],['Tipo de dano',c.type],['Dano secundário',c.secondary],['Tipo secundário',c.secondary?c.secondaryType:''],['Alcance',c.range],['Categoria',c.tier],['Duração',c.effectDice?c.effectDice+' '+c.effectUnit:''],['Crítico','Não se aplica']];
+ const entries=[['Tipo',c.authorial?'Meus Bebês':c.support||!c.damage?'Suporte':'Explosivo'],['Quantidade',c.quantity],['Teste','Agilidade'],['Dano',c.damage],['Tipo de dano',c.type],['Dano secundário',c.secondary],['Tipo secundário',c.secondary?c.secondaryType:''],['Alcance',c.range],['Categoria',c.tier],['Efeito',c.supportName],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração fixa',c.supportDuration],['Rolagem de efeito',c.effectDice?c.effectDice+' '+c.effectUnit:''],['Crítico','Não se aplica']];
  return '<div class="nex-grenade-facts">'+entries.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!==''&&String(v).trim()!=='—').map(([label,value])=>'<div><small>'+safe(label)+'</small><b>'+safe(value)+'</b></div>').join('')+'</div>';
 }
 function card(item,expanded=false){
@@ -827,13 +827,14 @@ document.addEventListener('click',e=>{
   if((c.damage&&!roll)||(c.secondary&&!secondaryRoll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
   weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(c.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
     '<div class="nex-weapon-roll-stats'+(secondaryRoll?' has-secondary':'')+'"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(agiResult)+'</div><div class="nex-weapon-roll-label">AGILIDADE</div></div>'+
-    (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':'RODADAS')+'</div></div>':'')+
+    (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':safe(c.effectUnit||'EFEITO').toUpperCase())+'</div></div>':'')+
     (secondaryRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div>':'')+'</div>'+
     '<div class="nex-weapon-roll-detail"><b>Teste de Agilidade:</b> '+safe(agiRolls.join(', '))+' → '+safe(agiResult)+'</div>'+
     (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+(c.type?safe(c.type)+' · ':'')+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
     (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(c.secondaryType||'Normal')+' · '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
     (roll&&secondaryRoll?'<div class="nex-grenade-roll-total"><span>Dano total (antes das resistências)</span><b>'+safe(roll.total+secondaryRoll.total)+'</b></div>':'')+
     (effectRoll?'<div class="nex-weapon-roll-detail"><b>'+safe(c.effectLabel)+':</b> '+safe(effectRoll.expression)+' · '+safe(effectRoll.detail)+' → '+safe(effectRoll.total)+' '+safe(c.effectUnit)+'</div>':'')+
+    (c.support?'<div class="nex-weapon-roll-detail">'+[['Efeito',c.supportName],['Alcance',c.range],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration]].filter(([,v])=>v).map(([k,v])=>'<div><b>'+safe(k)+':</b> '+safe(v)+'</div>').join('')+'</div>':'')+
     (String(c.effect||'').trim()?'<details class="nex-weapon-roll-effect"><summary>Efeito</summary><div>'+safe(c.effect)+'</div></details>':'');
   weaponRollPanel.hidden=false;
   weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual('Dano secundário',secondaryRoll);weaponVisual(c.effectLabel,effectRoll);positionWeaponRoll(button);
