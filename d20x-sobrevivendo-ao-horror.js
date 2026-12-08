@@ -782,19 +782,19 @@ window.NEX_SAH={
       "Muambeiro": [
         [
           "Mascate",
-          "NEX 10% — treinamento em Profissão (armeiro, engenheiro ou químico), à escolha; +5 espaços de carga. Na regra abstrata de fabricação do RPG, a redução da DT aumenta de 5 para 10."
+          "Escolha uma especialidade de Profissão (armeiro, engenheiro ou químico) para receber treinamento. Sua capacidade de carga aumenta em 5 espaços. Ao fabricar um item improvisado, a redução da DT é de 10, em vez de 5."
         ],
         [
           "Fabricação Própria",
-          "NEX 40% — fabricação de itens mundanos no RPG leva metade do tempo: duas unidades de consumíveis por ação de manutenção, ou uma ação para equipamento durável. Não se aplica a itens modificados ou paranormais."
+          "Você fabrica equipamentos comuns na metade do tempo. Durante o interlúdio, uma ação de Manutenção permite fabricar até dois consumíveis ou um equipamento durável, como uma arma, proteção ou equipamento geral. Este benefício não se aplica a itens modificados ou paranormais."
         ],
         [
           "Laboratório de Campo",
-          "NEX 65% — escolha Profissão (armeiro, engenheiro ou químico): treinamento ou +5 se já treinada. A fabricação paranormal é uma mecânica abstrata de RPG resolvida em três ações de interlúdio, consecutivas ou separadas. Controle manual."
+          "Escolha uma especialidade de Profissão (armeiro, engenheiro ou químico). Você se torna treinado nela ou recebe +5 se já for treinado. Você também pode fabricar equipamentos paranormais: cada fabricação exige três ações de interlúdio, que podem ser realizadas em momentos diferentes, mantendo o progresso até a conclusão."
         ],
         [
           "Achado Conveniente",
-          "NEX 99% — ação completa e 5 PE: receba item temporário não paranormal até categoria III, mediante justificativa aceita pelo mestre. Torna-se permanentemente inutilizável ao terminar a cena."
+          "Com uma ação completa e o gasto de 5 PE, você pode obter um equipamento não paranormal de categoria III ou inferior. Explique como conseguiu o item, com a aprovação do mestre. O equipamento pode ser utilizado até o final da cena, quando se torna permanentemente inutilizável."
         ]
       ]
     },
