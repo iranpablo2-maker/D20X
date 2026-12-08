@@ -1540,7 +1540,7 @@ window.NEX_ARQUIVOS={
       "stages": [
         [
           "Meus Bebês",
-          "NEX 10%: treinamento em Profissão (químico), ou +5 se já treinado. No início de cada missão, registre um explosivo autoral exclusivamente como recurso de inventário do RPG, sem contar no limite de itens. Quantidade inicial por NEX: 1 (10%), 2 (40%), 3 (65%) e 4 (99%). Itens adicionais usam a mecânica abstrata de Fabricação em Campo do jogo."
+          "Você recebe treinamento em Profissão (químico), ou +5 na perícia se já for treinado. No início de cada missão, recebe equipamentos autorais que não contam para o limite de itens. A quantidade depende do NEX: 10% = 1; 40% = 2; 65% = 3; 99% = 4. Equipamentos adicionais podem ser obtidos por Fabricação em Campo."
         ],
         [
           "Fogo Amigo",
