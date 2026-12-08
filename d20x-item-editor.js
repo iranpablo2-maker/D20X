@@ -410,6 +410,12 @@ function showModifierChoices(){
 }
 function open(id){
  const item=find(id);if(!item)return;
+ const consumable=combatConsumable(item);
+ if(item.nexMeusBebes||item.nexSheetExplosive||consumable||item.nexInfo?.tag==='Explosivos'){
+  const d=detail(item),saved=item.nexMeusBebesDefinition||{},info=item.nexInfo||{};
+  const draft={...saved,id:String(item.id),name:item.name,type:'item',category:'Geral',itemTier:String(info.baseTier||info.tier||d.tier||'0'),itemSpaces:Number(item.spaces??d.spaces??1),itemTag:saved.itemTag||info.tag||(consumable&&!consumable.damage?'Suporte':'Explosivos'),description:item.description||d.description||'',image:info.image||item.image||d.image||'',cursedExplosiveDamage:saved.cursedExplosiveDamage??(consumable?.damage||info.damage||''),cursedExplosiveSecondary:saved.cursedExplosiveSecondary??(info.secondaryDamage||info.secondary||''),cursedExplosiveSecondaryType:saved.cursedExplosiveSecondaryType||info.secondaryType||'Normal',cursedExplosiveMultiplier:saved.cursedExplosiveMultiplier||info.multiplier||'2',cursedExplosiveRange:saved.cursedExplosiveRange||info.range||'',effectBonuses:saved.effectBonuses||info.effectBonuses||[]};
+  window.dispatchEvent(new CustomEvent('nex:open-meus-bebes',{detail:{item:draft}}));return;
+ }
  current=String(id);lastFocus=document.activeElement;
  by('nexEditorTitle').textContent='Editar';
  by('nexEditorFields').innerHTML=editorFields(detail(item));
@@ -427,12 +433,14 @@ function descriptionText(s){
 // Consumíveis de combate: usa os valores do catálogo de RPG mesmo em fichas antigas.
 const combatConsumableNames=new Set(['granada de fragmentacao','granada incendiaria','granada de atordoamento','granada de fumaca','granada de gas sonifero','granada de pem']);
 function combatConsumable(item){
- if(item?.nexMeusBebes&&Number(item.quantity??1)>0){
+ if((item?.nexMeusBebes||item?.nexSheetExplosive)&&Number(item.quantity??1)>0){
   const d=item.nexMeusBebesDefinition||{},info=item.nexInfo||{},tag=d.itemTag||info.tag||'Explosivos',support=tag==='Suporte';
   const expr=String(d.cursedExplosiveDamage||info.damage||'').replace(/\s+/g,'');
   const secondary=String(d.cursedExplosiveSecondary||info.secondaryDamage||'').replace(/\s+/g,'');
   const valid=x=>/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/i.test(x);
-  return {name:item.name,damage:!support&&valid(expr)?expr:'',secondary:!support&&valid(secondary)?secondary:'',type:'',effect:String(item.description||d.description||''),support,authorial:true};
+  const legacy=item.nexSheetExplosive&&!item.nexMeusBebes;
+  const sleep=legacy&&norm(item.name).trim()==='granada de gas sonifero';
+  return {name:item.name,damage:!support&&valid(expr)?expr:'',secondary:!support&&valid(secondary)?secondary:'',type:legacy?String(info.damageType||''):'',effect:String(item.description||d.description||''),support,authorial:!!item.nexMeusBebes,effectDice:sleep?'1d4':'',effectLabel:sleep?'Duração de Fatigado (se passar em Fortitude)':'',effectUnit:sleep?'rodada(s)':''};
  }
  if(!item||!combatConsumableNames.has(norm(item.name).trim()))return null;
  const model=lookup(item);
