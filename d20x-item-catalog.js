@@ -137,12 +137,13 @@ function homebrewItems(){
   if(record.id&&dedup.has(record.id))continue;
   const category=String(record.category||'Geral');
   const section=/amaldiçoad/i.test(category)?'Itens Amaldiçoados':/muniç/i.test(category)?'Munições':/proteç/i.test(category)?'Proteções':/arma/i.test(category)?'Armas':'Geral';
-  dedup.set(record.id||record.name,{id:record.id,name:String(record.name),section,
+  const grenade=section==='Geral'&&['Explosivos','Suporte'].includes(record.itemTag);
+  dedup.set(record.id||record.name,{id:record.id,name:String(record.name),section,grenadeDefinition:grenade?{...record}:null,
    source:'Itens Homebrew',isHomebrew:true,
    subtitle:'Homebrew · '+category,
    description:String(record.description||'Item criado na biblioteca de homebrews.'),
-   spaces:Number.isFinite(Number(record.spaces))?Number(record.spaces):1,
-   stats:[['Categoria',category],['Origem','Homebrew']]});
+   spaces:Number.isFinite(Number(record.itemSpaces??record.spaces))?Number(record.itemSpaces??record.spaces):1,
+   stats:grenade?[['Categoria',record.itemTier||'0'],['Tipo da granada',record.itemTag],['Alcance',record.itemTag==='Suporte'?record.supportRange:record.cursedExplosiveRange],['Dano',record.itemTag==='Explosivos'?record.cursedExplosiveDamage:''],['Origem','Homebrew']].filter(([,v])=>v):[['Categoria',category],['Origem','Homebrew']]});
  }
  return [...dedup.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
 }
@@ -269,8 +270,9 @@ function add(index){
    range:getStat('Alcance')||'—',tier:getStat('Categoria')||'0',upgrades:'',
    description:String(item.description||''),image:'',catalogSource:String(item.source||''),catalogSection:String(item.section||'')
  };
+ const gd=item.grenadeDefinition;if(gd){const support=gd.itemTag==='Suporte';Object.assign(nexInfo,{tag:gd.itemTag,baseTier:gd.itemTier||'0',tier:gd.itemTier||'0',damage:support?'':gd.cursedExplosiveDamage||'',secondary:support?'':gd.cursedExplosiveSecondary||'',secondaryDamage:support?'':gd.cursedExplosiveSecondary||'',secondaryType:gd.cursedExplosiveSecondaryType||'Normal',range:(support?gd.supportRange:gd.cursedExplosiveRange)||'',image:gd.image||'',effectBonuses:[]});}
  if(!window.NEX_CARRY?.canAddItem({name:item.name,category:mapCategory[item.section],quantity:1,spaces:item.spaces,nexInfo})){toast('Este item está bloqueado pelo limite de carga ou de categoria da patente.');render();return;}
- state.items.push({id:'nexitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),name:item.name,quantity:1,category:mapCategory[item.section],spaces:item.spaces,description:nexInfo.description,nexInfo,detail:[item.description,...item.stats.map(m=>m.join(': '))].filter(Boolean).join(' · ').slice(0,2000)});
+ state.items.push({...(gd?{nexSheetExplosive:true,nexMeusBebesDefinition:{...gd,effectBonuses:[]}}:{}),id:'nexitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),name:item.name,quantity:1,category:mapCategory[item.section],spaces:item.spaces,description:nexInfo.description,nexInfo,detail:[item.description,...item.stats.map(m=>m.join(': '))].filter(Boolean).join(' · ').slice(0,2000)});
  renderInventory();save();render();toast(item.name+' adicionado ao inventário.');
 }
 modal.addEventListener('click',event=>{
