@@ -154,6 +154,14 @@
    cursedExplosiveSecondaryType:['Normal','Sangue','Morte','Energia','Conhecimento','Medo'].includes(x.cursedExplosiveSecondaryType)?x.cursedExplosiveSecondaryType:'Normal',
    cursedExplosiveMultiplier:cut(x.cursedExplosiveMultiplier||'2',10),
    cursedExplosiveRange:cut(x.cursedExplosiveRange||'',60),
+   supportEffectName:cut(x.supportEffectName||'',80),
+   supportRange:cut(x.supportRange||'',60),
+   supportArea:cut(x.supportArea||'',80),
+   supportTarget:cut(x.supportTarget||'',80),
+   supportResistance:cut(x.supportResistance||'',80),
+   supportDuration:cut(x.supportDuration||'',60),
+   supportRoll:cut(x.supportRoll||'',60),
+   supportUnit:cut(x.supportUnit||'',30),
    customImprovements:x.type==='item'&&Array.isArray(x.customImprovements)?[...new Set(x.customImprovements.filter(v=>typeof v==='string').map(v=>cut(v,80)).filter(Boolean))].slice(0,30):[],
    skills:x.type==='origem'&&Array.isArray(x.skills)?[...new Set(x.skills.filter(v=>typeof v==='string').map(v=>cut(v,60)))].slice(0,2):[],
    trailAbilities:x.type==='trilha'?TRAIL_NEX.map((n,i)=>{
@@ -602,7 +610,7 @@
  '<select id="nex52Category" hidden aria-label="Categoria definida pela aba">'+ITEM_CATEGORIES.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select>'+
  '<div class="nex-hb-hidden-item-values" hidden><select id="nexHbElement"><option>Conhecimento</option><option>Energia</option><option>Medo</option><option>Morte</option><option>Sangue</option></select><select id="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select><input type="number" id="nexHbSpaces" value="1"><select id="nexHbTag"><option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option></select></div>'+
  '<section class="nex-hb-special-form" id="nexHbCursedForm" hidden><div class="nex-hb-cursed-fields"><label>Elemento<select data-hb-sync="nexHbElement"><option>Conhecimento</option><option>Energia</option><option>Medo</option><option>Morte</option><option>Sangue</option></select></label><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label><label id="nexHbCursedTagField">Tag<select data-hb-sync="nexHbTag"><option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option></select></label></div><div id="nexHbCursedExplosion" class="nex-hb-paranormal-extra-fields" hidden><label>Dano<input id="nexHbCursedExplosionDamage" maxlength="90" placeholder="Ex.: 2d6"></label><label>Dano secundário<input id="nexHbCursedExplosionSecondary" maxlength="90" placeholder="Opcional"></label><label>Tipo do dano secundário<select id="nexHbCursedExplosionType"><option>Normal</option><option>Sangue</option><option>Morte</option><option>Energia</option><option>Conhecimento</option><option>Medo</option></select></label><label>Multiplicador<input id="nexHbCursedExplosionMultiplier" type="number" min="1" max="20" value="2"></label><label>Alcance<input id="nexHbCursedExplosionRange" maxlength="60" placeholder="Curto, Médio..."></label></div></section>'+
- '<section class="nex-hb-special-form" id="nexHbGeneralForm" hidden><div class="nex-hb-general-fields"><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label><label>Tag<select data-hb-sync="nexHbTag"><option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option></select></label></div></section>'+
+ '<section class="nex-hb-special-form" id="nexHbGeneralForm" hidden><div id="nexHbSupportFields" class="nex-hb-paranormal-extra-fields" hidden><label>Nome do efeito<input id="nexHbSupportName" maxlength="80" placeholder="Ex.: Cegueira"></label><label>Alcance<input id="nexHbSupportRange" maxlength="60" placeholder="Ex.: Curto"></label><label>Área<input id="nexHbSupportArea" maxlength="80" placeholder="Ex.: raio de 3 m"></label><label>Alvos<input id="nexHbSupportTarget" maxlength="80" placeholder="Ex.: criaturas na área"></label><label>Resistência / DT<input id="nexHbSupportResistance" maxlength="80" placeholder="Ex.: Fortitude DT 20"></label><label>Duração fixa<input id="nexHbSupportDuration" maxlength="60" placeholder="Ex.: 1 cena"></label><label>Duração ou efeito em dados<input id="nexHbSupportRoll" maxlength="60" placeholder="Ex.: 1d4 (opcional)"></label><label>Unidade do resultado<input id="nexHbSupportUnit" maxlength="30" placeholder="Ex.: rodadas, PV, pontos"></label></div><div class="nex-hb-general-fields"><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label><label>Tag<select data-hb-sync="nexHbTag"><option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option></select></label></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbWeaponForm" hidden><div class="nex-hb-weapon-fields">'+
  '<label>Proficiência<select id="nexHbWeaponProficiency"><option>Armas Simples</option><option>Armas Táticas</option><option>Armas Pesadas</option></select></label>'+
  '<label>Tipo<select id="nexHbWeaponKind"><option>Corpo a Corpo</option><option>Arma de Disparo</option><option>Arma de Fogo</option><option>Arremesso</option></select></label>'+
@@ -968,7 +976,9 @@
    $('nex55Skill1').innerHTML='<option value="">Escolha a primeira perícia</option>'+options;
    $('nex55Skill2').innerHTML='<option value="">Escolha a segunda perícia</option>'+options;
  }
+ function syncSupportFields(){const panel=$('nexHbSupportFields');if(panel)panel.hidden=!(meusBebesContext&&$('nex51Type').value==='item'&&$('nexHbTag').value==='Suporte');}
  function syncItemCategoryFields(){
+   syncSupportFields();
    $('nex52ItemFields').querySelectorAll('[data-hb-sync]').forEach(control=>{const hidden=$(control.dataset.hbSync);if(hidden)control.value=hidden.value;});
  }
  function syncParanormalWeaponTier(){
@@ -987,8 +997,8 @@
    if(normal){normal.hidden=isCursedWeapon;normal.disabled=isCursedWeapon;}
    if(isCursedWeapon)secondary.value=$('nexHbElement').value;
  }
-  $('nex52ItemFields').addEventListener('input',event=>{const el=event.target.closest('[data-hb-sync]');if(el&&$(el.dataset.hbSync)){$(el.dataset.hbSync).value=el.value;if(el.dataset.hbSync==='nexHbElement')syncCursedWeaponElement();if(el.dataset.hbSync==='nexHbTag'){if($('nex51Type').value==='item'){effectRows=[];effectEditing.main=null;renderEffects('main');}$('nexHbCursedExplosion').hidden=!((isCursedEditor()&&cursedKind==='Itens Paranormais'||$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral')&&el.value==='Explosivos');$('nexHbCursedExplosionType').closest('label').hidden=$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral';}}});
-  $('nex52ItemFields').addEventListener('change',event=>{const el=event.target.closest('[data-hb-sync]');if(el&&$(el.dataset.hbSync)){$(el.dataset.hbSync).value=el.value;if(el.dataset.hbSync==='nexHbElement')syncCursedWeaponElement();if(el.dataset.hbSync==='nexHbTag'){if($('nex51Type').value==='item'){effectRows=[];effectEditing.main=null;renderEffects('main');}$('nexHbCursedExplosion').hidden=!((isCursedEditor()&&cursedKind==='Itens Paranormais'||$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral')&&el.value==='Explosivos');$('nexHbCursedExplosionType').closest('label').hidden=$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral';}}});
+  $('nex52ItemFields').addEventListener('input',event=>{const el=event.target.closest('[data-hb-sync]');if(el&&$(el.dataset.hbSync)){$(el.dataset.hbSync).value=el.value;if(el.dataset.hbSync==='nexHbElement')syncCursedWeaponElement();if(el.dataset.hbSync==='nexHbTag'){if($('nex51Type').value==='item'){effectRows=[];effectEditing.main=null;renderEffects('main');}$('nexHbCursedExplosion').hidden=!((isCursedEditor()&&cursedKind==='Itens Paranormais'||$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral')&&el.value==='Explosivos');$('nexHbCursedExplosionType').closest('label').hidden=$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral';syncSupportFields();}}});
+  $('nex52ItemFields').addEventListener('change',event=>{const el=event.target.closest('[data-hb-sync]');if(el&&$(el.dataset.hbSync)){$(el.dataset.hbSync).value=el.value;if(el.dataset.hbSync==='nexHbElement')syncCursedWeaponElement();if(el.dataset.hbSync==='nexHbTag'){if($('nex51Type').value==='item'){effectRows=[];effectEditing.main=null;renderEffects('main');}$('nexHbCursedExplosion').hidden=!((isCursedEditor()&&cursedKind==='Itens Paranormais'||$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral')&&el.value==='Explosivos');$('nexHbCursedExplosionType').closest('label').hidden=$('nex51Type').value==='item'&&tab==='itens'&&itemTab==='Geral';syncSupportFields();}}});
  function renderItemImprovements(){
    const list=$('nex52ImprovementList');if(!list)return;
    list.innerHTML=customItemImprovements.length?customItemImprovements.map((name,i)=>'<span class="nex-hb-improvement-chip">'+esc(name)+' <button type="button" data-nex52-improvement-remove="'+i+'" aria-label="Remover '+esc(name)+'">×</button></span>').join(''):'<small>Nenhuma melhoria homebrew adicionada.</small>';
@@ -1529,6 +1539,7 @@
    $('nexHbCursedArtifactRequirement').value='';
    $('nexHbImprovementTarget').value='Armas';
    $('nexHbBonusType').value='ataque';$('nexHbBonusValue').value='+2';
+   $('nexHbSupportName').value='';$('nexHbSupportRange').value='';$('nexHbSupportArea').value='';$('nexHbSupportTarget').value='';$('nexHbSupportResistance').value='';$('nexHbSupportDuration').value='';$('nexHbSupportRoll').value='';$('nexHbSupportUnit').value='';
    $('nexHbCursedExplosionDamage').value='';$('nexHbCursedExplosionSecondary').value='';$('nexHbCursedExplosionType').value='Normal';$('nexHbCursedExplosionMultiplier').value='2';$('nexHbCursedExplosionRange').value='';
    improvementRows=[];renderEffects('improvement');
    Object.keys(effectEditing).forEach(scope=>delete effectEditing[scope]);
@@ -1613,6 +1624,14 @@
       $('nexHbCursedExplosionType').value=item.cursedExplosiveSecondaryType||'Normal';
       $('nexHbCursedExplosionMultiplier').value=item.cursedExplosiveMultiplier||'2';
       $('nexHbCursedExplosionRange').value=item.cursedExplosiveRange||'';
+      $('nexHbSupportName').value=item.supportEffectName||'';
+      $('nexHbSupportRange').value=item.supportRange||'';
+      $('nexHbSupportArea').value=item.supportArea||'';
+      $('nexHbSupportTarget').value=item.supportTarget||'';
+      $('nexHbSupportResistance').value=item.supportResistance||'';
+      $('nexHbSupportDuration').value=item.supportDuration||'';
+      $('nexHbSupportRoll').value=item.supportRoll||'';
+      $('nexHbSupportUnit').value=item.supportUnit||'';
      syncItemCategoryFields();
      syncCursedWeaponElement();
      syncParanormalWeaponTier();
@@ -1983,6 +2002,7 @@
     if(type==='item'&&(tab==='itens'&&itemTab==='Geral'||isCursedEditor()&&cursedKind==='Itens Paranormais')&&$('nexHbTag').value==='Explosivos'){
       if((!$('nexHbCursedExplosionDamage').value.trim()&&!meusBebesContext?.itemId)||!Number.isInteger(Number($('nexHbCursedExplosionMultiplier').value))||Number($('nexHbCursedExplosionMultiplier').value)<1||Number($('nexHbCursedExplosionMultiplier').value)>20){message('Confira o dano e o multiplicador do explosivo.');return;}
     }
+   if(meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'){const expr=$('nexHbSupportRoll').value.replace(/\s/g,'');if(expr&&!/^(?:[1-9]\d?d(?:[2-9]|[1-9]\d{1,2}|1000)|\d{1,3})(?:[+-](?:[1-9]\d?d(?:[2-9]|[1-9]\d{1,2}|1000)|\d{1,3}))*$/i.test(expr)){message('Informe uma fórmula de dados válida, como 1d4 ou 2d6+2.');return;}}
    if(type==='item'&&(!['0','I','II','III','IV'].includes($('nexHbTier').value)||!/^\d+$/.test($('nexHbSpaces').value)||Number($('nexHbSpaces').value)>100)){message('Categoria ou espaços inválidos.');return;}
    if(type==='poder_paranormal' && !cut($('nex51Description').value,2000)){message('Preencha a descrição do poder paranormal.');return;}
    if(type==='ritual'&&['Dano','Cura'].includes($('nex53RitualType').value)&&(Number($('nex53DiscenteCircle').value)<Number($('nex51Circle').value)||Number($('nex53VerdadeiroCircle').value)<Number($('nex53DiscenteCircle').value))){message('O círculo Discente deve ser igual ou superior ao básico; o Verdadeiro não pode ser menor que o Discente.');return;}
@@ -2054,6 +2074,14 @@
       cursedExplosiveSecondaryType:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?(tab==='paranormal'||meusBebesContext?$('nexHbCursedExplosionType').value:'Normal'):(old?.cursedExplosiveSecondaryType||'Normal'),
       cursedExplosiveMultiplier:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?$('nexHbCursedExplosionMultiplier').value:(old?.cursedExplosiveMultiplier||'2'),
       cursedExplosiveRange:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?$('nexHbCursedExplosionRange').value:(old?.cursedExplosiveRange||''),
+      supportEffectName:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportName').value:(old?.supportEffectName||''),
+      supportRange:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportRange').value:(old?.supportRange||''),
+      supportArea:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportArea').value:(old?.supportArea||''),
+      supportTarget:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportTarget').value:(old?.supportTarget||''),
+      supportResistance:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportResistance').value:(old?.supportResistance||''),
+      supportDuration:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportDuration').value:(old?.supportDuration||''),
+      supportRoll:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportRoll').value:(old?.supportRoll||''),
+      supportUnit:meusBebesContext&&type==='item'&&$('nexHbTag').value==='Suporte'?$('nexHbSupportUnit').value:(old?.supportUnit||''),
      customImprovements:type==='item'?customItemImprovements:(old?.customImprovements||[]),
      trailAbilities:type==='trilha'?TRAIL_NEX.map(n=>({nex:n,name:$('nex53TrailName'+n).value,description:$('nex53TrailDescription'+n).value,bonusType:'',bonusValue:0,bonuses:getEffects(String(n))})):(old?.trailAbilities||[]),
      skills:type==='origem'?[$('nex55Skill1').value,$('nex55Skill2').value]:(old?.skills||[])
