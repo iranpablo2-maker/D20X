@@ -148,7 +148,7 @@
    weaponDamageType:cut(x.weaponDamageType||'Corte',60),
    weaponRange:cut(x.weaponRange||'—',60),
    weaponQuantity:num(x.weaponQuantity,1,9999,1),
-   itemTag:['Acessórios','Explosivos','Itens Operacionais'].includes(x.itemTag)?x.itemTag:'Acessórios',
+   itemTag:['Acessórios','Explosivos','Itens Operacionais','Suporte'].includes(x.itemTag)?x.itemTag:'Acessórios',
    cursedExplosiveDamage:cut(x.cursedExplosiveDamage||'',90),
    cursedExplosiveSecondary:cut(x.cursedExplosiveSecondary||'',90),
    cursedExplosiveSecondaryType:['Normal','Sangue','Morte','Energia','Conhecimento','Medo'].includes(x.cursedExplosiveSecondaryType)?x.cursedExplosiveSecondaryType:'Normal',
@@ -1546,6 +1546,7 @@
  let campaignNpcContext=null,campaignThreatContext=null,meusBebesContext=null;
  function closeEditor(){
   const wasCampaign=!!(campaignNpcContext||campaignThreatContext),wasBebes=!!meusBebesContext;
+  if(wasBebes){for(const select of [$('nexHbTag'),...document.querySelectorAll('select[data-hb-sync="nexHbTag"]')])select.innerHTML='<option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option>';}
   meusBebesContext=null;$('nexHbTag').disabled=false;$('d20xBebesEditorMessage')?.remove();
   campaignNpcContext=null;campaignThreatContext=null;
   $('nex52Save').disabled=false;
@@ -1828,7 +1829,7 @@
  });
  window.addEventListener('nex:open-meus-bebes',()=>{
   const current=api()?.current?.();if(!current?.id){window.dispatchEvent(new CustomEvent('nex:meus-bebes-editor-closed'));return;}
-  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';openEditor(null);meusBebesContext={agentId:current.id};$('nexHbTag').value='Explosivos';editorFields();$('nexHbTag').disabled=true;$('nex52EditorTitle').textContent='Criar Meus Bebês';$('nex52Save').textContent='Salvar na ficha';const msg=document.createElement('p');msg.id='d20xBebesEditorMessage';msg.setAttribute('role','status');$('nex52Save').before(msg);$('nex51Name').focus();
+  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';openEditor(null);meusBebesContext={agentId:current.id};for(const select of [$('nexHbTag'),...document.querySelectorAll('select[data-hb-sync="nexHbTag"]')]){select.innerHTML='<option>Explosivos</option><option>Suporte</option>';select.value='Explosivos';select.disabled=false;}editorFields();$('nex52EditorTitle').textContent='Criar Meus Bebês';$('nex52Save').textContent='Salvar na ficha';const msg=document.createElement('p');msg.id='d20xBebesEditorMessage';msg.setAttribute('role','status');$('nex52Save').before(msg);$('nex51Name').focus();
  });
  window.addEventListener('nex:open-homebrew-npc',()=>{
   tab='npcs';$('nex51Search').value='';closeEditor();renderLibrary();openEditor(null);
@@ -2058,7 +2059,7 @@
      skills:type==='origem'?[$('nex55Skill1').value,$('nex55Skill2').value]:(old?.skills||[])
    });
    if(meusBebesContext){
-    if(record.type!=='item'||record.category!=='Geral'||record.itemTag!=='Explosivos')throw Error('Selecione um equipamento autoral válido.');
+    if(record.type!=='item'||record.category!=='Geral'||!['Explosivos','Suporte'].includes(record.itemTag))throw Error('Selecione um equipamento autoral válido.');
     if(!api()?.saveMeusBebes?.(meusBebesContext.agentId,record))throw Error('Não foi possível salvar na ficha.');
     closeEditor();return;
    }
