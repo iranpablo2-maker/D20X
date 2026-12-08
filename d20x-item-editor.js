@@ -427,6 +427,13 @@ function descriptionText(s){
 // Consumíveis de combate: usa os valores do catálogo de RPG mesmo em fichas antigas.
 const combatConsumableNames=new Set(['granada de fragmentacao','granada incendiaria','granada de atordoamento','granada de fumaca','granada de gas sonifero','granada de pem']);
 function combatConsumable(item){
+ if(item?.nexMeusBebes&&Number(item.quantity??1)>0){
+  const d=item.nexMeusBebesDefinition||{},info=item.nexInfo||{},tag=d.itemTag||info.tag||'Explosivos',support=tag==='Suporte';
+  const expr=String(d.cursedExplosiveDamage||info.damage||'').replace(/\s+/g,'');
+  const secondary=String(d.cursedExplosiveSecondary||info.secondaryDamage||'').replace(/\s+/g,'');
+  const valid=x=>/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/i.test(x);
+  return {name:item.name,damage:!support&&valid(expr)?expr:'',secondary:!support&&valid(secondary)?secondary:'',type:'',effect:String(item.description||d.description||''),support,authorial:true};
+ }
  if(!item||!combatConsumableNames.has(norm(item.name).trim()))return null;
  const model=lookup(item);
  if(!model||Number(item.quantity??1)<=0)return null;
@@ -464,7 +471,7 @@ function card(item,expanded=false){
   return '<details class="nex-item-card-new nex-ref-weapon" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span><span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name)+'</strong><span class="nex-ref-damage">'+short+'</span></span>'+
     '<span class="nex-item-equipped-label nex-ref-equip" title="Exibir no Combate"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Exibir '+safe(d.name)+' no Combate" '+(item.equipped?'checked':'')+'></span></summary>'+
-    '<div class="nex-ref-body"><div class="nex-ref-subtitle">Consumível de combate · RPG</div><div class="nex-ref-fields">'+[['Categoria',d.tier],['Espaços',d.spaces],['Quantidade',d.quantity]].map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
+    '<div class="nex-ref-body"><div class="nex-ref-subtitle">'+(consumable.authorial?'Meus Bebês · '+(consumable.support?'Suporte':'Explosivos'):'Consumível de combate · RPG')+'</div><div class="nex-ref-fields">'+[['Categoria',d.tier],['Espaços',d.spaces],['Quantidade',d.quantity]].map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
     '<p class="nex-ref-description">'+descriptionText((eligibleBasicSource?window.NEX_BASIC_ITEM_SUMMARY?.(summaryItem):'')||window.NEX_COMPACT_ABILITY_TEXT?.(consumable.effect)?.summary||consumable.effect)+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details><div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button><button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
  }
  const critical=String(d.critical||'').trim(),multi=String(d.multiplier||'').trim();
@@ -777,20 +784,23 @@ document.addEventListener('click',e=>{
   const agiRolls=Array.from({length:agi===0?2:agi},weaponD20);
   const agiResult=agi===0?Math.min(...agiRolls):Math.max(...agiRolls);
   const roll=c.damage?weaponDice(c.damage,1):null;
+  const secondaryRoll=c.secondary?weaponDice(c.secondary,1):null;
   const effectRoll=c.effectDice?weaponDice(c.effectDice,1):null;
-  if((c.damage&&!roll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
+  if((c.damage&&!roll)||(c.secondary&&!secondaryRoll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
   weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(c.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
     '<div class="nex-weapon-roll-stats"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(agiResult)+'</div><div class="nex-weapon-roll-label">AGILIDADE</div></div>'+
     (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':'RODADAS')+'</div></div>':'')+'</div>'+
     '<div class="nex-weapon-roll-detail"><b>Teste de Agilidade:</b> '+safe(agiRolls.join(', '))+' → '+safe(agiResult)+'</div>'+
     (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+safe(c.type)+' · '+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
+    (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
     (effectRoll?'<div class="nex-weapon-roll-detail"><b>'+safe(c.effectLabel)+':</b> '+safe(effectRoll.expression)+' · '+safe(effectRoll.detail)+' → '+safe(effectRoll.total)+' '+safe(c.effectUnit)+'</div>':'')+
     '<div class="nex-weapon-roll-detail"><b>EFEITO</b></div><div class="nex-weapon-roll-detail">'+safe(c.effect)+'</div>';
   weaponRollPanel.hidden=false;
-  weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual(c.effectLabel,effectRoll);positionWeaponRoll(button);
+  weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual('Dano secundário',secondaryRoll);weaponVisual(c.effectLabel,effectRoll);positionWeaponRoll(button);
   if(typeof logResult==='function'){
    logResult(c.name+' — Agilidade',(agi===0?2:agi)+'d20',agiRolls.join(', ')+' → '+agiResult,agiResult);
    if(roll)logResult(c.name+' — dano de RPG',roll.expression,roll.detail,roll.total);
+   if(secondaryRoll)logResult(c.name+' — dano secundário',secondaryRoll.expression,secondaryRoll.detail,secondaryRoll.total);
    if(effectRoll)logResult(c.name+' — '+c.effectLabel,effectRoll.expression,effectRoll.detail+' → '+effectRoll.total+' '+c.effectUnit,effectRoll.total);
   }
   return;
