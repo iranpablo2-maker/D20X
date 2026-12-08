@@ -3058,7 +3058,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261206perseverante"></script>
-<script src="d20x-arquivos-secretos.js?v=20261129equipmentfix1"></script>
+<script src="d20x-arquivos-secretos.js?v=20261208blastertext"></script>
 <header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div></header>
 <nav class="nex-ref-nav" aria-label="Navegação principal">
  <div class="nex-ref-nav-inner">
@@ -6837,8 +6837,8 @@ function abilityRecords(){
       (active&&!linked?sel('Item equipado',weapons.map(i=>[String(i.id),i.name]))+btn('b189Sneak','Vincular Ataque Furtivo · 1 PE',!weapons.length||Number(state.peCurrent)<1):'')+
       '<small>Confirme o alvo elegível na mesa. O efeito dura até o fim do turno seguinte e é consumido na rolagem vinculada.</small></div>';
   }
-  const blasterBox=(html,note)=>'<div class="nex-auto-effect d20x-blaster-controls">'+html+'<small>'+escape(note)+'</small></div>';
-  if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return blasterBox('<div class="d20x-blaster-status"><strong>Equipamentos autorais</strong><span>'+Number(M.d20xBebesCreated||0)+'/'+total+' criados</span></div>'+btn('b189CreateBebes','Criar Meus Bebês',Number(M.d20xBebesCreated||0)>=total)+'<div class="d20x-blaster-actions">'+act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão')+'</div>','Profissão: +5.');}
+  const blasterBox=(html,note)=>'<div class="nex-auto-effect d20x-blaster-controls">'+html+(note?'<small>'+escape(note)+'</small>':'')+'</div>';
+  if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return blasterBox('<div class="d20x-blaster-status"><strong>Equipamentos autorais</strong><span>'+Number(M.d20xBebesCreated||0)+'/'+total+' criados</span></div>'+btn('b189CreateBebes','Criar Meus Bebês',Number(M.d20xBebesCreated||0)>=total)+'<div class="d20x-blaster-actions">'+act('Registrar reserva',!!M[key])+btn('novaMissao','Nova missão')+'</div>','');}
   if(n==='Fogo Amigo'){const bonus=nexB150Attribute('int')*(nexHasDirectPower('Perito em Explosivos')?2:1);return blasterBox('<div class="d20x-blaster-actions">'+num('DT base',0,150,15)+act('Calcular DT')+'</div>','Bônus de DT: +'+bonus+' · Alvos excluídos: até '+bonus+'.');}
   if(n==='O Calor do Momento')return blasterBox('<div class="d20x-blaster-actions">'+act('Improvisar equipamento · 4 PE',Number(state.peCurrent)<4)+btn('b189BlasterRoll','Rolar falha · 1d100',!S[key])+'</div>','Equipamentos improvisados disponíveis: '+Number(S[key]||0)+' · Falha: 1 a 25.');
   if(n==='Memória Muscular')return blasterBox(act('Usar como ação de movimento · 4 PE',Number(state.peCurrent)<4),'Equipamentos autorais: empunhar como ação livre e dobrar os dados de dano.');
@@ -7341,6 +7341,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        }
      }
      for(const box of entry.querySelectorAll('.nex-auto-effect')){
+       if(box.classList.contains('d20x-blaster-controls'))continue;
        box.classList.add('d20x-auto-organized');
        if(isTrail)nexSyncTrailCost(box);
        if(!box.querySelector('button,select,input'))box.classList.add('nex-passive-note');
@@ -11107,4 +11108,14 @@ apply();
 })();
 </script>
 
+<style id="d20x-blaster-final-layout">
+#sheetScreen #n16AbilityList [data-nex-ability-id] .nex-auto-effect.d20x-blaster-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-width:0!important;margin:10px 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-status{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:8px!important;width:100%!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-status>span{white-space:nowrap;font-variant-numeric:tabular-nums}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-items:stretch!important;width:100%!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-controls button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:36px!important;height:100%!important;box-sizing:border-box!important;margin:0!important;padding:7px 9px!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;text-align:center!important;line-height:1.25!important;font-size:12px!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-controls>button{background:#A92837!important;border-color:#bd4552!important;height:auto!important}
+#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-controls>small{margin:0!important;line-height:1.45!important}
+@media(max-width:340px){#sheetScreen #n16AbilityList [data-nex-ability-id] .d20x-blaster-actions{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 </body></html>
