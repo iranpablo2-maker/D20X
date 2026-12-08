@@ -1544,15 +1544,15 @@ window.NEX_ARQUIVOS={
         ],
         [
           "Fogo Amigo",
-          "NEX 40% — recebe Perito em Explosivos. Se já possui ou adquirir novamente uma vez, dobra o modificador de resistência e quantidade de alvos excluídos conforme esse poder. A medida de área do efeito de jogo aumenta em 6m."
+          "Você recebe Perito em Explosivos. Some seu Intelecto à DT de resistência e escolha até esse número de alvos para excluir do efeito. Se já possui o poder ou adquiri-lo novamente, dobre esses dois benefícios. A área do efeito aumenta em 6 m."
         ],
         [
           "O Calor do Momento",
-          "NEX 65% — regra abstrata de RPG: ação completa e 4 PE geram um item autoral temporário com os bônus normais; chance de 25% de falha perigosa ao usar."
+          "Com uma ação completa e 4 PE, crie um equipamento autoral improvisado, com os benefícios normais da trilha. Ao utilizá-lo, role 1d100: de 1 a 25, ocorre uma falha; de 26 a 100, o equipamento funciona normalmente. Resolva o efeito da falha com o mestre."
         ],
         [
           "Memória Muscular",
-          "NEX 99% — sacar item autoral é ação livre para qualquer personagem. Por 4 PE, o uso passa a ação de movimento. Dobra os dados de dano de itens autorais no jogo."
+          "Sacar um equipamento autoral é uma ação livre, inclusive para outros personagens. Você pode gastar 4 PE para usá-lo como ação de movimento. Dobre a quantidade de dados de dano dos equipamentos autorais, sem multiplicar os modificadores fixos."
         ]
       ],
       "description": "Trilha de Especialista voltada ao uso de explosivos próprios em combate. As habilidades desenvolvem a criação, o posicionamento e a improvisação de explosivos, incluindo riscos e limitações da técnica.",
