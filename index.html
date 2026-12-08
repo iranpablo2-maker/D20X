@@ -5165,6 +5165,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  function showAgents(){persist();renderAgents();visible('agents');}
  function showHomebrew(){persist();state.homebrew=globalHomebrew();nex12Ensure();nex12RenderHomebrew();visible('homebrew');}
  window.addEventListener('nex:open-homebrew-npc',()=>showHomebrew());
+ window.addEventListener('nex:open-meus-bebes',()=>showHomebrew());
  window.addEventListener('nex:open-homebrew-npc-sheet',()=>showHomebrew());
  // O editor da ficha pertence à campanha: não navega para a biblioteca Homebrew
  // nem recarrega o iframe da sala. A campanha fica aberta por baixo do editor.
@@ -6030,7 +6031,7 @@ Object.assign(NEX_ABILITY_EXPLANATIONS,{
  "Caligrafia Eficiente": "Melhora a confecção, reconhecimento e utilização de selos do ocultista. O efeito deve ser aplicado ao selo trabalhado e às condições de criação ou identificação, não a qualquer documento.",
  "Decifrar à Distância": "Permite interagir com selos sem segurá-los diretamente quando os limites de alcance e outras condições são satisfeitos. A capacidade precisa de um selo disponível e não elimina seus custos normais.",
  "Selo Supremo": "É uma melhoria avançada da manipulação de selos, potencializando efeitos elegíveis criados pelo ocultista. Os benefícios pertencem aos selos compatíveis, não a qualquer ritual conjurado sem esse recurso.",
- "Meus Bebês": "O granadeiro mantém equipamentos especiais de sua própria preparação. Os itens precisam ser acompanhados no inventário da campanha, respeitando limites e disponibilidade; a habilidade não cria reservas infinitas.",
+ "Meus Bebês": "Você se torna treinado em Profissão (químico). Se já for treinado, recebe +5 na perícia. No início de cada missão, recebe equipamentos autorais: 1 em NEX 10%, 2 em 40%, 3 em 65% e 4 em 99%. Esses equipamentos não contam para o limite de itens. Use Criar Meus Bebês para cadastrar seus equipamentos autorais.",
  "Fogo Amigo": "Concede mais controle sobre a área afetada por artefatos explosivos em combate. Antes da resolução, identifique área, alvos e efeito selecionado; não modifica automaticamente todas as fontes de dano.",
  "O Calor do Momento": "Permite improvisar um dispositivo especial durante uma cena de risco, com restrições e consequências próprias. O equipamento improvisado não permanece disponível ilimitadamente e seu uso deve ser tratado como habilidade ativável.",
  "Memória Muscular": "A experiência do granadeiro melhora a eficiência dos equipamentos especiais que ele próprio prepara. O benefício é restrito ao item e ao procedimento adequado, sem modificar outros tipos de armas."
@@ -6786,7 +6787,7 @@ function abilityRecords(){
       (active&&!linked?sel('Item equipado',weapons.map(i=>[String(i.id),i.name]))+btn('b189Sneak','Vincular Ataque Furtivo · 1 PE',!weapons.length||Number(state.peCurrent)<1):'')+
       '<small>Confirme o alvo elegível na mesa. O efeito dura até o fim do turno seguinte e é consumido na rolagem vinculada.</small></div>';
   }
-  if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return box(act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'),'Reserva da missão: '+Number(M[key]||0)+'/'+total+' · Profissão: +5.');}
+  if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return box('<strong>Equipamentos autorais</strong>'+btn('b189CreateBebes','Criar Meus Bebês')+act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'),'Reserva da missão: '+Number(M[key]||0)+'/'+total+' · Profissão: +5.');}
   if(n==='Fogo Amigo'){const bonus=nexB150Attribute('int')*(nexHasDirectPower('Perito em Explosivos')?2:1);return box(num('DT base',0,150,15)+act('Calcular DT'),'Bônus de DT: +'+bonus+' · Alvos excluídos: até '+bonus+'.');}
   if(n==='O Calor do Momento')return box(act('Improvisar equipamento · 4 PE',Number(state.peCurrent)<4)+btn('b189BlasterRoll','Rolar falha · 1d100',!S[key]),'Equipamentos improvisados disponíveis: '+Number(S[key]||0)+' · Falha: 1 a 25.');
   if(n==='Memória Muscular')return box(act('Usar como ação de movimento · 4 PE',Number(state.peCurrent)<4),'Equipamentos autorais: empunhar como ação livre e dobrar os dados de dano.');
@@ -7403,7 +7404,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
      }
      const roll=faces=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;};
-     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189Sneak','b189RescueClear','b189RescueDefenseEnd','b189BlasterRoll'].includes(key)){
+     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189Sneak','b189RescueClear','b189RescueDefenseEnd','b189BlasterRoll','b189CreateBebes'].includes(key)){
        const entry=box?.closest('[data-nex-ability-id]')?.dataset.nexAbilityId,a=abilityRecords().find(x=>x.name+'|'+x.source===entry&&!x.homebrew&&!/homebrew/i.test(x.source||''));
        const s=a&&nexB189Spec(a.name);if(!s)return;
        const n=a.name,mark='b189:'+n,R=state.nexAutoRoundUses||{},S=state.nexAutoSceneUses||{},M=state.nexAutoMissionUses||{},I=state.nexAutoInterludeUses||{};
@@ -7412,6 +7413,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        const pe=(cost)=>{if(!valid(cost,0,99)||Number(state.peCurrent)<cost||cost>maxValues().peLimit+nexOfficialActionPeBonus()){toast('PE insuficientes ou limite de PE excedido.');return false;}state.peCurrent-=cost;return true;};
        const record=(v,label='Efeito confirmado de RPG')=>logResult(n,'Regra de jogo',label,v);
        const yes=()=>true;
+       if(key==='b189CreateBebes'){if(n!=='Meus Bebês')return;window.dispatchEvent(new CustomEvent('nex:open-meus-bebes'));return;}
        if(key==='b189BlasterRoll'){if(n!=='O Calor do Momento'||!Number(S[mark]||0))return;set('nexAutoSceneUses',mark,Number(S[mark])-1);const result=roll(100);logResult(n,'1d100',result<=25?'Falha — efeito no personagem':'Sucesso — uso normal',result);toast(result<=25?'Falha: efeito no personagem.':'Sucesso: uso normal.');save();renderStats();return;}
        if(key==='b189End'){if(!s.defense)return;set('nexAutoRoundUses',mark,false);}
        else if(key==='b189InventoryStart'||key==='b189InventoryStop'){if(!s.inventoryEffect||!select)return;const item=(state.items||[]).find(i=>String(i.id)===select&&i.category==='Munição'&&Number(i.quantity)>0);const active={...(state.nexAutoChoices?.b189InventoryDuration||{})};if(key==='b189InventoryStart'){if(!item||active[select]||!yes())return;active[select]=2;}else{delete active[select];}set('nexAutoChoices','b189InventoryDuration',active);}
@@ -9318,7 +9320,7 @@ const PARANORMAL=[
 })();
 </script>
 <script src="d20x-duplicate-review.js?v=2055"></script>
-<script src="d20x-homebrew-advanced.js?v=20261205nativeSystems3"></script>
+<script src="d20x-homebrew-advanced.js?v=20261208meusbebes1"></script>
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
