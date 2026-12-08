@@ -5766,11 +5766,11 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      return true;
    },
    saveMeusBebes:(agentId,item)=>{
-     if(!storageReady||!active||active!==agentId||!nexHasSheetPower('Meus Bebês')||item?.itemTag!=='Explosivos')return false;
+     if(!storageReady||!active||active!==agentId||!nexHasSheetPower('Meus Bebês')||!['Explosivos','Suporte'].includes(item?.itemTag))return false;
      const limit=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;
      const key='d20xBebesCreated',used=Number(state.nexAutoMissionUses?.[key]||0);
      if(used>=limit){toast('Limite de equipamentos autorais da missão atingido.');return false;}
-     const record={id:item.id,name:item.name,category:'Geral',quantity:1,spaces:item.itemSpaces,description:item.description,detail:'Categoria: '+item.itemTier,image:item.image,nexMeusBebes:true,nexInfo:{name:item.name,category:'Geral',tier:item.itemTier,spaces:item.itemSpaces,tag:'Explosivos',damage:item.cursedExplosiveDamage,secondaryDamage:item.cursedExplosiveSecondary,secondaryType:item.cursedExplosiveSecondaryType,multiplier:item.cursedExplosiveMultiplier,range:item.cursedExplosiveRange,description:item.description,image:item.image,effectBonuses:item.effectBonuses},nexMeusBebesDefinition:item};
+     const record={id:item.id,name:item.name,category:'Geral',quantity:1,spaces:item.itemSpaces,description:item.description,detail:'Categoria: '+item.itemTier,image:item.image,nexMeusBebes:true,nexInfo:{name:item.name,category:'Geral',tier:item.itemTier,spaces:item.itemSpaces,tag:item.itemTag,damage:item.itemTag==='Suporte'?'':item.cursedExplosiveDamage,secondaryDamage:item.itemTag==='Suporte'?'':item.cursedExplosiveSecondary,secondaryType:item.cursedExplosiveSecondaryType,multiplier:item.cursedExplosiveMultiplier,range:item.cursedExplosiveRange,description:item.description,image:item.image,effectBonuses:item.effectBonuses},nexMeusBebesDefinition:item};
      const before=state.items,old=state.nexAutoMissionUses;
      if((before||[]).length>=100){toast('Inventário cheio.');return false;}
      state.items=[...(before||[]),record];state.nexAutoMissionUses={...(old||{}),[key]:used+1};
@@ -9347,7 +9347,7 @@ const PARANORMAL=[
 })();
 </script>
 <script src="d20x-duplicate-review.js?v=2055"></script>
-<script src="d20x-homebrew-advanced.js?v=20261208meusbebes2"></script>
+<script src="d20x-homebrew-advanced.js?v=20261208meusbebes3"></script>
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
@@ -9363,7 +9363,7 @@ const PARANORMAL=[
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261129inventoryfix1"></script>
 <script src="d20x-item-modifiers.js?v=20261129basicFinal"></script>
-<script src="d20x-item-editor.js?v=20261203elite3"></script>
+<script src="d20x-item-editor.js?v=20261208meusbebes3"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
