@@ -3948,7 +3948,7 @@ function nexOfficialResistances(){
   const source=['Ser Amaldiçoado','Ser Macabro','Ser Assustador','Ser Aterrorizante'][p.stage-1];
   for(const kind of types)result.push({kind,bonus:5*p.stage,source:'Trilha: '+source});
  }
- if(p?.active&&p.cls==='Especialista'&&p.stage>=2&&p.element==='Sangue')result.push({kind:'Outro',bonus:2,source:'Trilha: Monstruoso'});
+ if(p?.active&&p.cls==='Especialista'&&p.stage>=2&&p.element==='Sangue')result.push({kind:'Geral',bonus:2,source:'Ser Testado · Monstruoso Especialista (Sangue)'});
  if(nexB100HeavyProtection())result.push({kind:'Outro',bonus:2,source:'Poder: Tanque de Guerra'});
  const chef=state.nexAutoChoices?.b100Chef;
  if(state.origin==='Chef do Outro Lado'&&chef?.passed&&chef.remaining>0)result.push({kind:chef.element,bonus:10,source:'Origem: Fome do Outro Lado'});
@@ -6788,6 +6788,7 @@ function abilityRecords(){
  };
  const note=effects[p.element][stage-2],summary='<div class="d20x-avatar-summary"><span>Elemento <strong>'+escape(p.element)+'</strong></span><span>'+ (p.active?'Ativo':'Manifestação pendente')+'</span></div>';
  let controls='';
+ if(stage===2&&p.element==='Sangue')controls='<div class="d20x-avatar-summary"><span>RD Geral <strong>'+(p.active?'2':'0')+'</strong></span><span>'+(p.active?'Aplicada em Resistências':'Ative Ser Experimentado')+'</span></div>';
  if(stage===2&&p.element==='Morte')controls=act('Rolar PV temporários',!p.active||!!S.b150AvatarTemp);
  if(stage===3){const opts={Sangue:[['ataque','Ataque desarmado · 1 PE']],Morte:[['objeto','Efeito em objeto · 3 PE'],['visao','Visão do passado · 3 PE']],Conhecimento:[['deteccao','Detecção de Ameaças · 3 PE'],['mergulho','Mergulho Mental · 3 PE']],Energia:[['intangivel','Intangibilidade · 2 PE']]}[p.element];controls=sel('Efeito',opts)+act('Ativar efeito',!p.active||(p.element==='Sangue'&&!!R.b150SpecialistAttack)||(p.element==='Energia'&&!!S.b150SpecialistIntangible));}
  if(stage===4&&p.element==='Morte')controls=act('Rolar PV temporários',!p.active||!!S.b150AvatarTemp);
@@ -10096,7 +10097,7 @@ function renderResistanceLabels(){
  const automatic=automaticResistanceRows();
  const autoPanel=$('nexDefAutoResLabels');
  const autoSignature=JSON.stringify(automatic);
- if(autoPanel&&autoPanel.dataset.resSignature!==autoSignature){
+ if(autoPanel&&(autoPanel.dataset.resSignature!==autoSignature||autoPanel.hidden!==!automatic.length)){
   autoPanel.dataset.resSignature=autoSignature;
   autoPanel.innerHTML=automatic.map(r=>'<span class="nex-def-role" title="'+escape(r.source)+'"><strong>RD '+Math.max(0,Number(r.bonus)||0)+' · '+escape(r.kind==='Outro'?'Geral':r.kind)+'</strong><small>· '+escape(r.source)+'</small></span>').join('');
   autoPanel.hidden=!automatic.length;
