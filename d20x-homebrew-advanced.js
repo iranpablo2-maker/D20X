@@ -1827,9 +1827,9 @@
    reader.onload=()=>{const image=$('nexHbImagePreview');image.src=String(reader.result||'');image.hidden=false;$('nexHbImageUrl').value='';};
    reader.readAsDataURL(file);
  });
- window.addEventListener('nex:open-meus-bebes',()=>{
+ window.addEventListener('nex:open-meus-bebes',event=>{
   const current=api()?.current?.();if(!current?.id){window.dispatchEvent(new CustomEvent('nex:meus-bebes-editor-closed'));return;}
-  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';openEditor(null);meusBebesContext={agentId:current.id};for(const select of [$('nexHbTag'),...document.querySelectorAll('select[data-hb-sync="nexHbTag"]')]){select.innerHTML='<option>Explosivos</option><option>Suporte</option>';select.value='Explosivos';select.disabled=false;}editorFields();$('nex52EditorTitle').textContent='Criar Meus Bebês';$('nex52Save').textContent='Salvar na ficha';const msg=document.createElement('p');msg.id='d20xBebesEditorMessage';msg.setAttribute('role','status');$('nex52Save').before(msg);$('nex51Name').focus();
+  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';const draft=event.detail?.item;meusBebesContext={agentId:current.id,itemId: draft?.id||'',original:draft||null};for(const select of [$('nexHbTag'),...document.querySelectorAll('select[data-hb-sync="nexHbTag"]')]){select.innerHTML='<option>Explosivos</option><option>Suporte</option>';select.value='Explosivos';select.disabled=false;}openEditor(draft?normalize({...draft,type:'item',category:'Geral'}):null);$('nexHbTag').value=draft?.itemTag||'Explosivos';syncItemCategoryFields();editorFields();$('nex52EditorTitle').textContent=draft?'Editar '+draft.name:'Criar Meus Bebês';$('nex52Save').textContent='Salvar na ficha';const msg=document.createElement('p');msg.id='d20xBebesEditorMessage';msg.setAttribute('role','status');$('nex52Save').before(msg);$('nex51Name').focus();
  });
  window.addEventListener('nex:open-homebrew-npc',()=>{
   tab='npcs';$('nex51Search').value='';closeEditor();renderLibrary();openEditor(null);
@@ -1962,7 +1962,7 @@
    e.preventDefault();
    try{const type=$('nex51Type').value,name=cut($('nex51Name').value,90);
    if(!Object.hasOwn(LABEL,type)||!name){message('Informe um nome e um tipo.');return;}
-   const all=read(),editing=$('nex51Edit').value,old=all.find(x=>x.id===editing);
+   const all=read(),editing=$('nex51Edit').value,old=meusBebesContext?.original||all.find(x=>x.id===editing);
    if(editing&&!old){message('O conteúdo original não foi encontrado.');return;}
    const count=all.filter(x=>currentTypes().includes(x.type)&&(tab!=='paranormal'||paranormalSection==='maldicoes'||x.category==='Itens Amaldiçoados')).length;
    if(!meusBebesContext&&!editing&&count>=50){message('Limite de 50 homebrews para esta categoria.');return;}
@@ -1981,7 +1981,7 @@
    if(type==='item'&&!cut($('nex51Description').value,2000)){message('Preencha a descrição do item.');return;}
    if(type==='item'&&tab==='paranormal'&&cursedKind==='Armas Amaldiçoadas'&&$('nexHbTier').value==='0'){message('Escolha uma categoria entre I e IV.');return;}
     if(type==='item'&&(tab==='itens'&&itemTab==='Geral'||isCursedEditor()&&cursedKind==='Itens Paranormais')&&$('nexHbTag').value==='Explosivos'){
-      if(!$('nexHbCursedExplosionDamage').value.trim()||!Number.isInteger(Number($('nexHbCursedExplosionMultiplier').value))||Number($('nexHbCursedExplosionMultiplier').value)<1||Number($('nexHbCursedExplosionMultiplier').value)>20){message('Confira o dano e o multiplicador do explosivo.');return;}
+      if((!$('nexHbCursedExplosionDamage').value.trim()&&!meusBebesContext?.itemId)||!Number.isInteger(Number($('nexHbCursedExplosionMultiplier').value))||Number($('nexHbCursedExplosionMultiplier').value)<1||Number($('nexHbCursedExplosionMultiplier').value)>20){message('Confira o dano e o multiplicador do explosivo.');return;}
     }
    if(type==='item'&&(!['0','I','II','III','IV'].includes($('nexHbTier').value)||!/^\d+$/.test($('nexHbSpaces').value)||Number($('nexHbSpaces').value)>100)){message('Categoria ou espaços inválidos.');return;}
    if(type==='poder_paranormal' && !cut($('nex51Description').value,2000)){message('Preencha a descrição do poder paranormal.');return;}
@@ -2051,7 +2051,7 @@
       itemTag:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?$('nexHbTag').value:(old?.itemTag||'Acessórios'),
       cursedExplosiveDamage:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?$('nexHbCursedExplosionDamage').value:(old?.cursedExplosiveDamage||''),
       cursedExplosiveSecondary:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?$('nexHbCursedExplosionSecondary').value:(old?.cursedExplosiveSecondary||''),
-      cursedExplosiveSecondaryType:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?(tab==='paranormal'?$('nexHbCursedExplosionType').value:'Normal'):(old?.cursedExplosiveSecondaryType||'Normal'),
+      cursedExplosiveSecondaryType:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?(tab==='paranormal'||meusBebesContext?$('nexHbCursedExplosionType').value:'Normal'):(old?.cursedExplosiveSecondaryType||'Normal'),
       cursedExplosiveMultiplier:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?$('nexHbCursedExplosionMultiplier').value:(old?.cursedExplosiveMultiplier||'2'),
       cursedExplosiveRange:type==='item'&&(tab==='paranormal'||itemTab==='Geral')?$('nexHbCursedExplosionRange').value:(old?.cursedExplosiveRange||''),
      customImprovements:type==='item'?customItemImprovements:(old?.customImprovements||[]),
@@ -2060,7 +2060,7 @@
    });
    if(meusBebesContext){
     if(record.type!=='item'||record.category!=='Geral'||!['Explosivos','Suporte'].includes(record.itemTag))throw Error('Selecione um equipamento autoral válido.');
-    if(!api()?.saveMeusBebes?.(meusBebesContext.agentId,record))throw Error('Não foi possível salvar na ficha.');
+    if(!api()?.saveMeusBebes?.(meusBebesContext.agentId,record,meusBebesContext.itemId))throw Error('Não foi possível salvar na ficha.');
     closeEditor();return;
    }
    if(campaignThreatContext&&record.type==='ameaca'){
