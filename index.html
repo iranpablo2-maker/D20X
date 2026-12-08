@@ -2203,6 +2203,14 @@ body.nex-campaign-hb-open{overflow:hidden!important}
 }
 #homebrewScreen.nex-campaign-hb-overlay #nex52Editor[hidden]{display:none!important}
 </style>
+<style id="d20x-bebes-sheet-overlay-style">
+body.d20x-bebes-open{overflow:hidden!important}
+#homebrewScreen.d20x-bebes-sheet-overlay{display:block!important;position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;overflow-y:auto!important;z-index:1000300!important;background:rgba(0,0,0,.76)!important;padding:24px 12px!important}
+#homebrewScreen.d20x-bebes-sheet-overlay .homebrew-alone,#homebrewScreen.d20x-bebes-sheet-overlay #nex51AdvancedMount{display:block!important;width:100%!important;max-width:790px!important;margin:0 auto!important;padding:0!important}
+#homebrewScreen.d20x-bebes-sheet-overlay .home-toolbar,#homebrewScreen.d20x-bebes-sheet-overlay #nex51AdvancedMount > :not(#nex52Editor){display:none!important}
+#homebrewScreen.d20x-bebes-sheet-overlay #nex52Editor{width:100%!important;margin:0 auto!important;border-top:2px solid #A92837!important;background:#211719!important}
+#d20xBebesEditorMessage{color:#ef6975}
+</style>
 <style id="nex-homebrew-ritual-chevron-style">
 #homebrewScreen .nex-hb-ritual-collapse{min-width:0;flex:1 1 auto}
 #homebrewScreen .nex-hb-ritual-collapse>summary{display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;min-width:0}
@@ -5165,7 +5173,14 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  function showAgents(){persist();renderAgents();visible('agents');}
  function showHomebrew(){persist();state.homebrew=globalHomebrew();nex12Ensure();nex12RenderHomebrew();visible('homebrew');}
  window.addEventListener('nex:open-homebrew-npc',()=>showHomebrew());
- window.addEventListener('nex:open-meus-bebes',()=>showHomebrew());
+ window.addEventListener('nex:open-meus-bebes',()=>{
+   const screen=$('homebrewScreen');if(!screen)return;
+   screen.classList.remove('hide');screen.classList.add('d20x-bebes-sheet-overlay');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');document.body.classList.add('d20x-bebes-open');
+ });
+ window.addEventListener('nex:meus-bebes-editor-closed',()=>{
+   const screen=$('homebrewScreen');if(!screen?.classList.contains('d20x-bebes-sheet-overlay'))return;
+   screen.classList.remove('d20x-bebes-sheet-overlay');screen.classList.add('hide');screen.removeAttribute('role');screen.removeAttribute('aria-modal');document.body.classList.remove('d20x-bebes-open');
+ });
  window.addEventListener('nex:open-homebrew-npc-sheet',()=>showHomebrew());
  // O editor da ficha pertence à campanha: não navega para a biblioteca Homebrew
  // nem recarrega o iframe da sala. A campanha fica aberta por baixo do editor.
@@ -5749,6 +5764,18 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
        throw error;
      }
      return true;
+   },
+   saveMeusBebes:(agentId,item)=>{
+     if(!storageReady||!active||active!==agentId||!nexHasSheetPower('Meus Bebês')||item?.itemTag!=='Explosivos')return false;
+     const limit=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;
+     const key='d20xBebesCreated',used=Number(state.nexAutoMissionUses?.[key]||0);
+     if(used>=limit){toast('Limite de equipamentos autorais da missão atingido.');return false;}
+     const record={id:item.id,name:item.name,category:'Geral',quantity:1,spaces:item.itemSpaces,description:item.description,detail:'Categoria: '+item.itemTier,image:item.image,nexMeusBebes:true,nexInfo:{name:item.name,category:'Geral',tier:item.itemTier,spaces:item.itemSpaces,tag:'Explosivos',damage:item.cursedExplosiveDamage,secondaryDamage:item.cursedExplosiveSecondary,secondaryType:item.cursedExplosiveSecondaryType,multiplier:item.cursedExplosiveMultiplier,range:item.cursedExplosiveRange,description:item.description,image:item.image,effectBonuses:item.effectBonuses},nexMeusBebesDefinition:item};
+     const before=state.items,old=state.nexAutoMissionUses;
+     if((before||[]).length>=100){toast('Inventário cheio.');return false;}
+     state.items=[...(before||[]),record];state.nexAutoMissionUses={...(old||{}),[key]:used+1};
+     if(!persist()){state.items=before;state.nexAutoMissionUses=old;return false;}
+     renderInventory();renderStats();toast('Meus Bebês: equipamento salvo na ficha.');return true;
    },
    detach:(itemId)=>{
      if(!storageReady||!active)throw Error('Nenhum personagem ativo');
@@ -6787,7 +6814,7 @@ function abilityRecords(){
       (active&&!linked?sel('Item equipado',weapons.map(i=>[String(i.id),i.name]))+btn('b189Sneak','Vincular Ataque Furtivo · 1 PE',!weapons.length||Number(state.peCurrent)<1):'')+
       '<small>Confirme o alvo elegível na mesa. O efeito dura até o fim do turno seguinte e é consumido na rolagem vinculada.</small></div>';
   }
-  if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return box('<strong>Equipamentos autorais</strong>'+btn('b189CreateBebes','Criar Meus Bebês')+act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'),'Reserva da missão: '+Number(M[key]||0)+'/'+total+' · Profissão: +5.');}
+  if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return box('<strong>Equipamentos autorais</strong>'+btn('b189CreateBebes','Criar Meus Bebês',Number(M.d20xBebesCreated||0)>=total)+act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'),'Criados nesta missão: '+Number(M.d20xBebesCreated||0)+'/'+total+' · Profissão: +5.');}
   if(n==='Fogo Amigo'){const bonus=nexB150Attribute('int')*(nexHasDirectPower('Perito em Explosivos')?2:1);return box(num('DT base',0,150,15)+act('Calcular DT'),'Bônus de DT: +'+bonus+' · Alvos excluídos: até '+bonus+'.');}
   if(n==='O Calor do Momento')return box(act('Improvisar equipamento · 4 PE',Number(state.peCurrent)<4)+btn('b189BlasterRoll','Rolar falha · 1d100',!S[key]),'Equipamentos improvisados disponíveis: '+Number(S[key]||0)+' · Falha: 1 a 25.');
   if(n==='Memória Muscular')return box(act('Usar como ação de movimento · 4 PE',Number(state.peCurrent)<4),'Equipamentos autorais: empunhar como ação livre e dobrar os dados de dano.');
@@ -8182,7 +8209,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
  function rescueCarriedSpaces(){return nexTrailIs('Especialista','Médico de Campo',65)?Math.max(0,Number(state.nexAutoChoices?.b189RescueLoad)||0)/2:0;}
  function spacesUsed(){return rescueCarriedSpaces()+(state.items||[]).reduce((sum,i)=>sum+Math.max(0,Number(i.quantity??1)||0)*nexItemEffectiveSpaces(i),0);}
  function categoryUsed(tier,omitId=null){
-   return (state.items||[]).reduce((sum,i)=>sum+(String(i.id)===String(omitId)||itemTier(i)!==tier?0:Math.max(0,Math.trunc(Number(i.quantity)||0))),0);
+   return (state.items||[]).reduce((sum,i)=>sum+(i.nexMeusBebes||String(i.id)===String(omitId)||itemTier(i)!==tier?0:Math.max(0,Math.trunc(Number(i.quantity)||0))),0);
  }
  window.NEX_CARRY={
    capacity,used:spacesUsed,remaining(){return Math.max(0,capacity()-spacesUsed());},
@@ -9320,7 +9347,7 @@ const PARANORMAL=[
 })();
 </script>
 <script src="d20x-duplicate-review.js?v=2055"></script>
-<script src="d20x-homebrew-advanced.js?v=20261208meusbebes1"></script>
+<script src="d20x-homebrew-advanced.js?v=20261208meusbebes2"></script>
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
