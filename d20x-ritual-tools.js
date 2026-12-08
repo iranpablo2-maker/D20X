@@ -613,9 +613,8 @@ function confirmCast(){
   toast('Dados inválidos: informe uma expressão como 2d6+2.');return;
  }
  if(powerOptions?.flags.includes('missingCatalyst'))return toast('Informe o catalisador escolhido.');
- if(powerOptions?.flags.includes('avatarReaction')&&!confirm('Confirma a condição de reação da trilha com o mestre?'))return;
- if(!confirm('Conjurar '+r.name+' ('+v+') por '+total+' PE e rolar o Teste de Ocultismo?'))return;
- // A confirmação acontece antes do gasto e das rolagens.
+ 
+ // As verificações acontecem antes do gasto e das rolagens.
  castCommitted=true;
  const effect=computeEffect(fields);
  if(!effect){castCommitted=false;toast('Dados do bônus inválidos.');return;}
@@ -650,7 +649,7 @@ function handleRound(aid){
  const cost=Math.max(0,Number(a.upkeep)||0);
  if(cost>pe()){toast('PE insuficientes para sustentar este ritual.');return;}
  if(cost>availableTurnPE()){toast('Não há PE suficientes neste turno para a sustentação.');return;}
- if(cost&&!confirm('Sustentar '+a.name+' por '+cost+' PE nesta rodada?'))return;
+ 
  if(cost){spendCastPE(cost);kit().turnSpent+=cost;}
  a.rounds=(Number(a.rounds)||0)+1;
  addHistory('Rodada acompanhada',{name:a.name,version:a.version,cost,peAfter:pe(),note:'Rodada '+a.rounds});
@@ -682,7 +681,7 @@ host.addEventListener('click',e=>{
   const list=ids.map(id=>k.active.find(x=>x.id===id));if(list.some(a=>!a||Number(a.upkeep)<=0))return;
   const cost=list.reduce((sum,a)=>sum+Math.max(0,Number(a.upkeep)||0),0);
   if(cost>pe()||cost>availableTurnPE())return toast('PE insuficientes para sustentar ambos.');
-  if(!confirm('Sustentar os dois rituais por '+cost+' PE com uma ação livre?'))return;
+  
   spendCastPE(cost);k.turnSpent+=cost;for(const a of list)a.rounds=(Number(a.rounds)||0)+1;
   addHistory('Fluxo de Poder',{name:list.map(a=>a.name).join(' + '),cost,peAfter:pe()});update();return;
  }
@@ -691,7 +690,7 @@ host.addEventListener('click',e=>{
   const a=kit().active.find(x=>x.id===btn.dataset.tkReter);if(!a||a.retained)return;
   const cost=confirm('A retenção foi interrompida por uma condição? OK: pagar 1 PE; Cancelar: usar apenas se o alvo saiu da linha de efeito.')?1:0;
   if(cost>pe()||cost>availableTurnPE())return toast('PE insuficientes.');
-  if(!confirm('Confirma a condição elegível de retenção conforme o mestre?'))return;
+  
   spendCastPE(cost);kit().turnSpent+=cost;a.duration='Cena';a.upkeep=0;a.retained=true;addHistory('Reter Ritual de Combate',{name:a.name,cost,peAfter:pe()});update();return;
  }
  if(btn.dataset.tkRound){handleRound(btn.dataset.tkRound);return;}
