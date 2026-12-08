@@ -821,14 +821,18 @@ document.addEventListener('click',e=>{
   const agi=Math.max(0,Math.min(20,Math.trunc(Number(state.attributes?.agi)||0)));
   const agiRolls=Array.from({length:agi===0?2:agi},weaponD20);
   const agiResult=agi===0?Math.min(...agiRolls):Math.max(...agiRolls);
-  const roll=c.damage?weaponDice(c.damage,1):null;
-  const secondaryRoll=c.secondary?weaponDice(c.secondary,1):null;
+  const doubled=!!item.nexMeusBebes&&typeof nexTrailIs==='function'&&nexTrailIs('Especialista','Granadeiro Blaster',99),factor=doubled?2:1;
+  const roll=c.damage?weaponDice(c.damage,factor):null;
+  const secondaryRoll=c.secondary?weaponDice(c.secondary,factor):null;
   const effectRoll=c.effectDice?weaponDice(c.effectDice,1):null;
   if((c.damage&&!roll)||(c.secondary&&!secondaryRoll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
+  const failure=item.nexBlasterImprovised?weaponDice('1d100',1):null;
   weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(c.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
     '<div class="nex-weapon-roll-stats'+(secondaryRoll?' has-secondary':'')+'"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(agiResult)+'</div><div class="nex-weapon-roll-label">AGILIDADE</div></div>'+
     (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':safe(c.effectUnit||'EFEITO').toUpperCase())+'</div></div>':'')+
     (secondaryRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div>':'')+'</div>'+
+    (failure?'<div class="nex-weapon-roll-detail"><b>Improviso · 1d100: '+safe(failure.total)+'</b> · '+(failure.total<=25?'Falha: efeito no personagem.':'Sucesso: uso normal.')+'</div>':'')+
+    (doubled&&(roll||secondaryRoll)?'<div class="nex-weapon-roll-detail"><b>Memória Muscular:</b> dados de dano ×2.</div>':'')+
     '<div class="nex-weapon-roll-detail"><b>Teste de Agilidade:</b> '+safe(agiRolls.join(', '))+' → '+safe(agiResult)+'</div>'+
     (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+(c.type?safe(c.type)+' · ':'')+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
     (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(c.secondaryType||'Normal')+' · '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
@@ -837,8 +841,9 @@ document.addEventListener('click',e=>{
     (c.support?'<div class="nex-weapon-roll-detail">'+[['Efeito',c.supportName],['Alcance',c.range],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration]].filter(([,v])=>v).map(([k,v])=>'<div><b>'+safe(k)+':</b> '+safe(v)+'</div>').join('')+'</div>':'')+
     (String(c.effect||'').trim()?'<details class="nex-weapon-roll-effect"><summary>Efeito</summary><div>'+safe(c.effect)+'</div></details>':'');
   weaponRollPanel.hidden=false;
-  weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual('Dano secundário',secondaryRoll);weaponVisual(c.effectLabel,effectRoll);positionWeaponRoll(button);
+  weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual('Dano secundário',secondaryRoll);weaponVisual(c.effectLabel,effectRoll);weaponVisual('Falha do improviso',failure);positionWeaponRoll(button);
   if(typeof logResult==='function'){
+   if(failure)logResult('O Calor do Momento','1d100',failure.total<=25?'Falha: efeito no personagem':'Sucesso: uso normal',failure.total);
    logResult(c.name+' — Agilidade',(agi===0?2:agi)+'d20',agiRolls.join(', ')+' → '+agiResult,agiResult);
    if(roll)logResult(c.name+' — dano de RPG',roll.expression,roll.detail,roll.total);
    if(secondaryRoll)logResult(c.name+' — dano secundário',secondaryRoll.expression,secondaryRoll.detail,secondaryRoll.total);
