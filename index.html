@@ -3768,7 +3768,7 @@ function nexOfficialGrantedSkillRows(name,rawTraining){
  const macula=state.origin==='Ferido por Ritual'&&name===({Sangue:'Fortitude',Morte:'Vontade',Conhecimento:'Vontade',Energia:'Reflexos'})[choice.maculaElement]?Math.max(0,5-Number(rawTraining||0)):0;
  const selected=nexTrailIs('Combatente','Agente Secreto',10)&&choice.carteiradaSkill===name&&['Diplomacia','Enganação'].includes(name)?'Carteirada':nexTrailIs('Especialista','Piloto de Drone',10)&&choice.droneSkill===name&&['Pilotagem','Tecnologia'].includes(name)?'Companheiro Drone':nexTrailIs('Combatente','Caçador',10)&&name==='Sobrevivência'?'Rastrear o Paranormal':'';
  const p=nexB150Profile(),occultTraining=name==='Ocultismo'&&p&&p.cls!=='Ocultista'?(Number(rawTraining)>0?2:5):0;
- return nexSkillRows([['Monstruoso',occultTraining],['Treinado pela Hell Hunters',nexB100Arsenal().includes(name)?Math.max(0,5-Number(rawTraining||0)):0],['Close Quarters Battle',name==='Tática'&&nexTrailIs('Combatente','Incursor',10)?(Number(rawTraining)>0?2:5):0],['Mácula Ritualística',macula],[regular.join(' / '),regular.length?(Number(rawTraining)>0?2:5):0],['Apaixonado por Veículos',driving],['Revelação do Mal',faith],['Poder da Fé',veteran],['Mascate',merchant],[selected,selected?(Number(rawTraining)>0?2:5):0],['Laboratório de Campo',name==='Profissão'&&nexTrailIs('Especialista','Muambeiro',65)?(Number(rawTraining)>=5?5:Math.max(0,5-merchant)):0]]);
+ return nexSkillRows([['Monstruoso',occultTraining],['Treinado pela Hell Hunters',nexB100Arsenal().includes(name)?Math.max(0,5-Number(rawTraining||0)):0],['Close Quarters Battle',name==='Tática'&&nexTrailIs('Combatente','Incursor',10)?(Number(rawTraining)>0?2:5):0],['Mácula Ritualística',macula],[regular.join(' / '),regular.length?(Number(rawTraining)>0?2:5):0],['Apaixonado por Veículos',driving],['Revelação do Mal',faith],['Poder da Fé',veteran],['Mascate',merchant],['Meus Bebês',name==='Profissão'&&state.class==='Especialista'&&/granadeiro|blaster/i.test(String(state.trailByClass?.Especialista||''))&&Number(state.nex)>=10?5:0],[selected,selected?(Number(rawTraining)>0?2:5):0],['Laboratório de Campo',name==='Profissão'&&nexTrailIs('Especialista','Muambeiro',65)?(Number(rawTraining)>=5?5:Math.max(0,5-merchant)):0]]);
 }
 function nexOfficialGrantedSkillBonus(name,rawTraining){return nexSkillRowsTotal(nexOfficialGrantedSkillRows(name,rawTraining));}
 /* Efeitos oficiais passivos aplicados sem gravar bonus permanentes em campos editaveis. */
@@ -6786,6 +6786,10 @@ function abilityRecords(){
       (active&&!linked?sel('Item equipado',weapons.map(i=>[String(i.id),i.name]))+btn('b189Sneak','Vincular Ataque Furtivo · 1 PE',!weapons.length||Number(state.peCurrent)<1):'')+
       '<small>Confirme o alvo elegível na mesa. O efeito dura até o fim do turno seguinte e é consumido na rolagem vinculada.</small></div>';
   }
+  if(n==='Meus Bebês'){const total=Number(state.nex)>=99?4:Number(state.nex)>=65?3:Number(state.nex)>=40?2:1;return box(act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'),'Reserva da missão: '+Number(M[key]||0)+'/'+total+' · Profissão: +5.');}
+  if(n==='Fogo Amigo'){const bonus=nexB150Attribute('int')*(nexHasDirectPower('Perito em Explosivos')?2:1);return box(num('DT base',0,150,15)+act('Calcular DT'),'Bônus de DT: +'+bonus+' · Alvos excluídos: até '+bonus+'.');}
+  if(n==='O Calor do Momento')return box(act('Improvisar equipamento · 4 PE',Number(state.peCurrent)<4)+btn('b189BlasterRoll','Rolar falha · 1d100',!S[key]),'Equipamentos improvisados disponíveis: '+Number(S[key]||0)+' · Falha: 1 a 25.');
+  if(n==='Memória Muscular')return box(act('Usar como ação de movimento · 4 PE',Number(state.peCurrent)<4),'Equipamentos autorais: empunhar como ação livre e dobrar os dados de dano.');
   if(s.dtBonus)return box(num('DT-base informada',0,150,15)+act('Calcular DT de RPG'), 'Usa Intelecto e o multiplicador da aquisição elegível. Resolução externa permanece manual.');
   if(s.mission)return box(act('Registrar reserva da missão',!!M[key])+btn('novaMissao','Nova missão'), 'Reserva de recursos fictícios: '+Number(M[key]||0)+'. Não cria equipamento nem modifica carga automaticamente.');
   if(s.resourceToken)return box(act('Registrar recurso fictício · '+s.cost+' PE'),note);
@@ -7399,7 +7403,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        save();renderStats();if(typeof renderAttacks==='function')renderAttacks();return;
      }
      const roll=faces=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;};
-     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189Sneak','b189RescueClear','b189RescueDefenseEnd'].includes(key)){
+     if(['b189Action','b189End','b189RescueMove','b189RescueDefense','b189RescueLoad','b189InventoryStart','b189InventoryStop','b189Sneak','b189RescueClear','b189RescueDefenseEnd','b189BlasterRoll'].includes(key)){
        const entry=box?.closest('[data-nex-ability-id]')?.dataset.nexAbilityId,a=abilityRecords().find(x=>x.name+'|'+x.source===entry&&!x.homebrew&&!/homebrew/i.test(x.source||''));
        const s=a&&nexB189Spec(a.name);if(!s)return;
        const n=a.name,mark='b189:'+n,R=state.nexAutoRoundUses||{},S=state.nexAutoSceneUses||{},M=state.nexAutoMissionUses||{},I=state.nexAutoInterludeUses||{};
@@ -7408,6 +7412,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        const pe=(cost)=>{if(!valid(cost,0,99)||Number(state.peCurrent)<cost||cost>maxValues().peLimit+nexOfficialActionPeBonus()){toast('PE insuficientes ou limite de PE excedido.');return false;}state.peCurrent-=cost;return true;};
        const record=(v,label='Efeito confirmado de RPG')=>logResult(n,'Regra de jogo',label,v);
        const yes=()=>true;
+       if(key==='b189BlasterRoll'){if(n!=='O Calor do Momento'||!Number(S[mark]||0))return;set('nexAutoSceneUses',mark,Number(S[mark])-1);const result=roll(100);logResult(n,'1d100',result<=25?'Falha — efeito no personagem':'Sucesso — uso normal',result);toast(result<=25?'Falha: efeito no personagem.':'Sucesso: uso normal.');save();renderStats();return;}
        if(key==='b189End'){if(!s.defense)return;set('nexAutoRoundUses',mark,false);}
        else if(key==='b189InventoryStart'||key==='b189InventoryStop'){if(!s.inventoryEffect||!select)return;const item=(state.items||[]).find(i=>String(i.id)===select&&i.category==='Munição'&&Number(i.quantity)>0);const active={...(state.nexAutoChoices?.b189InventoryDuration||{})};if(key==='b189InventoryStart'){if(!item||active[select]||!yes())return;active[select]=2;}else{delete active[select];}set('nexAutoChoices','b189InventoryDuration',active);}
        else if(key==='b189Sneak'){
@@ -7440,8 +7445,8 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        else if(s.opposed){const dt=s.dt?10+maxValues().peLimit+nexB150Attribute(s.dt):nums[1];if(!valid(nums[0],0,150)||!valid(dt,0,150)||!yes()||!pe(s.cost))return;record(nums[0],(nums[0]>=dt?'Teste atingiu o valor':'Teste abaixo do valor')+' · '+dt);}
        else if(s.prepare){if(!nexTrailIs('Especialista','Infiltrador',65)||!pe(s.cost))return;set('nexAutoRoundUses',mark,true);set('nexAutoSceneUses','b189Prepared',2);record(Number(state.nex)>=99?8:6,'Dados adicionais de Ataque Furtivo preparados');}
        else if(s.dtBonus){if(!valid(nums[0],0,150)||!yes())return;const mult=n==='Fogo Amigo'&&nexHasDirectPower('Perito em Explosivos')?2:1;record(nums[0]+mult*nexB150Attribute('int'),'DT de jogo calculada');}
-       else if(s.mission){if(M[mark]||!yes())return;const level=Number(state.nex),total=level>=99?4:level>=65?3:level>=40?2:1;set('nexAutoMissionUses',mark,total);record(total,'Reserva de recursos fictícios');}
-       else if(s.resourceToken){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,Number(S[mark]||0)+1);record(1,'Recurso abstrato do RPG registrado');}
+       else if(s.mission){if(M[mark]||!yes())return;const level=Number(state.nex),total=level>=99?4:level>=65?3:level>=40?2:1;set('nexAutoMissionUses',mark,total);record(total,n==='Meus Bebês'?'Reserva da missão':'Reserva de recursos fictícios');}
+       else if(s.resourceToken){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,Number(S[mark]||0)+1);record(1,n==='O Calor do Momento'?'Equipamento improvisado disponível':'Recurso abstrato do RPG registrado');}
        else if(s.sceneToggle){if(!S[mark]&&(!yes()||!pe(s.cost)))return;set('nexAutoSceneUses',mark,!S[mark]);record(S[mark]?0:1);}
        else if(s.sceneDice){if(!S[mark]){if(!yes()||!pe(s.cost))return;set('nexAutoSceneUses',mark,true);record(1);}else{if(!yes())return;const rolls=Array.from({length:nexPowerAffinity(n)?2:1},()=>roll(10));record(rolls.reduce((v,x)=>v+x,0),rolls.join(', '));}}
        else if(s.instrument){if((state.items||[]).some(i=>i.nexB189Instrument)||!yes())return;const id='b189-instrument-'+Date.now();state.items=[...(state.items||[]),{id,name:'Instrumento Elétrico de Combate',category:'Arma',quantity:1,spaces:2,equipped:false,nexB189Instrument:true,nexInfo:{name:'Instrumento Elétrico de Combate',category:'Arma',kind:'Paranormal',proficiency:'Armas Táticas',wield:'Duas mãos',tier:'II',spaces:2,damage:'2d8',critical:'20',multiplier:'2',damageType:'Energia',range:'Curto'}}];record(1,'Item fictício vinculado');}
