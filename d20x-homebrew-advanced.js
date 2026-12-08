@@ -527,7 +527,7 @@
  const currentTypes=()=>tab==='habilidades'?SKILL_TABS[skillTab]:tab==='paranormal'?(paranormalSection==='maldicoes'?['maldicao']:['item']):TABS[tab];
  const defaultType=()=>({ameacas:'ameaca',npcs:'npc',habilidades:({origens:'origem',paranormais:'poder_paranormal',gerais:'poder_geral',trilhas:'trilha'})[skillTab],rituais:'ritual',itens:'item',melhorias:'melhoria',paranormal:paranormalSection==='maldicoes'?'maldicao':'item'})[tab];
  const api=()=>window.NEX51_BRIDGE;
- function message(text){const box=$('nex52Message');if(box)box.textContent=text;}
+ function message(text){const box=$('nex52Message');if(box)box.textContent=text;const local=$('d20xBebesEditorMessage');if(local)local.textContent=meusBebesContext?text:'';}
  mount.innerHTML=
  '<div class="nex52-tabs" role="tablist" aria-label="Tipos de homebrew">'+
  '<button type="button" data-nex52-tab="ameacas" role="tab" aria-selected="true">AMEAÇAS</button>'+ 
@@ -1543,15 +1543,17 @@
    $('nexHbImageUrl').value='';$('nexHbImageFile').value='';$('nexHbImagePreview').hidden=true;$('nexHbImagePreview').removeAttribute('src');
    editorFields();
  }
- let campaignNpcContext=null,campaignThreatContext=null;
+ let campaignNpcContext=null,campaignThreatContext=null,meusBebesContext=null;
  function closeEditor(){
-  const wasCampaign=!!(campaignNpcContext||campaignThreatContext);
+  const wasCampaign=!!(campaignNpcContext||campaignThreatContext),wasBebes=!!meusBebesContext;
+  meusBebesContext=null;$('nexHbTag').disabled=false;$('d20xBebesEditorMessage')?.remove();
   campaignNpcContext=null;campaignThreatContext=null;
   $('nex52Save').disabled=false;
   $('nex52Save').textContent='Salvar';
   $('nex52Editor').hidden=true;resetForm();
   // Cancelar ou fechar só fecha a ficha; a tela da campanha permanece intacta.
   if(wasCampaign)window.dispatchEvent(new CustomEvent('nex:campaign-homebrew-editor-closed'));
+  if(wasBebes)window.dispatchEvent(new CustomEvent('nex:meus-bebes-editor-closed'));
  }
  function openEditor(item){
    resetForm();
@@ -1825,7 +1827,8 @@
    reader.readAsDataURL(file);
  });
  window.addEventListener('nex:open-meus-bebes',()=>{
-  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';renderLibrary();openEditor(null);$('nexHbTag').value='Explosivos';editorFields();$('nex52EditorTitle').textContent='Criar Meus Bebês';$('nex51Name').focus();
+  const current=api()?.current?.();if(!current?.id){window.dispatchEvent(new CustomEvent('nex:meus-bebes-editor-closed'));return;}
+  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';openEditor(null);meusBebesContext={agentId:current.id};$('nexHbTag').value='Explosivos';editorFields();$('nexHbTag').disabled=true;$('nex52EditorTitle').textContent='Criar Meus Bebês';$('nex52Save').textContent='Salvar na ficha';const msg=document.createElement('p');msg.id='d20xBebesEditorMessage';msg.setAttribute('role','status');$('nex52Save').before(msg);$('nex51Name').focus();
  });
  window.addEventListener('nex:open-homebrew-npc',()=>{
   tab='npcs';$('nex51Search').value='';closeEditor();renderLibrary();openEditor(null);
@@ -1961,7 +1964,7 @@
    const all=read(),editing=$('nex51Edit').value,old=all.find(x=>x.id===editing);
    if(editing&&!old){message('O conteúdo original não foi encontrado.');return;}
    const count=all.filter(x=>currentTypes().includes(x.type)&&(tab!=='paranormal'||paranormalSection==='maldicoes'||x.category==='Itens Amaldiçoados')).length;
-   if(!editing&&count>=50){message('Limite de 50 homebrews para esta categoria.');return;}
+   if(!meusBebesContext&&!editing&&count>=50){message('Limite de 50 homebrews para esta categoria.');return;}
    if(!nativeSystem()&&type==='trilha'&&TRAIL_NEX.some(n=>!cut($('nex53TrailName'+n).value,90))){message('Informe o nome das quatro habilidades da trilha: 10%, 40%, 65% e 99%.');return;}
     if((type==='trilha'&&!TRAIL_NEX.every(n=>effectsValid(getEffects(String(n)))))||(type!=='trilha'&&effectApplicable({type,ritualType:$('nex53RitualType').value,category:tab==='paranormal'?'Itens Amaldiçoados':$('nex52Category').value})&&!effectsValid(effectRows))){message('Escolha a perícia para todos os bônus de perícia.');return;}
     if(type==='item'&&isCursedEditor()&&cursedNoSkill()&&effectRows.some(b=>b.type==='pericia')){message('Armas, Munições e Proteções amaldiçoadas não podem ter bônus de perícia.');return;}
@@ -1988,7 +1991,7 @@
        message('Escolha duas perícias diferentes para a origem.');return;
      }
    }
-   if(!editing&&all.length>=300){message('Limite total da biblioteca atingido.');return;}
+   if(!meusBebesContext&&!editing&&all.length>=300){message('Limite total da biblioteca atingido.');return;}
    if(type==='item')$('nex52Category').value=tab==='paranormal'?'Itens Amaldiçoados':itemTab;
    const record=normalize({
      id:editing||'hb51_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9),
@@ -2054,6 +2057,11 @@
      trailAbilities:type==='trilha'?TRAIL_NEX.map(n=>({nex:n,name:$('nex53TrailName'+n).value,description:$('nex53TrailDescription'+n).value,bonusType:'',bonusValue:0,bonuses:getEffects(String(n))})):(old?.trailAbilities||[]),
      skills:type==='origem'?[$('nex55Skill1').value,$('nex55Skill2').value]:(old?.skills||[])
    });
+   if(meusBebesContext){
+    if(record.type!=='item'||record.category!=='Geral'||record.itemTag!=='Explosivos')throw Error('Selecione um equipamento autoral válido.');
+    if(!api()?.saveMeusBebes?.(meusBebesContext.agentId,record))throw Error('Não foi possível salvar na ficha.');
+    closeEditor();return;
+   }
    if(campaignThreatContext&&record.type==='ameaca'){
     if(!record.image)record.image=campaignThreatContext.originalImage||'';
     const frame=document.getElementById('nexCampaignRoomFrame');
