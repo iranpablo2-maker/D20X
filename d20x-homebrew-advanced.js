@@ -1824,6 +1824,9 @@
    reader.onload=()=>{const image=$('nexHbImagePreview');image.src=String(reader.result||'');image.hidden=false;$('nexHbImageUrl').value='';};
    reader.readAsDataURL(file);
  });
+ window.addEventListener('nex:open-meus-bebes',()=>{
+  setLibrarySystem(SYSTEMS[0]);closeEditor();tab='itens';itemTab='Geral';$('nex51Search').value='';renderLibrary();openEditor(null);$('nexHbTag').value='Explosivos';editorFields();$('nex52EditorTitle').textContent='Criar Meus Bebês';$('nex51Name').focus();
+ });
  window.addEventListener('nex:open-homebrew-npc',()=>{
   tab='npcs';$('nex51Search').value='';closeEditor();renderLibrary();openEditor(null);
   $('nex52Editor')?.scrollIntoView({block:'start',behavior:'smooth'});
