@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><style id="d20x-defense-first-paint">
+<html lang="pt-BR"><head><script src="./d20x-systems.js?v=20261209menu"></script><style id="d20x-defense-first-paint">
 #sheetScreen #nex20ArmorName,#sheetScreen #n193Resistances,#sheetScreen #n193Proficiencies{display:none!important}
 #sheetScreen .n193-defense-line:has(> #nex20ArmorName),#sheetScreen .n193-defense-line:has(> #n193Resistances),#sheetScreen .n193-defense-line:has(> #n193Proficiencies){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important}
 #sheetScreen .nex-reaction-bonus button,#sheetScreen .nex-reaction-bonus input{border:1px solid #A92837!important}
@@ -3115,7 +3115,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   const perPage=8,normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   const name=card=>card.querySelector('strong')?.textContent.trim()||card.dataset.d20xHub||'';
   function render(){
-   const cards=Array.from(grid.querySelectorAll('.d20x-system-card[data-d20x-hub]'));
+   for(const entry of window.D20XSystems.entries){if(!Array.from(grid.querySelectorAll('[data-d20x-hub]')).some(b=>b.dataset.d20xHub===entry.id)){const card=document.createElement('button');card.type='button';card.className='d20x-system-card';card.dataset.d20xHub=entry.id;const icon=document.createElement('span');icon.className='d20x-system-icon';icon.textContent='◇';const info=document.createElement('span');info.className='d20x-system-info';const title=document.createElement('strong');title.textContent=entry.name;const status=document.createElement('span');status.className='d20x-system-status';status.textContent=entry.status;const desc=document.createElement('small');desc.textContent=entry.description;info.append(title,status,desc);const enter=document.createElement('span');enter.className='d20x-system-enter';enter.textContent='Acessar sistema →';card.append(icon,info,enter);grid.append(card)}}const cards=Array.from(grid.querySelectorAll('.d20x-system-card[data-d20x-hub]'));
    cards.forEach(card=>{if(!positions.has(card))positions.set(card,sequence++);});
    const query=normalize(search.value);
    const matched=cards.filter(card=>(filter==='all'||normalize(card.querySelector('.d20x-system-status')?.textContent)===filter)&&normalize(name(card)+' '+card.textContent).includes(query));
@@ -5098,7 +5098,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   const message=roster.hidden&&!nexShowPreservedCopies?'<div class="home-empty" style="grid-column:1/-1;padding:12px;border:1px solid #67434a">'+roster.hidden+' cópia(s) antigas agrupadas para não lotar sua lista. Nada foi apagado. Em Meus personagens, use Mostrar cópias ou Revisar fichas repetidas.</div>':'';
   if(list)list.innerHTML=message+previewHtml;
   if(panel){
-    const systems=['Ordem Paranormal','Assimilação','Sacramento','Argus D20'];
+    const systems=window.D20XSystems.names();
     const selected=systems.includes(panel.dataset.systemFilter)?panel.dataset.systemFilter:'Ordem Paranormal';
     let local=[];try{const parsed=JSON.parse(localStorage.getItem('nex_universal_sheets_v1')||'[]');if(Array.isArray(parsed))local=parsed.filter(x=>x&&typeof x.id==='string'&&Array.isArray(x.fields)&&systems.slice(1).includes(x.systemName));}catch(e){}
     const systemCardPhoto=x=>{const v=[x.photo,x.portrait,x.argusData?.photo].find(p=>typeof p==='string'&&p.length<2000000&&/^data:image\/(?:png|jpeg|webp);base64,/i.test(p));return v?'<img src="'+escapeHtml(v)+'" alt="Retrato do personagem">':'<div class="agent-card-placeholder"><svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></div>'};
@@ -10373,7 +10373,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
  .d20x-standard-library .d20x-shared-sheet-host{border:0;background:transparent;padding:0;margin:0 auto;max-width:1060px}.d20x-shared-sheet-actions{display:flex;justify-content:space-between;gap:10px;margin:0 0 12px}.d20x-shared-threat-frame{width:100%;height:760px;border:0;display:block;background:transparent}
 #nex51AdvancedMount[data-homebrew-system]:not([data-homebrew-system="Ordem Paranormal"]) #nexHbShareAll{display:none!important}
 </style><script id="d20x-section-system-script">(()=>{
- const names=['Ordem Paranormal','Assimilação','Sacramento','Argus D20'];
+ const names=window.D20XSystems.names();
  const sections={campaignPanel:'campaigns',threatsPanel:'threats',homebrewScreen:'homebrew'};
  const esc=v=>String(v??'');
  function read(key){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch{return[]}}
@@ -10461,8 +10461,8 @@ function renderLocal(host,system,area){
  form.onsubmit=e=>{e.preventDefault();const n=name.value.trim();if(!n)return;const all=read(key);const original=editing?all.find(x=>x.id===editing.id):null;const row={...(original||{}),id:original?.id||crypto.randomUUID(),name:n,[argus?'notes':'note']:note.value};if(original&&Object.prototype.hasOwnProperty.call(original,argus?'note':'notes'))row[argus?'note':'notes']=note.value;if(categories.length)row.category=kind.value||defaultCategory;const next=original?all.map(x=>x.id===row.id?row:x):all.concat(row);if(write(key,next)){dialog.close();draw()}};
  draw();
  }
- for(const [id,area] of Object.entries(sections)){const root=document.getElementById(id),bar=root.querySelector('.d20x-section-system-tabs'),empty=root.querySelector('.d20x-section-unavailable');const local=document.createElement('div');local.className='d20x-local-records';local.hidden=true;empty.after(local);
- function select(index){if(!names[index])return;for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.sectionSystem)===index));empty.hidden=true;root.toggleAttribute('data-system-alt',id==='threatsPanel'&&index!==0);if(id==='homebrewScreen'){window.NEX51?.setLibrarySystem?.(names[index]);local.hidden=true;local.replaceChildren();return;}root.toggleAttribute('data-campaign-non-ordem',id==='campaignPanel'&&index!==0);const legacyKey=index===3?'d20x_argus_campaigns_v1':'d20x_universal_records:'+encodeURIComponent(names[index])+':campaigns';local.hidden=index===0||(id==='campaignPanel'&&!read(legacyKey).length);if(!local.hidden)renderLocal(local,names[index],area);if(id==='campaignPanel')document.getElementById('nexCampaignRoomFrame').contentWindow?.postMessage({type:'d20x-campaign-system',system:names[index]},location.origin);}
+ for(const [id,area] of Object.entries(sections)){const root=document.getElementById(id),bar=root.querySelector('.d20x-section-system-tabs'),empty=root.querySelector('.d20x-section-unavailable');for(const [i,name] of names.entries()){if(!bar.querySelector('[data-section-system="'+i+'"]')){const b=document.createElement('button');b.type='button';b.dataset.sectionSystem=i;b.setAttribute('aria-pressed','false');b.textContent=name;bar.append(b)}}const local=document.createElement('div');local.className='d20x-local-records';local.hidden=true;empty.after(local);
+ function select(index){if(!names[index])return;for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.sectionSystem)===index));empty.hidden=true;root.toggleAttribute('data-system-alt',id==='threatsPanel'&&index!==0);if(id==='homebrewScreen'){window.NEX51?.setLibrarySystem?.(names[index]);local.hidden=true;local.replaceChildren();return;}root.toggleAttribute('data-campaign-non-ordem',id==='campaignPanel'&&index!==0);const legacyKey=names[index]==='Argus D20'?'d20x_argus_campaigns_v1':'d20x_universal_records:'+encodeURIComponent(names[index])+':campaigns';local.hidden=index===0||(id==='campaignPanel'&&!read(legacyKey).length);if(!local.hidden)renderLocal(local,names[index],area);if(id==='campaignPanel')document.getElementById('nexCampaignRoomFrame').contentWindow?.postMessage({type:'d20x-campaign-system',system:names[index]},location.origin);}
  if(id==='campaignPanel'){const frame=document.getElementById('nexCampaignRoomFrame');window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='d20x-campaign-system-created'){const i=names.indexOf(event.data.system);if(i>=0)select(i)}if(event.data?.type==='nex-campaign-ui-ready'){const i=Number(bar.querySelector('[aria-pressed=true]')?.dataset.sectionSystem)||0;frame.contentWindow?.postMessage({type:'d20x-campaign-system',system:names[i]},location.origin)}})}
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-section-system]');if(b)select(Number(b.dataset.sectionSystem))});}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-universal-copy],[data-universal-delete]');if(!b)return;const key='nex_universal_sheets_v1',rows=read(key),id=b.dataset.universalCopy||b.dataset.universalDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.universalCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if(confirm('Excluir esta ficha?')&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
@@ -11231,4 +11231,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-d20x-dron
  setInterval(()=>{if(restPanel?.classList.contains('active')&&restPanel.dataset.d20xRestMode==='allies')render();},350);
 })();
 </script>
-</body></html>
+<style id="d20x-system-menu-style">
+.d20x-system-context{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;margin:0 0 12px;border-bottom:1px solid #a92837;color:#eee}.d20x-system-context[hidden],#d20xOrdemWorkspace [hidden]{display:none!important}
+body[data-d20x-active-system]:not([data-d20x-active-system=""]) #d20xCharacterFilters,body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen)>.d20x-section-system-tabs[aria-label="Sistema de RPG"],body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen) .d20x-section-system-tabs[aria-label="Sistema de RPG"]{display:none!important}
+@media(max-width:600px){.d20x-system-context{flex-wrap:wrap}.d20x-system-context strong{font-size:13px}}
+</style><script src="./d20x-system-menu.js?v=20261209menu"></script></body></html>
