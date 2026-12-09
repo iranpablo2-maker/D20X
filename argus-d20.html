@@ -2709,7 +2709,7 @@ function powers(){
  const base=Object.entries({"Aumento de Crítico":"Reduz taxa crítica em 2 na primeira escolha e 1 nas três seguintes.","Senso de Poder":"+3 dano corpo a corpo com metade ou menos dos PV máximos (convenção).","Habilidade de Poder Favorita":"Uma habilidade escolhida custa 1 PM a menos; custo mínimo a definir.","Proficiência em Armas Pesadas":"Remove -2d20 com armas pesadas; FOR 3, ou 2 para Bárbaro.","Proficiência em Armadura Pesada":"Remove -2d20 em VEL por armadura pesada.","Organizado":"Reduz 0,5 espaço de objeto; escopo conforme mesa.","Saque Rápido":"VEL 2; sacar, guardar ou recarregar como ação livre uma vez por turno.","Ambidestro":"Ataques com duas mãos sofrem -1d20.","Golpe Pesado":"FOR 2; soma FOR ao dano corpo a corpo; interação com dano-base a decidir.","Imitação":"Consultar regra específica do livro."}).map(([name,note])=>({name,note,type:'Livro-base',bookText:book.basePowers?.[name]?.text,bookPage:book.basePowers?.[name]?.page}));
  const rows=[...base,...supplement.powers.filter(x=>!base.some(b=>b.name===x.name))];
 
- state.argusPowers.forEach((p,i)=>{const name=typeof p==='string'?p:p.name,entry=findEntry(rows,name);const card=standardCard(name,entry?.type||'Poder');if(entry){detail(card,[entry.type+(entry.cost?' · '+entry.cost+' PM':''),entry.bookText?'':entry.note]);if(entry.bookText){if(book.basePowers?.[name])fullBookText(card,book.basePowers[name]);else bookText(card,entry.bookText);}if(entry.cost)card.append(btn('Ativar · '+entry.cost+' PM',()=>{if(entry.name==='Fôlego Renovado'&&bookState().effects['Poder: Fôlego Renovado'])return toast('Já usado nesta cena');if(payMana(entry.cost)){if(entry.name==='Fôlego Renovado'){state.pvCurrent=Math.min(max().pv,state.pvCurrent+5);stats();}recordEffect('Poder: '+entry.name,entry.note||'Ativado');powers();}}))}card.append(btn('Remover',()=>{state.argusPowers.splice(i,1);save();powers()}));host.append(card)})
+ state.argusPowers.forEach((p,i)=>{const name=typeof p==='string'?p:p.name,entry=findEntry(rows,name);const card=standardCard(name,entry?.type||'Poder');if(entry){detail(card,[entry.type+(entry.cost?' · '+entry.cost+' PM':''),entry.bookText?'':entry.note]);if(entry.bookText){if(book.basePowers?.[name])fullBookText(card,book.basePowers[name]);else bookText(card,entry.bookText);}if(entry.cost)card.append(btn('Ativar · '+entry.cost+' PM',()=>{if(entry.name==='Fôlego Renovado'&&bookState().effects['Poder: Fôlego Renovado'])return toast('Já usado nesta cena');if(payMana(entry.cost)){if(entry.name==='Fôlego Renovado'){state.pvCurrent=Math.min(max().pv,state.pvCurrent+5);stats();}recordEffect('Poder: '+entry.name,entry.note||'Ativado');powers();}}))}card.append(btn('Remover',()=>{state.argusPowers.splice(i,1);save();powers();items()}));host.append(card)})
 }
 function magic(){
  const host=q('argusMagic'),cast=q('argusCasting');host.replaceChildren(el('h2','Magias'));cast.replaceChildren(el('h2','Conjurar'));
@@ -2717,13 +2717,25 @@ function magic(){
 
  state.argusMagic.forEach((m,i)=>{const rec={...m,...findEntry(supplement.spells,m.name)};const ownElement=state.origin.startsWith('Elemental (')?state.origin.slice(10,-1):'',elementMatch=ownElement&&(rec.element===ownElement||(ownElement==='Planta'&&rec.element==='Natureza')),cost=elementMatch?Math.max(0,Number(rec.cost)-2):Number(rec.cost)||0,maintenance=Number(spellIndex.get(rec.name)?.content.match(/Duração\. Sustentada; \+(\d+) PM por turno/i)?.[1]||0);const card=standardCard(rec.name,cost+' PM');detail(card,spellDetail(rec));spellBook(card,rec);card.append(btn('Remover',()=>{state.argusMagic.splice(i,1);save();magic()}));host.append(card);const cc=standardCard(rec.name,cost+' PM');detail(cc,spellDetail(rec));if(elementMatch)detail(cc,['Proficiência Elemental: -2 PM na ativação; mínimo 0 adotado, sem desconto na sustentação.']);spellBook(cc,rec);const choices=/Arcanismo\s+ou\s+Teologia/i.test(rec.test||'')?['Arcanismo','Teologia']:['Arcanismo'];let skill=choices[0];if(choices.length>1){const picker=el('select');opts(picker,choices,skill);picker.onchange=()=>skill=picker.value;cc.append(picker)}cc.append(btn('Conjurar · '+cost+' PM',()=>{if(maintenance&&bookState().effects[rec.name])return toast('Magia já sustentada');if(payMana(cost)){const sr=state.skills[skill]||{};roll(sr.attr||'mag',rec.name,Number(sr.training||0)+Number(sr.other||0));if(maintenance)recordEffect(rec.name,'Sustentada · '+maintenance+' PM por turno');else logBook('Conjurada: '+rec.name);magic();}}));if(maintenance&&bookState().effects[rec.name]){cc.append(btn('Sustentar · '+maintenance+' PM',()=>{if(payMana(maintenance))logBook(rec.name+' sustentada');}),btn('Encerrar',()=>{delete bookState().effects[rec.name];save();magic();}));}cast.append(cc)})
 }
+function argusItemSpace(item,original){
+ const valid=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0;
+ if(valid(item.space))return Number(item.space);
+ if(valid(original?.space))return Number(original.space);
+ // Livro, p. 89: pequeno 0,5; comum 1; volumoso 2. Sem classificação explícita, item comum.
+ const name=String(item.catalogName||item.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const small=new Set(['adaga','soco-ingles','varinha','dardos','anel da brasa cativa','pingente das mares','bracelete de geordia','broche dos ventos','semente de ancolis','lente do vigia','moeda do retorno','flecha do juramento','chave do umbral','lagrima da primeira chama','veneno sonolento','veneno paralisante','veneno febril','frasco acido']);
+ const bulky=new Set(['marreta','acha','maca com espinhos','montante']);
+ return small.has(name)?0.5:bulky.has(name)?2:1;
+}
+function argusCapacity(){const strength=Math.max(0,Number(state.attributes.for)||0),level=Number(state.argusLevel)||1;return 3+strength*(1+[3,6,8].filter(n=>level>=n).length);}
+function argusHasOrganized(){return state.argusPowers.some(p=>(typeof p==='string'?p:p?.name)==='Organizado');}
 function argusItemInfo(item){
  const original=item.homebrew?null:findEntry(supplement.items,item.catalogName||item.name),rec={...(original||{}),...item};
  const note=String(rec.note||''),parts=note.split('·').map(x=>x.trim()),weapon=rec.category==='Armas';
  const match=key=>parts.map(p=>p.match(new RegExp('^'+key+'\\s*:?\\s+(.+)$','i'))).find(Boolean)?.[1]||'';
  const type=rec.damageType||parts.find(p=>/^(perfurante|cortante|impacto|balístico)$/i.test(p))||'';
  const weight=rec.weaponClass||parts.find(p=>/^(leve|semipesada|pesada)$/i.test(p))||'';
- return {...rec,weapon,weight,type:type?type[0].toUpperCase()+type.slice(1):'',damage:rec.damage??match('dano'),critical:rec.critical??match('crítico'),range:rec.range??match('alcance'),note,subtitle:[weight?'Arma '+weight.toLowerCase():rec.category,type].filter(Boolean).join(' · ')};
+ return {...rec,space:argusItemSpace(item,original),weapon,weight,type:type?type[0].toUpperCase()+type.slice(1):'',damage:rec.damage??match('dano'),critical:rec.critical??match('crítico'),range:rec.range??match('alcance'),note,subtitle:[weight?'Arma '+weight.toLowerCase():rec.category,type].filter(Boolean).join(' · ')};
 }
 function argusField(host,label,value,inline=false){if(value===null||value===undefined||String(value).trim()==='')return;const row=el(inline?'span':'div');row.append(el('span',label+': '),el('b',String(value)));host.append(row);}
 function argusMore(host,rec){const d=el('details');d.className='argus-item-more';d.append(el('summary','Mais informações'),el('div',rec.note||'Descrição não cadastrada.'));host.append(d);}
@@ -2732,11 +2744,11 @@ function editArgusItem(item){
  const d=el('dialog');d.className='argus-item-edit-modal';d.setAttribute('aria-label','Editar item');
  const form=el('form');const heading=el('h2','Editar item');const name=el('input');name.value=item.name||'';name.required=true;name.maxLength=120;
  const qty=el('input');qty.type='number';qty.min='1';qty.step='1';qty.required=true;qty.value=Math.max(1,Number(item.quantity)||1);
- const space=el('input');space.type='number';space.min='0';space.step='0.5';space.value=item.space??'';
+ const space=el('input');space.type='number';space.min='0';space.step='any';space.required=true;space.value=argusItemInfo(item).space;
  const note=el('textarea');note.rows=4;note.value=argusItemInfo(item).note;
- const fields=el('div');fields.className='argus-item-edit-fields';for(const [label,input] of [['Nome',name],['Quantidade',qty],['Espaços',space],['Descrição',note]]){const l=el('label',label);l.append(input);fields.append(l);}
- const actions=el('div');actions.className='nex-ref-actions';const cancel=btn('Cancelar',()=>d.close());const saveBtn=el('button','Salvar');saveBtn.type='submit';saveBtn.className='btn primary';actions.append(cancel,saveBtn);form.append(heading,fields,actions);d.append(form);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
- form.onsubmit=e=>{e.preventDefault();const old={...item};Object.assign(item,{name:name.value.trim(),quantity:Math.max(1,Math.floor(Number(qty.value)||1)),space:space.value===''?null:Number(space.value),note:note.value});if(!save()){Object.assign(item,old);return;}d.close();items();};d.showModal();
+ const fields=el('div');fields.className='argus-item-edit-fields';for(const [label,input] of [['Nome',name],['Quantidade',qty],['Espaços por unidade',space],['Descrição',note]]){const l=el('label',label);l.append(input);fields.append(l);}
+ const organized=el('input');organized.type='checkbox';organized.checked=!!item.argusOrganized;const organizedLabel=el('label','Organizado · reduz 0,5 espaço de uma unidade');organizedLabel.append(organized);if(argusHasOrganized())fields.append(organizedLabel);const hint=el('small','Livro, p. 89: pequeno 0,5 · comum 1 · volumoso 2. Valores específicos prevalecem.');fields.append(hint);const actions=el('div');actions.className='nex-ref-actions';const cancel=btn('Cancelar',()=>d.close());const saveBtn=el('button','Salvar');saveBtn.type='submit';saveBtn.className='btn primary';actions.append(cancel,saveBtn);form.append(heading,fields,actions);d.append(form);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
+ form.onsubmit=e=>{e.preventDefault();const old={...item},flags=state.items.map(x=>x.argusOrganized);Object.assign(item,{name:name.value.trim(),quantity:Math.max(1,Math.floor(Number(qty.value)||1)),space:Number(space.value),note:note.value});if(argusHasOrganized()){if(organized.checked)for(const x of state.items)x.argusOrganized=x===item;else item.argusOrganized=false;}if(!save()){Object.assign(item,old);state.items.forEach((x,i)=>{if(flags[i]===undefined)delete x.argusOrganized;else x.argusOrganized=flags[i];});return;}d.close();items();};d.showModal();
 }
 let argusInventoryCategory='Armas',argusInventorySearch='';
 function argusInvNorm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');}
@@ -2750,12 +2762,17 @@ function argusInventoryPanel(){
  const summary=el('div');summary.className='argus-inv-summary';
  const metrics=el('div');metrics.className='argus-inv-metrics';
  const records=state.items.map(x=>({item:x,space:argusItemInfo(x).space}));
- const unknown=records.filter(x=>x.space==null||x.space===''||!Number.isFinite(Number(x.space)));
- const used=records.reduce((n,x)=>n+(x.space!=null&&x.space!==''&&Number.isFinite(Number(x.space))?Number(x.space)*qty(x.item):0),0);
+ const organized=argusHasOrganized()?records.find(x=>x.item.argusOrganized):null;
+ const discount=organized?Math.min(0.5,organized.space):0;
+ const used=Math.round((records.reduce((n,x)=>n+x.space*qty(x.item),0)-discount)*100)/100;
+ const capacity=argusCapacity(),format=v=>String(Math.round(v*100)/100).replace('.',',');
  const metric=(label,value)=>{const d=el('div');d.append(el('small',label),el('strong',String(value)));metrics.append(d);return d;};
  metric('Itens',state.items.reduce((n,x)=>n+qty(x),0));
- const load=metric('Carga',String(used).replace('.',',')+' espaços');
- if(unknown.length){const note=el('small',unknown.length+' '+(unknown.length===1?'item sem espaço definido':'itens sem espaço definido'));note.className='argus-inv-unknown';load.append(note);}
+ const load=metric('Carga',format(used)+' / '+format(capacity));
+ const meter=el('div');meter.className='argus-inv-meter';meter.setAttribute('role','meter');meter.setAttribute('aria-label','Carga do inventário');meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',String(capacity));meter.setAttribute('aria-valuenow',String(Math.min(used,capacity)));meter.setAttribute('aria-valuetext',format(used)+' de '+format(capacity)+' espaços');const fill=el('span');fill.style.width=Math.min(100,used/capacity*100)+'%';meter.dataset.over=String(used>capacity);meter.append(fill);load.append(meter);
+ const status=el('small',used>capacity?format(used-capacity)+' espaços excedidos':format(capacity-used)+' espaços livres');status.className='argus-inv-load-status';if(used>capacity)status.classList.add('over');load.append(status);
+ load.title='Livro de Argus, p. 38 e 89: 3 + FOR, mais FOR nos níveis 3, 6 e 8. Capacidade recalculada com FOR atual.';
+ if(discount)load.append(el('small','Organizado: −'+format(discount)+' espaço'));
  metric('Equipados',state.items.filter(x=>x.equipped).length);
  summary.append(metrics);host.append(summary);
  const tabs=el('div');tabs.className='argus-inv-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Categorias do inventário');
@@ -2956,7 +2973,11 @@ html body #sheetScreen .argus-inv-metrics{display:grid;grid-template-columns:min
 html body #sheetScreen .argus-inv-metrics>div{background:#111012;border:1px solid #343136;border-radius:5px;padding:9px 10px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
 html body #sheetScreen .argus-inv-metrics small{font-size:11px;color:#c6bec3;overflow-wrap:anywhere;font-weight:600}
 html body #sheetScreen .argus-inv-metrics strong{font-size:19px;line-height:1.15;color:#fff;overflow-wrap:anywhere}
-html body #sheetScreen .argus-inv-metrics .argus-inv-unknown{font-size:10px;line-height:1.3;font-weight:400;color:#b7adb3}
+html body #sheetScreen .argus-inv-meter{height:6px;border-radius:5px;background:#373137;overflow:hidden;width:100%}
+html body #sheetScreen .argus-inv-meter>span{display:block;height:100%;background:#a92837;border-radius:5px}
+html body #sheetScreen .argus-inv-meter[data-over="true"]>span{background:#ed695f}
+html body #sheetScreen .argus-inv-metrics .argus-inv-load-status{font-size:10px;font-weight:400;color:#b7adb3}
+html body #sheetScreen .argus-inv-metrics .argus-inv-load-status.over{color:#ff8e94}
 html body #sheetScreen #inventory .argus-inv-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(40px,auto);gap:6px;align-items:stretch;margin:4px 0;width:100%;min-width:0}
 html body #sheetScreen #inventory .argus-inv-tabs button{box-sizing:border-box!important;display:flex!important;align-items:center;justify-content:center;text-align:center;width:100%!important;max-width:100%;min-width:0;min-height:40px;height:100%;padding:7px 6px!important;margin:0!important;border:1px solid #4a4248!important;border-radius:5px!important;background:#201e21!important;color:#d5cfd2!important;font-size:12px!important;font-weight:600;box-shadow:none!important;white-space:normal;overflow-wrap:anywhere;line-height:1.25;cursor:pointer}
 html body #sheetScreen #inventory .argus-inv-tabs button.selected{background:#a92837!important;border-color:#a92837!important;color:#fff!important}
