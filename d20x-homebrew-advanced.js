@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const KEY='nex_homebrew_advanced_v2051';
- const SYSTEMS=['Ordem Paranormal','Assimilação','Sacramento','Argus D20'];
+ const SYSTEMS=window.D20XSystems?.names()||['Ordem Paranormal','Assimilação','Sacramento','Argus D20'];
  let librarySystem=SYSTEMS[0];
  const nativeSystem=()=>['Sacramento','Assimilação'].includes(librarySystem);
  const libraryKey=(system=librarySystem)=>system===SYSTEMS[0]?KEY:'d20x_homebrew_advanced_v1:'+encodeURIComponent(system);
