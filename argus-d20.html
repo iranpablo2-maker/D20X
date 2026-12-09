@@ -2717,13 +2717,45 @@ function magic(){
 
  state.argusMagic.forEach((m,i)=>{const rec={...m,...findEntry(supplement.spells,m.name)};const ownElement=state.origin.startsWith('Elemental (')?state.origin.slice(10,-1):'',elementMatch=ownElement&&(rec.element===ownElement||(ownElement==='Planta'&&rec.element==='Natureza')),cost=elementMatch?Math.max(0,Number(rec.cost)-2):Number(rec.cost)||0,maintenance=Number(spellIndex.get(rec.name)?.content.match(/Duração\. Sustentada; \+(\d+) PM por turno/i)?.[1]||0);const card=standardCard(rec.name,cost+' PM');detail(card,spellDetail(rec));spellBook(card,rec);card.append(btn('Remover',()=>{state.argusMagic.splice(i,1);save();magic()}));host.append(card);const cc=standardCard(rec.name,cost+' PM');detail(cc,spellDetail(rec));if(elementMatch)detail(cc,['Proficiência Elemental: -2 PM na ativação; mínimo 0 adotado, sem desconto na sustentação.']);spellBook(cc,rec);const choices=/Arcanismo\s+ou\s+Teologia/i.test(rec.test||'')?['Arcanismo','Teologia']:['Arcanismo'];let skill=choices[0];if(choices.length>1){const picker=el('select');opts(picker,choices,skill);picker.onchange=()=>skill=picker.value;cc.append(picker)}cc.append(btn('Conjurar · '+cost+' PM',()=>{if(maintenance&&bookState().effects[rec.name])return toast('Magia já sustentada');if(payMana(cost)){const sr=state.skills[skill]||{};roll(sr.attr||'mag',rec.name,Number(sr.training||0)+Number(sr.other||0));if(maintenance)recordEffect(rec.name,'Sustentada · '+maintenance+' PM por turno');else logBook('Conjurada: '+rec.name);magic();}}));if(maintenance&&bookState().effects[rec.name]){cc.append(btn('Sustentar · '+maintenance+' PM',()=>{if(payMana(maintenance))logBook(rec.name+' sustentada');}),btn('Encerrar',()=>{delete bookState().effects[rec.name];save();magic();}));}cast.append(cc)})
 }
+function argusItemInfo(item){
+ const original=item.homebrew?null:findEntry(supplement.items,item.catalogName||item.name),rec={...(original||{}),...item};
+ const note=String(rec.note||''),parts=note.split('·').map(x=>x.trim()),weapon=rec.category==='Armas';
+ const match=key=>parts.map(p=>p.match(new RegExp('^'+key+'\\s*:?\\s+(.+)$','i'))).find(Boolean)?.[1]||'';
+ const type=rec.damageType||parts.find(p=>/^(perfurante|cortante|impacto|balístico)$/i.test(p))||'';
+ const weight=rec.weaponClass||parts.find(p=>/^(leve|semipesada|pesada)$/i.test(p))||'';
+ return {...rec,weapon,weight,type:type?type[0].toUpperCase()+type.slice(1):'',damage:rec.damage??match('dano'),critical:rec.critical??match('crítico'),range:rec.range??match('alcance'),note,subtitle:[weight?'Arma '+weight.toLowerCase():rec.category,type].filter(Boolean).join(' · ')};
+}
+function argusField(host,label,value,inline=false){if(value===null||value===undefined||String(value).trim()==='')return;const row=el(inline?'span':'div');row.append(el('span',label+': '),el('b',String(value)));host.append(row);}
+function argusMore(host,rec){const d=el('details');d.className='argus-item-more';d.append(el('summary','Mais informações'),el('div',rec.note||'Descrição não cadastrada.'));host.append(d);}
+function editArgusItem(item){
+ if(campaign&&!campaign.editable)return;
+ const d=el('dialog');d.className='argus-item-edit-modal';d.setAttribute('aria-label','Editar item');
+ const form=el('form');const heading=el('h2','Editar item');const name=el('input');name.value=item.name||'';name.required=true;name.maxLength=120;
+ const qty=el('input');qty.type='number';qty.min='1';qty.step='1';qty.required=true;qty.value=Math.max(1,Number(item.quantity)||1);
+ const space=el('input');space.type='number';space.min='0';space.step='0.5';space.value=item.space??'';
+ const note=el('textarea');note.rows=4;note.value=argusItemInfo(item).note;
+ const fields=el('div');fields.className='argus-item-edit-fields';for(const [label,input] of [['Nome',name],['Quantidade',qty],['Espaços',space],['Descrição',note]]){const l=el('label',label);l.append(input);fields.append(l);}
+ const actions=el('div');actions.className='nex-ref-actions';const cancel=btn('Cancelar',()=>d.close());const saveBtn=el('button','Salvar');saveBtn.type='submit';saveBtn.className='btn primary';actions.append(cancel,saveBtn);form.append(heading,fields,actions);d.append(form);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
+ form.onsubmit=e=>{e.preventDefault();const old={...item};Object.assign(item,{name:name.value.trim(),quantity:Math.max(1,Math.floor(Number(qty.value)||1)),space:space.value===''?null:Number(space.value),note:note.value});if(!save()){Object.assign(item,old);return;}d.close();items();};d.showModal();
+}
 function items(){
- const host=q('argusItems');host.replaceChildren();
- state.items.forEach((item,i)=>{const rec=findEntry(supplement.items,item.catalogName||item.name),card=standardCard(item.name,rec?.category||item.category||'Geral');const line=el('div');line.className='argus-row';const n=el('input');n.placeholder='Nome';n.value=item.name||'';n.onchange=()=>{item.name=n.value;card.querySelector('summary strong').textContent=item.name||'Sem nome';save()};const qty=el('input');qty.type='number';qty.min=0;qty.value=item.quantity??1;qty.onchange=()=>{item.quantity=Math.max(0,Math.floor(Number(qty.value)||0));save();items()};line.append(n,qty,btn('Remover',()=>{state.items.splice(i,1);save();items()}));card.append(line);
- if(rec){detail(card,itemDetail(rec));if(rec.heal||rec.mana)card.append(btn('Consumir',()=>{if(!(Number(item.quantity)>0))return toast('Sem unidades.');if(rec.heal)state.pvCurrent=Number(state.pvCurrent||0)+rec.heal;if(rec.mana)state.peCurrent=Number(state.peCurrent||0)+rec.mana;item.quantity--;if(item.quantity===0)state.items.splice(i,1);stats();save();items();toast('Recurso recuperado até o limite máximo.')}))}
- host.append(card)
- })}
-
+ const host=q('argusItems');const expanded=new Set(Array.from(host.querySelectorAll('details[data-item-index][open]')).map(d=>d.dataset.itemIndex));host.replaceChildren();
+ const combat=q('argusCombat');if(combat)combat.replaceChildren();
+ state.items.forEach((item,i)=>{
+  const rec=argusItemInfo(item),card=el('details');card.className='nex-item-card-new nex-ref-weapon';card.dataset.itemIndex=String(i);card.open=expanded.has(String(i));
+  const heading=el('summary');heading.className='nex-ref-heading';
+  const arrow=el('span','⌄');arrow.className='nex-item-chevron';arrow.setAttribute('aria-hidden','true');
+  const title=el('span');title.className='nex-ref-titleblock';const name=el('strong',item.name||'Sem nome');name.className='nex-ref-name';
+  const quick=el('span');quick.className='nex-ref-damage';if(rec.weapon){argusField(quick,'Dano',rec.damage,true);argusField(quick,'Crítico',rec.critical,true);}else{argusField(quick,'Categoria',rec.category,true);argusField(quick,'Espaços',rec.space,true);}title.append(name,quick);heading.append(arrow,title);
+  if(rec.weapon||rec.category==='Armaduras e escudos'){const equip=el('span');equip.className='nex-item-equipped-label nex-ref-equip';const check=el('input');check.type='checkbox';check.checked=Boolean(item.equipped);check.setAttribute('aria-label','Equipar '+item.name);check.addEventListener('click',e=>e.stopPropagation());check.onchange=()=>{if(campaign&&!campaign.editable)return;item.equipped=check.checked;save();items();};equip.append(check);heading.append(equip);}
+  const body=el('div');body.className='nex-ref-body';const subtitle=el('div',rec.subtitle||rec.category||'Geral');subtitle.className='nex-ref-subtitle';
+  const fields=el('div');fields.className='nex-ref-fields';argusField(fields,'Categoria',rec.weight||rec.category);argusField(fields,'Tipo',rec.type);argusField(fields,'Espaços',rec.space);argusField(fields,'Alcance',rec.range);argusField(fields,'Defesa',rec.defense);argusField(fields,'VEL',rec.vel);if(Number(item.quantity)>1)argusField(fields,'Quantidade',item.quantity);
+  const description=el('p',rec.note||'Sem descrição cadastrada.');description.className='nex-ref-description';
+  const actions=el('div');actions.className='nex-ref-actions';const remove=btn('Remover',()=>{state.items.splice(i,1);save();items();});remove.className='nex-item-remove';const edit=btn('Editar',()=>editArgusItem(item));edit.className='nex-item-edit';actions.append(remove,edit);
+  body.append(subtitle,fields,description);if(rec.note)argusMore(body,rec);if(rec.heal||rec.mana)body.append(btn('Consumir',()=>{if(!(Number(item.quantity)>0))return toast('Sem unidades.');if(rec.heal)state.pvCurrent=Number(state.pvCurrent||0)+rec.heal;if(rec.mana)state.peCurrent=Number(state.peCurrent||0)+rec.mana;item.quantity--;if(item.quantity===0)state.items.splice(i,1);stats();save();items();toast('Recurso recuperado até o limite máximo.');}));body.append(actions);card.append(heading,body);host.append(card);
+  if(combat&&rec.weapon&&item.equipped){const c=el('article');c.className='argus-equipped-card';c.append(el('strong',item.name),el('p',[rec.damage?'Dano: '+rec.damage:'',rec.critical?'Crítico: '+rec.critical:''].filter(Boolean).join(' · ')));combat.append(c);}
+ });
+}
 // Argus item catalogue: Ordem-style modal, using only Argus data.
 const itemModal=el('dialog');itemModal.id='nexItemModal';itemModal.setAttribute('aria-labelledby','nexItemModalTitle');
 const itemTop=el('div');itemTop.className='nex-item-top';const itemTitle=el('h2','Adicionar Itens');itemTitle.id='nexItemModalTitle';const itemClose=btn('×',()=>itemModal.close());itemClose.className='nex-item-close';itemClose.setAttribute('aria-label','Fechar');itemTop.append(itemTitle,itemClose);
@@ -2757,9 +2789,9 @@ function drawArgusItemCatalog(){
   const header=el('div');header.className='nex-item-card-header';
   const more=el('div');more.className='nex-item-detail';more.id='argusItemDetail'+i;more.hidden=true;
   const expand=btn('⌄',()=>{more.hidden=!more.hidden;expand.setAttribute('aria-expanded',String(!more.hidden));expand.textContent=more.hidden?'⌄':'⌃';});expand.className='nex-item-expand';expand.setAttribute('aria-label','Detalhes de '+rec.name);expand.setAttribute('aria-expanded','false');expand.setAttribute('aria-controls',more.id);
-  const body=el('div');body.className='nex-item-info';const name=el('span',rec.name);name.className='nex-item-name';const subtitle=el('span',rec.category+' · '+(rec.homebrew?'Homebrew':'Argus D20'));subtitle.className='nex-item-desc';const meta=el('div');meta.className='nex-item-meta';const metaField=(label,value)=>{const span=el('span');span.append(el('b',label+': '),document.createTextNode(String(value)));meta.append(span);};const note=String(rec.note||'');for(const part of note.split('·').map(x=>x.trim())){const m=part.match(/^(dano|crítico|alcance|tipo)\s*:?\s+(.+)$/i);if(m)metaField(m[1][0].toUpperCase()+m[1].slice(1),m[2]);}if(rec.space!=null)metaField('Espaços',rec.space);if(rec.defense!=null)meta.append(el('span','Defesa: '+rec.defense));if(rec.vel!=null)meta.append(el('span','VEL: '+rec.vel));if(rec.heal!=null)meta.append(el('span','Recupera '+rec.heal+' PV'));if(rec.mana!=null)meta.append(el('span','Recupera '+rec.mana+' PM'));body.append(name,subtitle,meta);
+  const body=el('div');body.className='nex-item-info';const name=el('span',rec.name);name.className='nex-item-name';const info=argusItemInfo(rec);const subtitle=el('span',[info.subtitle,rec.homebrew?'Homebrew':'Argus D20'].filter(Boolean).join(' · '));subtitle.className='nex-item-desc';const meta=el('div');meta.className='nex-item-meta';const metaField=(label,value)=>{const span=el('span');span.append(el('b',label+': '),document.createTextNode(String(value)));meta.append(span);};if(info.weapon){if(info.weight)metaField('Categoria',info.weight);if(info.damage)metaField('Dano',info.damage);if(info.critical)metaField('Crítico',info.critical);if(info.range)metaField('Alcance',info.range);if(info.type)metaField('Tipo',info.type);}if(info.space!=null)metaField('Espaços',info.space);if(info.defense!=null)metaField('Defesa',info.defense);if(info.vel!=null)metaField('VEL',info.vel);if(info.heal!=null)metaField('Recupera PV',info.heal);if(info.mana!=null)metaField('Recupera PM',info.mana);body.append(name,subtitle,meta);
   const add=btn('+',()=>addArgusCatalogItem(rec));add.className='nex-item-plus';add.setAttribute('aria-label','Adicionar '+rec.name);add.disabled=!!campaign&&!campaign.editable;
-  const source=el('div',rec.homebrew?'Fonte: Itens Homebrew':'Fonte: A Profunda Chama de Argus');source.className='nex-item-detail-source';more.append(source,el('p',rec.note||'Sem descrição cadastrada.'));if(rec.space==null)more.append(el('p','Espaço não informado no catálogo.'));
+  const source=el('div',rec.homebrew?'Fonte: Itens Homebrew':'Fonte: A Profunda Chama de Argus');source.className='nex-item-detail-source';more.append(source,el('p',rec.note||'Sem descrição cadastrada.'));if(rec.note)argusMore(more,info);
   header.append(expand,body,add);card.append(header,more);itemResults.append(card);
  }
 }
@@ -2836,4 +2868,44 @@ function portrait(){const box=q('portraitPreview');if(state.photo&&/^data:image\
 body.nex-item-modal-open{overflow:hidden}
 @media(max-width:600px){#nexItemModal{padding:4px}#nexItemModal .nex-item-dialog{max-height:98dvh}#nexItemModal h2{font-size:20px}#nexItemModal .nex-item-tabs{gap:17px;padding:0 12px}#nexItemModal .nex-item-card-header{grid-template-columns:28px minmax(0,1fr) 38px;gap:5px}#nexItemModal .nex-item-name{font-size:15px}#nexItemModal .nex-item-desc{display:block;margin:3px 0 0}#nexItemModal .nex-item-meta{font-size:11px;gap:4px 8px}#nexItemModal .nex-item-detail{padding-left:38px}}
 #nexItemModal{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box}#nexItemModal:not([open]){display:none!important}#nexItemModal::backdrop{background:transparent}#nexItemModal .nex-item-tab[aria-selected=true]{border-bottom-color:#a92837}#nexItemModal .nex-item-category-button[aria-selected=true],#nexItemModal .nex-item-plus{background:#a92837;border-color:#a92837}#nexItemModal .nex-item-categories{max-height:25dvh;overflow-y:auto!important}#nexItemModal .nex-item-dialog{min-width:0}#nexItemModal h2{margin:0}
+</style><style id="argus-inventory-ordem-style">
+#sheetScreen #argusItems details.nex-ref-weapon{display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;margin:7px 0!important;padding:0!important;border:1px solid #252329!important;border-radius:3px!important;background:#1e1e1e!important;color:#fff!important;box-shadow:none!important;overflow:hidden!important;font-family:Arial,Helvetica,sans-serif!important}
+#sheetScreen #argusItems details.nex-ref-weapon>.nex-ref-heading{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;gap:21px!important;position:relative!important;min-height:55px!important;box-sizing:border-box!important;padding:6px 54px 11px 13px!important;margin:0!important;border:0!important;border-bottom:1px solid #e44855!important;border-radius:0!important;background:#1e1e1e!important;cursor:pointer!important;list-style:none!important}
+#sheetScreen #argusItems details.nex-ref-weapon>.nex-ref-heading::-webkit-details-marker{display:none!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-item-chevron{font-size:24px!important;line-height:24px!important;font-weight:600!important;color:#e44855!important;display:block!important;width:21px!important;margin:0!important;padding:0!important;flex:none!important;transform:none!important;transition:none!important}
+#sheetScreen #argusItems details.nex-ref-weapon[open] .nex-item-chevron{transform:rotate(180deg)!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-titleblock{display:block!important;flex:1!important;min-width:0!important;padding:0!important;margin:0!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-name{display:block!important;color:#fff!important;font-size:13px!important;line-height:17px!important;font-weight:700!important;padding:0!important;margin:0!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-damage{display:flex!important;gap:16px!important;flex-wrap:wrap!important;margin-top:4px!important;padding:0!important;color:#e44855!important;font-size:12px!important;line-height:15px!important;font-weight:400!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-damage b{color:#fff!important;font-size:12px!important;font-weight:700!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-equip{top:8px!important;right:16px!important;width:33px!important;height:33px!important;margin:0!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-equip input{box-sizing:border-box!important;width:32px!important;height:32px!important;min-width:32px!important;border-radius:4px!important;border:1px solid #e0e0e0!important;background:#1e1e1e!important;margin:0!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-equip input:checked{background:#1e1e1e!important;border-color:#e0e0e0!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-equip input:checked::after{color:#e44855!important;font-size:21px!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-body{display:block!important;padding:18px 8px 10px!important;margin:0!important;border:0!important;background:#1e1e1e!important;box-sizing:border-box!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-subtitle{font-size:10px!important;line-height:14px!important;font-weight:700!important;color:#fff!important;margin:0 0 2px!important;padding:0!important;font-style:normal!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-subtitle em{font-weight:500!important;font-style:italic!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-fields{display:block!important;font-size:13px!important;line-height:23px!important;margin:0!important;padding:0!important;color:#e44855!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-fields div{display:block!important;min-height:23px!important;padding:0!important;margin:0!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-fields span{font-weight:500!important;color:#e44855!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-fields b{color:#fff!important;font-weight:500!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-description{color:#fff!important;font-size:12px!important;line-height:18px!important;margin:17px 0 13px!important;padding:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-actions{display:flex!important;justify-content:space-between!important;align-items:center!important;margin:0!important;padding:0!important;gap:12px!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-actions button{display:inline-block!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-height:18px!important;margin:0!important;padding:0!important;line-height:18px!important;font-size:12px!important;font-weight:400!important;cursor:pointer!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-actions .nex-item-remove{color:#f34a56!important}
+#sheetScreen #argusItems details.nex-ref-weapon .nex-ref-actions .nex-item-edit{color:#30b74e!important}
+#sheetScreen #argusItems details.nex-ref-weapon:not([open])>.nex-ref-body{display:none!important}
+#sheetScreen #argusItems .nex-ref-equip{position:absolute!important;display:flex!important;align-items:center;justify-content:center}
+#sheetScreen #argusItems .nex-ref-equip input{appearance:none!important;position:relative!important;cursor:pointer!important;padding:0!important}
+#sheetScreen #argusItems .nex-ref-equip input:checked::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:15px;border:solid #e44855;border-width:0 3px 3px 0;transform:translate(-50%,-58%) rotate(40deg)}
+#sheetScreen #argusItems .nex-ref-heading:has(.nex-ref-equip){padding-right:58px!important}
+#sheetScreen #argusItems .nex-ref-heading{border-bottom-color:#a92837!important}
+#sheetScreen #argusItems .nex-ref-damage>span>span{color:#e44855}
+#sheetScreen #argusItems .argus-item-more,#nexItemModal .argus-item-more{margin:6px 0 12px;font-size:11px}
+#sheetScreen #argusItems .argus-item-more summary,#nexItemModal .argus-item-more summary{color:#f04455;font-weight:700;cursor:pointer;list-style:none;padding:0;background:none;border:0}
+#sheetScreen #argusItems .argus-item-more summary::-webkit-details-marker,#nexItemModal .argus-item-more summary::-webkit-details-marker{display:none}
+#sheetScreen #argusItems .argus-item-more>div,#nexItemModal .argus-item-more>div{color:#ddd;margin-top:6px}
+#sheetScreen .argus-equipped-card{background:#1e1e1e;border:1px solid #a92837;border-radius:3px;padding:12px;margin:7px 0}
+.argus-item-edit-modal{width:min(520px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#201f20;color:white;border:1px solid #a92837;padding:18px;border-radius:4px}
+.argus-item-edit-modal::backdrop{background:#000b}.argus-item-edit-fields{display:grid;gap:12px;margin:14px 0}.argus-item-edit-fields label{display:grid;gap:5px}.argus-item-edit-fields input,.argus-item-edit-fields textarea{width:100%;box-sizing:border-box}.argus-item-edit-modal .nex-ref-actions{display:flex;justify-content:flex-end;gap:10px}
 </style></body></html>
