@@ -977,133 +977,177 @@ window.D20X_ARGUS_SUPPLEMENTS = {
       "name": "Golpe Demolidor",
       "type": "Ativa",
       "cost": 2,
-      "note": "FOR ≥2; +4 no dano próximo."
+      "note": "FOR ≥2; +4 no dano próximo.",
+      "bookText": "Ação; 2 PM\n\n   O combatente firma os pés, recolhe o peso do corpo e o devolve num golpe que procura romper a\n   resistência do alvo. A técnica favorece uma abertura clara: uma placa mal apoiada, uma junta exposta ou\n   a parte mais frágil de uma estrutura.\n   Requisito. FOR 2 ou maior.                                  Alcance. Corpo a corpo.\n   Teste. Luta/Artes Marciais contra Defesa do alvo.           Duração. Imediata, conforme o gatilho.\n   Dano. Dano normal da arma +4.                               Uso e limites. O bônus pertence a um ataque.\n                                                               Dano estrutural é decisão do Mestre; não\n   Efeito. Um ataque corpo a corpo recebe +4 de\n                                                               equivale a destruir automaticamente qualquer\n   dano. Se acertar uma armadura ou objeto, pode\n                                                               objeto ou armadura.\n   também danificar a estrutura, a critério do\n   mestre.",
+      "bookPage": 42
     },
     {
       "name": "Corte em Arco",
       "type": "Ativa",
       "cost": 2,
-      "note": "Arma cortante; até dois alvos, segundo teste -2."
+      "note": "Arma cortante; até dois alvos, segundo teste -2.",
+      "bookText": "Ação; 2 PM\n\n   A lâmina percorre um arco amplo, aproveitando a proximidade dos adversários. O primeiro golpe abre\n   espaço para o segundo, que chega com menos precisão porque precisa acompanhar a continuação do\n   movimento; escolher bem a ordem dos alvos faz parte da técnica.\n   Requisito. Arma cortante.                                   Alcance. Até dois inimigos adjacentes.\n   Teste. Luta contra Defesa de cada alvo.                     Duração. Imediata, conforme o gatilho.\n   Dano. Dano normal da arma.                                  Uso e limites. Escolha até dois inimigos\n                                                               adjacentes e teste cada um. O segundo ataque\n   Efeito. Realiza um golpe amplo contra até dois\n                                                               recebe -2; não some os dois danos sobre um\n   inimigos adjacentes. Cada alvo é testado\n                                                               único alvo.\n   separadamente; o segundo golpe recebe -2 no\n   resultado do ataque.",
+      "bookPage": 42
     },
     {
       "name": "Ataque Oportuno",
       "type": "Reação",
       "cost": 1,
-      "note": "Reação a falha de inimigo próximo; 1/rodada."
+      "note": "Reação a falha de inimigo próximo; 1/rodada.",
+      "bookText": "Reação; 1 PM\n\n   Um ataque inimigo passa longe, encontra o escudo ou deixa o braço exposto. O personagem percebe a\n   abertura e responde antes que a postura adversária se recomponha, convertendo o erro do oponente\n   numa oportunidade curta de combate próximo.\n   Requisito. Um inimigo próximo falhar em                Alcance. Inimigo adjacente que errou contra\n   ataque contra o personagem.                            você.\n   Teste. Luta contra Defesa.                             Duração. Imediata; um uso por rodada.\n   Dano. Dano normal da arma.                             Uso e limites. Só dispara quando um inimigo\n                                                          adjacente erra contra você. Gasta reação e pode\n   Efeito. Quando um inimigo adjacente falhar em\n                                                          ser usado uma vez por rodada; não cria ataques\n   um ataque contra você, faça imediatamente um\n                                                          em cadeia.\n   ataque corpo a corpo contra ele. Limite de um\n   uso por rodada.",
+      "bookPage": 43
     },
     {
       "name": "Mira Calculada",
       "type": "Ativa",
       "cost": 1,
-      "note": "Próximo teste de Pontaria +3."
+      "note": "Próximo teste de Pontaria +3.",
+      "bookText": "Ação de preparação; 1 PM\n\n   O atirador acompanha a respiração do alvo, o intervalo entre seus passos e as oscilações de sua guarda.\n   Ele segura o disparo enquanto reúne essas pistas e escolhe o momento em que o movimento se torna mais\n   fácil de prever.\n   Requisito. Arma à distância.                           Alcance. Alvo visível no alcance da arma.\n   Teste. Pontaria contra Defesa.                         Duração. Até o próximo ataque à distância\n                                                          contra o alvo.\n   Dano. Dano normal da arma.\n                                                          Uso e limites. Exige uma ação de preparação. O\n   Efeito. Gasta uma ação observando o alvo; o\n                                                          bônus é +3 em Pontaria no próximo ataque à\n   próximo ataque à distância contra ele recebe +3\n                                                          distância contra o alvo observado; não concede\n   no teste de Pontaria.\n                                                          disparo imediato adicional.",
+      "bookPage": 43
     },
     {
       "name": "Ruptura de Guarda",
       "type": "Ativa",
       "cost": 2,
-      "note": "Acerto próximo: armadura do alvo -3 nesse golpe, dano +2."
+      "note": "Acerto próximo: armadura do alvo -3 nesse golpe, dano +2.",
+      "bookText": "Ação; 2 PM\n\n   O golpe busca o ponto em que a proteção depende de uma postura específica: o encaixe do escudo, a\n   sobreposição das placas ou a abertura de um movimento. A técnica força essa falha por um instante,\n   suficiente para a arma penetrar a defesa material.\n   Requisito. Arma corpo a corpo.                         Alcance. Corpo a corpo.\n   Teste. Luta contra Defesa.                             Duração. Imediata, conforme o gatilho.\n   Dano. Dano normal +2.                                  Uso e limites. Ignora 3 de armadura apenas\n                                                          nesse golpe e causa +2 de dano. Não reduz\n   Efeito. Ao acertar, reduz em 3 a proteção de\n                                                          Fortitude, proteção mágica ou a armadura\n   armadura do alvo contra esse golpe. Não reduz\n                                                          permanentemente.\n   Fortitude nem proteção mágica.",
+      "bookPage": 43
     },
     {
       "name": "Sequência Brutal",
       "type": "Ativa",
       "cost": 3,
-      "note": "Após acerto próximo: segundo ataque com -2; sem encadear."
+      "note": "Após acerto próximo: segundo ataque com -2; sem encadear.",
+      "bookText": "Ação adicional após acertar; 3 PM\n\n   O primeiro golpe alcança o alvo e o combatente usa o próprio retorno da arma para iniciar outro. A\n   velocidade da continuação cobra precisão: o segundo ataque chega mais apressado, mas mantém o\n   adversário sob a pressão do mesmo avanço.\n   Requisito. Ter acertado um ataque corpo a corpo         Alcance. O mesmo alvo do primeiro ataque.\n   neste turno.\n                                                           Duração. Imediata, conforme o gatilho.\n   Teste. Luta contra Defesa.\n                                                           Uso e limites. É uma ação adicional após acertar\n   Dano. Dano normal da arma.                              corpo a corpo neste turno. O novo ataque recebe\n                                                           -2 e deve visar o mesmo alvo; não gera outra\n   Efeito. Após acertar um ataque corpo a corpo\n                                                           Sequência Brutal.\n   neste turno, gaste 3 PM para fazer um segundo\n   ataque contra o mesmo alvo, como ação\n   adicional, com -2 no teste. Este ataque não gera\n   outra Sequência Brutal.",
+      "bookPage": 44
     },
     {
       "name": "Disparo Perfurante",
       "type": "Ativa",
       "cost": 2,
-      "note": "Ataque à distância: ignora cobertura leve, armadura -2, dano +2."
+      "note": "Ataque à distância: ignora cobertura leve, armadura -2, dano +2.",
+      "bookText": "Ação; 2 PM\n\n   O atirador escolhe uma linha estreita através de folhagem, madeira fina ou outra cobertura leve. O\n   disparo concentra a força no ponto de passagem e segue até o alvo, explorando uma proteção material\n   que normalmente desviaria parte do impacto.\n   Requisito. Arco, besta ou arma de fogo.                 Alcance. Alcance da arma utilizada.\n   Teste. Pontaria contra Defesa.                          Duração. Imediata, conforme o gatilho.\n   Dano. Dano da arma +2.                                  Uso e limites. Atravessa cobertura leve, não\n                                                           paredes ou obstáculos espessos. Nesse ataque,\n   Efeito. O projétil atravessa cobertura leve e\n                                                           ignora 2 de armadura e acrescenta +2 ao dano da\n   reduz em 2 a armadura considerada para esse\n                                                           arma.\n   ataque.",
+      "bookPage": 44
     },
     {
       "name": "Caçador de Feridas",
       "type": "Passiva",
       "cost": 0,
-      "note": "SAB ≥2; +2 dano contra alvo já ferido na cena."
+      "note": "SAB ≥2; +2 dano contra alvo já ferido na cena.",
+      "bookText": "Passiva; sem custo\n\n   O personagem lê sinais de desgaste no adversário: o apoio hesitante de uma perna, o braço protegido\n   demais ou o intervalo maior entre respirações. Seus ataques passam a procurar essas vulnerabilidades,\n   aproveitando ferimentos já abertos ao longo do confronto.\n   Requisito. SAB 2 ou maior.                              Alcance. Alcance do ataque normal.\n   Teste. Sem teste adicional; ataque normal.              Duração. Passiva; verifica o dano já sofrido na\n                                                           cena.\n   Dano. Dano normal do ataque +2.\n                                                           Uso e limites. O alvo deve ter sofrido dano nesta\n   Efeito. Recebe +2 de dano contra um alvo que já\n                                                           cena. O bônus é +2 uma vez por aplicação do\n   tenha sofrido dano nesta cena. Não acumula com\n                                                           ataque; a habilidade não acumula consigo\n   outro uso desta habilidade.\n                                                           mesma.",
+      "bookPage": 44
     },
     {
       "name": "Aparar no Último Instante",
       "type": "Reação",
       "cost": 1,
-      "note": "Luta superior ao ataque: redução de dano 5."
+      "note": "Luta superior ao ataque: redução de dano 5.",
+      "bookText": "Reação; 1 PM\n\n   A arma ou o escudo se move quando o golpe já parecia inevitável. O personagem procura desviar parte do\n   impacto, mudando o ângulo do contato e distribuindo sua força, mesmo que não consiga escapar\n   completamente do ataque recebido.\n   Requisito. Arma ou escudo em mãos.                        Alcance. O próprio personagem.\n   Teste. Luta contra resultado do atacante.                 Duração. Imediata, conforme o gatilho.\n   Dano. Reduz 5.                                            Uso e limites. É preciso superar o resultado do\n                                                             atacante com Luta. Empate ou falha não reduz o\n   Efeito. Ao ser atingido por ataque corpo a corpo,\n                                                             dano; só funciona contra ataque corpo a corpo.\n   faz teste de Luta. Se superar o resultado do\n   atacante, reduz o dano em 5; se empatar ou\n   falhar, recebe o dano normalmente.",
+      "bookPage": 45
     },
     {
       "name": "Escudo de Emergência",
       "type": "Reação",
       "cost": 2,
-      "note": "Barreira de 6 pontos até fim da rodada."
+      "note": "Barreira de 6 pontos até fim da rodada.",
+      "bookText": "Reação; 2 PM\n\n   Uma película de energia se fecha entre o ataque e o protegido, marcada por linhas que se iluminam no\n   contato. A barreira absorve o impacto de maneira visível, rachando ou perdendo brilho à medida que sua\n   reserva é consumida.\n   Requisito. Dispor de 2 PM para pagar a ativação;          Alcance. Você ou aliado próximo; metragem a\n   ver nota em Limites.                                      definir.\n   Teste. Não exige teste; pode ser evitado se o alvo        Duração. Até absorver 6 de dano ou até o fim da\n   estiver fora de alcance.                                  rodada.\n   Dano. Absorve 6.                                          Uso e limites. O custo efetivo é 2 PM, mesmo que\n                                                             a lista antiga cite requisito de 1 PM. Registre 6 de\n   Efeito. Concede a si ou a aliado próximo uma\n                                                             absorção; a barreira termina ao esgotá-los ou no\n   barreira que absorve 6 de dano. O escudo\n                                                             fim da rodada.\n   termina quando absorver todo o valor ou ao fim\n   da rodada.",
+      "bookPage": 45
     },
     {
       "name": "Fôlego Renovado",
       "type": "Ativa",
       "cost": 2,
-      "note": "Uma vez por cena: recupera 5 PV."
+      "note": "Uma vez por cena: recupera 5 PV.",
+      "bookText": "Ação; 2 PM\n\n   O personagem encontra um instante para recuperar a postura e controlar a respiração. O tremor\n   diminui, o foco retorna e ele se prepara para continuar, reunindo forças que ainda estavam disponíveis\n   apesar da pressão e dos golpes recebidos.\n   Requisito. Uma vez por cena.                              Alcance. O próprio personagem.\n   Teste. Sem teste.                                         Duração. Instantânea; um uso por cena.\n   Dano. Cura 5 PV.                                          Uso e limites. Recupera 5 PV uma vez por cena.\n                                                             Não remove condições, venenos ou outros efeitos\n   Efeito. Recupera 5 PV. Não remove condições,\n                                                             persistentes; não substitui os tratamentos que\n   venenos ou efeitos negativos.\n                                                             eles exigem.",
+      "bookPage": 45
     },
     {
       "name": "Determinação",
       "type": "Passiva",
       "cost": 0,
-      "note": "VIG ≥2; repetir Fortitude falha uma vez/cena."
+      "note": "VIG ≥2; repetir Fortitude falha uma vez/cena.",
+      "bookText": "Passiva; sem custo\n\n   Quando o corpo ameaça ceder, o personagem se apega a uma lembrança, promessa ou disciplina\n   aprendida. A resistência encontra uma segunda chance, sem garantia de sucesso: insistir significa aceitar\n   o novo resultado e continuar a partir dele.\n   Requisito. VIG 2 ou maior.                               Alcance. O próprio personagem.\n   Teste. Fortitude repetido.                               Duração. Passiva; um uso por cena.\n   Dano. Sem dano.                                          Uso e limites. Uma vez por cena, repita uma\n                                                            Fortitude que falhou e aceite obrigatoriamente o\n   Efeito. Uma vez por cena, ao falhar em Fortitude,\n                                                            segundo resultado. Não escolha o melhor nem\n   pode repetir o teste e deve aceitar o segundo\n                                                            repita a nova rolagem. Este poder adicional é\n   resultado.\n                                                            diferente da habilidade de espécie Determinação\n                                                            dos Humanos.",
+      "bookPage": 46
     },
     {
       "name": "Interposição",
       "type": "Reação",
       "cost": 1,
-      "note": "Recebe ataque destinado a aliado adjacente; usa Defesa própria."
+      "note": "Recebe ataque destinado a aliado adjacente; usa Defesa própria.",
+      "bookText": "Reação; 1 PM\n\n   O personagem percebe o ataque dirigido ao aliado e ocupa o espaço entre ambos. A intervenção muda o\n   alvo do golpe, mas não o faz desaparecer; escudo, armadura e postura própria passam a determinar se a\n   agressão consegue atravessar a defesa.\n   Requisito. Aliado adjacente ser atingido.                Alcance. Um aliado adjacente.\n   Teste. Defesa própria.                                   Duração. Imediata, conforme o gatilho.\n   Dano. Dano recebido pelo personagem.                     Uso e limites. Requer aliado adjacente atingido.\n                                                            Compare o ataque com sua Defesa; se acertar,\n   Efeito. Assume o ataque no lugar do aliado. O\n                                                            você recebe o dano normalmente. A habilidade\n   ataque é resolvido contra sua própria Defesa; se\n                                                            não reduz dano por si só.\n   acertar, recebe o dano normalmente.",
+      "bookPage": 46
     },
     {
       "name": "Purificação Rápida",
       "type": "Ativa",
       "cost": 3,
-      "note": "MAG ≥2 ou Teologia treinada; remover condição simples com teste."
+      "note": "MAG ≥2 ou Teologia treinada; remover condição simples com teste.",
+      "bookText": "Ação; 3 PM\n\n   O usuário reconhece os sinais da aflição e conduz uma intervenção breve: uma prece, um gesto ritual ou o\n   direcionamento cuidadoso da energia. A sensação incômoda é isolada e confrontada, oferecendo ao aliado\n   uma chance de se livrar do efeito.\n   Requisito. MAG 2 ou Teologia treinada.                   Alcance. Um aliado; alcance a definir.\n   Teste. Teologia contra dificuldade definida pelo         Duração. Imediata, conforme o gatilho.\n   mestre.\n                                                            Uso e limites. Escolha uma condição simples,\n   Dano. Sem dano.                                          como tontura, medo leve, lentidão ou veneno\n                                                            fraco. Maldições e efeitos superiores não são\n   Efeito. Tenta remover uma condição negativa\n                                                            removidos automaticamente; a dificuldade é do\n   simples de um aliado: lentidão, tontura, medo\n                                                            Mestre.\n   leve ou veneno fraco. Não remove maldições ou\n   efeitos de nível superior automaticamente.",
+      "bookPage": 46
     },
     {
       "name": "Passo Fantasma",
       "type": "Ativa",
       "cost": 2,
-      "note": "VEL ≥2; deslocamento 6 m sem reação inimiga."
+      "note": "VEL ≥2; deslocamento 6 m sem reação inimiga.",
+      "bookText": "Ação; 2 PM\n\n   O personagem avança por uma abertura entre corpos e obstáculos, mantendo o movimento leve e difícil\n   de interceptar. Sua passagem parece acompanhar o instante em que os adversários desviam a atenção,\n   enquanto os aliados cedem o espaço necessário ao percurso.\n   Requisito. VEL 2 ou maior.                               Alcance. Deslocamento de até 6 m.\n   Teste. Reflexos se houver obstáculo perigoso.            Duração. Imediata, conforme o gatilho.\n   Dano. Sem dano.                                          Uso e limites. Move até 6 m sem ataques de\n                                                            oportunidade e atravessa espaços de aliados. Não\n   Efeito. Move-se até 6 m sem provocar ataques de\n                                                            atravessa paredes ou inimigos; obstáculos\n   oportunidade e pode atravessar espaço ocupado\n                                                            perigosos ainda podem exigir Reflexos.\n   por aliado, mas não paredes ou inimigos.",
+      "bookPage": 47
     },
     {
       "name": "Queda Controlada",
       "type": "Reação",
       "cost": 1,
-      "note": "Redução de queda 5; VEL 15 eleva a 8."
+      "note": "Redução de queda 5; VEL 15 eleva a 8.",
+      "bookText": "Reação; 1 PM\n\n   O personagem gira o corpo, protege a cabeça e procura um contato que distribua o impacto. Braços,\n   pernas e equipamento ajudam a transformar uma queda desordenada numa aterrissagem menos\n   violenta, ainda limitada pela altura e pelas condições do lugar.\n   Requisito. Estar caindo.                                 Alcance. O próprio personagem.\n   Teste. VEL, dificuldade 15.                              Duração. Imediata, conforme o gatilho.\n   Dano. Reduz dano de queda.                               Uso e limites. Reduz 5 de dano; se superar VEL\n                                                            dificuldade 15, reduz 8 em vez disso. Não some as\n   Efeito. Reduz em 5 o dano de queda; se realizar\n                                                            duas reduções e não trate a queda como\n   teste de VEL e superar dificuldade 15, reduz em 8\n                                                            automaticamente inofensiva.\n   em vez disso.",
+      "bookPage": 47
     },
     {
       "name": "Sentidos Aguçados",
       "type": "Ativa",
       "cost": 1,
-      "note": "Percepção treinada; +3 por cena."
+      "note": "Percepção treinada; +3 por cena.",
+      "bookText": "Ação; 1 PM\n\n   O personagem reduz as distrações e passa a observar sinais pequenos: o galho que ainda vibra, a poeira\n   recém-movida, o silêncio de animais ou a irregularidade de uma sombra. A atenção permanece\n   organizada durante a cena, à procura de indícios concretos.\n   Requisito. Percepção treinada.                           Alcance. Conforme os sentidos disponíveis.\n   Teste. Percepção.                                        Duração. Uma cena.\n   Dano. Sem dano.                                          Uso e limites. Concede +3 em Percepção para\n                                                            emboscadas, rastros ou criaturas escondidas por\n   Efeito. Por uma cena, recebe +3 em Percepção\n                                                            uma cena. Não revela o que os sentidos não\n   para notar emboscadas, rastros ou criaturas\n                                                            poderiam perceber.\n   escondidas. Não revela o que não poderia ser\n   percebido pelos sentidos.",
+      "bookPage": 47
     },
     {
       "name": "Mãos Rápidas",
       "type": "Passiva",
       "cost": 0,
-      "note": "VEL ≥2; troca de item pequeno uma vez/rodada."
+      "note": "VEL ≥2; troca de item pequeno uma vez/rodada.",
+      "bookText": "Passiva; sem custo\n\n   O equipamento está disposto ao alcance e cada movimento foi praticado até se tornar natural. A mão\n   encontra a empunhadura, o frasco ou o instrumento sem desviar por muito tempo a atenção do entorno,\n   reduzindo o intervalo entre intenção e uso.\n   Requisito. VEL 2 ou maior.                                Alcance. Um item pequeno ao alcance.\n   Teste. Sem teste.                                         Duração. Passiva; uma troca por rodada.\n   Dano. Sem dano.                                           Uso e limites. Uma vez por rodada, sacar,\n                                                             guardar ou trocar um item pequeno não\n   Efeito. Uma vez por rodada, sacar, guardar ou\n                                                             consome ação principal. Usar ou ativar esse item\n   trocar um item pequeno não consome ação\n                                                             continua seguindo seu próprio custo.\n   principal.",
+      "bookPage": 48
     },
     {
       "name": "Conhecimento de Campo",
       "type": "Ativa",
       "cost": 1,
-      "note": "Sobrevivência ou Investigação treinada; DT 12–20."
+      "note": "Sobrevivência ou Investigação treinada; DT 12–20.",
+      "bookText": "Ação; 1 PM\n\n   O personagem observa solo, marcas, correntes de ar e disposição dos obstáculos. Esses detalhes se\n   organizam numa leitura prática do terreno, capaz de revelar um abrigo aproveitável, uma passagem\n   menos exposta ou um perigo que ainda não se manifestou.\n   Requisito. Sobrevivência ou Investigação                  Alcance. Terreno próximo.\n   treinada.\n                                                             Duração. Imediata, conforme o gatilho.\n   Teste. Sobrevivência ou Investigação,\n                                                             Uso e limites. Teste Sobrevivência ou\n   dificuldade 12-20.\n                                                             Investigação, dificuldade entre 12 e 20 definida\n   Dano. Sem dano.                                           pelo Mestre. Em sucesso, obtenha uma\n                                                             informação útil e verdadeira, não um mapa\n   Efeito. Analisa o terreno e identifica uma rota\n                                                             completo do local.\n   segura, esconderijo ou risco ambiental próximo.\n   O mestre oferece uma informação útil e\n   verdadeira.",
+      "bookPage": 48
     },
     {
       "name": "Quebra-Concentração",
       "type": "Reação",
       "cost": 2,
-      "note": "Após dano em alvo sustentando magia: teste de conjuração DT 15."
+      "note": "Após dano em alvo sustentando magia: teste de conjuração DT 15.",
+      "bookText": "Reação; 2 PM\n\n   O golpe busca interromper o ritmo que sustenta a conjuração: a respiração, a postura ou o gesto mantido\n   pelo inimigo. Se o impacto atravessa as defesas, a magia vacila por um instante e exige que o conjurador\n   recupere o controle.\n   Requisito. Acertar um alvo que sustenta magia.            Alcance. Alvo atingido pelo ataque.\n   Teste. Ataque normal; depois teste do alvo.               Duração. Imediata, conforme o gatilho.\n   Dano. Dano normal do ataque.                              Uso e limites. O ataque precisa causar ao menos\n                                                             1 de dano após reduções. O alvo testa Arcanismo\n   Efeito. Se o ataque causar ao menos 1 dano após\n                                                             ou a perícia de conjuração aplicável contra 15;\n   reduções, o alvo testa Arcanismo ou Teologia (a\n                                                             falhar encerra a sustentação.\n   perícia usada para conjurar, se aplicável). Se\n   falhar contra dificuldade 15, perde a sustentação.",
+      "bookPage": 48
     },
     {
       "name": "Marca do Caçador",
       "type": "Ativa",
       "cost": 1,
-      "note": "SAB ≥2; marca única, +2 Pontaria/Sobrevivência; DT 12."
+      "note": "SAB ≥2; marca única, +2 Pontaria/Sobrevivência; DT 12.",
+      "bookText": "Ação; 1 PM\n\n   O caçador escolhe uma figura visível e memoriza seu modo de se mover, suas marcas e o que deixa para\n   trás. A atenção se fixa nesse adversário, ligando a precisão do disparo à capacidade de reconhecê-lo ao\n   longo da perseguição.\n   Requisito. SAB 2 ou maior.                                 Alcance. Um alvo visível.\n   Teste. Sobrevivência ou Pontaria, dificuldade 12.          Duração. Uma cena; uma marca ativa.\n   Dano. Sem dano direto.                                     Uso e limites. Dura uma cena e concede +2 em\n                                                              Pontaria e Sobrevivência contra esse alvo. Só há\n   Efeito. Marca um alvo visível por uma cena. O\n                                                              uma marca ativa; a fonte inicial pede teste de\n   personagem recebe +2 em Pontaria e\n                                                              ativação dificuldade 12.\n   Sobrevivência para rastrear ou atacar esse alvo.\n   Só uma marca ativa.",
+      "bookPage": 49
     },
     {
       "name": "Vontade Inquebrável",
       "type": "Reação",
       "cost": 2,
-      "note": "+3 para resistir a medo, ilusão ou controle."
+      "note": "+3 para resistir a medo, ilusão ou controle.",
+      "bookText": "Reação; 2 PM\n\n   Ao perceber uma influência tentando dominar sua mente, o personagem firma a própria identidade numa\n   ideia concreta: uma voz conhecida, um juramento ou uma lembrança. Essa âncora sustenta a resistência\n   contra o medo, o engano ou a vontade alheia.\n   Requisito. Ser alvo de medo, ilusão ou controle.           Alcance. O próprio personagem.\n   Teste. VIG ou SAB contra dificuldade do efeito.            Duração. Imediata, conforme o gatilho.\n   Dano. Sem dano.                                            Uso e limites. Concede +3 ao teste para resistir a\n                                                              medo, ilusão ou controle. Se não houver teste\n   Efeito. Recebe +3 no teste para resistir ao efeito.\n                                                              previsto, o Mestre define VIG ou SAB; não\n   Se não houver teste previsto, o mestre define um\n                                                              concede imunidade.\n   teste de VIG ou SAB.",
+      "bookPage": 49
     }
   ],
   "threats": [
@@ -1420,12 +1464,7 @@ window.D20X_ARGUS_SUPPLEMENTS = {
         {
           "name": "Salto Predatório",
           "type": "Ação; 3 PM; deslocamento até 8 m",
-          "description": ""
-        },
-        {
-          "name": "Salta até 8 m e realiza um ataque no mesmo",
-          "type": "movimento. Esse ataque integra a ação; o salto não",
-          "description": "concede outra ação ofensiva além dele."
+          "description": "Salta até 8 m e realiza um ataque no mesmo movimento. O ataque integra a ação; o salto não concede outra ação ofensiva."
         },
         {
           "name": "Casulo Prismático",
@@ -1767,6 +1806,11 @@ window.D20X_ARGUS_SUPPLEMENTS = {
           "name": "Instinto Sombrio",
           "type": "Reação; 0 PM; uma vez por cena",
           "description": "Depois de sofrer dano de fogo, recua até 4 m sem atacar. O movimento expressa aversão imediata às chamas; não anula o dano que provocou a reação."
+        },
+        {
+          "name": "Chamado Imitado",
+          "type": "Imitação de voz; Percepção identifica a falsificação",
+          "description": "Reproduz uma voz conhecida para atrair a presa. Percepção pode reconhecer a imitação. Não força aproximação nem garante que a vítima acredite."
         }
       ],
       "notes": "O Wendigo Jovem parece alto demais quando surge entre troncos. Os chifres arranham galhos, e os\n  membros alongados se dobram em ângulos que dificultam acompanhar sua corrida. A fome governa seu\n  comportamento, mas não elimina a paciência: ele observa, escolhe uma presa e aprende quais sons\n  fazem o grupo parar. O pior sinal de sua presença pode ser uma voz familiar pedindo ajuda de um lugar\n  onde ninguém deveria estar.\n\nHabitat. Florestas densas, trilhas frias e regiões pouco iluminadas. Sinais de presença. Arranhões altos na casca, sangue farejado e seguido por longas distâncias e chamados com palavras corretas, mas pausas estranhas. A mesma voz pode surgir depois que seu dono já se calou.\n\nTáticas. Persiga a presa, interrompa descansos e ofereça pistas antes da investida. O wendigo evita luz intensa e fogo concentrado; use essa aversão como comportamento observável, sem inventar vulnerabilidade numérica. Gancho de aventura. A mesma voz chama por viajantes em três acampamentos diferentes. Uma das pessoas reconhece a própria voz, embora nunca tenha entrado naquela mata. Espólios. Chifres, garras e ingredientes de rituais sombrios.\n\nAO PREPARAR O ENCONTRO DT sugerida 17 para testes não especificados. A duração, ação de uso e alcance de Chamado Imitado não estão definidos; estabeleça-os na cena. O Faro não recebe um bônus numérico adicional.",
@@ -1912,12 +1956,7 @@ window.D20X_ARGUS_SUPPLEMENTS = {
         {
           "name": "Lamento",
           "type": "Ação; +7; dano 6; Vontade",
-          "description": "Um som de tristeza ou acusação atinge a vítima. Após o acerto, Vontade evita -2 em ataques; o dano"
-        },
-        {
-          "name": "do ataque permanece separado da resistência ao",
-          "type": "efeito.",
-          "description": ""
+          "description": "Após acertar, Vontade evita -2 em ataques. O dano permanece separado da resistência ao efeito."
         }
       ],
       "abilities": [
@@ -2207,12 +2246,7 @@ window.D20X_ARGUS_SUPPLEMENTS = {
         {
           "name": "Lança do Crepúsculo",
           "type": "Ação; +13; dano 18",
-          "description": "Uma estocada atravessa o espaço com um rastro de"
-        },
-        {
-          "name": "penumbra. O dano continua sujeito à resolução do",
-          "type": "ataque; a aparência sobrenatural não ignora a",
-          "description": "Defesa."
+          "description": "Uma estocada deixa um rastro de penumbra. O dano continua sujeito à resolução do ataque; a aparência sobrenatural não ignora a Defesa."
         },
         {
           "name": "Ruptura",
