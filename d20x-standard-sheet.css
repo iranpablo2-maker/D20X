@@ -43,3 +43,9 @@
  .d20x-standard-sheet .u-native-attr{font-size:10px}
  .d20x-standard-sheet .u-native-attr input{font-size:24px}
 }
+
+/* Keep the gear clear of identity fields on narrow and wide layouts. */
+#editor.d20x-standard-sheet .standard-identity{padding-right:42px!important}
+#editor.d20x-standard-sheet .u-sheet-gear summary{background:url('./assets/ordem-settings-gear.webp') center/26px 26px no-repeat;font-size:0}
+#editor.d20x-standard-sheet .u-sheet-gear .standard-sheet-actions{max-width:calc(100vw - 34px)}
+#editor.d20x-standard-sheet .u-resource-top input[readonly]{color:#eee;opacity:1}
