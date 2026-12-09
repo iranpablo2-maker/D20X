@@ -2609,7 +2609,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 <main class="col right"><nav class="tabs" aria-label="Abas da ficha"><button class="tab" data-tab="attacks">Combate</button><button class="tab active" data-tab="overview">Habilidades</button><button class="tab ritual-tab" data-tab="rituals">Magias</button><button class="tab" data-tab="casting">Conjurar</button><button class="tab" data-tab="inventory">Inventário</button><button class="tab" data-tab="extras">Extras</button><button class="tab" data-tab="notes">Descrição</button></nav>
 <section class="view active" id="overview"><div class="right-head"><strong>Habilidades</strong></div><div id="argusPowers"></div></section>
 <section class="view" id="attacks"><div id="argusCombat"></div></section>
-<section class="view" id="inventory"><div class="right-head"><strong>Inventário</strong><button class="btn primary" id="argusAddItem">Adicionar</button></div><div id="argusItems"></div></section>
+<section class="view" id="inventory"><div class="right-head"><strong>Inventário</strong><button class="btn primary" id="argusAddItem">Adicionar</button></div><div id="argusInventoryPanel"></div><div id="argusItems"></div></section>
 <section class="view" id="extras"><div id="argusExtras"></div></section><section class="view" id="notes"><div class="stack"><div class="field"><label for="appearance">Aparência</label><textarea id="appearance" data-field="appearance" rows="3" placeholder="Descrição física e características do personagem"></textarea></div><div class="field"><label for="personality">Personalidade</label><textarea id="personality" data-field="personality" rows="3" placeholder="Traços, personalidade e ideais"></textarea></div><div class="field"><label for="objective">Objetivo</label><textarea id="objective" data-field="objective" rows="3" placeholder="Qual é o objetivo do personagem?"></textarea></div><div class="field"><label for="backstory">História do personagem</label><textarea id="backstory" data-field="backstory" rows="6"></textarea></div><div class="field"><label for="notesText">Anotações</label><textarea id="notesText" data-field="notes" rows="5"></textarea></div></div></section>
 
 <div id="argusMagicModes" role="group" aria-label="Magias e conjuração" hidden><button type="button" data-argus-magic-mode="rituals" aria-controls="rituals" aria-pressed="true">Magias</button><button type="button" data-argus-magic-mode="casting" aria-controls="casting" aria-pressed="false">Conjurar</button></div><section class="view" id="rituals"><div id="argusMagic"></div></section><section class="view" id="casting"><div id="argusCasting"></div></section>
@@ -2738,23 +2738,48 @@ function editArgusItem(item){
  const actions=el('div');actions.className='nex-ref-actions';const cancel=btn('Cancelar',()=>d.close());const saveBtn=el('button','Salvar');saveBtn.type='submit';saveBtn.className='btn primary';actions.append(cancel,saveBtn);form.append(heading,fields,actions);d.append(form);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
  form.onsubmit=e=>{e.preventDefault();const old={...item};Object.assign(item,{name:name.value.trim(),quantity:Math.max(1,Math.floor(Number(qty.value)||1)),space:space.value===''?null:Number(space.value),note:note.value});if(!save()){Object.assign(item,old);return;}d.close();items();};d.showModal();
 }
+let argusInventoryCategory='Todos',argusInventorySearch='';
+function argusInvNorm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');}
+function argusInventoryPanel(){
+ const host=q('argusInventoryPanel');if(!host)return;host.replaceChildren();
+ const locked=!!campaign&&!campaign.editable,qty=x=>Math.max(1,Number(x.quantity)||1);
+ const metrics=el('div');metrics.className='argus-inv-metrics';
+ const used=state.items.reduce((n,x)=>n+(Number(argusItemInfo(x).space)||0)*qty(x),0);
+ const unknown=state.items.some(x=>argusItemInfo(x).space==null||argusItemInfo(x).space==='');
+ const metric=(label,value)=>{const d=el('div');d.append(el('small',label),el('strong',String(value)));metrics.append(d);return d;};
+ metric('ESPAÇOS OCUPADOS',used+(unknown?' + ?':''));metric('UNIDADES',state.items.reduce((n,x)=>n+qty(x),0));metric('EQUIPADOS',state.items.filter(x=>x.equipped).length);
+ host.append(metrics);
+ const controls=el('div');controls.className='argus-inv-controls';
+ const search=el('input');search.type='search';search.placeholder='Buscar no inventário...';search.setAttribute('aria-label','Buscar no inventário');search.value=argusInventorySearch;search.oninput=()=>{argusInventorySearch=search.value;argusFilterItems();};controls.append(search);
+ const select=el('select');select.setAttribute('aria-label','Categoria do inventário');const cats=['Todos',...new Set([...supplement.items,...state.items.map(argusItemInfo)].map(x=>x.category||'Geral'))];if(!cats.includes(argusInventoryCategory))argusInventoryCategory='Todos';opts(select,cats,argusInventoryCategory);select.onchange=()=>{argusInventoryCategory=select.value;argusFilterItems();};controls.append(select);host.append(controls);
+ const empty=el('p','Nenhum item encontrado.');empty.id='argusInventoryEmpty';empty.hidden=true;host.append(empty);
+}
+function argusFilterItems(){
+ const host=q('argusItems');let count=0;
+ for(const card of host.querySelectorAll('details[data-item-index]')){const x=state.items[Number(card.dataset.itemIndex)];if(!x)continue;const rec=argusItemInfo(x);const visible=(argusInventoryCategory==='Todos'||(rec.category||'Geral')===argusInventoryCategory)&&argusInvNorm([x.name,rec.category,rec.note].join(' ')).includes(argusInvNorm(argusInventorySearch));card.hidden=!visible;if(visible)count++;}
+ for(const title of host.querySelectorAll('.argus-inv-group')){let n=title.nextElementSibling,visible=false;while(n&&!n.classList.contains('argus-inv-group')){if(!n.hidden)visible=true;n=n.nextElementSibling;}title.hidden=!visible;}
+ const empty=q('argusInventoryEmpty');if(empty)empty.hidden=count!==0;
+}
 function items(){
  const host=q('argusItems');const expanded=new Set(Array.from(host.querySelectorAll('details[data-item-index][open]')).map(d=>d.dataset.itemIndex));host.replaceChildren();
  const combat=q('argusCombat');if(combat)combat.replaceChildren();
- state.items.forEach((item,i)=>{
+ const ordered=state.items.map((item,i)=>({item,i})).sort((a,b)=>Number(!!b.item.equipped)-Number(!!a.item.equipped));let previous=null;
+ ordered.forEach(({item,i})=>{
+  const group=item.equipped?'Equipados':'Na mochila';if(group!==previous){const label=el('h3',group);label.className='argus-inv-group';host.append(label);previous=group;}
   const rec=argusItemInfo(item),card=el('details');card.className='nex-item-card-new nex-ref-weapon';card.dataset.itemIndex=String(i);card.open=expanded.has(String(i));
   const heading=el('summary');heading.className='nex-ref-heading';
   const arrow=el('span','⌄');arrow.className='nex-item-chevron';arrow.setAttribute('aria-hidden','true');
   const title=el('span');title.className='nex-ref-titleblock';const name=el('strong',item.name||'Sem nome');name.className='nex-ref-name';
-  const quick=el('span');quick.className='nex-ref-damage';if(rec.weapon){argusField(quick,'Dano',rec.damage,true);argusField(quick,'Crítico',rec.critical,true);}else{argusField(quick,'Categoria',rec.category,true);argusField(quick,'Espaços',rec.space,true);}title.append(name,quick);heading.append(arrow,title);
+  const quick=el('span');quick.className='nex-ref-damage';if(rec.weapon){argusField(quick,'Dano',rec.damage,true);argusField(quick,'Crítico',rec.critical,true);}else{argusField(quick,'Categoria',rec.category,true);argusField(quick,'Espaços',rec.space,true);}const quantity=el('span','×'+Math.max(1,Number(item.quantity)||1));quantity.className='argus-inv-quantity';title.append(name,quick,quantity);heading.append(arrow,title);
   if(rec.weapon||rec.category==='Armaduras e escudos'){const equip=el('span');equip.className='nex-item-equipped-label nex-ref-equip';const check=el('input');check.type='checkbox';check.checked=Boolean(item.equipped);check.setAttribute('aria-label','Equipar '+item.name);check.addEventListener('click',e=>e.stopPropagation());check.onchange=()=>{if(campaign&&!campaign.editable)return;item.equipped=check.checked;save();items();};equip.append(check);heading.append(equip);}
   const body=el('div');body.className='nex-ref-body';const subtitle=el('div',rec.subtitle||rec.category||'Geral');subtitle.className='nex-ref-subtitle';
   const fields=el('div');fields.className='nex-ref-fields';argusField(fields,'Categoria',rec.weight||rec.category);argusField(fields,'Tipo',rec.type);argusField(fields,'Espaços',rec.space);argusField(fields,'Alcance',rec.range);argusField(fields,'Defesa',rec.defense);argusField(fields,'VEL',rec.vel);if(Number(item.quantity)>1)argusField(fields,'Quantidade',item.quantity);
   const description=el('p',rec.note||'Sem descrição cadastrada.');description.className='nex-ref-description';
-  const actions=el('div');actions.className='nex-ref-actions';const remove=btn('Remover',()=>{state.items.splice(i,1);save();items();});remove.className='nex-item-remove';const edit=btn('Editar',()=>editArgusItem(item));edit.className='nex-item-edit';actions.append(remove,edit);
+  const actions=el('div');actions.className='nex-ref-actions';const remove=btn('Remover',()=>{state.items.splice(i,1);save();items();});remove.className='nex-item-remove';const edit=btn('Editar',()=>editArgusItem(item));edit.className='nex-item-edit';const quantityActions=el('div');quantityActions.className='argus-inv-qty-actions';const changeQty=delta=>{if(campaign&&!campaign.editable)return;const old=item.quantity;item.quantity=Math.max(1,(Number(old)||1)+delta);if(!save()){item.quantity=old;return;}items();};const minus=btn('−',()=>changeQty(-1)),plus=btn('+',()=>changeQty(1));minus.disabled=(!!campaign&&!campaign.editable)||(Number(item.quantity)||1)<=1;plus.disabled=!!campaign&&!campaign.editable;minus.setAttribute('aria-label','Diminuir quantidade');plus.setAttribute('aria-label','Aumentar quantidade');quantityActions.append(minus,el('span',String(Math.max(1,Number(item.quantity)||1))),plus);actions.append(remove,quantityActions,edit);
   body.append(subtitle,fields,description);if(rec.note)argusMore(body,rec);if(rec.heal||rec.mana)body.append(btn('Consumir',()=>{if(!(Number(item.quantity)>0))return toast('Sem unidades.');if(rec.heal)state.pvCurrent=Number(state.pvCurrent||0)+rec.heal;if(rec.mana)state.peCurrent=Number(state.peCurrent||0)+rec.mana;item.quantity--;if(item.quantity===0)state.items.splice(i,1);stats();save();items();toast('Recurso recuperado até o limite máximo.');}));body.append(actions);card.append(heading,body);host.append(card);
   if(combat&&rec.weapon&&item.equipped){const c=el('article');c.className='argus-equipped-card';c.append(el('strong',item.name),el('p',[rec.damage?'Dano: '+rec.damage:'',rec.critical?'Crítico: '+rec.critical:''].filter(Boolean).join(' · ')));combat.append(c);}
  });
+ argusInventoryPanel();argusFilterItems();
 }
 // Argus item catalogue: Ordem-style modal, using only Argus data.
 const itemModal=el('dialog');itemModal.id='nexItemModal';itemModal.setAttribute('aria-labelledby','nexItemModalTitle');
@@ -2908,4 +2933,20 @@ body.nex-item-modal-open{overflow:hidden}
 #sheetScreen .argus-equipped-card{background:#1e1e1e;border:1px solid #a92837;border-radius:3px;padding:12px;margin:7px 0}
 .argus-item-edit-modal{width:min(520px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#201f20;color:white;border:1px solid #a92837;padding:18px;border-radius:4px}
 .argus-item-edit-modal::backdrop{background:#000b}.argus-item-edit-fields{display:grid;gap:12px;margin:14px 0}.argus-item-edit-fields label{display:grid;gap:5px}.argus-item-edit-fields input,.argus-item-edit-fields textarea{width:100%;box-sizing:border-box}.argus-item-edit-modal .nex-ref-actions{display:flex;justify-content:flex-end;gap:10px}
+</style><style id="argus-inventory-panel-v1">
+#sheetScreen #argusInventoryPanel{margin:12px 0;display:grid;gap:10px}
+#sheetScreen .argus-inv-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#sheetScreen .argus-inv-metrics>div{background:#1b1b1f;border:1px solid #353238;border-top:2px solid #a92837;border-radius:7px;padding:10px;min-width:0;display:grid;gap:4px}
+#sheetScreen .argus-inv-metrics small{font-size:9px;letter-spacing:.5px;color:#bcb7bb;overflow-wrap:anywhere}
+#sheetScreen .argus-inv-metrics strong{font-size:21px;color:#fff}
+#sheetScreen .argus-inv-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:7px}
+#sheetScreen .argus-inv-controls>*{min-width:0;width:100%;box-sizing:border-box;background:#17171a;border:1px solid #39353a;border-radius:6px;padding:8px;color:#eee}
+#sheetScreen #argusItems .argus-inv-group{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:#bdb5b8;margin:14px 0 6px}
+#sheetScreen #argusItems details.nex-ref-weapon[hidden],#sheetScreen .argus-inv-group[hidden],#sheetScreen #argusInventoryEmpty[hidden]{display:none!important}
+#sheetScreen #argusItems details.nex-ref-weapon{border-radius:7px!important}
+#sheetScreen #argusItems .argus-inv-quantity{display:inline-block;font-size:10px;color:#bbb;margin-top:4px}
+#sheetScreen #argusItems .argus-inv-qty-actions{display:flex;align-items:center;gap:9px}
+#sheetScreen #argusItems .argus-inv-qty-actions button{min-width:26px;min-height:26px!important;border:1px solid #4a4147!important;border-radius:4px!important}
+#sheetScreen #argusInventoryEmpty{color:#aaa;text-align:center;padding:12px}
+@media(max-width:480px){#sheetScreen .argus-inv-controls{grid-template-columns:1fr}#sheetScreen .argus-inv-metrics>div{padding:7px}#sheetScreen .argus-inv-metrics strong{font-size:18px}}
 </style></body></html>
