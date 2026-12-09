@@ -3753,7 +3753,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   }
  }
  const campaignSystems=window.D20XSystems.names();const systemSelect=document.getElementById("campaignSystemOnline");for(const name of campaignSystems)if(!Array.from(systemSelect.options).some(o=>o.value===name))systemSelect.add(new Option(name,name)); let campaignSystemFilter=campaignSystems[0];
- window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="d20x-campaign-system")return;const selected=event.data.system;if(!campaignSystems.includes(selected))return;campaignSystemFilter=selected;renderLibrary();});
+ window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="d20x-campaign-system")return;const selected=event.data.system;if(!campaignSystems.includes(selected))return;campaignSystemFilter=selected;systemSelect.disabled=event.data.scoped===true;systemSelect.value=selected;renderLibrary();});
  function renderLibrary(){
   const all=new Map();
   for(const c of [...playerCampaigns,...myCampaigns])all.set(c.id,{...all.get(c.id),...c,role:c.gmUid===uid?'Mestre':'Jogador'});
