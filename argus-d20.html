@@ -2738,25 +2738,36 @@ function editArgusItem(item){
  const actions=el('div');actions.className='nex-ref-actions';const cancel=btn('Cancelar',()=>d.close());const saveBtn=el('button','Salvar');saveBtn.type='submit';saveBtn.className='btn primary';actions.append(cancel,saveBtn);form.append(heading,fields,actions);d.append(form);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
  form.onsubmit=e=>{e.preventDefault();const old={...item};Object.assign(item,{name:name.value.trim(),quantity:Math.max(1,Math.floor(Number(qty.value)||1)),space:space.value===''?null:Number(space.value),note:note.value});if(!save()){Object.assign(item,old);return;}d.close();items();};d.showModal();
 }
-let argusInventoryCategory='Todos',argusInventorySearch='';
+let argusInventoryCategory='Armas',argusInventorySearch='';
 function argusInvNorm(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');}
 function argusInventoryPanel(){
  const host=q('argusInventoryPanel');if(!host)return;host.replaceChildren();
- const locked=!!campaign&&!campaign.editable,qty=x=>Math.max(1,Number(x.quantity)||1);
+ const qty=x=>Math.max(1,Number(x.quantity)||1);
+ const searchLabel=el('label','Filtrar itens');searchLabel.className='argus-inv-search-label';searchLabel.htmlFor='argusInventorySearch';host.append(searchLabel);
+ const searchWrap=el('div');searchWrap.className='argus-inv-search-field';
+ const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','17');icon.setAttribute('height','17');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.7');icon.setAttribute('aria-hidden','true');const circle=document.createElementNS(ns,'circle');circle.setAttribute('cx','10.8');circle.setAttribute('cy','10.8');circle.setAttribute('r','6.8');const path=document.createElementNS(ns,'path');path.setAttribute('d','m16 16 4 4');icon.append(circle,path);
+ const search=el('input');search.type='search';search.id='argusInventorySearch';search.placeholder='Buscar por nome ou descrição...';search.setAttribute('aria-label','Buscar no inventário');search.value=argusInventorySearch;search.oninput=()=>{argusInventorySearch=search.value;argusFilterItems();};searchWrap.append(icon,search);host.append(searchWrap);
+ const summary=el('div');summary.className='argus-inv-summary';
  const metrics=el('div');metrics.className='argus-inv-metrics';
- const used=state.items.reduce((n,x)=>n+(Number(argusItemInfo(x).space)||0)*qty(x),0);
- const unknown=state.items.some(x=>argusItemInfo(x).space==null||argusItemInfo(x).space==='');
+ const records=state.items.map(x=>({item:x,space:argusItemInfo(x).space}));
+ const unknown=records.filter(x=>x.space==null||x.space===''||!Number.isFinite(Number(x.space)));
+ const used=records.reduce((n,x)=>n+(x.space!=null&&x.space!==''&&Number.isFinite(Number(x.space))?Number(x.space)*qty(x.item):0),0);
  const metric=(label,value)=>{const d=el('div');d.append(el('small',label),el('strong',String(value)));metrics.append(d);return d;};
- metric('ESPAÇOS OCUPADOS',used+(unknown?' + ?':''));metric('UNIDADES',state.items.reduce((n,x)=>n+qty(x),0));metric('EQUIPADOS',state.items.filter(x=>x.equipped).length);
- host.append(metrics);
- const controls=el('div');controls.className='argus-inv-controls';
- const search=el('input');search.type='search';search.placeholder='Buscar no inventário...';search.setAttribute('aria-label','Buscar no inventário');search.value=argusInventorySearch;search.oninput=()=>{argusInventorySearch=search.value;argusFilterItems();};controls.append(search);
- const select=el('select');select.setAttribute('aria-label','Categoria do inventário');const cats=['Todos',...new Set([...supplement.items,...state.items.map(argusItemInfo)].map(x=>x.category||'Geral'))];if(!cats.includes(argusInventoryCategory))argusInventoryCategory='Todos';opts(select,cats,argusInventoryCategory);select.onchange=()=>{argusInventoryCategory=select.value;argusFilterItems();};controls.append(select);host.append(controls);
- const empty=el('p','Nenhum item encontrado.');empty.id='argusInventoryEmpty';empty.hidden=true;host.append(empty);
+ metric('Itens',state.items.reduce((n,x)=>n+qty(x),0));
+ const load=metric('Carga',String(used).replace('.',',')+' espaços');
+ if(unknown.length){const note=el('small',unknown.length+' '+(unknown.length===1?'item sem espaço definido':'itens sem espaço definido'));note.className='argus-inv-unknown';load.append(note);}
+ metric('Equipados',state.items.filter(x=>x.equipped).length);
+ summary.append(metrics);host.append(summary);
+ const tabs=el('div');tabs.className='argus-inv-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Categorias do inventário');
+ const cats=[...new Set([...supplement.items,...state.items.map(argusItemInfo)].map(x=>x.category||'Equipamentos'))].filter(c=>c!=='Todos');
+ if(!cats.includes(argusInventoryCategory))argusInventoryCategory=cats[0]||'Armas';
+ for(const cat of cats){const b=btn(cat,()=>{argusInventoryCategory=cat;for(const tab of tabs.querySelectorAll('button')){const active=tab.dataset.category===cat;tab.classList.toggle('selected',active);tab.setAttribute('aria-pressed',String(active));}argusFilterItems();});b.dataset.category=cat;b.className=cat===argusInventoryCategory?'selected':'';b.setAttribute('aria-pressed',String(cat===argusInventoryCategory));tabs.append(b);}
+ host.append(tabs);
+ const empty=el('p','Nenhum item encontrado nesta categoria.');empty.id='argusInventoryEmpty';empty.hidden=true;host.append(empty);
 }
 function argusFilterItems(){
  const host=q('argusItems');let count=0;
- for(const card of host.querySelectorAll('details[data-item-index]')){const x=state.items[Number(card.dataset.itemIndex)];if(!x)continue;const rec=argusItemInfo(x);const visible=(argusInventoryCategory==='Todos'||(rec.category||'Geral')===argusInventoryCategory)&&argusInvNorm([x.name,rec.category,rec.note].join(' ')).includes(argusInvNorm(argusInventorySearch));card.hidden=!visible;if(visible)count++;}
+ for(const card of host.querySelectorAll('details[data-item-index]')){const x=state.items[Number(card.dataset.itemIndex)];if(!x)continue;const rec=argusItemInfo(x);const visible=((rec.category||'Equipamentos')===argusInventoryCategory)&&argusInvNorm([x.name,rec.category,rec.note].join(' ')).includes(argusInvNorm(argusInventorySearch));card.hidden=!visible;if(visible)count++;}
  for(const title of host.querySelectorAll('.argus-inv-group')){let n=title.nextElementSibling,visible=false;while(n&&!n.classList.contains('argus-inv-group')){if(!n.hidden)visible=true;n=n.nextElementSibling;}title.hidden=!visible;}
  const empty=q('argusInventoryEmpty');if(empty)empty.hidden=count!==0;
 }
@@ -2801,7 +2812,7 @@ function addArgusCatalogItem(rec){
  if(found)found.quantity=(Number(found.quantity)||0)+1;
  else state.items.push({...rec,catalogName:rec.name,quantity:1});
  if(!save()){if(found)found.quantity=oldQty;else state.items.pop();return;}
- items();itemCount.textContent=rec.name+' adicionado ao inventário.';
+ argusInventoryCategory=rec.category||'Equipamentos';argusInventorySearch='';items();itemCount.textContent=rec.name+' adicionado ao inventário.';
 }
 function drawArgusItemCatalog(){
  itemSource.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.source===itemSelectedSource)));itemCategories.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.argusItemCategory===itemCategory)));
@@ -2934,13 +2945,22 @@ body.nex-item-modal-open{overflow:hidden}
 .argus-item-edit-modal{width:min(520px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#201f20;color:white;border:1px solid #a92837;padding:18px;border-radius:4px}
 .argus-item-edit-modal::backdrop{background:#000b}.argus-item-edit-fields{display:grid;gap:12px;margin:14px 0}.argus-item-edit-fields label{display:grid;gap:5px}.argus-item-edit-fields input,.argus-item-edit-fields textarea{width:100%;box-sizing:border-box}.argus-item-edit-modal .nex-ref-actions{display:flex;justify-content:flex-end;gap:10px}
 </style><style id="argus-inventory-panel-v1">
-#sheetScreen #argusInventoryPanel{margin:12px 0;display:grid;gap:10px}
-#sheetScreen .argus-inv-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-#sheetScreen .argus-inv-metrics>div{background:#1b1b1f;border:1px solid #353238;border-top:2px solid #a92837;border-radius:7px;padding:10px;min-width:0;display:grid;gap:4px}
-#sheetScreen .argus-inv-metrics small{font-size:9px;letter-spacing:.5px;color:#bcb7bb;overflow-wrap:anywhere}
-#sheetScreen .argus-inv-metrics strong{font-size:21px;color:#fff}
-#sheetScreen .argus-inv-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:7px}
-#sheetScreen .argus-inv-controls>*{min-width:0;width:100%;box-sizing:border-box;background:#17171a;border:1px solid #39353a;border-radius:6px;padding:8px;color:#eee}
+html body #sheetScreen #argusInventoryPanel{margin:12px 0;display:grid;gap:8px;min-width:0}
+html body #sheetScreen .argus-inv-search-label{font-size:10px;font-weight:600;color:#bdb7ba;text-transform:uppercase;letter-spacing:.05em}
+html body #sheetScreen .argus-inv-search-field{display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid #393438;border-radius:5px;background:#111012;color:#bd5360;min-width:0}
+html body #sheetScreen .argus-inv-search-field:focus-within{border-color:#a92837}
+html body #sheetScreen .argus-inv-search-field svg{flex:none}
+html body #sheetScreen #argusInventorySearch{margin:0!important;padding:10px 0!important;width:100%!important;min-width:0!important;height:38px!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:12px!important;outline:none!important;color:#f4f1f3!important}
+html body #sheetScreen .argus-inv-summary{padding:10px;background:#181719;border:1px solid #393438;border-top:2px solid #a92837;border-radius:7px;box-sizing:border-box;min-width:0}
+html body #sheetScreen .argus-inv-metrics{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.4fr) minmax(0,.8fr);gap:8px}
+html body #sheetScreen .argus-inv-metrics>div{background:#111012;border:1px solid #343136;border-radius:5px;padding:9px 10px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
+html body #sheetScreen .argus-inv-metrics small{font-size:11px;color:#c6bec3;overflow-wrap:anywhere;font-weight:600}
+html body #sheetScreen .argus-inv-metrics strong{font-size:19px;line-height:1.15;color:#fff;overflow-wrap:anywhere}
+html body #sheetScreen .argus-inv-metrics .argus-inv-unknown{font-size:10px;line-height:1.3;font-weight:400;color:#b7adb3}
+html body #sheetScreen #inventory .argus-inv-tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+html body #sheetScreen #inventory .argus-inv-tabs button{flex:0 0 auto!important;max-width:100%;min-width:0;min-height:34px;padding:8px 11px!important;margin:0!important;border:1px solid #4a4248!important;border-radius:4px!important;background:#201e21!important;color:#d5cfd2!important;font-size:12px!important;font-weight:600;box-shadow:none!important;white-space:normal;line-height:1.2;cursor:pointer}
+html body #sheetScreen #inventory .argus-inv-tabs button.selected{background:#a92837!important;border-color:#a92837!important;color:#fff!important}
+html body #sheetScreen #inventory .argus-inv-tabs button:focus-visible{outline:2px solid #f1a6ad;outline-offset:2px}
 #sheetScreen #argusItems .argus-inv-group{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:#bdb5b8;margin:14px 0 6px}
 #sheetScreen #argusItems details.nex-ref-weapon[hidden],#sheetScreen .argus-inv-group[hidden],#sheetScreen #argusInventoryEmpty[hidden]{display:none!important}
 #sheetScreen #argusItems details.nex-ref-weapon{border-radius:7px!important}
@@ -2948,5 +2968,5 @@ body.nex-item-modal-open{overflow:hidden}
 #sheetScreen #argusItems .argus-inv-qty-actions{display:flex;align-items:center;gap:9px}
 #sheetScreen #argusItems .argus-inv-qty-actions button{min-width:26px;min-height:26px!important;border:1px solid #4a4147!important;border-radius:4px!important}
 #sheetScreen #argusInventoryEmpty{color:#aaa;text-align:center;padding:12px}
-@media(max-width:480px){#sheetScreen .argus-inv-controls{grid-template-columns:1fr}#sheetScreen .argus-inv-metrics>div{padding:7px}#sheetScreen .argus-inv-metrics strong{font-size:18px}}
+@media(max-width:480px){html body #sheetScreen .argus-inv-summary{padding:7px}html body #sheetScreen .argus-inv-metrics{gap:5px}html body #sheetScreen .argus-inv-metrics>div{padding:7px}html body #sheetScreen .argus-inv-metrics strong{font-size:16px}html body #sheetScreen #inventory .argus-inv-tabs button{font-size:11px!important;padding:7px 9px!important}}
 </style></body></html>
