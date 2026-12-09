@@ -163,7 +163,11 @@ h2{font-size:18px;font-weight:600;margin:22px 0 9px}.skills{display:grid;gap:6px
   #hero .portrait{width:96px!important;height:96px!important;min-width:96px!important;max-width:96px!important;min-height:96px!important;max-height:96px!important;flex-basis:96px!important}
 }
 </style><script src="./d20x-roll-popup.js?v=20261129rollfix1"></script>
-<style>body.d20x-shared-threat{background:transparent}.d20x-shared-threat .shell{padding:0 0 24px}.d20x-shared-threat [hidden]{display:none!important}.d20x-shared-threat .attributes{overflow-x:auto}@media(max-width:420px){.d20x-shared-threat .attributes{gap:3px}.d20x-shared-threat .attributes strong{font-size:22px}}</style></head>
+<style>body.d20x-shared-threat{background:transparent}.d20x-shared-threat .shell{padding:0 0 24px}.d20x-shared-threat [hidden]{display:none!important}.d20x-shared-threat .attributes{overflow-x:auto}@media(max-width:420px){.d20x-shared-threat .attributes{gap:3px}.d20x-shared-threat .attributes strong{font-size:22px}}</style><style>
+body.d20x-shared-threat .hero.argus-threat-hero-art{background-size:cover;background-position:center 45%;border-bottom:1px solid #a92837}
+body.d20x-shared-threat .hero.argus-threat-hero-art::before{background:linear-gradient(90deg,rgba(10,8,11,.88) 0%,rgba(10,8,11,.56) 48%,rgba(10,8,11,.15) 100%)}
+body.d20x-shared-threat .hero.argus-threat-hero-art h1,body.d20x-shared-threat .hero.argus-threat-hero-art .muted{text-shadow:0 1px 4px #000}
+</style></head>
 <body>
 <div class="shell">
 <nav class="threat-sheet-brand"><span class="brand">D20X</span></nav>
@@ -566,6 +570,26 @@ function renderSharedThreat(){
  const r=sharedRecord.record, system=sharedRecord.system;
  const value=v=>v==null?'':String(v), present=v=>v!==null&&v!==undefined&&v!=='';
  const title=$('hero');title.style.setProperty('--art','linear-gradient(110deg,#46131c,#151016)');
+ if(system==='Argus D20'){
+  const normalized=String(r.type||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const type=normalized==='humanoide-amaldicoada'?'humanoide-amaldicoado':normalized;
+  title.classList.add('argus-threat-hero');
+  title.dataset.argusType=type;
+  const applyBackground=link=>{
+   if(title.dataset.argusType!==type)return;
+   try{
+    for(const rule of Array.from(link.sheet?.cssRules||[])){
+     if(!rule.selectorText?.includes('[data-argus-type="'+type+'"]'))continue;
+     const art=rule.style?.getPropertyValue('--art').trim();
+     if(art){title.style.setProperty('--art',art);title.classList.add('argus-threat-hero-art');break;}
+    }
+   }catch(error){/* Preserve the default gradient if the stylesheet is unavailable. */}
+  };
+  let link=document.getElementById('argusSharedThreatBackgrounds');
+  if(!link){link=document.createElement('link');link.id='argusSharedThreatBackgrounds';link.rel='stylesheet';link.href='./argus-threat-backgrounds.css?v=20261209';link.addEventListener('load',()=>applyBackground(link),{once:true});document.head.append(link);}
+  else if(link.sheet)applyBackground(link);
+  else link.addEventListener('load',()=>applyBackground(link),{once:true});
+ }
  const photo=r.photo;if(typeof photo==='string'&&photo.length<2000000&&/^data:image\/(?:png|jpeg|webp);base64,/i.test(photo)){const wrap=document.createElement('div');wrap.className='portrait-switch';const p=document.createElement('div');p.className='portrait';const im=document.createElement('img');im.src=photo;im.alt='';p.append(im);wrap.append(p);title.prepend(wrap)}
  $('source').textContent=system;$('name').textContent=value(r.name)||'Sem nome';
  $('kind').textContent=[r.type,r.size].filter(present).join(' · ');
