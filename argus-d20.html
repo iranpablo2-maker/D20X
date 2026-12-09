@@ -2714,12 +2714,39 @@ function openArgusPowerCatalog(){
  const render=()=>{filters.replaceChildren();for(const cat of ['Poderes de classe','Poderes adicionais']){const b=btn(cat,()=>{category=cat;render()});b.classList.toggle('selected',cat===category);b.setAttribute('aria-pressed',String(cat===category));filters.append(b);}list.replaceChildren();const query=argusInvNorm(search.value);for(const rec of rows.filter(x=>x.argusCategory===category&&argusInvNorm([x.name,x.note,x.type].join(' ')).includes(query))){const card=standardCard(rec.name,rec.type);const count=state.argusPowers.filter(p=>(typeof p==='string'?p:p.name)===rec.name).length;const limit=rec.name==='Aumento de Crítico'?4:1;detail(card,[rec.cost?rec.cost+' PM':'',rec.bookText?'':rec.note]);if(rec.bookText){if(book.basePowers?.[rec.name])fullBookText(card,book.basePowers[rec.name]);else bookText(card,rec.bookText);}const add=btn(count>=limit?'Adicionado':'Adicionar',()=>{if(campaign&&!campaign.editable||count>=limit)return;state.argusPowers.push(rec.name);if(!save()){state.argusPowers.pop();return;}argusPowerFilter=category;powers();items();render();});add.classList.add('argus-power-add');add.disabled=count>=limit;card.append(add);list.append(card);}if(!list.children.length)list.append(el('p','Nenhum poder encontrado.'));};
  search.oninput=render;dialog.append(top,filters,search,list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});render();dialog.showModal();
 }
+const argusClassIcons={
+ 'Paladino':'M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6z M12 7v10 M8 11h8',
+ 'Bárbaro':'M4 3l8 8 M12 11l8 10 M3 5l4-3 5 2-1 5-4 3-5-5z M14 13l7-7 M15 3l5-1 3 5-3 5-5-5z',
+ 'Clérigo':'M12 3v14 M7 7h10 M8 21h8 M12 17v4 M4 13l2 2 M20 13l-2 2',
+ 'Exorcista':'M12 2l3 6 7 4-7 4-3 6-3-6-7-4 7-4z M12 9v6 M9 12h6',
+ 'Bardo':'M8 18V5l12-3v13 M8 9l12-3 M8 18c0 2-2 3-4 3s-3-1-3-2 2-3 4-3 3 1 3 2z M20 15c0 2-2 3-4 3s-3-1-3-2 2-3 4-3 3 1 3 2z',
+ 'Druida':'M20 3c-11 0-17 4-17 11 0 5 4 7 8 6 7-2 9-9 9-17z M3 21L15 9 M9 15v-5 M9 15h5',
+ 'Inventor':'M9 3h6l1 3 3 1 3 5-2 2v4l-5 3-3-1-3 1-5-3v-4l-2-2 3-5 3-1z M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
+ 'Feiticeiro':'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3z M20 2v4 M18 4h4',
+ 'Monge':'M12 22c-4-4-7-4-8-8l-1-5 3-1 2 4V4l3-1 1 9V3l3 1v8l1-7 3 1-1 9c0 3-2 5-6 7z',
+ 'Assassino':'M21 3L10 16l-4-4L21 3z M5 10l9 9 M8 15l-5 5 1 1 5-5',
+ 'Patrulheiro':'M5 3c12 2 12 16 0 18l5-9z M3 12h19 M18 8l4 4-4 4'
+};
+function argusClassIcon(name){const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const p=document.createElementNS(ns,'path');p.setAttribute('d',argusClassIcons[name]||'M12 2l10 10-10 10-10-10z');svg.append(p);return svg;}
+function openArgusClassCatalog(){
+ if(campaign&&!campaign.editable)return;
+ if(document.getElementById('argusClassDialog'))return;
+ const dialog=el('dialog');dialog.id='argusClassDialog';dialog.setAttribute('aria-labelledby','argusClassDialogTitle');
+ const head=el('div');head.className='argus-class-dialog-head';const title=el('strong','Escolher classe');title.id='argusClassDialogTitle';const close=btn('×',()=>dialog.close());close.setAttribute('aria-label','Fechar');head.append(title,close);
+ const grid=el('div');grid.className='argus-class-grid';grid.setAttribute('role','group');grid.setAttribute('aria-label','Classes disponíveis');
+ let pending=state.class;const confirm=btn('Confirmar classe',()=>{if(campaign&&!campaign.editable||!Object.hasOwn(C,pending))return;const picker=q('class');if(!picker)return;dialog.close();if(picker.value!==pending){picker.value=pending;picker.dispatchEvent(new Event('change',{bubbles:true}));}});
+ confirm.className='argus-class-confirm';const info=el('p');info.className='argus-class-choice-info';
+ function update(){for(const card of grid.children)card.setAttribute('aria-pressed',String(card.dataset.className===pending));info.textContent=C[pending]?.[5]||'';}
+ for(const name of Object.keys(C)){const card=btn('',()=>{pending=name;update()});card.className='argus-class-card';card.dataset.className=name;card.dataset.current=String(name===state.class);card.append(argusClassIcon(name),el('span',name));grid.append(card);}
+ dialog.append(head,grid,info,confirm);document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();q('argusClassOpen')?.focus()},{once:true});dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});update();dialog.showModal();
+}
 function powers(){
  const host=q('argusPowers');const classPicker=q('class');const opened=new Set([...host.querySelectorAll('details[open] > summary > strong')].map(n=>n.textContent));host.replaceChildren();
  const toolbar=el('div');toolbar.className='argus-power-toolbar';toolbar.append(el('strong','Habilidades'));const add=btn('Adicionar',openArgusPowerCatalog);add.classList.add('argus-power-add');add.disabled=!!campaign&&!campaign.editable;toolbar.append(add);host.append(toolbar);
  const classSummary=el('div');classSummary.className='argus-class-summary';
- const top=el('span');top.className='argus-class-summary-top';const classLabel=el('label','CLASSE DO PERSONAGEM');classLabel.htmlFor='class';top.append(classLabel);const badge=el('span','NÍVEL '+state.argusLevel);badge.className='argus-class-level';top.append(badge);
- const name=el('div');name.className='argus-class-picker-row';classPicker.classList.add('argus-class-picker');classPicker.value=state.class;classPicker.disabled=!!campaign&&!campaign.editable;name.append(classPicker);
+ const top=el('span');top.className='argus-class-summary-top';const classLabel=el('span','CLASSE DO PERSONAGEM');top.append(classLabel);const badge=el('span','NÍVEL '+state.argusLevel);badge.className='argus-class-level';top.append(badge);
+ const name=el('div');name.className='argus-class-picker-row';classPicker.classList.add('argus-class-picker');classPicker.value=state.class;classPicker.hidden=true;classPicker.disabled=!!campaign&&!campaign.editable;name.append(classPicker);
+ const classOpen=btn('',openArgusClassCatalog);classOpen.id='argusClassOpen';classOpen.setAttribute('aria-haspopup','dialog');classOpen.setAttribute('aria-label','Escolher classe: '+state.class);classOpen.disabled=!!campaign&&!campaign.editable;classOpen.append(argusClassIcon(state.class),el('span',state.class||'Escolher classe'));const chevron=el('span','⌄');chevron.className='argus-class-chevron';chevron.setAttribute('aria-hidden','true');classOpen.append(chevron);name.append(classOpen);
  const track=el('span');track.className='argus-class-progress';track.setAttribute('aria-label','Nível '+state.argusLevel+' de 8');for(let n=1;n<=8;n++){const step=el('span',String(n));step.className=n<=state.argusLevel?'reached':'';track.append(step);}classSummary.append(top,name,track);host.append(classSummary);
  const tabs=el('div');tabs.className='argus-power-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Categorias de habilidades');host.append(tabs);
  const cards=el('div');cards.className='argus-power-cards';
@@ -3072,14 +3099,36 @@ html body #sheetScreen #argusPowers [hidden]{display:none!important}
 .argus-power-catalog .argus-power-add:disabled{opacity:.5}
 @media(max-width:480px){html body #sheetScreen #argusPowers .argus-power-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}html body #sheetScreen #argusPowers .argus-power-tabs button{font-size:10px!important;padding:6px 4px!important}}
 </style><style id="argus-identity-three-fields">
-html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(25px,auto));align-self:center;row-gap:8px;min-width:0}
-html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity #nex216OriginCell{grid-column:1/-1!important;grid-row:2!important}
-html body #sheetScreen #argusPowers .argus-class-summary-top label{font-size:10px!important;letter-spacing:.06em;color:#e7e2e4!important;font-weight:700!important;margin:0!important}
-html body #sheetScreen #argusPowers .argus-class-picker-row{position:relative;display:flex;align-items:center;gap:7px;min-width:0;width:100%}
-html body #sheetScreen #argusPowers .argus-class-picker-row::before{content:'◇';color:#a92837;font-size:16px;flex:none}
-html body #sheetScreen #argusPowers select#class.argus-class-picker{appearance:none!important;-webkit-appearance:none!important;background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23a92837' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 5px center / 12px 12px!important;color:#fff!important;font-size:14px!important;font-weight:700!important;width:100%!important;min-width:0!important;max-width:100%!important;border:0!important;border-radius:0!important;padding:3px 23px 3px 0!important;min-height:28px!important;margin:0!important;box-shadow:none!important;cursor:pointer}
-html body #sheetScreen #argusPowers select#class.argus-class-picker option{background:#171519;color:#fff}
-html body #sheetScreen #argusPowers select#class.argus-class-picker:focus-visible{outline:1px solid #a92837;outline-offset:1px}
+html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-fields{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:minmax(32px,auto)!important;align-self:center;align-items:center;column-gap:18px;row-gap:0;min-width:0}
+html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity #nex216NameCell{grid-column:1!important;grid-row:1!important}
+html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity #nex216PlayerCell{grid-column:2!important;grid-row:1!important}
+html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity #nex216OriginCell{grid-column:3!important;grid-row:1!important}
+html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-field{grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:none!important;gap:7px!important;align-items:center}
+html body #sheetScreen #argusPowers .argus-class-summary{gap:2px!important;padding:4px 7px!important;border-radius:6px!important}
+html body #sheetScreen #argusPowers .argus-class-summary-top{font-size:10px!important}
+html body #sheetScreen #argusPowers .argus-class-picker-row{position:relative;display:flex;align-items:center;min-width:0;width:100%}
+html body #sheetScreen #argusPowers select#class{display:none!important}
+html body #sheetScreen #argusClassOpen{display:flex!important;align-items:center;gap:5px;width:100%!important;min-width:0;min-height:23px;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;text-align:left;font-size:12px!important;font-weight:700!important;cursor:pointer}
+html body #sheetScreen #argusClassOpen svg{width:16px;height:16px;color:#a92837;flex:none}
+html body #sheetScreen #argusClassOpen>span:not(.argus-class-chevron){min-width:0;overflow-wrap:anywhere}
+html body #sheetScreen #argusClassOpen .argus-class-chevron{margin-left:auto;color:#a92837;font-size:17px;line-height:1}
+html body #sheetScreen #argusPowers .argus-class-progress{gap:4px;margin-top:1px}
+html body #sheetScreen #argusPowers .argus-class-progress>span{font-size:8px;padding-top:1px;line-height:1.2}
+#argusClassDialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100vw - 24px));max-height:85dvh;overflow:auto;box-sizing:border-box;background:#151416;color:#eee;border:1px solid #a92837;border-radius:12px;padding:12px;box-shadow:0 16px 50px #000b}
+#argusClassDialog:not([open]){display:none!important}
+#argusClassDialog::backdrop{background:#090b0db8}
+#argusClassDialog .argus-class-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:14px}
+#argusClassDialog .argus-class-dialog-head button{border:0!important;background:transparent!important;color:#d76876!important;font-size:22px!important;line-height:1;padding:4px 7px!important;cursor:pointer}
+#argusClassDialog .argus-class-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#argusClassDialog .argus-class-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:65px;padding:6px 4px!important;min-width:0;border:1px solid #3c353a!important;border-radius:9px;background:#201e21!important;color:#eee!important;font-size:11px!important;font-weight:600;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#argusClassDialog .argus-class-card svg{width:22px;height:22px;color:#a92837;flex:none}
+#argusClassDialog .argus-class-card:hover,#argusClassDialog .argus-class-card[aria-pressed=true]{border-color:#a92837!important;background:#2d171c!important}
+#argusClassDialog .argus-class-card[aria-pressed=true]{box-shadow:inset 0 0 0 1px #a92837}
+#argusClassDialog .argus-class-card[data-current=true]::after{content:'✓';position:absolute;top:5px;right:7px;color:#d76876}
+#argusClassDialog .argus-class-choice-info{font-size:11px;text-align:center;color:#bdb3b8;margin:8px 0 0;min-height:15px}
+#argusClassDialog .argus-class-confirm{width:100%!important;min-height:34px;border:1px solid #a92837!important;border-radius:7px;background:#a92837!important;color:#fff!important;font-size:12px!important;font-weight:650;margin-top:8px;cursor:pointer}
+#argusClassDialog button:focus-visible,html body #sheetScreen #argusClassOpen:focus-visible{outline:2px solid #d76876;outline-offset:2px}
+@media(max-width:850px){html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-fields{column-gap:9px}html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-field{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:3px!important}}
 @media(max-width:600px){
  html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-fields{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(3,minmax(25px,auto))!important;row-gap:6px;grid-row:1!important}
  html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity #nex216NameCell{grid-column:1!important;grid-row:1!important}
@@ -3088,4 +3137,5 @@ html body #sheetScreen #argusPowers select#class.argus-class-picker:focus-visibl
  html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-field{grid-template-columns:76px minmax(0,1fr)!important;grid-template-rows:none!important;gap:5px!important}
  html body:not(.nex-vtt-sheet-overlay) #sheetScreen section.nex216-identity .nex216-field :is(input,select){height:24px!important;min-height:24px!important;max-height:24px!important}
 }
+@media(max-width:320px){#argusClassDialog .argus-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></body></html>
