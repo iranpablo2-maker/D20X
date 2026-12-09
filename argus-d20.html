@@ -2607,7 +2607,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 </aside>
 <section class="col middle nexv16-skills"><div class="panel-head"><h2>✧ Perícias</h2><span class="hint">DADOS · BÔNUS · TREINO · OUTROS</span></div><div class="nexv16-table-scroll"><div id="nexSkillRollResult" class="nex-skill-roll-result" role="status" aria-live="polite" hidden></div><div id="skillsList" class="skills-list"></div></div><p class="hint nexv16-footnote">Treinamento: +3 · +5 · +7</p></section>
 <main class="col right"><nav class="tabs" aria-label="Abas da ficha"><button class="tab" data-tab="attacks">Combate</button><button class="tab active" data-tab="overview">Habilidades</button><button class="tab ritual-tab" data-tab="rituals">Magias</button><button class="tab" data-tab="casting">Conjurar</button><button class="tab" data-tab="inventory">Inventário</button><button class="tab" data-tab="extras">Extras</button><button class="tab" data-tab="notes">Descrição</button></nav>
-<section class="view active" id="overview"><div class="right-head"><strong>Habilidades</strong></div><div id="argusPowers"></div></section>
+<section class="view active" id="overview"><div id="argusPowers"></div></section>
 <section class="view" id="attacks"><div id="argusCombat"></div></section>
 <section class="view" id="inventory"><div class="right-head"><strong>Inventário</strong><button class="btn primary" id="argusAddItem">Adicionar</button></div><div id="argusInventoryPanel"></div><div id="argusItems"></div></section>
 <section class="view" id="extras"><div id="argusExtras"></div></section><section class="view" id="notes"><div class="stack"><div class="field"><label for="appearance">Aparência</label><textarea id="appearance" data-field="appearance" rows="3" placeholder="Descrição física e características do personagem"></textarea></div><div class="field"><label for="personality">Personalidade</label><textarea id="personality" data-field="personality" rows="3" placeholder="Traços, personalidade e ideais"></textarea></div><div class="field"><label for="objective">Objetivo</label><textarea id="objective" data-field="objective" rows="3" placeholder="Qual é o objetivo do personagem?"></textarea></div><div class="field"><label for="backstory">História do personagem</label><textarea id="backstory" data-field="backstory" rows="6"></textarea></div><div class="field"><label for="notesText">Anotações</label><textarea id="notesText" data-field="notes" rows="5"></textarea></div></div></section>
@@ -2704,12 +2704,43 @@ function conditionPenalty(k,n){const names=bookState().conditions.map(x=>x.name)
 function damageBook(n){const x=bookState();n=Math.max(0,Math.trunc(Number(n)||0));const ve=Math.min(x.ve||0,n);x.ve=(x.ve||0)-ve;n-=ve;if(n&&state.pvCurrent===0){x.fail=Math.min(3,(x.fail||0)+1);x.stable=false;}state.pvCurrent=Math.max(0,state.pvCurrent-n);if(state.pvCurrent===0&&x.fail>=3)x.stable=false;stats();save();}
 function extras(){const host=q('argusExtras');if(host)host.replaceChildren();}
 
-function powers(){
- const host=q('argusPowers');host.replaceChildren(el('h3','Habilidade de classe'));classCard(host);host.append(el('h3','Habilidades da espécie'));speciesCard(host);host.append(el('h3','Poderes de classe'));
+function argusPowerRows(){
  const base=Object.entries({"Aumento de Crítico":"Reduz taxa crítica em 2 na primeira escolha e 1 nas três seguintes.","Senso de Poder":"+3 dano corpo a corpo com metade ou menos dos PV máximos (convenção).","Habilidade de Poder Favorita":"Uma habilidade escolhida custa 1 PM a menos; custo mínimo a definir.","Proficiência em Armas Pesadas":"Remove -2d20 com armas pesadas; FOR 3, ou 2 para Bárbaro.","Proficiência em Armadura Pesada":"Remove -2d20 em VEL por armadura pesada.","Organizado":"Reduz 0,5 espaço de objeto; escopo conforme mesa.","Saque Rápido":"VEL 2; sacar, guardar ou recarregar como ação livre uma vez por turno.","Ambidestro":"Ataques com duas mãos sofrem -1d20.","Golpe Pesado":"FOR 2; soma FOR ao dano corpo a corpo; interação com dano-base a decidir.","Imitação":"Consultar regra específica do livro."}).map(([name,note])=>({name,note,type:'Livro-base',bookText:book.basePowers?.[name]?.text,bookPage:book.basePowers?.[name]?.page}));
- const rows=[...base,...supplement.powers.filter(x=>!base.some(b=>b.name===x.name))];
-
- state.argusPowers.forEach((p,i)=>{const name=typeof p==='string'?p:p.name,entry=findEntry(rows,name);const card=standardCard(name,entry?.type||'Poder');if(entry){detail(card,[entry.type+(entry.cost?' · '+entry.cost+' PM':''),entry.bookText?'':entry.note]);if(entry.bookText){if(book.basePowers?.[name])fullBookText(card,book.basePowers[name]);else bookText(card,entry.bookText);}if(entry.cost)card.append(btn('Ativar · '+entry.cost+' PM',()=>{if(entry.name==='Fôlego Renovado'&&bookState().effects['Poder: Fôlego Renovado'])return toast('Já usado nesta cena');if(payMana(entry.cost)){if(entry.name==='Fôlego Renovado'){state.pvCurrent=Math.min(max().pv,state.pvCurrent+5);stats();}recordEffect('Poder: '+entry.name,entry.note||'Ativado');powers();}}))}card.append(btn('Remover',()=>{state.argusPowers.splice(i,1);save();powers();items()}));host.append(card)})
+ return [...base.map(x=>({...x,argusCategory:'Poderes de classe'})),...supplement.powers.filter(x=>!base.some(b=>b.name===x.name)).map(x=>({...x,argusCategory:'Poderes adicionais'}))];
+}
+let argusPowerFilter='Todos';
+function openArgusPowerCatalog(){
+ if(campaign&&!campaign.editable)return;
+ const rows=argusPowerRows(),dialog=el('dialog');dialog.className='argus-power-catalog';dialog.setAttribute('aria-label','Adicionar poder');
+ const top=el('div');top.className='argus-power-catalog-head';top.append(el('strong','Adicionar poder'),btn('×',()=>dialog.close()));
+ const filters=el('div');filters.className='argus-power-catalog-tabs';const search=el('input');search.type='search';search.placeholder='Buscar poder...';search.setAttribute('aria-label','Buscar poder');
+ const list=el('div');list.className='argus-power-catalog-list';let category=['Poderes de classe','Poderes adicionais'].includes(argusPowerFilter)?argusPowerFilter:'Poderes de classe';
+ const render=()=>{filters.replaceChildren();for(const cat of ['Poderes de classe','Poderes adicionais']){const b=btn(cat,()=>{category=cat;render()});b.classList.toggle('selected',cat===category);b.setAttribute('aria-pressed',String(cat===category));filters.append(b);}list.replaceChildren();const query=argusInvNorm(search.value);for(const rec of rows.filter(x=>x.argusCategory===category&&argusInvNorm([x.name,x.note,x.type].join(' ')).includes(query))){const card=standardCard(rec.name,rec.type);const count=state.argusPowers.filter(p=>(typeof p==='string'?p:p.name)===rec.name).length;const limit=rec.name==='Aumento de Crítico'?4:1;detail(card,[rec.cost?rec.cost+' PM':'',rec.bookText?'':rec.note]);if(rec.bookText){if(book.basePowers?.[rec.name])fullBookText(card,book.basePowers[rec.name]);else bookText(card,rec.bookText);}const add=btn(count>=limit?'Adicionado':'Adicionar',()=>{if(campaign&&!campaign.editable||count>=limit)return;state.argusPowers.push(rec.name);if(!save()){state.argusPowers.pop();return;}argusPowerFilter=category;powers();items();render();});add.classList.add('argus-power-add');add.disabled=count>=limit;card.append(add);list.append(card);}if(!list.children.length)list.append(el('p','Nenhum poder encontrado.'));};
+ search.oninput=render;dialog.append(top,filters,search,list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});render();dialog.showModal();
+}
+function powers(){
+ const host=q('argusPowers');const opened=new Set([...host.querySelectorAll('details[open] > summary > strong')].map(n=>n.textContent));host.replaceChildren();
+ const toolbar=el('div');toolbar.className='argus-power-toolbar';toolbar.append(el('strong','Habilidades'));const add=btn('Adicionar',openArgusPowerCatalog);add.classList.add('argus-power-add');add.disabled=!!campaign&&!campaign.editable;toolbar.append(add);host.append(toolbar);
+ const classSummary=el('button');classSummary.type='button';classSummary.className='argus-class-summary';classSummary.setAttribute('aria-label','Ver habilidades da classe '+state.class);
+ const top=el('span');top.className='argus-class-summary-top';top.append(el('span','CLASSE DO PERSONAGEM'));const badge=el('span','NÍVEL '+state.argusLevel);badge.className='argus-class-level';top.append(badge);
+ const name=el('span',state.class);name.className='argus-class-name';
+ const track=el('span');track.className='argus-class-progress';track.setAttribute('aria-label','Nível '+state.argusLevel+' de 8');for(let n=1;n<=8;n++){const step=el('span',String(n));step.className=n<=state.argusLevel?'reached':'';track.append(step);}classSummary.append(top,name,track);host.append(classSummary);
+ const tabs=el('div');tabs.className='argus-power-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Categorias de habilidades');host.append(tabs);
+ const cards=el('div');cards.className='argus-power-cards';
+ const classGroup=el('div');classCard(classGroup);for(const card of classGroup.children){card.dataset.argusPowerCategory='Classe';card.open=opened.has(card.querySelector('summary strong')?.textContent);cards.append(card);}
+ const raceGroup=el('div');speciesCard(raceGroup);for(const card of [...raceGroup.children]){card.dataset.argusPowerCategory='Raça';card.open=opened.has(card.querySelector('summary strong')?.textContent);cards.append(card);}
+ const rows=argusPowerRows();const savedGroup=el('div');
+ {
+ const host=savedGroup;
+ state.argusPowers.forEach((p,i)=>{const name=typeof p==='string'?p:p.name,entry=findEntry(rows,name);const card=standardCard(name,entry?.type||'Poder');card.dataset.argusPowerCategory=entry?.argusCategory||'Poderes de classe';if(entry){detail(card,[entry.type+(entry.cost?' · '+entry.cost+' PM':''),entry.bookText?'':entry.note]);if(entry.bookText){if(book.basePowers?.[name])fullBookText(card,book.basePowers[name]);else bookText(card,entry.bookText);}if(entry.cost)card.append(btn('Ativar · '+entry.cost+' PM',()=>{if(entry.name==='Fôlego Renovado'&&bookState().effects['Poder: Fôlego Renovado'])return toast('Já usado nesta cena');if(payMana(entry.cost)){if(entry.name==='Fôlego Renovado'){state.pvCurrent=Math.min(max().pv,state.pvCurrent+5);stats();}recordEffect('Poder: '+entry.name,entry.note||'Ativado');powers();}}))}card.append(btn('Remover',()=>{if(campaign&&!campaign.editable)return;const removed=state.argusPowers.splice(i,1);if(!save()){state.argusPowers.splice(i,0,...removed);return;}powers();items()}));host.append(card)})
+ }
+ for(const card of [...savedGroup.children]){card.open=opened.has(card.querySelector('summary strong')?.textContent);cards.append(card);}
+ const categories=['Todos','Classe','Raça','Poderes de classe','Poderes adicionais'];
+ const empty=el('p','Nenhuma habilidade nesta categoria.');empty.className='argus-power-empty';host.append(cards,empty);
+ function filter(category){argusPowerFilter=category;let visible=0;for(const card of cards.children){card.hidden=category!=='Todos'&&card.dataset.argusPowerCategory!==category;if(!card.hidden)visible++;}empty.hidden=visible>0;for(const b of tabs.children){const selected=b.dataset.category===category;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));}}
+ for(const category of categories){const tab=btn(category,()=>filter(category));tab.dataset.category=category;tabs.append(tab);}
+ classSummary.onclick=()=>{filter('Classe');const first=cards.querySelector('[data-argus-power-category="Classe"]');if(first)first.open=!first.open;};
+ filter(argusPowerFilter);
 }
 function magic(){
  const host=q('argusMagic'),cast=q('argusCasting');host.replaceChildren(el('h2','Magias'));cast.replaceChildren(el('h2','Conjurar'));
@@ -3010,4 +3041,39 @@ html body #sheetScreen #inventory .argus-inv-tabs button:focus-visible{outline:2
 </style><style id="argus-identity-black">
 html body #sheetScreen section.nex216-identity{background:#000!important;background-image:none!important}
 html body #sheetScreen section.nex216-identity #portraitPreview{background-color:#000!important}
+</style><style id="argus-ability-categories">
+html body #sheetScreen #argusPowers{display:grid;gap:7px;min-width:0}
+html body #sheetScreen #argusPowers .argus-power-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:1px}
+html body #sheetScreen #argusPowers .argus-power-toolbar>strong{font-size:13px;color:#e7e2e4}
+html body #sheetScreen #argusPowers .argus-power-add,.argus-power-catalog .argus-power-add{background:#a92837!important;border:1px solid #a92837!important;color:#fff!important;border-radius:4px!important;padding:8px 12px!important;font-size:12px!important}
+html body #sheetScreen #argusPowers .argus-class-summary{display:flex!important;flex-direction:column;gap:4px;text-align:left;padding:7px 8px!important;width:100%!important;min-width:0;background:#000!important;border:1px solid #41383e!important;border-radius:5px!important;color:#fff!important}
+html body #sheetScreen .argus-class-summary-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:.06em}
+html body #sheetScreen .argus-class-level{color:#d76876;background:#231419;border:1px solid #62303b;padding:2px 5px;border-radius:5px;letter-spacing:0;font-size:10px}
+html body #sheetScreen .argus-class-name{font-size:14px;font-weight:700;line-height:1.2}
+html body #sheetScreen .argus-class-name::before{content:'◇';color:#a92837;margin-right:6px}
+html body #sheetScreen .argus-class-progress{width:100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;text-align:center;margin-top:2px}
+html body #sheetScreen .argus-class-progress>span{border-top:2px solid #433238;color:#a89da3;padding-top:2px;font-size:9px}
+html body #sheetScreen .argus-class-progress>span.reached{border-color:#a92837;color:#d76876}
+html body #sheetScreen #argusPowers .argus-power-tabs,.argus-power-catalog-tabs{display:flex!important;flex-wrap:wrap;gap:5px;align-items:stretch}
+html body #sheetScreen #argusPowers .argus-power-tabs button,.argus-power-catalog-tabs button{flex:1 1 auto;min-width:0;white-space:normal;min-height:32px;padding:6px 8px!important;background:#201e21!important;border:1px solid #4a4248!important;border-radius:4px!important;font-size:11px!important;color:#e2dce0!important;text-align:center;line-height:1.2}
+html body #sheetScreen #argusPowers .argus-power-tabs button.selected,.argus-power-catalog-tabs button.selected{background:#a92837!important;border-color:#a92837!important;color:#fff!important}
+html body #sheetScreen #argusPowers .argus-power-cards{display:grid;gap:5px}
+html body #sheetScreen #argusPowers .argus-power-cards .argus-card,.argus-power-catalog .argus-card{margin:0!important;padding:0!important;background:#151416!important;border:1px solid #312d31!important;border-radius:4px!important;overflow:hidden}
+html body #sheetScreen #argusPowers .argus-power-cards .argus-card>summary,.argus-power-catalog .argus-card>summary{display:flex!important;align-items:center;gap:8px;list-style:none;cursor:pointer;background:#1c1b1d!important;padding:10px 12px!important;min-height:35px;color:#f1eced!important}
+html body #sheetScreen #argusPowers .argus-card>summary::-webkit-details-marker,.argus-power-catalog .argus-card>summary::-webkit-details-marker{display:none}
+html body #sheetScreen #argusPowers .argus-card>summary::before,.argus-power-catalog .argus-card>summary::before{content:'';display:block;flex:0 0 7px;height:7px;border-right:2px solid #a92837;border-bottom:2px solid #a92837;transform:rotate(45deg);margin:0 4px 3px 0}
+html body #sheetScreen #argusPowers .argus-card[open]>summary::before,.argus-power-catalog .argus-card[open]>summary::before{transform:rotate(225deg);margin-top:5px}
+html body #sheetScreen #argusPowers .argus-card>summary>strong,.argus-power-catalog .argus-card>summary>strong{font-size:13px;min-width:0;overflow-wrap:anywhere}
+html body #sheetScreen #argusPowers .argus-card>summary>small,.argus-power-catalog .argus-card>summary>small{margin-left:auto;white-space:normal;text-align:right;color:#ba9fa7;font-size:10px}
+html body #sheetScreen #argusPowers .argus-card>:not(summary),.argus-power-catalog .argus-card>:not(summary){margin:8px 10px!important;max-width:calc(100% - 20px)}
+html body #sheetScreen #argusPowers .argus-power-empty{color:#aaa;font-size:12px;text-align:center;padding:12px}
+html body #sheetScreen #argusPowers [hidden]{display:none!important}
+.argus-power-catalog{width:min(540px,calc(100vw - 24px));max-height:85vh;overflow:auto;background:#151416;color:#f1eced;border:1px solid #4a4248;border-radius:9px;padding:13px;box-sizing:border-box}
+.argus-power-catalog::backdrop{background:#000b}
+.argus-power-catalog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.argus-power-catalog-head button{font-size:18px;color:white;background:#201e21;border:1px solid #4a4248;border-radius:4px}
+.argus-power-catalog>input{width:100%;box-sizing:border-box;margin:8px 0;background:#111012;color:#fff;border:1px solid #4a4248;border-radius:5px;padding:8px}
+.argus-power-catalog-list{display:grid;gap:5px}
+.argus-power-catalog .argus-power-add:disabled{opacity:.5}
+@media(max-width:480px){html body #sheetScreen #argusPowers .argus-power-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}html body #sheetScreen #argusPowers .argus-power-tabs button{font-size:10px!important;padding:6px 4px!important}}
 </style></body></html>
