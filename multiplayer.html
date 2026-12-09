@@ -2952,7 +2952,7 @@ html.nex-embedded main{max-width:100%;padding:10px 12px 28px}
 </style>
 <link rel="stylesheet" href="./d20x-tabletop-mobile-20261123.css?v=20261123mobile2">
 <script defer src="./d20x-logo-display.js?v=20261126originalHD"></script>
-</head>
+<script src="./d20x-systems.js?v=20261209menu"></script></head>
 <body>
 <script>
 if(new URLSearchParams(location.search).get('integrado')==='1'){
@@ -3373,7 +3373,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
  }
  function openManualCampaignSheet(sheet){
   const data=sheet.fullSheet,system=campaignSheetSystem(sheet),dialog=$('nexCampaignSheetDialog'),body=$('nexCampaignSheetBody');
-  if(!data||typeof data!=='object'||!['Assimilação','Sacramento','Argus D20'].includes(system)){notice('Ficha deste sistema indisponível.');return;}
+  if(!data||typeof data!=='object'||!window.D20XSystems.names().slice(1).includes(system)){notice('Ficha deste sistema indisponível.');return;}
   const canEdit=gm||assignedTo(sheet,uid),openedRoom=roomId,openedUser=uid;
   $('nexCampaignSheetTitle').textContent=(sheet.name||'Personagem')+' · '+system;body.replaceChildren();
   // Mantém a ficha fora dos painéis ocultos do Tabletop, dentro da própria sala.
@@ -3752,7 +3752,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    try{window.parent.postMessage({type:'nex-campaign-view',mode},location.origin);}catch(error){}
   }
  }
- const campaignSystems=["Ordem Paranormal","Assimilação","Sacramento","Argus D20"]; let campaignSystemFilter=campaignSystems[0];
+ const campaignSystems=window.D20XSystems.names();const systemSelect=document.getElementById("campaignSystemOnline");for(const name of campaignSystems)if(!Array.from(systemSelect.options).some(o=>o.value===name))systemSelect.add(new Option(name,name)); let campaignSystemFilter=campaignSystems[0];
  window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="d20x-campaign-system")return;const selected=event.data.system;if(!campaignSystems.includes(selected))return;campaignSystemFilter=selected;renderLibrary();});
  function renderLibrary(){
   const all=new Map();
