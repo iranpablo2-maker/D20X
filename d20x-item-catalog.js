@@ -217,14 +217,16 @@ modal.innerHTML='<section class="nex-item-dialog" role="dialog" aria-modal="true
 document.body.appendChild(modal);
 const search=by('nexItemModalSearch'),results=by('nexItemModalResults');
 let selectedSource='Itens',selected='Armas',selectedCursed='Todos',lastFocus=null,renderedItems=[];
+const accessorySkillItem=i=>i.section==='Geral'&&/^(utensilio|vestimenta)$/.test(norm(i.name));
+const accessorySkills=()=>SKILL_DATA.map(([name])=>name).filter(name=>!['Luta','Pontaria'].includes(name));
 function render(){
  modal.querySelectorAll('[data-source]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.source===selectedSource)));
  modal.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.cat===selected)));
  modal.querySelector('.nex-item-cursed-filters').hidden=selected!==cursedSection;
  modal.querySelectorAll('[data-cursed]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.cursed===selectedCursed)));
- const term=norm(search.value.trim()).replace(/soco ingles/g,'soqueira');
+ const term=norm(search.value.trim());
  const visible=selectedSource==='Itens'?items:homebrewItems();
- const list=visible.filter(i=>catalogSection(i)===selected&&(selected!==cursedSection||selectedCursed==='Todos'||cursedGroup(i)===selectedCursed)&&norm([i.name,i.description,i.subtitle,i.source,...i.stats.map(s=>s.join(' '))].join(' ')).includes(term));
+ const list=visible.filter(i=>catalogSection(i)===selected&&(selected!==cursedSection||selectedCursed==='Todos'||cursedGroup(i)===selectedCursed)&&norm([i.name,norm(i.name)==='soqueira'?'Soco Inglês':'',i.description,i.subtitle,i.source,...i.stats.map(s=>s.join(' '))].join(' ')).includes(term));
  renderedItems=list;
  const countLabel=by('nexItemCatalogCount');
  if(countLabel)countLabel.textContent=list.length+' '+(list.length===1?'item encontrado':'itens encontrados')+' em '+(selected===cursedSection&&selectedCursed!=='Todos'?selectedCursed:selected)+' · '+selectedSource;
@@ -238,9 +240,10 @@ function render(){
    const blockedByTier=window.NEX_CARRY && !window.NEX_CARRY.isMundane() && window.NEX_CARRY.tier(preview)>0 && (window.NEX_CARRY.prestige().limits[window.NEX_CARRY.tier(preview)-1]||0)<=0;
    return '<article class="nex-item-card" data-item-index="'+index+'"><div class="nex-item-card-header">'+
    '<button type="button" class="nex-item-expand" data-expand="'+index+'" aria-expanded="false" aria-label="Detalhes do item">⌄</button>'+
-   '<div><span class="nex-item-name">'+escape(item.name)+'</span><span class="nex-item-desc">'+escape(item.subtitle||item.source||'Item')+' · '+escape(item.source||'')+'</span>'+ 
+   '<div><span class="nex-item-name">'+escape(norm(item.name)==='soqueira'?'Soco Inglês (Soqueira)':item.name)+'</span><span class="nex-item-desc">'+escape(item.subtitle||item.source||'Item')+' · '+escape(item.source||'')+'</span>'+ 
    '<div class="nex-item-meta">'+(item.stats.length?item.stats.map(m=>'<span><b>'+escape(m[0])+':</b> '+escape(m[1])+'</span>').join(''):'<span><b>Espaços:</b> '+item.spaces+'</span>')+'</div></div>'+
    '<button type="button" class="nex-item-plus" data-add="'+index+'" '+(blocked?'disabled title="'+(item.missingParameters?'Categoria ou espaços a conferir':lacksProficiency?(itemProficiency.required?'Exige proficiência: '+itemProficiency.required:'Proficiência da arma não cadastrada'):(blockedByTier?'Categoria indisponível nesta patente':'Limite de categoria ou carga atingido'))+'"':'')+' aria-label="'+(blocked?'Bloqueado: ':'Adicionar ')+escape(item.name)+'">'+(blocked?'<svg class="nex-lock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':'+')+'</button></div>'+
+   (accessorySkillItem(item)?'<label style="display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap">Perícia <select data-accessory-skill required style="flex:1;min-width:120px;background:#191c21;color:inherit;border:1px solid #a92837;border-radius:4px;padding:6px"><option value="">Selecionar perícia</option>'+accessorySkills().map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label>':'')+
    '<div class="nex-item-detail" hidden><div class="nex-item-detail-source">Fonte: '+escape(itemPublication(item))+'</div><div>'+escape(selectedSource==='Itens'?(window.NEX_BASIC_ITEM_SUMMARY?.(item)||window.NEX_COMPACT_ABILITY_TEXT?.(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')?.summary||(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')):(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.'))+'</div>'+(selectedSource==='Itens'?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+(window.NEX_LOCAL_RULE_NOTE?.('item:'+String(item.source||'')+'|'+item.name,escape)||'')+'</div></article>';
  }).join(''):'<div class="nex-item-empty">'+(selectedSource==='Itens Homebrew'?'Nenhum item homebrew nesta categoria. Cadastre um na biblioteca Homebrew.':'Nenhum item encontrado nesta categoria.')+'</div>';
 }
@@ -248,6 +251,9 @@ function open(){lastFocus=document.activeElement;selectedSource='Itens';selected
 function close(){modal.hidden=true;document.body.classList.remove('nex-item-modal-open');lastFocus?.focus?.();}
 function add(index){
  const item=renderedItems[index];if(!item)return;
+ const skillControl=results.querySelector('[data-item-index="'+index+'"] [data-accessory-skill]');
+ const accessorySkill=accessorySkillItem(item)?String(skillControl?.value||''):'';
+ if(accessorySkillItem(item)&&!accessorySkills().includes(accessorySkill)){toast('Escolha a perícia antes de adicionar.');skillControl?.focus();return;}
  if(item.missingParameters){toast('Categoria ou espaços não cadastrados. Confira a publicação antes de adicionar.');return;}
  const requirement=weaponTraining(item);
  if(item.section==='Armas'&&!requirement.allowed){
@@ -270,9 +276,10 @@ function add(index){
    range:getStat('Alcance')||'—',tier:getStat('Categoria')||'0',upgrades:'',
    description:String(item.description||''),image:'',catalogSource:String(item.source||''),catalogSection:String(item.section||'')
  };
+ if(accessorySkill)nexInfo.accessorySkill=accessorySkill;
  const gd=item.grenadeDefinition;if(gd){const support=gd.itemTag==='Suporte';Object.assign(nexInfo,{tag:gd.itemTag,baseTier:gd.itemTier||'0',tier:gd.itemTier||'0',damage:support?'':gd.cursedExplosiveDamage||'',secondary:support?'':gd.cursedExplosiveSecondary||'',secondaryDamage:support?'':gd.cursedExplosiveSecondary||'',secondaryType:gd.cursedExplosiveSecondaryType||'Normal',range:(support?gd.supportRange:gd.cursedExplosiveRange)||'',image:gd.image||'',effectBonuses:[]});}
  if(!window.NEX_CARRY?.canAddItem({name:item.name,category:mapCategory[item.section],quantity:1,spaces:item.spaces,nexInfo})){toast('Este item está bloqueado pelo limite de carga ou de categoria da patente.');render();return;}
- state.items.push({...(gd?{nexSheetExplosive:true,nexMeusBebesDefinition:{...gd,effectBonuses:[]}}:{}),id:'nexitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),name:item.name,quantity:1,category:mapCategory[item.section],spaces:item.spaces,description:nexInfo.description,nexInfo,detail:[item.description,...item.stats.map(m=>m.join(': '))].filter(Boolean).join(' · ').slice(0,2000)});
+ state.items.push({...(gd?{nexSheetExplosive:true,nexMeusBebesDefinition:{...gd,effectBonuses:[]}}:{}),id:'nexitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),name:norm(item.name)==='soqueira'?'Soco Inglês (Soqueira)':item.name,quantity:1,category:mapCategory[item.section],spaces:item.spaces,description:nexInfo.description,nexInfo,detail:[item.description,...item.stats.map(m=>m.join(': '))].filter(Boolean).join(' · ').slice(0,2000)});
  renderInventory();save();render();toast(item.name+' adicionado ao inventário.');
 }
 modal.addEventListener('click',event=>{
