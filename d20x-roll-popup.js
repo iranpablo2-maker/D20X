@@ -26,7 +26,7 @@
  function parse(input){
   const text=String(input||'').trim().replace(/[−–]/g,'-');
   if(!text||text.length>360)return null;
-  const dice=/\b(\d{0,2})\s*d\s*(100|20|12|10|8|6|4|3)\b/gi;
+  const dice=/\b(\d{0,2})\s*d\s*(100|20|12|10|8|6|4|3|2)\b/gi;
   const found=[...text.matchAll(dice)];
   if(!found.length||found.length>12)return null;
   const start=found[0].index;
@@ -88,7 +88,7 @@
   let parsed;
   if(options.count!==undefined&&options.count!==null){
    const count=Number(options.count),sides=Number(options.sides||20),bonus=Number(options.bonus||0);
-   if(!Number.isInteger(count)||count<1||count>30||![3,4,6,8,10,12,20,100].includes(sides)||!Number.isFinite(bonus)||Math.abs(bonus)>999)return false;
+   if(!Number.isInteger(count)||count<1||count>30||![2,3,4,6,8,10,12,20,100].includes(sides)||!Number.isFinite(bonus)||Math.abs(bonus)>999)return false;
    parsed={count,sides,bonus,parts:[{kind:'dice',count,sides,sign:1},...(bonus?[{kind:'number',value:bonus}]:[])]};
   }else parsed=parse(options.expression);
   if(!parsed)return false;
