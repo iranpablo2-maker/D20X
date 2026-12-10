@@ -5124,7 +5124,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
     const systemCardPhoto=x=>{const v=[x.photo,x.portrait,x.argusData?.photo].find(p=>typeof p==='string'&&p.length<2000000&&/^data:image\/(?:png|jpeg|webp);base64,/i.test(p));return v?'<img src="'+escapeHtml(v)+'" alt="Retrato do personagem">':'<div class="agent-card-placeholder"><svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></div>'};
     const manual=local.filter(x=>x.systemName===selected).map(x=>'<article class="agent-card"><div class="agent-card-media">'+systemCardPhoto(x)+'</div><div class="agent-card-body"><div class="agent-card-title">'+escapeHtml(x.name||'Personagem sem nome')+'</div><div class="agent-card-role">'+escapeHtml(x.systemName)+(x.concept?' · '+escapeHtml(x.concept):'')+'</div><div class="agent-card-actions"><a class="btn primary sm" href="./fichas-universais.html?central=1&system='+encodeURIComponent(x.systemName)+'&id='+encodeURIComponent(x.id)+'">Acessar Ficha</a><button class="btn sm" data-universal-copy="'+escapeHtml(x.id)+'">Duplicar</button><button class="btn sm" data-universal-delete="'+escapeHtml(x.id)+'">Excluir</button></div></div></article>').join('');
     let argus=[];try{const rows=JSON.parse(localStorage.getItem('d20x_argus_sheets_v1')||'[]');if(Array.isArray(rows))argus=rows.filter(x=>x&&typeof x.id==='string');}catch(e){}
-    const argusCards=selected==='Argus D20'?argus.map(x=>'<article class="agent-card"><div class="agent-card-media">'+systemCardPhoto(x)+'</div><div class="agent-card-body"><div class="agent-card-title">'+escapeHtml(x.name||'Personagem sem nome')+'</div><div class="agent-card-role">'+escapeHtml(x.class||'Argus D20')+' · Nível '+escapeHtml(String(x.level||1))+'</div><div class="agent-card-meta">'+escapeHtml(x.species||'')+'</div><div class="agent-card-actions"><a class="btn primary sm" href="./argus-d20.html?v=workspace1&id='+encodeURIComponent(x.id)+'">Acessar Ficha</a><button class="btn sm" data-argus-copy="'+escapeHtml(x.id)+'">Duplicar</button><button class="btn sm" data-argus-delete="'+escapeHtml(x.id)+'">Excluir</button></div></div></article>').join(''):'';
+    const argusCards=selected==='Argus D20'?argus.map(x=>'<article class="agent-card"><div class="agent-card-media">'+systemCardPhoto(x)+'</div><div class="agent-card-body"><div class="agent-card-title">'+escapeHtml(x.name||'Personagem sem nome')+'</div><div class="agent-card-role">'+escapeHtml(x.class||'Argus D20')+' · Nível '+escapeHtml(String(x.level||1))+'</div><div class="agent-card-meta">'+escapeHtml(x.species||'')+'</div><div class="agent-card-actions"><a class="btn primary sm" href="./?system=Argus%20D20&area=sheet&id='+encodeURIComponent(x.id)+'">Acessar Ficha</a><button class="btn sm" data-argus-copy="'+escapeHtml(x.id)+'">Duplicar</button><button class="btn sm" data-argus-delete="'+escapeHtml(x.id)+'">Excluir</button></div></div></article>').join(''):'';
     const ordem=selected==='Ordem Paranormal';
     const cards=(ordem&&shown.length?panelHtml:'')+manual+argusCards;
     const filters=$('d20xCharacterFilters');
@@ -10352,7 +10352,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
 </style>
 
 
-<style>#nexSystemPicker{color:#f5edef;background:#171416;border:1px solid #A92837;border-radius:12px;width:min(650px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:20px}#nexSystemPicker::backdrop{background:#000b}#nexSystemPicker .nex-system-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px}#nexSystemPicker .nex-system-grid button{display:grid;text-align:left;gap:6px;padding:14px;background:#241c20;color:#f5edef;border:1px solid #67434a;border-radius:8px}#nexSystemPicker button:hover{border-color:#ff8595}#nexSystemPicker small{color:#c5b2b8;font-weight:400}#nexSystemPicker h2{font-size:17px}</style><dialog id="nexSystemPicker" aria-labelledby="nexSystemTitle"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2 id="nexSystemTitle">Escolha o sistema de RPG</h2><button class="btn" id="nexSystemClose" type="button" aria-label="Fechar">×</button></div><div class="nex-system-grid"><button type="button" data-nex-system="ordem"><strong>Ordem Paranormal</strong><small>Ficha existente · automações atuais</small></button><button type="button" data-nex-system="Sacramento"><strong>Sacramento</strong><small>Ficha personalizável · estrutura padrão D20X</small></button><button type="button" data-nex-system="Assimilação"><strong>Assimilação</strong><small>Ficha personalizável · estrutura padrão D20X</small></button><button type="button" data-nex-system="Argus D20"><strong>Argus D20</strong><small>Ficha própria · níveis e mana</small></button></div><p class="hint" style="margin-top:12px">Cada sistema mantém suas próprias fichas e regras. As campanhas usam a central compartilhada do D20X.</p></dialog><script>(()=>{const d=document.getElementById('nexSystemPicker');let origin=null,bypass=false;document.addEventListener('click',e=>{const target=e.target.closest?.('#menuNew,#agentsCreate,[data-home="new"]');if(!target||bypass||document.body.dataset.d20xScreen==='ordem')return;if(target.id==='agentsCreate'&&document.body.dataset.d20xScreen==='agents'){const system=document.getElementById('agentsPanelList')?.dataset.systemFilter||'Ordem Paranormal';if(system==='Ordem Paranormal')return;e.preventDefault();e.stopImmediatePropagation();location.href=system==='Argus D20'?'./argus-d20.html?v=workspace1&new=1':'./fichas-universais.html?central=1&new=1&system='+encodeURIComponent(system);return;}e.preventDefault();e.stopImmediatePropagation();origin=target;if(!d.open)d.showModal();},true);document.getElementById('nexSystemClose').onclick=()=>d.close();d.addEventListener('click',e=>{const target=e.target.closest?.('[data-nex-system]');if(!target)return;const value=target.dataset.nexSystem;d.close();if(value==='ordem'){if(!origin)return;bypass=true;try{origin.click();}finally{bypass=false;}}else if(value==='Argus D20')location.href='./argus-d20.html?v=workspace1&new=1';else location.href='./fichas-universais.html?central=1&new=1&system='+encodeURIComponent(value);});})();</script>
+<style>#nexSystemPicker{color:#f5edef;background:#171416;border:1px solid #A92837;border-radius:12px;width:min(650px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:20px}#nexSystemPicker::backdrop{background:#000b}#nexSystemPicker .nex-system-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px}#nexSystemPicker .nex-system-grid button{display:grid;text-align:left;gap:6px;padding:14px;background:#241c20;color:#f5edef;border:1px solid #67434a;border-radius:8px}#nexSystemPicker button:hover{border-color:#ff8595}#nexSystemPicker small{color:#c5b2b8;font-weight:400}#nexSystemPicker h2{font-size:17px}</style><dialog id="nexSystemPicker" aria-labelledby="nexSystemTitle"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2 id="nexSystemTitle">Escolha o sistema de RPG</h2><button class="btn" id="nexSystemClose" type="button" aria-label="Fechar">×</button></div><div class="nex-system-grid"><button type="button" data-nex-system="ordem"><strong>Ordem Paranormal</strong><small>Ficha existente · automações atuais</small></button><button type="button" data-nex-system="Sacramento"><strong>Sacramento</strong><small>Ficha personalizável · estrutura padrão D20X</small></button><button type="button" data-nex-system="Assimilação"><strong>Assimilação</strong><small>Ficha personalizável · estrutura padrão D20X</small></button><button type="button" data-nex-system="Argus D20"><strong>Argus D20</strong><small>Ficha própria · níveis e mana</small></button></div><p class="hint" style="margin-top:12px">Cada sistema mantém suas próprias fichas e regras. As campanhas usam a central compartilhada do D20X.</p></dialog><script>(()=>{const d=document.getElementById('nexSystemPicker');let origin=null,bypass=false;document.addEventListener('click',e=>{const target=e.target.closest?.('#menuNew,#agentsCreate,[data-home="new"]');if(!target||bypass||document.body.dataset.d20xScreen==='ordem')return;if(target.id==='agentsCreate'&&document.body.dataset.d20xScreen==='agents'){const system=document.getElementById('agentsPanelList')?.dataset.systemFilter||'Ordem Paranormal';if(system==='Ordem Paranormal')return;e.preventDefault();e.stopImmediatePropagation();location.href=system==='Argus D20'?'./?system=Argus%20D20&area=create':'./fichas-universais.html?central=1&new=1&system='+encodeURIComponent(system);return;}e.preventDefault();e.stopImmediatePropagation();origin=target;if(!d.open)d.showModal();},true);document.getElementById('nexSystemClose').onclick=()=>d.close();d.addEventListener('click',e=>{const target=e.target.closest?.('[data-nex-system]');if(!target)return;const value=target.dataset.nexSystem;d.close();if(value==='ordem'){if(!origin)return;bypass=true;try{origin.click();}finally{bypass=false;}}else if(value==='Argus D20')location.href='./?system=Argus%20D20&area=create';else location.href='./fichas-universais.html?central=1&new=1&system='+encodeURIComponent(value);});})();</script>
 
 <script src="./d20x-argus-supplements.js?v=20261209integral"></script><style id="d20x-standard-library-v2">
 .d20x-standard-threat-list{display:grid;gap:9px}
@@ -11361,4 +11361,66 @@ html body #sheetScreen #inventory .d20x-inventory-limits-grid b{font-size:12px;f
 html body #sheetScreen #inventory .d20x-inventory-limits-note{color:#b7adb3;font-size:10px;line-height:1.45}
 @media(max-width:460px){html body #sheetScreen #inventory .nexv16-inventory-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:10px!important}html body #sheetScreen #inventory .nexv16-inventory-summary>label:nth-child(3){grid-column:1/-1!important}html body #sheetScreen #inventory .d20x-inventory-limits-grid>div{padding:5px}}
 @media(prefers-reduced-motion:reduce){html body #sheetScreen #inventory .d20x-inventory-meter>span{transition:none}}
-</style></body></html>
+</style><style id="d20x-argus-integrated-workspace-style">
+#d20xArgusWorkspace{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;height:100dvh!important;z-index:2147483000!important;background:#000!important;border:0!important;display:block!important}
+body.d20x-argus-embedded-open{overflow:hidden!important}
+</style><script id="d20x-argus-integrated-workspace">
+(()=>{
+'use strict';
+const storageKey='d20x_argus_active_route_v2';
+let frame=null,current=null;
+const readRoute=()=>{try{return JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{return null}};
+function validId(id){return typeof id==='string'&&/^[a-z0-9_-]{1,100}$/i.test(id)}
+function rootUrl(area){const url=new URL('./',location.href);if(area!=='systems'){url.searchParams.set('system','Argus D20');url.searchParams.set('area',area)}else url.searchParams.set('area','home');return url}
+function persistRoute(route){try{if(route){sessionStorage.setItem(storageKey,JSON.stringify(route));sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen:'agents',agentId:null,scrollY:0}));}else sessionStorage.removeItem(storageKey);sessionStorage.removeItem('d20x_argus_current_id');}catch{}}
+function show(area,id,push=false){
+ if(!['sheet','create'].includes(area))return;
+ if(!validId(id)){if(area==='create')id=crypto.randomUUID();else return leave('agents');}
+ const route={area,id};
+ if(frame&&current?.id===id&&current?.area===area)return;
+ const url=rootUrl(area);
+ const hs={...history.state,d20xArgusRoute:route,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}};
+ try{if(push)history.pushState(hs,'',url);else history.replaceState(hs,'',url)}catch{}
+ persistRoute(route);current=route;
+ if(frame)frame.remove();
+ frame=document.createElement('iframe');frame.id='d20xArgusWorkspace';frame.title=area==='create'?'Criar personagem Argus D20':'Ficha Argus D20';frame.setAttribute('allow','clipboard-write');
+ const child=new URL('./argus-d20.html',location.href);child.searchParams.set('embedded','1');child.searchParams.set('id',id);child.searchParams.set('v','20261210integrated2');if(area==='create')child.searchParams.set('new','1');
+ frame.src=child.href;document.body.classList.add('d20x-argus-embedded-open');document.body.append(frame);
+}
+function close(){if(frame){frame.remove();frame=null;}current=null;document.body.classList.remove('d20x-argus-embedded-open');persistRoute(null)}
+function leave(area){
+ const screens={systems:'home',menu:'ordem',agents:'agents',campaigns:'campaigns',threats:'threats',homebrew:'homebrew'};
+ if(!Object.hasOwn(screens,area))area='agents';
+ const screen=screens[area];
+ close();
+ try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(area!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1');}catch{}
+ const url=rootUrl(area);location.replace(url.href);
+}
+function fromUrl(){const p=new URLSearchParams(location.search);if(p.get('system')!=='Argus D20'||!['sheet','create'].includes(p.get('area')))return null;const area=p.get('area'),saved=history.state?.d20xArgusRoute||readRoute();return {area,id:p.get('id')||(saved?.area===area?saved.id:null)}}
+window.addEventListener('click',event=>{
+ if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const t=event.target.closest?.('a,button');if(!t)return;
+ if(t.matches('a[href]')){const url=new URL(t.href,location.href);const old=/\/argus-d20(?:\.html)?$/.test(url.pathname);const integrated=url.searchParams.get('system')==='Argus D20'&&['sheet','create'].includes(url.searchParams.get('area'));if(url.origin===location.origin&&(old||integrated)){event.preventDefault();event.stopImmediatePropagation();show(url.searchParams.has('new')||url.searchParams.get('area')==='create'?'create':'sheet',url.searchParams.get('id'),true);return;}}
+ const selected=document.getElementById('agentsPanelList')?.dataset.systemFilter;
+ const active=document.body.dataset.d20xActiveSystem;
+ const screen=document.body.dataset.d20xScreen;
+ if(t.matches('#menuNew,[data-home="new"],[data-n17-action="new"],#agentsCreate')&&((screen==='agents'&&selected==='Argus D20')||active==='Argus D20')){
+ event.preventDefault();event.stopImmediatePropagation();show('create',null,true);
+ }
+},true);
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow||!current)return;
+ const data=event.data||{};
+ if(data.type==='d20x-argus-navigate'){leave(data.area);return;}
+ if(data.type==='d20x-argus-created'&&data.id===current.id&&current.area==='create'){
+  current={area:'sheet',id:current.id};persistRoute(current);history.replaceState({...history.state,d20xArgusRoute:current,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}},'',rootUrl('sheet'));frame.title='Ficha Argus D20';
+ }
+});
+window.addEventListener('popstate',()=>{
+ const r=fromUrl();if(r){show(r.area,r.id,false);return}
+ if(frame){close();const p=new URLSearchParams(location.search);const area=p.get('area');const screen=area==='menu'?'ordem':area==='agents'||area==='campaigns'||area==='threats'||area==='homebrew'?area:'home';try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(screen!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1')}catch{}location.reload();}
+});
+const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
+})();
+</script>
+</body></html>
