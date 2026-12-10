@@ -3075,8 +3075,23 @@ function openArgusCreation(){
    function drawSpecies(){const term=search.value.toLocaleLowerCase('pt-BR');list.replaceChildren();for(const name of Object.keys(R).filter(n=>n.toLocaleLowerCase('pt-BR').includes(term))){const card=el('article');card.className='argus-wizard-card'+(draft.species===name?' selected':'');const header=el('div');header.className='argus-wizard-card-head';const choose=btn(draft.species===name?'✓ Selecionada':'Escolher',()=>{draft.species=name;draft.selected=[];persist();selected.textContent='Selecionada: '+name;drawSpecies()});header.append(el('strong',name),choose);card.append(header);const detailBox=el('details');detailBox.append(el('summary','Ver detalhes'),el('p','Perícias: '+R[name].slice(1).join(', ')+'.'),el('p','Perícias adicionais: '+speciesExtra[name]+' + INT.'));for(const [ability,cost,note] of speciesRules[name]||speciesRules[name.split(' (')[0]]||[]){detailBox.append(el('strong',ability),el('p',(cost==null?'Passiva':cost+' PM')+' · '+note));}card.append(detailBox);list.append(card)}}search.oninput=drawSpecies;drawSpecies();
   }else if(step===2){
    content.append(el('p','Selecione a classe. A vida, a mana, os espaços de magia e a habilidade inicial serão calculados automaticamente.'));
-   const list=el('div');list.className='argus-wizard-choices';for(const [name,c] of Object.entries(C)){const card=el('article');card.className='argus-wizard-class'+(draft.className===name?' selected':'');const header=el('div');header.className='argus-wizard-card-head';const heading=el('h3',name);heading.prepend(argusClassIcon(name));header.append(heading,btn(draft.className===name?'✓ Selecionada':'Escolher '+name,()=>{draft.className=name;persist();render()}));card.append(header,el('p',classRules[name]||c[5]));const summary=el('div');summary.className='argus-create-summary';for(const [label,n] of [['PV iniciais',c[0]+state.attributes.vig],['PM iniciais',c[1]+state.attributes.mag],['Magias',c[4]]]){const stat=el('div');stat.append(el('small',label),el('strong',String(n)));summary.append(stat)}card.append(summary,el('p','Habilidade: '+c[5]));list.append(card)}content.append(list);
-   if(draft.className==='Paladino')selectField(content,'Treinamento inicial',['Artes Marciais','Pontaria'],draft.paladin,v=>draft.paladin=v);
+   const list=el('div');list.className='argus-wizard-choices argus-class-grid';
+   for(const [name,c] of Object.entries(C)){
+     const selected=draft.className===name;
+     const card=el('article');card.className='argus-wizard-class'+(selected?' selected':'');
+     const header=el('div');header.className='argus-wizard-card-head';
+     const heading=el('h3',name);heading.prepend(argusClassIcon(name));
+     const choose=btn(selected?'✓ Selecionada':'Escolher',()=>{draft.className=name;persist();render()});choose.classList.add('argus-class-choose');choose.setAttribute('aria-pressed',String(selected));choose.setAttribute('aria-label',(selected?'Classe selecionada: ':'Escolher classe ')+name);
+     header.append(heading,choose);card.append(header);
+     const summary=el('div');summary.className='argus-create-summary';
+     for(const [label,n] of [['PV',c[0]+state.attributes.vig],['PM',c[1]+state.attributes.mag],['Magias',c[4]]]){const stat=el('div');stat.append(el('small',label),el('strong',String(n)));summary.append(stat)}
+     card.append(summary);
+     const detail=el('details');detail.className='argus-class-detail';
+     const ability=el('summary',c[5]);ability.title='Ver descrição da habilidade';detail.append(ability,el('p',classRules[name]||c[5]));card.append(detail);
+     if(selected&&name==='Paladino'){const field=el('div');field.className='argus-class-training';const label=el('label','Treinamento inicial');const select=el('select');opts(select,['Artes Marciais','Pontaria'],draft.paladin);select.onchange=()=>{draft.paladin=select.value;persist()};label.append(select);field.append(label);card.append(field);}
+     list.append(card);
+   }
+   content.append(list);
   }else if(step===3){
    const lv=el('div');lv.className='argus-wizard-selection';lv.textContent='Nível inicial: 1 · Mana por rodada: 6 PM';content.append(lv);
    const base=speciesExtra[draft.species];content.append(el('p','Sua espécie concede '+base+' + INT perícias à escolha. O livro não define INT entre os seis atributos; registre abaixo o valor acordado com a mesa.'));
@@ -3478,4 +3493,23 @@ body.argus-creating .argus-full-wizard{display:block!important;position:relative
 .argus-attr-step .argus-wizard-art-number input{font-size:clamp(16px,3.5vw,23px)!important}
 body.argus-creating .argus-full-wizard{padding-top:18px!important;padding-bottom:30px!important;min-height:0!important}
 @media(max-width:560px){.argus-attr-step{grid-template-columns:minmax(0,1fr);gap:10px}.argus-attr-step .argus-wizard-attribute-art{max-width:260px}.argus-attr-step .argus-creation-die{width:75px}}
+</style><style id="argus-wizard-compact-classes">
+.argus-full-wizard .argus-class-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px 12px}
+.argus-class-grid .argus-wizard-class{display:grid;gap:7px;min-width:0;padding:10px 12px;background:#101012;border:1px solid #383238;border-radius:5px}
+.argus-class-grid .argus-wizard-class.selected{border-color:#a92837;background:#1a1013}
+.argus-class-grid .argus-wizard-card-head{flex-wrap:nowrap;gap:6px}
+.argus-class-grid .argus-wizard-card-head h3{font-size:15px!important;font-weight:750;gap:6px;min-width:0;margin:0;overflow-wrap:anywhere}
+.argus-class-grid .argus-wizard-card-head svg{width:20px;height:20px;flex:none}
+.argus-class-grid .argus-class-choose{font-size:11px;min-height:27px;padding:4px 8px;flex:none}
+.argus-class-grid .selected .argus-class-choose{background:#a92837;border-color:#a92837;color:#fff}
+.argus-full-wizard .argus-class-grid .argus-create-summary{margin:0;padding:0;background:transparent;gap:5px}
+.argus-class-grid .argus-create-summary>div{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:5px 4px;min-height:28px;border:1px solid #373037;background:#0b0b0d;border-radius:4px}
+.argus-class-grid .argus-create-summary small{font-size:10px;color:#aaa}
+.argus-full-wizard .argus-class-grid .argus-create-summary strong{font-size:14px;line-height:1;color:#fff}
+.argus-class-grid .argus-class-detail{margin:0;padding-top:5px;border-top:1px solid #30272d}
+.argus-class-grid .argus-class-detail summary{font-size:12px;font-weight:650;color:#e4b6bb;cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+.argus-class-grid .argus-class-detail p{margin:7px 0 0!important;font-size:12px!important;line-height:1.5!important;color:#ccc}
+.argus-class-grid .argus-class-training label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:11px;color:#bbb}
+.argus-class-grid .argus-class-training select{width:auto!important;min-height:26px!important;padding:3px 6px!important;font-size:11px}
+@media(max-width:640px){.argus-full-wizard .argus-class-grid{grid-template-columns:1fr;gap:8px}.argus-class-grid .argus-wizard-class{padding:9px 10px}}
 </style></body></html>
