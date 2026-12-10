@@ -31,3 +31,10 @@
 /deploy-check.json
   Cache-Control: no-cache, no-store, must-revalidate
   X-Content-Type-Options: nosniff
+
+# Fichas Argus: o caminho sem extensao tambem e servido pelo Pages.
+/argus-d20
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/argus-d20.html
+  Cache-Control: no-cache, no-store, must-revalidate

@@ -5,7 +5,7 @@ const registry=window.D20XSystems,app=window.NEX17;
 if(!registry||!app)return;
 const q=id=>document.getElementById(id),workspace=q('d20xOrdemWorkspace'),hero=workspace.querySelector('.home-hero'),title=hero.querySelector('h2'),description=hero.querySelector('p'),licence=hero.querySelector('aside'),grid=workspace.querySelector('.home-grid'),roster=q('menuAgents'),rosterHeading=q('agentsHeading');
 const initialDescription=description.textContent,initialNew=grid.querySelector('[data-home="new"] small').textContent;
-const params=new URLSearchParams(location.search),route=params.get('area'),initial=registry.get(params.get('system'));
+const params=new URLSearchParams(location.search),explicitSystem=params.get('system'),explicitArea=params.get('area'),savedContext=!explicitSystem&&!explicitArea&&!params.has('campaignInvite')?history.state?.d20xArgusContext:null,savedSheet=savedContext?history.state?.d20xArgusRoute:null,route=explicitArea||savedSheet?.area||savedContext||null,initial=registry.get(explicitSystem||(savedContext?'Argus D20':null));
 let active=initial;
 const areas={agents:'openAgents',campaigns:'openCampaigns',threats:'openThreats',homebrew:'openHomebrew'};
 const roots={agents:'agentsPanel',campaigns:'campaignPanel',threats:'threatsPanel',homebrew:'homebrewScreen'};
@@ -22,7 +22,17 @@ function setActive(entry){
  licence.hidden=!ordem;roster.hidden=!ordem;rosterHeading.hidden=!ordem;
  grid.querySelector('[data-home="new"] small').textContent=ordem?initialNew:'Crie uma ficha de '+entry.name+'.';
 }
-function syncUrl(area){try{const url=new URL(location.href);if(active){url.searchParams.set('system',active.name);url.searchParams.set('area',area);}else{url.searchParams.delete('system');url.searchParams.delete('area');}history.replaceState(history.state,'',url);}catch(error){console.warn('D20X: URL indisponível',error);}}
+function syncUrl(area){try{
+ const url=new URL(location.href),wasArgus=!!history.state?.d20xArgusContext||url.searchParams.get('system')==='Argus D20';
+ const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:null};
+ if(active?.sheet==='argus'){
+  hs.d20xArgusContext=area;
+  history.replaceState(hs,'',new URL('/',location.origin));return;
+ }
+ if(wasArgus){url.searchParams.delete('id');url.searchParams.delete('new');url.searchParams.delete('v');}
+ if(active){url.searchParams.set('system',active.name);url.searchParams.set('area',area);}else{url.searchParams.delete('system');url.searchParams.delete('area');}
+ history.replaceState(hs,'',url);
+ }catch(error){console.warn('D20X: URL indisponível',error);}}
 function menu(entry){if(!entry)return;setActive(entry);originals.openOrdem();syncUrl('menu');window.scrollTo(0,0);}
 function hub(){setActive(null);originals.openHome();syncUrl('home');}
 function selectArea(area){
@@ -32,7 +42,7 @@ function selectArea(area){
 }
 for(const [area,method] of Object.entries(areas)){app[method]=function(...args){if(active)q('agentsPanelList').dataset.systemFilter=active.name;const result=originals[method].apply(this,args);selectArea(area);if(active)syncUrl(area);return result;};}
 app.openHome=hub;app.openOrdem=()=>menu(registry.get('ordem'));
-function create(){if(!active)return;if(active.sheet==='ordem'){app.createAgent();return;}const url=registry.sheetUrl(active.name,true);if(url)location.href=url;}
+function create(){if(!active)return;if(active.sheet==='ordem'){app.createAgent();return;}if(active.sheet==='argus'){location.href='./?system=Argus%20D20&area=create';return;}const url=registry.sheetUrl(active.name,true);if(url)location.href=url;}
 function stop(e){e.preventDefault();e.stopImmediatePropagation();}
 document.addEventListener('click',e=>{
  const t=e.target.closest?.('button');if(!t)return;
@@ -44,9 +54,15 @@ document.addEventListener('click',e=>{
  if(active.sheet!=='ordem'&&(t.matches('#menuNew,[data-home="new"],[data-n17-action="new"]')||t.id==='agentsCreate')){stop(e);create();return;}
  const area=t.dataset.home;if(areas[area]){stop(e);app[areas[area]]();return;}
 },true);
-window.addEventListener('load',()=>{
- if(initial){setActive(initial);if(route==='menu'||route==='home')menu(initial);else if(areas[route])selectArea(route);}
-}, {once:true});
-window.addEventListener('popstate',()=>{const p=new URLSearchParams(location.search),entry=registry.get(p.get('system'));setActive(entry);if(entry&&areas[p.get('area')])selectArea(p.get('area'));});
+function restoreInitial(){
+ if(!initial)return;
+ setActive(initial);
+ if(route==='sheet'||route==='create')return;
+ if(route==='menu'||route==='home'){if(document.body.dataset.d20xScreen!=='ordem')menu(initial);else if(initial.sheet==='argus')syncUrl('menu');}
+ else if(areas[route]){if(document.body.dataset.d20xScreen!==route)app[areas[route]]();else{selectArea(route);if(initial.sheet==='argus')syncUrl(route);}}
+}
+window.addEventListener('load',restoreInitial,{once:true});
+if(initial?.sheet==='argus')document.addEventListener('nex51-ready',restoreInitial,{once:true});
+window.addEventListener('popstate',()=>{const p=new URLSearchParams(location.search),context=!p.has('system')&&!p.has('area')?history.state?.d20xArgusContext:null,entry=registry.get(p.get('system')||(context?'Argus D20':null)),area=p.get('area')||context;setActive(entry);if(entry&&areas[area])selectArea(area);});
 setActive(initial);
 })();

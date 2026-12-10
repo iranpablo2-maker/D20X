@@ -11304,7 +11304,7 @@ render(true);
 .d20x-system-context{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;margin:0 0 12px;border-bottom:1px solid #a92837;color:#eee}.d20x-system-context[hidden],#d20xOrdemWorkspace [hidden]{display:none!important}
 body[data-d20x-active-system]:not([data-d20x-active-system=""]) #d20xCharacterFilters,body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen)>.d20x-section-system-tabs[aria-label="Sistema de RPG"],body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen) .d20x-section-system-tabs[aria-label="Sistema de RPG"]{display:none!important}
 @media(max-width:600px){.d20x-system-context{flex-wrap:wrap}.d20x-system-context strong{font-size:13px}}
-</style><script src="./d20x-system-menu.js?v=20261209menu"></script><style id="d20x-ritual-modes-style">
+</style><script src="./d20x-system-menu.js?v=20261210cleanroute3"></script><style id="d20x-ritual-modes-style">
 #sheetScreen .right .tabs button[data-tab="casting"]{display:none!important}
 #sheetScreen #d20xRitualModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 0;padding:4px;border:1px solid #a92837;border-radius:6px;background:#151315}
 #sheetScreen #d20xRitualModes[hidden]{display:none!important}
@@ -11371,7 +11371,7 @@ const storageKey='d20x_argus_active_route_v2';
 let frame=null,current=null;
 const readRoute=()=>{try{return JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{return null}};
 function validId(id){return typeof id==='string'&&/^[a-z0-9_-]{1,100}$/i.test(id)}
-function rootUrl(area){const url=new URL('./',location.href);if(area!=='systems'){url.searchParams.set('system','Argus D20');url.searchParams.set('area',area)}else url.searchParams.set('area','home');return url}
+function rootUrl(){return new URL('/',location.origin)}
 function persistRoute(route){try{if(route){sessionStorage.setItem(storageKey,JSON.stringify(route));sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen:'agents',agentId:null,scrollY:0}));}else sessionStorage.removeItem(storageKey);sessionStorage.removeItem('d20x_argus_current_id');}catch{}}
 function show(area,id,push=false){
  if(!['sheet','create'].includes(area))return;
@@ -11379,12 +11379,12 @@ function show(area,id,push=false){
  const route={area,id};
  if(frame&&current?.id===id&&current?.area===area)return;
  const url=rootUrl(area);
- const hs={...history.state,d20xArgusRoute:route,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}};
+ const hs={...history.state,d20xArgusContext:'agents',d20xArgusRoute:route,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}};
  try{if(push)history.pushState(hs,'',url);else history.replaceState(hs,'',url)}catch{}
  persistRoute(route);current=route;
  if(frame)frame.remove();
  frame=document.createElement('iframe');frame.id='d20xArgusWorkspace';frame.title=area==='create'?'Criar personagem Argus D20':'Ficha Argus D20';frame.setAttribute('allow','clipboard-write');
- const child=new URL('./argus-d20.html',location.href);child.searchParams.set('embedded','1');child.searchParams.set('id',id);child.searchParams.set('v','20261210integrated2');if(area==='create')child.searchParams.set('new','1');
+ const child=new URL('./argus-d20.html',location.href);child.searchParams.set('embedded','1');child.searchParams.set('id',id);child.searchParams.set('v','20261210cleanroute3');if(area==='create')child.searchParams.set('new','1');
  frame.src=child.href;document.body.classList.add('d20x-argus-embedded-open');document.body.append(frame);
 }
 function close(){if(frame){frame.remove();frame=null;}current=null;document.body.classList.remove('d20x-argus-embedded-open');persistRoute(null)}
@@ -11394,9 +11394,15 @@ function leave(area){
  const screen=screens[area];
  close();
  try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(area!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1');}catch{}
- const url=rootUrl(area);location.replace(url.href);
+ const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:area==='systems'?null:area,d20xScreen:{screen,agentId:null,campaignSheet:false}};history.replaceState(hs,'',rootUrl());location.reload();
 }
-function fromUrl(){const p=new URLSearchParams(location.search);if(p.get('system')!=='Argus D20'||!['sheet','create'].includes(p.get('area')))return null;const area=p.get('area'),saved=history.state?.d20xArgusRoute||readRoute();return {area,id:p.get('id')||(saved?.area===area?saved.id:null)}}
+function fromUrl(){
+ const p=new URLSearchParams(location.search),system=p.get('system'),area=p.get('area'),saved=history.state?.d20xArgusRoute;
+ if(system==='Argus D20'&&['sheet','create'].includes(area)){return {area,id:p.get('id')||(saved?.area===area?saved.id:null)}}
+ if(system||area||p.has('campaignInvite'))return null;
+ if(saved&&['sheet','create'].includes(saved.area)&&validId(saved.id))return {area:saved.area,id:saved.id};
+ return null;
+}
 window.addEventListener('click',event=>{
  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
  const t=event.target.closest?.('a,button');if(!t)return;
@@ -11413,12 +11419,12 @@ window.addEventListener('message',event=>{
  const data=event.data||{};
  if(data.type==='d20x-argus-navigate'){leave(data.area);return;}
  if(data.type==='d20x-argus-created'&&data.id===current.id&&current.area==='create'){
-  current={area:'sheet',id:current.id};persistRoute(current);history.replaceState({...history.state,d20xArgusRoute:current,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}},'',rootUrl('sheet'));frame.title='Ficha Argus D20';
+  current={area:'sheet',id:current.id};persistRoute(current);history.replaceState({...history.state,d20xArgusContext:'agents',d20xArgusRoute:current,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}},'',rootUrl());frame.title='Ficha Argus D20';
  }
 });
 window.addEventListener('popstate',()=>{
  const r=fromUrl();if(r){show(r.area,r.id,false);return}
- if(frame){close();const p=new URLSearchParams(location.search);const area=p.get('area');const screen=area==='menu'?'ordem':area==='agents'||area==='campaigns'||area==='threats'||area==='homebrew'?area:'home';try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(screen!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1')}catch{}location.reload();}
+ if(frame){close();const p=new URLSearchParams(location.search);const area=p.get('area')||history.state?.d20xArgusContext;const screen=area==='menu'?'ordem':area==='agents'||area==='campaigns'||area==='threats'||area==='homebrew'?area:'home';try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(screen!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1')}catch{}location.reload();}
 });
 const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 })();

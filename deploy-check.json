@@ -1,5 +1,5 @@
 {
   "project": "D20X",
-  "revision": "2026-12-01-compliance-check-1",
-  "purpose": "Identificador estático de publicação; não certifica conformidade nem execução dos serviços."
+  "revision": "2026-12-10-argus-clean-route-3",
+  "purpose": "Identificador estatico da atualizacao de navegacao Argus; nao confirma a implantacao."
 }
