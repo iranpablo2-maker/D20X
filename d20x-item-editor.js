@@ -13,14 +13,17 @@ const isCrowbar=item=>item?.category==='Geral'&&norm(item.name).trim()==='pe de 
 const isSoqueira=item=>item?.category==='Geral'&&/^(soqueira|soco ingles)( \(soqueira\)| \(soco ingles\))?$/.test(norm(item.name).trim());
 const isOldCoronhada=item=>norm(item?.name).trim()==='coronhada';
 const equippedSoqueira=()=> (state.items||[]).find(i=>isSoqueira(i)&&i.equipped&&Number(i.quantity??1)>0);
-const coronhadas=()=> (state.items||[]).filter(i=>i.equipped&&Number(i.quantity??1)>0&&i.category==='Arma'&&/fogo/i.test(detail(i).kind)).map(i=>({id:'d20x-coronhada:'+i.id,name:'Coronhada',category:'Arma',quantity:1,spaces:0,equipped:true,firearm:i}));
-const find=id=>String(id)===unarmedId?unarmedItem:String(id).startsWith('d20x-coronhada:')?coronhadas().find(i=>i.id===String(id)):(state.items||[]).find(it=>String(it.id)===String(id));
+const equippedFirearms=()=> (state.items||[]).filter(i=>i.equipped&&Number(i.quantity??1)>0&&i.category==='Arma'&&/fogo/i.test(detail(i).kind));
+const coronhadas=()=>{const guns=equippedFirearms(),i=guns.find(g=>String(g.id)===String(state.d20xCoronhadaGun))||guns[0];return i?[{id:'d20x-coronhada:single',name:'Coronhada',category:'Arma',quantity:1,spaces:0,equipped:true,firearm:i}]:[];};
+const brassId='d20x-virtual-soqueira';
+const brassAttack=()=>{const sq=equippedSoqueira();return sq?{id:brassId,name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,equipped:true,soqueira:sq}:null;};
+const find=id=>String(id)===unarmedId?unarmedItem:String(id)===brassId?brassAttack():String(id).startsWith('d20x-coronhada:')?coronhadas().find(i=>i.id===String(id)):(state.items||[]).find(it=>String(it.id)===String(id));
 const number=(x,def=0)=>Number.isFinite(Number(x))?Number(x):def;
 const lookup=item=>models.find(x=>norm(x.name)===norm(item.name)&&x.section===sec[item.category])||models.find(x=>norm(x.name)===norm(item.name));
 const stat=(obj,name)=>(obj?.stats||[]).find(r=>norm(r[0])===norm(name))?.[1]||'';
 function detail(item){
- if(item.firearm)return {name:'Coronhada · '+item.firearm.name,category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Leve',damage:/duas m[aã]os/i.test(detail(item.firearm).wield)?'1d6':'1d4',critical:'20',multiplier:'2',damageType:'Impacto',range:'Corpo a corpo',secondary:'—'};
- if(item.id===unarmedId){const sq=equippedSoqueira(),d=sq?detail(sq):{};return {...d,name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Desarmado',damage:'1d3',critical:'20',multiplier:'2',damageType:'Impacto (não letal)',range:'Corpo a corpo',secondary:'—',damageBonus:sq?1+(Number(d.damageBonus)||0):0,description:'Soco, chute ou outro ataque desarmado.'};}
+ if(item.firearm)return {name:'Coronhada',category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Leve',damage:/duas m[aã]os/i.test(detail(item.firearm).wield)?'1d6':'1d4',critical:'20',multiplier:'2',damageType:'Impacto',range:'Corpo a corpo',secondary:'—'};
+ if(item.id===unarmedId||item.id===brassId){const sq=item.soqueira,d=sq?detail(sq):{};return {...d,name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Desarmado',damage:'1d3',critical:'20',multiplier:'2',damageType:'Impacto (não letal)',range:'Corpo a corpo',secondary:'—',damageBonus:sq?1+(Number(d.damageBonus)||0):0,description:'Soco, chute ou outro ataque desarmado.'};}
  const model=lookup(item)||{},pairs={};
  for(const fragment of String(item.detail||'').split(/\s*·\s*/)){
   const match=fragment.trim().match(/^([^:]+):\s*(.+)$/);
@@ -603,6 +606,8 @@ document.addEventListener('click',event=>{
  event.preventDefault();event.stopPropagation();control.querySelector('input')?.click();
 },true);
 document.addEventListener('change',event=>{
+ const gun=event.target.closest?.('[data-d20x-coronhada-gun]');
+ if(gun){if(equippedFirearms().some(i=>String(i.id)===gun.value)){state.d20xCoronhadaGun=gun.value;save();renderAttacks();}return;}
  const grip=event.target.closest?.('[data-d20x-crowbar-grip]');
  if(grip){const item=find(grip.closest('[data-equipped-weapon]')?.dataset.equippedWeapon);if(isCrowbar(item)){item.d20xCrowbarGrip=grip.value==='2'?'2':'1';save();renderAttacks();}return;}
  const checkbox=event.target.closest?.('[data-nex-item-equipped]');
@@ -685,7 +690,8 @@ function weaponData(item){
  const d=detail(item);
  const distance=/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(d.kind||''));
  const effects=typeof window.NEX_B100_WEAPON==='function'?window.NEX_B100_WEAPON(item,d):{};
- if(item.id===unarmedId&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Golpe Pesado'))effects.extraDice=Math.max(0,(Number(effects.extraDice)||0)-1);
+ if(item.id===brassId)d.name='Soco Inglês';
+ if((item.id===unarmedId||item.id===brassId)&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Golpe Pesado'))effects.extraDice=Math.max(0,(Number(effects.extraDice)||0)-1);
  const skillName=effects.skillOverride||(effects.melee?'Luta':distance?'Pontaria':'Luta');
  const skill=state.skills?.[skillName]||{};
  const attribute=['agi','for','int','pre','vig'].includes(skill.attr)?skill.attr:(skillName==='Artes'?'pre':distance?'agi':'for');
@@ -716,7 +722,7 @@ renderAttacks=function(){
  const result=previousRenderAttacks.apply(this,arguments);
  const list=by('attacksList');
  if(!list)return result;
- const items=[unarmedItem,...coronhadas(),...(state.items||[]).filter(item=>!isOldCoronhada(item)&&item.equipped===true && Number(item.quantity??1)>0 && (combatConsumable(item)||isCrowbar(item)||detail(item).category==='Arma'))];
+ const items=[unarmedItem,...(brassAttack()?[brassAttack()]:[]),...coronhadas(),...(state.items||[]).filter(item=>!isOldCoronhada(item)&&item.equipped===true && Number(item.quantity??1)>0 && (combatConsumable(item)||isCrowbar(item)||detail(item).category==='Arma'))];
  if(!items.length)return result;
  const cards=items.map(item=>{
   const c=combatConsumable(item);
@@ -735,7 +741,7 @@ renderAttacks=function(){
   return '<article class="nex-combat-equipped" data-equipped-weapon="'+id+'">'+
    '<div class="nex-combat-weapon">'+
     '<button type="button" class="nex-combat-weapon-toggle" data-nex-weapon-toggle="'+id+'" aria-expanded="'+(!collapsed)+'" aria-label="'+(collapsed?'Mostrar':'Esconder')+' detalhes de '+safe(d.name||item.name)+'">'+(collapsed?'⌄':'⌃')+'</button>'+
-    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===unarmedId?(equippedSoqueira()?'Soco inglês (Soqueira)':'Soco (Ataque desarmado)'):d.name||item.name)+'</strong>'+
+    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===brassId?'Soco Inglês':item.id===unarmedId?'Soco (Ataque desarmado)':d.name||item.name)+'</strong>'+
     '</div>'+
     '<button type="button" class="nex-combat-die-button" data-nex-weapon-roll="'+id+'" aria-label="Rolar ataque e dano de '+safe(d.name||item.name)+'" title="Rolar ataque e dano">'+weaponDieSvg+'</button>'+
    '</div>'+
@@ -755,8 +761,9 @@ renderAttacks=function(){
     '<div><span class="nex-combat-stat-label">Alcance:</span> <b>'+safe(d.range||'—')+'</b></div>'+
     '<div><span class="nex-combat-stat-label">Perícia:</span> <b>'+safe(w.skillName)+'</b></div>'+
     '<div><span class="nex-combat-stat-label">Atributo Dano:</span> <b>'+safe(({agi:'Agilidade',for:'Força',int:'Intelecto',pre:'Presença',vig:'Vigor'})[w.attribute])+'</b></div>'+
+    (item.firearm?'<label>Arma de fogo <select data-d20x-coronhada-gun>'+equippedFirearms().map(g=>'<option value="'+safe(g.id)+'"'+(String(g.id)===String(item.firearm.id)?' selected':'')+'>'+safe(g.name)+'</option>').join('')+'</select></label>':'')+
     (isCrowbar(item)?'<label>Empunhadura <select data-d20x-crowbar-grip><option value="1">Uma mão · 1d6</option><option value="2"'+(item.d20xCrowbarGrip==='2'?' selected':'')+'>Duas mãos · 1d8</option></select></label>':'')+
-    ((item.id===unarmedId||item.firearm)?'':'<button type="button" class="nex-combat-weapon-remove" data-nex-weapon-remove="'+id+'" aria-label="Remover ataque de '+safe(d.name||item.name)+' do combate">Remover</button>')+
+    ((item.id===unarmedId||item.id===brassId||item.firearm)?'':'<button type="button" class="nex-combat-weapon-remove" data-nex-weapon-remove="'+id+'" aria-label="Remover ataque de '+safe(d.name||item.name)+' do combate">Remover</button>')+
    '</div></article>';
  }).join('');
  const container=document.createElement('section');
