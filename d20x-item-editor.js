@@ -690,7 +690,7 @@ function weaponData(item){
  const d=detail(item);
  const distance=/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(d.kind||''));
  const effects=typeof window.NEX_B100_WEAPON==='function'?window.NEX_B100_WEAPON(item,d):{};
- if(item.id===brassId)d.name='Soco Inglês';
+ if(item.id===brassId)d.name='Soco (Soco Inglês)';
  if((item.id===unarmedId||item.id===brassId)&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Golpe Pesado'))effects.extraDice=Math.max(0,(Number(effects.extraDice)||0)-1);
  const skillName=effects.skillOverride||(effects.melee?'Luta':distance?'Pontaria':'Luta');
  const skill=state.skills?.[skillName]||{};
@@ -722,7 +722,7 @@ renderAttacks=function(){
  const result=previousRenderAttacks.apply(this,arguments);
  const list=by('attacksList');
  if(!list)return result;
- const items=[unarmedItem,...(brassAttack()?[brassAttack()]:[]),...coronhadas(),...(state.items||[]).filter(item=>!isOldCoronhada(item)&&item.equipped===true && Number(item.quantity??1)>0 && (combatConsumable(item)||isCrowbar(item)||detail(item).category==='Arma'))];
+ const items=[brassAttack()||unarmedItem,...coronhadas(),...(state.items||[]).filter(item=>!isOldCoronhada(item)&&item.equipped===true && Number(item.quantity??1)>0 && (combatConsumable(item)||isCrowbar(item)||detail(item).category==='Arma'))];
  if(!items.length)return result;
  const cards=items.map(item=>{
   const c=combatConsumable(item);
@@ -741,7 +741,7 @@ renderAttacks=function(){
   return '<article class="nex-combat-equipped" data-equipped-weapon="'+id+'">'+
    '<div class="nex-combat-weapon">'+
     '<button type="button" class="nex-combat-weapon-toggle" data-nex-weapon-toggle="'+id+'" aria-expanded="'+(!collapsed)+'" aria-label="'+(collapsed?'Mostrar':'Esconder')+' detalhes de '+safe(d.name||item.name)+'">'+(collapsed?'⌄':'⌃')+'</button>'+
-    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===brassId?'Soco Inglês':item.id===unarmedId?'Soco (Ataque desarmado)':d.name||item.name)+'</strong>'+
+    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===brassId?'Soco (Soco Inglês)':item.id===unarmedId?'Soco (Ataque desarmado)':d.name||item.name)+'</strong>'+
     '</div>'+
     '<button type="button" class="nex-combat-die-button" data-nex-weapon-roll="'+id+'" aria-label="Rolar ataque e dano de '+safe(d.name||item.name)+'" title="Rolar ataque e dano">'+weaponDieSvg+'</button>'+
    '</div>'+
