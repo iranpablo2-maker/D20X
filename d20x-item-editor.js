@@ -10,12 +10,17 @@ const models=[...(window.NEX_ITEM_CATALOG?.items||[]),...(window.NEX_BASE_WEAPON
 const unarmedId='d20x-virtual-unarmed';
 const unarmedItem={id:unarmedId,name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,equipped:true};
 const isCrowbar=item=>item?.category==='Geral'&&norm(item.name).trim()==='pe de cabra';
-const find=id=>String(id)===unarmedId?unarmedItem:(state.items||[]).find(it=>String(it.id)===String(id));
+const isSoqueira=item=>item?.category==='Geral'&&/^(soqueira|soco ingles)( \(soqueira\)| \(soco ingles\))?$/.test(norm(item.name).trim());
+const isOldCoronhada=item=>norm(item?.name).trim()==='coronhada';
+const equippedSoqueira=()=> (state.items||[]).find(i=>isSoqueira(i)&&i.equipped&&Number(i.quantity??1)>0);
+const coronhadas=()=> (state.items||[]).filter(i=>i.equipped&&Number(i.quantity??1)>0&&i.category==='Arma'&&/fogo/i.test(detail(i).kind)).map(i=>({id:'d20x-coronhada:'+i.id,name:'Coronhada',category:'Arma',quantity:1,spaces:0,equipped:true,firearm:i}));
+const find=id=>String(id)===unarmedId?unarmedItem:String(id).startsWith('d20x-coronhada:')?coronhadas().find(i=>i.id===String(id)):(state.items||[]).find(it=>String(it.id)===String(id));
 const number=(x,def=0)=>Number.isFinite(Number(x))?Number(x):def;
 const lookup=item=>models.find(x=>norm(x.name)===norm(item.name)&&x.section===sec[item.category])||models.find(x=>norm(x.name)===norm(item.name));
 const stat=(obj,name)=>(obj?.stats||[]).find(r=>norm(r[0])===norm(name))?.[1]||'';
 function detail(item){
- if(item.id===unarmedId)return {name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Desarmado',damage:'1d3',critical:'20',multiplier:'2',damageType:'Impacto',range:'Corpo a corpo',secondary:'—',description:'Soco, chute ou outro ataque desarmado.'};
+ if(item.firearm)return {name:'Coronhada · '+item.firearm.name,category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Leve',damage:/duas m[aã]os/i.test(detail(item.firearm).wield)?'1d6':'1d4',critical:'20',multiplier:'2',damageType:'Impacto',range:'Corpo a corpo',secondary:'—'};
+ if(item.id===unarmedId){const sq=equippedSoqueira(),d=sq?detail(sq):{};return {...d,name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Desarmado',damage:'1d3',critical:'20',multiplier:'2',damageType:'Impacto (não letal)',range:'Corpo a corpo',secondary:'—',damageBonus:sq?1+(Number(d.damageBonus)||0):0,description:'Soco, chute ou outro ataque desarmado.'};}
  const model=lookup(item)||{},pairs={};
  for(const fragment of String(item.detail||'').split(/\s*·\s*/)){
   const match=fragment.trim().match(/^([^:]+):\s*(.+)$/);
@@ -103,6 +108,7 @@ function detail(item){
    merged.description=window.NEX_ITEM_DESCRIBE?.(model)||model.description||old;
   }
  }
+ if(isSoqueira(item))Object.assign(merged,{description:'Soco inglês (soqueira): +1 no dano desarmado. Aceita modificações e maldições de armas corpo a corpo.'});
  if(isCrowbar(item))Object.assign(merged,{proficiency:'Armas Simples',kind:'Corpo a corpo',wield:'Uma ou duas mãos',damage:item.d20xCrowbarGrip==='2'?'1d8':'1d6',critical:'20',multiplier:'2',damageType:'Impacto',range:'Corpo a corpo',tier:'0',description:'Ferramenta que funciona como bastão em combate: 1d6 com uma mão ou 1d8 com duas mãos.'});
  const rules=window.NEX_ITEM_MODS;
  if(!rules)return merged;
@@ -553,7 +559,7 @@ function card(item,expanded=false){
  '<summary><span class="nex-item-chevron" aria-hidden="true">⌄</span>'+
  '<span class="nex-item-main"><strong>'+safe(d.name||'Item')+'</strong>'+
  '<span class="nex-item-short">'+quick.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1])!=='').map(x=>'<span>'+safe(x[0])+': <b>'+safe(x[1])+'</b></span>').join('')+'</span></span>'+
- (weapon||isCrowbar(item)||d.category==='Proteção'||window.NEX_ITEM_MODS?.typeOf(d)==='accessory'?'<span class="nex-item-equipped-label nex-ref-equip" title="Equipar ou vestir item" aria-label="Equipar item: '+safe(d.name)+'"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name)+'" '+(item.equipped?'checked':'')+'></span>':'')+'</summary>'+
+ (weapon||isCrowbar(item)||isSoqueira(item)||d.category==='Proteção'||window.NEX_ITEM_MODS?.typeOf(d)==='accessory'?'<span class="nex-item-equipped-label nex-ref-equip" title="Equipar ou vestir item" aria-label="Equipar item: '+safe(d.name)+'"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name)+'" '+(item.equipped?'checked':'')+'></span>':'')+'</summary>'+
  '<div class="nex-item-card-body"><div class="nex-item-subtitle">'+safe(subtitle)+'</div>'+
  '<div class="nex-item-card-stats">'+stats.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='').map(x=>'<div>'+safe(x[0])+': <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
  (d.upgrades?'<div class="nex-item-card-description"><b>Anotações:</b> '+descriptionText(d.upgrades)+'</div>':'')+img+
@@ -579,6 +585,7 @@ renderInventory=function(){
   const existing=[...list.querySelectorAll('.nex-item-card-new[data-item-id]')];
   if(existing.length){inventoryExpansionInitialized=true;lastExpandedIds=new Set(existing.filter(el=>el.open).map(el=>String(el.dataset.itemId)));}
  }
+ if((state.items||[]).some(isOldCoronhada)){state.items=state.items.filter(i=>!isOldCoronhada(i));save();}
  const result=priorRender.apply(this,arguments);
  enhance();return result;
 };
@@ -609,7 +616,7 @@ document.addEventListener('change',event=>{
   toast(check.required?'Exige proficiência: '+check.required+'.':'Proficiência da arma não cadastrada.');
   return;
  }
- if(!combatConsumable(item)&&!isCrowbar(item)&&category!=='Arma'&&category!=='Proteção'&&window.NEX_ITEM_MODS?.typeOf(detail(item))!=='accessory'){checkbox.checked=false;return;}
+ if(!combatConsumable(item)&&!isCrowbar(item)&&!isSoqueira(item)&&category!=='Arma'&&category!=='Proteção'&&window.NEX_ITEM_MODS?.typeOf(detail(item))!=='accessory'){checkbox.checked=false;return;}
  if(category==='Proteção'&&checkbox.checked){
   for(const other of (state.items||[])){
    if(String(other.id)===String(item.id)||detail(other).category!=='Proteção')continue;
@@ -617,6 +624,7 @@ document.addEventListener('change',event=>{
    for(const control of document.querySelectorAll('[data-nex-item-equipped]'))if(String(control.dataset.nexItemEquipped)===String(other.id))control.checked=false;
   }
  }
+ if(isSoqueira(item)&&checkbox.checked)for(const other of state.items||[])if(other!==item&&isSoqueira(other))other.equipped=false;
  item.equipped=checkbox.checked;
  renderAttacks();
  if(typeof renderStats==='function')renderStats();
@@ -677,6 +685,7 @@ function weaponData(item){
  const d=detail(item);
  const distance=/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(d.kind||''));
  const effects=typeof window.NEX_B100_WEAPON==='function'?window.NEX_B100_WEAPON(item,d):{};
+ if(item.id===unarmedId&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Golpe Pesado'))effects.extraDice=Math.max(0,(Number(effects.extraDice)||0)-1);
  const skillName=effects.skillOverride||(effects.melee?'Luta':distance?'Pontaria':'Luta');
  const skill=state.skills?.[skillName]||{};
  const attribute=['agi','for','int','pre','vig'].includes(skill.attr)?skill.attr:(skillName==='Artes'?'pre':distance?'agi':'for');
@@ -707,7 +716,7 @@ renderAttacks=function(){
  const result=previousRenderAttacks.apply(this,arguments);
  const list=by('attacksList');
  if(!list)return result;
- const items=[unarmedItem,...(state.items||[]).filter(item=>item.equipped===true && Number(item.quantity??1)>0 && (combatConsumable(item)||isCrowbar(item)||detail(item).category==='Arma'))];
+ const items=[unarmedItem,...coronhadas(),...(state.items||[]).filter(item=>!isOldCoronhada(item)&&item.equipped===true && Number(item.quantity??1)>0 && (combatConsumable(item)||isCrowbar(item)||detail(item).category==='Arma'))];
  if(!items.length)return result;
  const cards=items.map(item=>{
   const c=combatConsumable(item);
@@ -726,7 +735,7 @@ renderAttacks=function(){
   return '<article class="nex-combat-equipped" data-equipped-weapon="'+id+'">'+
    '<div class="nex-combat-weapon">'+
     '<button type="button" class="nex-combat-weapon-toggle" data-nex-weapon-toggle="'+id+'" aria-expanded="'+(!collapsed)+'" aria-label="'+(collapsed?'Mostrar':'Esconder')+' detalhes de '+safe(d.name||item.name)+'">'+(collapsed?'⌄':'⌃')+'</button>'+
-    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===unarmedId?'Soco (Ataque desarmado)':d.name||item.name)+'</strong>'+
+    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===unarmedId?(equippedSoqueira()?'Soco inglês (Soqueira)':'Soco (Ataque desarmado)'):d.name||item.name)+'</strong>'+
     '</div>'+
     '<button type="button" class="nex-combat-die-button" data-nex-weapon-roll="'+id+'" aria-label="Rolar ataque e dano de '+safe(d.name||item.name)+'" title="Rolar ataque e dano">'+weaponDieSvg+'</button>'+
    '</div>'+
@@ -747,7 +756,7 @@ renderAttacks=function(){
     '<div><span class="nex-combat-stat-label">Perícia:</span> <b>'+safe(w.skillName)+'</b></div>'+
     '<div><span class="nex-combat-stat-label">Atributo Dano:</span> <b>'+safe(({agi:'Agilidade',for:'Força',int:'Intelecto',pre:'Presença',vig:'Vigor'})[w.attribute])+'</b></div>'+
     (isCrowbar(item)?'<label>Empunhadura <select data-d20x-crowbar-grip><option value="1">Uma mão · 1d6</option><option value="2"'+(item.d20xCrowbarGrip==='2'?' selected':'')+'>Duas mãos · 1d8</option></select></label>':'')+
-    (item.id===unarmedId?'':'<button type="button" class="nex-combat-weapon-remove" data-nex-weapon-remove="'+id+'" aria-label="Remover ataque de '+safe(d.name||item.name)+' do combate">Remover</button>')+
+    ((item.id===unarmedId||item.firearm)?'':'<button type="button" class="nex-combat-weapon-remove" data-nex-weapon-remove="'+id+'" aria-label="Remover ataque de '+safe(d.name||item.name)+' do combate">Remover</button>')+
    '</div></article>';
  }).join('');
  const container=document.createElement('section');
