@@ -222,7 +222,7 @@ function render(){
  modal.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.cat===selected)));
  modal.querySelector('.nex-item-cursed-filters').hidden=selected!==cursedSection;
  modal.querySelectorAll('[data-cursed]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.cursed===selectedCursed)));
- const term=norm(search.value.trim());
+ const term=norm(search.value.trim()).replace(/soco ingles/g,'soqueira');
  const visible=selectedSource==='Itens'?items:homebrewItems();
  const list=visible.filter(i=>catalogSection(i)===selected&&(selected!==cursedSection||selectedCursed==='Todos'||cursedGroup(i)===selectedCursed)&&norm([i.name,i.description,i.subtitle,i.source,...i.stats.map(s=>s.join(' '))].join(' ')).includes(term));
  renderedItems=list;
