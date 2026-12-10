@@ -55,7 +55,7 @@ document.addEventListener('click',e=>{
  const area=t.dataset.home;if(areas[area]){stop(e);app[areas[area]]();return;}
 },true);
 function restoreInitial(){
- if(!initial)return;
+ if(!initial||document.getElementById('d20xArgusWorkspace'))return;
  setActive(initial);
  if(route==='sheet'||route==='create')return;
  if(route==='menu'||route==='home'){if(document.body.dataset.d20xScreen!=='ordem')menu(initial);else if(initial.sheet==='argus')syncUrl('menu');}
