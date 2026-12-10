@@ -2955,12 +2955,65 @@ itemModal.addEventListener('click',e=>{if(e.target===itemModal)itemModal.close()
 q('argusAddItem').onclick=()=>{if(campaign&&!campaign.editable)return;itemLastFocus=document.activeElement;itemSearch.value='';itemSelectedSource='Itens';itemCategory=itemGroups[0]||'Geral';drawArgusItemCatalog();if(!itemModal.open)itemModal.showModal();document.body.classList.add('nex-item-modal-open');itemSearch.focus();};
 
 
+const d20xCoinSprite='d20x-coin-sprite.webp?v=20261210';
+const d20xCoinTexture=new Image();
+d20xCoinTexture.src=d20xCoinSprite;
+const d20xMeshDice=(()=>{
+ const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a.reduce((t,x,i)=>t+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1)),mean=a=>mul(a.reduce(add,[0,0,0]),1/a.length),cache=new Map();
+ function hull(v){const out=[],seen=new Set();for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)for(let k=j+1;k<v.length;k++){let n=cross(sub(v[j],v[i]),sub(v[k],v[i]));if(Math.hypot(...n)<1e-7)continue;n=unit(n);const ds=v.map(p=>dot(n,sub(p,v[i])));if(ds.some(d=>d>1e-6)&&ds.some(d=>d< -1e-6))continue;if(ds.some(d=>d>1e-6))n=mul(n,-1);const ids=ds.flatMap((d,l)=>Math.abs(d)<1e-6?[l]:[]),key=ids.join(',');if(seen.has(key))continue;seen.add(key);const c=mean(ids.map(l=>v[l])),u=unit(sub(v[ids[0]],c)),w=cross(n,u);ids.sort((a,b)=>Math.atan2(dot(sub(v[a],c),w),dot(sub(v[a],c),u))-Math.atan2(dot(sub(v[b],c),w),dot(sub(v[b],c),u)));out.push({ids,n,c});}return out;}
+ function hundredMesh(){
+ const dot=(a,b)=>a.reduce((t,x,i)=>t+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>a.map(x=>x/Math.hypot(...a));
+ const normals=[];const golden=Math.PI*(3-Math.sqrt(5));
+ for(let i=0;i<50;i++){const z=(i+.5)/50,r=Math.sqrt(1-z*z),a=i*golden,n=[r*Math.cos(a),r*Math.sin(a),z];normals.push(n,n.map(x=>-x));}
+ const v=[],faces=[];
+ for(const n of normals){
+  const x=unit(cross(Math.abs(n[2])>.9?[0,1,0]:[0,0,1],n)),y=cross(n,x);
+  let poly=[[-4,-4],[4,-4],[4,4],[-4,4]];
+  for(const q of normals){
+   if(q===n)continue;
+   const a=dot(q,x),b=dot(q,y),c=1-dot(q,n),next=[];
+   for(let i=0;i<poly.length;i++){const p=poly[i],t=poly[(i+1)%poly.length],dp=a*p[0]+b*p[1]-c,dt=a*t[0]+b*t[1]-c,inside=dp<=1e-9,other=dt<=1e-9;if(inside)next.push(p);if(inside!==other){const k=dp/(dp-dt);next.push([p[0]+k*(t[0]-p[0]),p[1]+k*(t[1]-p[1])]);}}
+   poly=next;if(poly.length<3)throw new Error('D100: face inválida');
+  }
+  const ids=poly.map(p=>{const a=n.map((t,i)=>t+p[0]*x[i]+p[1]*y[i]);v.push(a);return v.length-1;});
+  const c=n.map((_,i)=>ids.reduce((sum,j)=>sum+v[j][i],0)/ids.length);
+  faces.push({ids,n,c});
+ }
+ const scale=1/Math.max(...v.map(p=>Math.hypot(...p)));
+ return {v:v.map(p=>p.map(x=>x*scale)),faces:faces.map(f=>({...f,c:f.c.map(x=>x*scale)}))};
+}
+ function mesh(f){if(cache.has(f))return cache.get(f);if(f===100){const obj=hundredMesh();cache.set(f,obj);return obj;}let v=[];const sign=[-1,1],g=(1+Math.sqrt(5))/2;if(f===2){const n=64;for(const z of [-.055,.055])for(let i=0;i<n;i++){const t=i*2*Math.PI/n;v.push([Math.cos(t),Math.sin(t),z]);}const faces=[{ids:Array.from({length:n},(_,i)=>n+i),n:[0,0,1],c:[0,0,.055]},{ids:Array.from({length:n},(_,i)=>n-1-i),n:[0,0,-1],c:[0,0,-.055]}];for(let i=0;i<n;i++){const j=(i+1)%n,ids=[i,j,j+n,i+n],c=mean(ids.map(k=>v[k]));faces.push({ids,n:unit([c[0],c[1],0]),c});}const obj={v,faces,kind:2};cache.set(f,obj);return obj;}if(f===3){for(const [z,radius] of [[-1.23,0],[-.98,.65],[-.70,1],[.70,1],[.98,.65],[1.23,0]]){if(!radius){v.push([0,0,z]);continue;}for(let i=0;i<3;i++){const a=i*2*Math.PI/3;v.push([radius*Math.cos(a),radius*Math.sin(a),z]);}}const m=Math.max(...v.map(p=>Math.hypot(...p)));v=v.map(p=>mul(p,1/m));const all=hull(v),sides=all.filter(o=>Math.abs(o.n[2])<1e-6).sort((a,b)=>Math.atan2(a.n[1],a.n[0])-Math.atan2(b.n[1],b.n[0]));const obj={v,faces:[...sides,...all.filter(o=>Math.abs(o.n[2])>=1e-6)],kind:3};cache.set(f,obj);return obj;}if(f===4)v=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];if(f===6)for(const x of sign)for(const y of sign)for(const z of sign)v.push([x,y,z]);if(f===8)for(let i=0;i<3;i++)for(const a of sign){const p=[0,0,0];p[i]=a;v.push(p);}if(f===20||f===12){for(const a of sign)for(const b of sign)v.push([0,a,b*g],[a,b*g,0],[b*g,0,a]);if(f===12)v=hull(v).map(o=>mul(o.n,1/dot(o.n,o.c)));}if(f===10){for(let i=0;i<10;i++){const a=i*Math.PI/5;v.push([Math.cos(a),Math.sin(a),i%2?.38:-.38]);}v=hull(v).map(o=>mul(o.n,1/dot(o.n,o.c)));}if(!v.length)return null;const m=Math.max(...v.map(p=>Math.hypot(...p)));v=v.map(p=>mul(p,1/m));const obj={v,faces:hull(v)};cache.set(f,obj);return obj;}
+ function coinArt(ctx,o,rot,project,light){
+ const n=o.f.n,center=o.f.c,u=[1,0,0],v=cross(n,u);
+ const origin=project(rot(center)),px=project(rot(add(center,u))),py=project(rot(sub(center,v)));
+ ctx.save();ctx.clip();ctx.transform(px[0]-origin[0],px[1]-origin[1],py[0]-origin[0],py[1]-origin[1],origin[0],origin[1]);
+ ctx.beginPath();ctx.arc(0,0,.997,0,Math.PI*2);ctx.clip();
+ if(d20xCoinTexture.complete&&d20xCoinTexture.naturalWidth){
+  const half=d20xCoinTexture.naturalWidth/2;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(d20xCoinTexture,o.i*half,0,half,d20xCoinTexture.naturalHeight,-1,-1,2,2);
+ }else{
+  ctx.fillStyle='#211517';ctx.fillRect(-1,-1,2,2);
+  ctx.strokeStyle='#a92837';ctx.lineWidth=.08;ctx.beginPath();ctx.arc(0,0,.87,0,Math.PI*2);ctx.stroke();
+  ctx.font='bold .45px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(o.i===0?'D20X':'2',0,0);
+ }
+ ctx.fillStyle='rgba(0,0,0,'+Math.max(0,(1-light)*.23)+')';ctx.fillRect(-1,-1,2,2);ctx.restore();
+ }
+ function draw(ctx,m,value,selected,p,index,percentile=''){const w=ctx.canvas.width,h=ctx.canvas.height,isD100=m.faces.length===100,isD3=m.kind===3,isCoin=m.kind===2,face=m.faces[value-1],z=face.n,x=isCoin?[1,0,0]:unit(sub(m.v[face.ids[1]],m.v[face.ids[0]])),y=cross(z,x),r=Math.pow(1-p,1.35),a=r*(Math.PI*5+index*.15),b=r*Math.PI*4.3,c=r*Math.PI*2.4;const rot=v=>{let X=dot(v,x),Y=dot(v,y),Z=dot(v,z);[Y,Z]=[Y*Math.cos(a)-Z*Math.sin(a),Y*Math.sin(a)+Z*Math.cos(a)];[X,Z]=[X*Math.cos(b)+Z*Math.sin(b),-X*Math.sin(b)+Z*Math.cos(b)];return [X*Math.cos(c)-Y*Math.sin(c),X*Math.sin(c)+Y*Math.cos(c),Z];};const bounce=r*Math.abs(Math.sin(p*Math.PI*3.5))*h*.17,cx=w/2+Math.sin(p*Math.PI*2.1)*r*w*.13,cy=h*(isD100?.43:.49)-bounce;const project=v=>{const k=w*.34*3.8/(3.8-v[2]);return[cx+v[0]*k,cy-v[1]*k];};ctx.clearRect(0,0,w,h);ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(cx,h*(isD100?.82:.89),w*.26,h*.05,0,0,Math.PI*2);ctx.fill();const v=m.v.map(rot);for(const o of m.faces.map((f,i)=>({f,i,n:rot(f.n),c:rot(f.c)})).filter(o=>o.n[2]>.07).sort((a,b)=>a.c[2]-b.c[2])){const pts=o.f.ids.map(i=>project(v[i])),l=Math.max(0,Math.min(1,.34+dot(o.n,unit([-.4,.7,1]))*.64)),base=isCoin?[104,82,78]:selected?[155,36,51]:[59,65,80];ctx.fillStyle='rgb('+base.map(v=>Math.round(v*(.55+l*.85)+l*17)).join(',')+')';ctx.strokeStyle=isCoin?'#685451':selected?'#ed7181':'#8790a2';ctx.lineWidth=w/(isCoin?250:isD100?240:100);ctx.lineJoin='round';ctx.beginPath();pts.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));ctx.closePath();ctx.fill();ctx.stroke();if(isCoin){if(o.i<2)coinArt(ctx,o,rot,project,l);continue;}const [tx,ty]=project(o.c),rad=Math.min(...pts.map((v,i)=>{const q=pts[(i+1)%pts.length],dx=q[0]-v[0],dy=q[1]-v[1];return Math.abs(dx*(v[1]-ty)-dy*(v[0]-tx))/(Math.hypot(dx,dy)||1);}));const fs=Math.min(w*.24,rad*(isD100&&o.i>=99?1.12:1.48));if((!isCoin||o.i<2)&&(!isD3||o.i<3)&&fs>=w*(isD100?.022:.045)){ctx.font='700 '+fs+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';if(isCoin){ctx.save();ctx.strokeStyle='#ef9b9b';ctx.lineWidth=w*.009;const rim=rad*.83;if(rim>0){ctx.beginPath();ctx.ellipse(tx,ty,rim,rim*Math.max(.16,o.n[2]),0,0,Math.PI*2);ctx.stroke();}ctx.restore();}ctx.fillText(percentile==='tens'?String(o.i*10).padStart(2,'0'):percentile==='units'?String(o.i):String(o.i+1),tx,ty);}}if(isCoin&&p>=1){ctx.font='800 '+w*.115+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f5f5f5';ctx.fillText(value===1?'1 · COROA':'2 · CARA',w/2,h*.95);}if(isD100&&p>=1){ctx.font='800 '+w*.14+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(String(value),w/2,h*.94);}}
+ return {mesh,draw};
+})();
+if(window.customElements&&!customElements.get('d20x-die-solid'))customElements.define('d20x-die-solid',class extends HTMLElement{
+ connectedCallback(){if(this._started)return;this._started=true;const f=Number(this.dataset.faces),v=Number(this.dataset.value),m=d20xMeshDice.mesh(f),c=document.createElement('canvas');c.width=c.height=f===100?320:f===2?256:160;c.setAttribute('aria-hidden','true');const ctx=c.getContext('2d');if(!m||!m.faces[v-1]||!ctx)return;this.appendChild(c);this.classList.add('solid-ready');const animate=this.dataset.animate==='1',delay=Number(this.dataset.delay)||0,i=Number(this.dataset.index)||0,render=p=>{this._lastDiceProgress=p;d20xMeshDice.draw(ctx,m,v,this.dataset.selected==='1',p,i,this.dataset.percentile||'');};if(f===2&&!d20xCoinTexture.complete)d20xCoinTexture.addEventListener('load',()=>{if(this.isConnected&&this._started)render(this._lastDiceProgress??1);},{once:true});if(!animate){render(1);return;}render(0);let start;const frame=t=>{if(!this.isConnected)return;if(!this.getClientRects().length){start=undefined;this._raf=requestAnimationFrame(frame);return;}if(start===undefined)start=t;const p=Math.max(0,Math.min(1,(t-start-delay)/1150));render(p);if(p<1)this._raf=requestAnimationFrame(frame);};this._raf=requestAnimationFrame(frame);}
+ disconnectedCallback(){cancelAnimationFrame(this._raf);this._started=false;this.querySelector('canvas')?.remove();this.classList.remove('solid-ready');}
+});
+
+
 function openArgusCreation(){
  const d=el('section');d.id='argusWizardScreen';d.className='argus-create-dialog argus-full-wizard';d.setAttribute('aria-label','Criar personagem Argus D20');document.body.classList.add('argus-creating');root.hidden=true;root.inert=true;document.body.append(d);
  const draft=state.argusCreationDraft||(state.argusCreationDraft={name:state.name==='Novo personagem'?'':state.name,player:state.player||'',species:state.origin,className:state.class,paladin:'Artes Marciais',intExtra:0,selected:[],speed:state.speed??''});
  const speciesExtra={'Medusa':2,'Humano':5,'Meio-dragão':2,'Caído (Luz)':3,'Caído (Sombrio)':3,'Corvino':2,'Elemental (Água)':3,'Elemental (Terra)':3,'Elemental (Ar)':3,'Elemental (Fogo)':3,'Elemental (Planta)':3,'Wendigo':2,'Autômato':3,'Metamorfo':2,'Meio-lagarto (Comum)':2,'Meio-lagarto (Camuflado)':2,'Meio-lagarto (Brutamontes)':2,'Vampiro':3,'Meio-canídeo (Retriever)':3,'Meio-canídeo (Mabeco)':3,'Meio-canídeo (Coiote)':5,'Meio-canídeo (Feneco)':3,'Meio-canídeo (Tanuki)':3,'Goblin':2,'Elfo':3};
  const classTrain={'Paladino':()=>[draft.paladin],'Bárbaro':()=>['Atuação','Artes Marciais'],'Clérigo':()=>['Teologia'],'Exorcista':()=>['Teologia'],'Bardo':()=>['Atuação'],'Druida':()=>['Percepção'],'Inventor':()=>['Iniciativa'],'Feiticeiro':()=>['Arcanismo'],'Monge':()=>['Artes Marciais'],'Assassino':()=>['Iniciativa'],'Patrulheiro':()=>['Sobrevivência']};
- let step=clamp(draft.step,0,4);const steps=['Atributos','Espécie','Classe','Nível e Perícias','Toques Finais'];
+ let step=clamp(draft.step,0,4),rolling=false;const steps=['Atributos','Espécie','Classe','Nível e Perícias','Toques Finais'];
  const persist=()=>{draft.step=step;save();};
  const remaining=()=>6+state.argusInitialPoints-attrTotal(state.attributes);
  const fixed=()=>R[draft.species].slice(1);
@@ -2974,8 +3027,46 @@ function openArgusCreation(){
   const content=el('div');content.className='argus-create-content';d.append(content);let valid=true;
   if(step===0){
    content.append(el('p','Todos os atributos começam em 1. Role dois d4, mantenha apenas o maior e some 2. Você pode reduzir um atributo a 0 para receber um ponto extra. Limite inicial: 3.'));
-   if(!state.argusInitialRoll){const b=btn('Rolar 2d4 + 2',()=>{const d4=crypto.getRandomValues(new Uint32Array(2));state.argusInitialRoll=Array.from(d4,n=>n%4+1);state.argusInitialPoints=Math.max(...state.argusInitialRoll)+2;persist();render()});b.classList.add('primary');content.append(b);valid=false;}
-   else{const rollBox=el('div');rollBox.className='argus-create-roll';rollBox.append(el('strong',state.argusInitialRoll.join('  ·  ')),el('span','Maior d4 + 2 = '+state.argusInitialPoints+' pontos'),el('b',remaining()+' pontos restantes'));content.append(rollBox);const grid=el('div');grid.className='argus-create-attrs';for(const [key,name] of Object.entries(A)){const row=el('div');const minus=btn('−',()=>{if(state.attributes[key]>0&&(state.attributes[key]>1||!Object.values(state.attributes).includes(0))){state.attributes[key]--;persist();render()}}),plus=btn('+',()=>{if(state.attributes[key]<3&&remaining()>0){state.attributes[key]++;persist();render()}});minus.disabled=state.attributes[key]===0||(state.attributes[key]===1&&Object.values(state.attributes).includes(0));plus.disabled=state.attributes[key]>=3||remaining()<=0;row.append(el('small',name),minus,el('strong',String(state.attributes[key])),plus);grid.append(row)}content.append(grid);valid=remaining()===0;}
+   const rollArea=el('div');rollArea.className='argus-creation-dice';content.append(rollArea);
+   if(!state.argusInitialRoll){
+     const b=btn('Rolar 2d4 + 2',()=>{
+       if(rolling||state.argusInitialRoll)return;
+       const raw=crypto.getRandomValues(new Uint32Array(2));
+       state.argusInitialRoll=Array.from(raw,n=>n%4+1);
+       state.argusInitialPoints=Math.max(...state.argusInitialRoll)+2;
+       rolling=true;persist();render();
+       setTimeout(()=>{rolling=false;if(d.isConnected&&step===0)render()},1450);
+     });b.classList.add('primary','argus-d4-start');rollArea.append(b);
+   }else{
+     const values=state.argusInitialRoll,kept=Math.max(...values),chosenIndex=values.indexOf(kept);
+     const dice=el('div');dice.className='argus-creation-dice-pair';
+     values.forEach((value,i)=>{
+       const item=el('div');item.className='argus-creation-die'+(!rolling&&i===chosenIndex?' chosen':'');
+       const die=el('d20x-die-solid');die.dataset.faces='4';die.dataset.value=String(value);die.dataset.selected='1';die.dataset.animate=rolling&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'1':'0';die.dataset.index=String(i);die.dataset.delay=String(i*95);
+       die.setAttribute('aria-label',rolling?'D4 girando':'D4: '+value);item.append(die);
+       const result=el('span',rolling?'D4':String(value)+(i===chosenIndex?' · Maior':''));item.append(result);dice.append(item);
+     });
+     const status=el('div',rolling?'Rolando os dados…':kept+' + 2 = '+state.argusInitialPoints+' pontos iniciais');status.className='argus-d4-total';status.setAttribute('aria-live','polite');rollArea.append(dice,status);
+   }
+   const ready=!!state.argusInitialRoll&&!rolling;
+   const budget=el('strong',ready?remaining()+' ponto(s) disponíveis':'Role os 2d4 para distribuir os pontos');budget.className='argus-wizard-budget';budget.setAttribute('aria-live','polite');content.append(budget);
+   const wheel=el('div');wheel.className='argus-wizard-attribute-art';wheel.setAttribute('role','group');wheel.setAttribute('aria-label','Distribuição dos seis atributos do Argus');
+   const positions={mag:[38.3,32.4],int:[61.6,32.4],for:[25.8,53.7],pre:[72.8,52.7],vig:[36.6,74.1],agi:[63.3,74.1]};
+   for(const [key,name] of Object.entries(A)){
+     const label=el('label');label.className='argus-wizard-art-number';label.style.left=positions[key][0]+'%';label.style.top=positions[key][1]+'%';label.title=name;
+     const input=el('input');input.type='number';input.inputMode='numeric';input.min='0';input.max='3';input.step='1';input.value=state.attributes[key];input.disabled=!ready;input.setAttribute('aria-label',name);
+     input.onchange=()=>{
+       const old=state.attributes[key],raw=input.value;
+       if(raw===''||!Number.isFinite(Number(raw))){input.value=old;return;}
+       const value=clamp(raw,0,3);
+       if(value===0&&Object.entries(state.attributes).some(([k,v])=>k!==key&&v===0)){input.value=old;toast('Somente um atributo pode ficar em 0.');return;}
+       if(value-old>remaining()){input.value=old;toast('Pontos de atributo insuficientes.');return;}
+       state.attributes[key]=value;persist();render();
+     };
+     label.append(input);wheel.append(label);
+   }
+   content.append(wheel);content.append(el('p','Toque nos números da imagem para editar os atributos. Máximo de 3 por atributo nesta etapa.'));
+   valid=ready&&remaining()===0;
   }else if(step===1){
    content.append(el('p','Escolha a espécie do personagem. As perícias iniciais e habilidades são concedidas pela espécie.'));
    const search=el('input');search.type='search';search.placeholder='Buscar espécie...';search.setAttribute('aria-label','Buscar espécie');content.append(search);
@@ -2998,7 +3089,7 @@ function openArgusCreation(){
    for(const [label,key] of [['Aparência','appearance'],['Personalidade','personality'],['História','backstory'],['Objetivo','objective']])field(content,label,draft[key]||'',v=>draft[key]=v,'textarea');
    field(content,'Deslocamento em metros (opcional)',draft.speed,v=>draft.speed=v,'number');
   }
-  const foot=el('div');foot.className='argus-create-footer';const cancel=btn('Cancelar',()=>leaveArgus('agents'));const back=btn(step===0?'← Menu principal':'← Voltar',()=>{if(step===0)return leaveArgus('menu');step--;persist();render()});const next=btn(step===4?'Finalizar personagem ✓':'Próximo →',()=>{if(step<4){step++;persist();render();return}if(!draft.name.trim())return toast('Informe o nome do personagem.');if(draft.selected.length!==extraLimit()){step=3;persist();render();return toast('Confira as perícias.');}if(!state.argusInitialRoll||remaining()!==0||Object.values(state.attributes).filter(v=>v===0).length>1)return toast('Finalize a distribuição de atributos.');state.name=draft.name.trim();state.player=draft.player.trim();for(const key of ['appearance','personality','backstory','objective'])state[key]=draft[key]||'';state.class=draft.className;state.origin=draft.species;state.argusLevel=1;state.speed=draft.speed===''?null:Math.max(0,Number(draft.speed)||0);state.argusIntExtra=draft.intExtra;state.skills=Object.fromEntries(K.map(([name,attr])=>[name,{attr,training:fixed().includes(name)||draft.selected.includes(name)?5:0,other:0}]));for(const name of classSkills()){const rec=state.skills[name];if(rec){if(rec.training)rec.other+=2;else rec.training=5;}}const m=max();state.pvCurrent=m.pv;state.peCurrent=m.pe;state.sanCurrent=m.san;state.argusCreationPending=false;if(!save()){state.argusCreationPending=true;return}delete state.argusCreationDraft;save();if(embedded)window.parent.postMessage({type:'d20x-argus-created',id},location.origin);location.replace('./argus-d20.html?'+(embedded?'embedded=1&':'')+'id='+encodeURIComponent(id));});next.disabled=!valid;next.classList.add('primary');foot.append(back,cancel,next);d.append(foot);
+  const foot=el('div');foot.className='argus-create-footer';const cancel=btn('Cancelar',()=>leaveArgus('agents'));const back=btn(step===0?'← Menu principal':'← Voltar',()=>{if(step===0)return leaveArgus('menu');step--;persist();render()});const next=btn(step===4?'Finalizar personagem ✓':'Próximo →',()=>{if(rolling)return;if(step<4){step++;persist();render();return}if(!draft.name.trim())return toast('Informe o nome do personagem.');if(draft.selected.length!==extraLimit()){step=3;persist();render();return toast('Confira as perícias.');}if(!state.argusInitialRoll||remaining()!==0||Object.values(state.attributes).filter(v=>v===0).length>1)return toast('Finalize a distribuição de atributos.');state.name=draft.name.trim();state.player=draft.player.trim();for(const key of ['appearance','personality','backstory','objective'])state[key]=draft[key]||'';state.class=draft.className;state.origin=draft.species;state.argusLevel=1;state.speed=draft.speed===''?null:Math.max(0,Number(draft.speed)||0);state.argusIntExtra=draft.intExtra;state.skills=Object.fromEntries(K.map(([name,attr])=>[name,{attr,training:fixed().includes(name)||draft.selected.includes(name)?5:0,other:0}]));for(const name of classSkills()){const rec=state.skills[name];if(rec){if(rec.training)rec.other+=2;else rec.training=5;}}const m=max();state.pvCurrent=m.pv;state.peCurrent=m.pe;state.sanCurrent=m.san;state.argusCreationPending=false;if(!save()){state.argusCreationPending=true;return}delete state.argusCreationDraft;save();if(embedded)window.parent.postMessage({type:'d20x-argus-created',id},location.origin);location.replace('./argus-d20.html?'+(embedded?'embedded=1&':'')+'id='+encodeURIComponent(id));});next.disabled=!valid;next.classList.add('primary');foot.append(back,cancel,next);d.append(foot);
  }
  render();window.scrollTo(0,0);
 }
@@ -3352,5 +3443,25 @@ body.argus-creating .argus-full-wizard{display:block!important;position:relative
 .argus-full-wizard .argus-create-footer{margin:25px 0;gap:8px}
 @media(max-width:650px){body.argus-creating .argus-full-wizard{padding:19px 13px 60px!important}.argus-full-wizard .argus-create-progress{gap:3px;margin-bottom:20px}.argus-full-wizard .argus-create-progress button{font-size:11px;padding:5px 2px}.argus-full-wizard .argus-create-attrs{grid-template-columns:repeat(2,minmax(0,1fr))}.argus-full-wizard .argus-create-skills{grid-template-columns:1fr}}
 @media(max-width:350px){.argus-full-wizard .argus-create-attrs{grid-template-columns:1fr}}
+</style>
+<style id="argus-wizard-3d-dice-and-art">
+.argus-creation-dice{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:42px;width:100%;margin:0 auto}
+.argus-d4-start{min-height:40px;padding:9px 22px!important;font-size:14px!important}
+.argus-creation-dice-pair{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;perspective:650px}
+.argus-creation-die{width:120px;max-width:40%;display:grid;justify-items:center;align-items:center;gap:3px;border:1px solid transparent;border-radius:8px;padding:5px}
+.argus-creation-die.chosen{border-color:#a92837;background:#a9283713}
+.argus-creation-die d20x-die-solid{display:block;width:100%;aspect-ratio:1;position:relative}
+.argus-creation-die d20x-die-solid canvas{display:block;width:100%;height:100%;object-fit:contain}
+.argus-creation-die span{font:bold 12px/1.2 system-ui,sans-serif;color:#ddd;text-align:center}
+.argus-creation-die.chosen span{color:#ff8995}
+.argus-d4-total{font-size:14px;font-weight:750;color:#eee;text-align:center;min-height:20px}
+.argus-wizard-budget{display:block;text-align:center;color:#ff9ca6;font-size:15px}
+.argus-wizard-attribute-art{position:relative;box-sizing:border-box;aspect-ratio:1216/1280;width:min(100%,420px);height:auto;margin:0 auto;background:#000 url('./assets/Argus_D20_Atributos.png?v=20261201argus3') center/100% 100% no-repeat}
+.argus-wizard-attribute-art .argus-wizard-art-number{position:absolute;transform:translate(-50%,-50%);width:16.5%;height:12%;display:grid;place-items:center;padding:0;margin:0}
+.argus-full-wizard .argus-wizard-art-number input{display:block!important;width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;color:#fff!important;font:700 clamp(19px,5vw,31px)/1 Georgia,serif!important;text-align:center!important;padding:0!important;margin:0!important;appearance:textfield;-moz-appearance:textfield}
+.argus-full-wizard .argus-wizard-art-number input:disabled{opacity:.85;-webkit-text-fill-color:#fff}
+.argus-full-wizard .argus-wizard-art-number input:focus-visible{outline:2px solid #a92837!important;outline-offset:0;border-radius:4px!important}
+.argus-full-wizard .argus-wizard-art-number input::-webkit-inner-spin-button,.argus-full-wizard .argus-wizard-art-number input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media(max-width:650px){.argus-creation-die{width:100px}.argus-creation-dice-pair{gap:8px}.argus-wizard-attribute-art{max-width:360px}}
 </style>
 </body></html>
