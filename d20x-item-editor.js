@@ -19,7 +19,7 @@ const brassId='d20x-virtual-soqueira';
 const brassAttack=()=>{const sq=equippedSoqueira();return sq?{id:brassId,name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,equipped:true,soqueira:sq}:null;};
 const find=id=>String(id)===unarmedId?unarmedItem:String(id)===brassId?brassAttack():String(id).startsWith('d20x-coronhada:')?coronhadas().find(i=>i.id===String(id)):(state.items||[]).find(it=>String(it.id)===String(id));
 const number=(x,def=0)=>Number.isFinite(Number(x))?Number(x):def;
-const lookup=item=>models.find(x=>norm(x.name)===norm(item.name)&&x.section===sec[item.category])||models.find(x=>norm(x.name)===norm(item.name));
+const lookup=item=>isSoqueira(item)?models.find(x=>norm(x.name)==='soqueira'&&x.section==='Geral'):models.find(x=>norm(x.name)===norm(item.name)&&x.section===sec[item.category])||models.find(x=>norm(x.name)===norm(item.name));
 const stat=(obj,name)=>(obj?.stats||[]).find(r=>norm(r[0])===norm(name))?.[1]||'';
 function detail(item){
  if(item.firearm)return {name:'Coronhada',category:'Arma',quantity:1,spaces:0,kind:'Corpo a corpo',wield:'Leve',damage:/duas m[aã]os/i.test(detail(item.firearm).wield)?'1d6':'1d4',critical:'20',multiplier:'2',damageType:'Impacto',range:'Corpo a corpo',secondary:'—'};
@@ -535,7 +535,7 @@ function card(item,expanded=false){
   ['Alcance',d.range==='—'?'':d.range],['Dano secundário',d.secondary+' ('+(d.secondaryType||'Normal')+')'],
   ...(Number(d.quantity)>1?[['Quantidade',d.quantity]]:[])
  ]:[
-  ['Categoria',displayedTier],['Tipo',d.category],['Espaços',d.spaces],
+  ['Categoria',displayedTier],['Tipo',d.category],['Espaços',d.spaces],...(d.accessorySkill?[['Perícia',d.accessorySkill],['Bônus',d.modifiers?.includes('aprimorado')?'+5':'+2']]:[]),
   ...(Number(d.quantity)>1?[['Quantidade',d.quantity]]:[])
  ];
  if(weapon){
