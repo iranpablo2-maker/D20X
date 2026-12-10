@@ -71,6 +71,7 @@ const clean=v=>String(v??'').trim();
 const norm=v=>clean(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function typeOf(item){
  const c=clean(item.category),name=norm(item.name),kind=norm([item.kind,item.proficiency,item.wield,item.detail].filter(Boolean).join(' '));
+ if(c==='Geral'&&/^(soqueira|soco ingles)$/.test(name))return 'melee';
  if(c==='Arma')return /fogo|firearm/.test(kind)?'firearm':/disparo|arremesso|arco|besta/.test(kind)?'ranged':'melee';
  if(c==='Munição')return 'ammo';
  if(c==='Proteção')return /pesada/.test(name+' '+kind)?'armorHeavy':'armorLight';
