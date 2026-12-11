@@ -13,8 +13,8 @@ const id=()=>('rt'+Date.now().toString(36)+Math.random().toString(36).slice(2,9)
 const baseCost={1:1,2:3,3:6,4:10};
 const maxCost=99;
 const canCast=()=>state.class==='Ocultista'||(typeof nex12HasRitualPower==='function'&&nex12HasRitualPower());
-const PE_LIMIT=()=>Math.max(0,(Number(maxValues().peLimit)||0)+(state.origin==='Universitário'?1:0)+(typeof nexRitualCastingLimitBonus==='function'?nexRitualCastingLimitBonus():0));
-const availableTurnPE=()=>PE_LIMIT(); // sem controle manual de turnos: limite é verificado em cada conjuração
+const PE_LIMIT=()=>Math.max(0,pe());
+const availableTurnPE=()=>Math.max(0,pe());
 const permittedCircle=()=>typeof nex12RitualAllowed==='function'?Number(nex12RitualAllowed())||0:0;
 let view='conjurar',query='',element='',circle='',source='',typeFilter='Todos';
 let castingId='';
@@ -218,7 +218,7 @@ function computeEffect(fields){
 }
 function badgeInfo(){
  const n=learned().length,a=kit().active.length,h=kit().history.length,c=kit().combos.length;
- return 'PE atuais: '+pe()+' · Gasto do turno: '+kit().turnSpent+'/'+PE_LIMIT()+' PE';
+ return 'PE disponíveis: '+pe();
 }
 const host=document.createElement('section');
 host.id='nexTkPanel';
@@ -508,8 +508,8 @@ function preview(){
  const missingDice=(hasDamage&&!rollSimpleDicePattern(effect.damageDice))||(hasHeal&&!(effect.type==='Dano + Cura'&&effect.healFromDamage)&&!rollSimpleDicePattern(effect.healDice))||(effect.type==='Buff'&&Boolean(effect.buffDice)&&!rollSimpleDicePattern(effect.buffDice));
  const toDt=20+v.total;
  if(toNode)toNode.textContent=norm(v.r.element)==='medo'?'Medo: sem Teste de Ocultismo. Sanidade reduzida conforme a versão.':'Teste de Ocultismo: '+(Number(state.attributes?.[state.skills?.Ocultismo?.attr||'int'])||0)+'d20 (atributo) + '+(Number(state.skills?.Ocultismo?.training)||0)+' de treino + bônus extra. DT '+toDt+'.';
- if(costNode)costNode.textContent='Custo total: '+v.total+' PE · PE atuais: '+pe()+' · Disponíveis neste turno: '+availableTurnPE()+' de '+PE_LIMIT()+' PE.';
- let note=v.enhance||'Versão básica. Verifique o limite de PE por turno.';if(v.powerOptions?.notes.length)note+=' · '+v.powerOptions.notes.join(' · ');
+ if(costNode)costNode.textContent='Custo total: '+v.total+' PE · PE atuais: '+pe()+' · Gasto livre conforme saldo disponível.';
+ let note=v.enhance||'Versão básica.';if(v.powerOptions?.notes.length)note+=' · '+v.powerOptions.notes.join(' · ');
  const required=Math.max(requirement(v.enhance),v.v==='Discente'?Number(v.d.discenteCircle)||0:v.v==='Verdadeiro'?Number(v.d.verdadeiroCircle)||0:0);
  const turnBlocked=v.total>availableTurnPE(),peBlocked=v.total>pe();
  const missingCost=v.v!=='Normal'&&enhancePrice(v.enhance)===null&&v.extra===0;
