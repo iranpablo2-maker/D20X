@@ -2479,6 +2479,21 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
 #sheetScreen .argus-title-banner img{display:block;width:min(100%,480px);max-width:100%;height:auto;aspect-ratio:3/1;object-fit:contain}
 @media(max-width:750px){#sheetScreen .argus-title-banner{margin:6px 0 10px}#sheetScreen .argus-title-banner img{width:min(100%,360px)}}
 </style>
+<style id="argus-kingdom-card-layout">
+#argusWizardScreen .argus-kingdom-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:16px 0 8px}
+#argusWizardScreen .argus-kingdom-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;padding:14px 8px 10px;min-height:190px;background:#151416;border:1px solid #3d373b;border-radius:10px;color:#eee;text-align:center;cursor:pointer;transition:border-color .16s,background .16s}
+#argusWizardScreen .argus-kingdom-card:hover,#argusWizardScreen .argus-kingdom-card:focus-visible{border-color:#a92837;background:#211719}
+#argusWizardScreen .argus-kingdom-card.selected{border-color:#a92837;background:#29171b;box-shadow:inset 0 0 0 1px #a92837}
+#argusWizardScreen .argus-kingdom-card img{width:104px;height:104px;object-fit:contain;max-width:100%}
+#argusWizardScreen .argus-realm-symbol{font-size:42px;line-height:104px}
+#argusWizardScreen .argus-kingdom-card [hidden]{display:none!important}
+#argusWizardScreen .argus-kingdom-card strong{font-size:15px;line-height:1.3}
+#argusWizardScreen .argus-kingdom-card small{color:#bcb3b5;font-size:12px}
+#argusWizardScreen .argus-realm-mark{font-size:11px;color:#a99ca0;margin-top:4px}
+#argusWizardScreen .selected .argus-realm-mark{color:#f28c99;font-weight:700}
+@media(max-width:850px){#argusWizardScreen .argus-kingdom-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){#argusWizardScreen .argus-kingdom-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#argusWizardScreen .argus-kingdom-card{min-height:150px;padding:10px 5px}#argusWizardScreen .argus-kingdom-card img{width:78px;height:78px}}
+</style>
 </head><body data-d20x-screen="sheet"><header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div></header>
 <nav class="nex-ref-nav" aria-label="Navegação principal">
  <div class="nex-ref-nav-inner">
@@ -3121,7 +3136,12 @@ function openArgusCreation(){
    content.append(list);
   }else if(step===3){
    content.append(el('p','Escolha o reino de origem do personagem.'));
-   const realmOptions=Object.keys(argusKingdomArt);const realmWrap=el('label');realmWrap.append(el('span','Reino'));const realmSelect=el('select');opts(realmSelect,['',...realmOptions],draft.kingdom||state.argusKingdom||'');realmSelect.options[0].textContent='Selecionar reino';realmSelect.required=true;realmSelect.onchange=()=>{draft.kingdom=realmSelect.value;persist();render()};realmWrap.append(realmSelect);content.append(realmWrap);valid=realmOptions.includes(realmSelect.value);
+   const realmOptions=Object.keys(argusKingdomArt);
+   const selectedRealm=draft.kingdom||state.argusKingdom||'';
+   const grid=el('div');grid.className='argus-kingdom-grid';grid.setAttribute('role','group');grid.setAttribute('aria-label','Reinos disponíveis');
+   const symbols={fogo:'🔥',agua:'💧',pedra:'◆',natureza:'🌿',ar:'🌬'};
+   for(const name of realmOptions){const theme=argusKingdomArt[name],selected=selectedRealm===name;const card=btn('',()=>{draft.kingdom=name;persist();render()});card.type='button';card.className='argus-kingdom-card'+(selected?' selected':'');card.dataset.element=theme;card.setAttribute('aria-pressed',String(selected));const art=el('img');art.src='./assets/argus-atributos/argus-'+theme+'.webp?v=20261211';art.alt='';art.loading='lazy';art.onerror=()=>{art.hidden=true;symbol.hidden=false};const symbol=el('span',symbols[theme]||'');symbol.className='argus-realm-symbol';symbol.hidden=true;const nameParts=name.match(/^(.*?)\s*\((.*?)\)$/);const title=el('strong',nameParts?nameParts[1]:name);const subtitle=el('small',nameParts?nameParts[2]:'');const mark=el('span',selected?'✓ Selecionado':'Selecionar');mark.className='argus-realm-mark';card.append(art,symbol,title,subtitle,mark);grid.append(card);}
+   content.append(grid);valid=realmOptions.includes(selectedRealm);
   }else if(step===4){
    const lv=el('div');lv.className='argus-wizard-selection';lv.textContent='Nível inicial: 1 · Mana por rodada: 6';content.append(lv);
    const base=speciesExtra[draft.species];const sab=Number(state.attributes.int)||0;draft.intExtra=sab;content.append(el('p','Sua raça concede '+base+' + SAB perícias à escolha.'));const sabInfo=el('p','Sabedoria (SAB): '+sab+' · Total: '+extraLimit()+' perícias à escolha.');sabInfo.className='argus-wizard-selection';content.append(sabInfo);
