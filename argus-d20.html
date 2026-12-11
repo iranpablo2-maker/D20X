@@ -3062,7 +3062,7 @@ function openArgusCreation(){
        state.argusInitialRoll=[argusRollFace(4),argusRollFace(4)];
        state.argusInitialPoints=Math.max(...state.argusInitialRoll)+2;
        rolling=true;persist();render();
-       const pending=[...d.querySelectorAll('d20x-die-solid')];Promise.all(pending.map(die=>die.rollFinished||Promise.resolve())).then(()=>{rolling=false;if(d.isConnected&&step===0){render();argusShowRoll('Atributos iniciais',state.argusInitialRoll,4,2,'high','Pontos para distribuir');}});
+       const pending=[...d.querySelectorAll('d20x-die-solid')];Promise.all(pending.map(die=>die.rollFinished||Promise.resolve())).then(()=>{rolling=false;if(d.isConnected&&step===0){render();}});
      });b.classList.add('primary','argus-d4-start');rollArea.append(b);
    }else{
      const values=state.argusInitialRoll,kept=Math.max(...values),chosenIndex=values.indexOf(kept);
