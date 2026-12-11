@@ -3095,9 +3095,40 @@ function openArgusCreation(){
   }else if(step===3){
    const lv=el('div');lv.className='argus-wizard-selection';lv.textContent='Nível inicial: 1 · Mana por rodada: 6 PM';content.append(lv);
    const base=speciesExtra[draft.species];content.append(el('p','Sua espécie concede '+base+' + INT perícias à escolha. O livro não define INT entre os seis atributos; registre abaixo o valor acordado com a mesa.'));
-   const int=field(content,'Valor adicional de INT (acordo da mesa)',draft.intExtra,v=>{draft.intExtra=clamp(v,0,23);draft.selected=draft.selected.slice(0,extraLimit());},'number');int.max='23';int.step='1';int.onchange=()=>{persist();render()};
-   const chosen=new Set(draft.selected.filter(n=>K.some(([name])=>name===n)&&!fixed().includes(n)));draft.selected=[...chosen].slice(0,extraLimit());const count=el('strong',draft.selected.length+' / '+extraLimit()+' perícias escolhidas');content.append(count);
-   const list=el('div');list.className='argus-create-skills';for(const [name] of K){const row=el('label');const input=el('input');input.type='checkbox';const isFixed=fixed().includes(name),isClass=classSkills().includes(name);input.checked=isFixed||draft.selected.includes(name);input.disabled=isFixed||(!input.checked&&draft.selected.length>=extraLimit());input.onchange=()=>{draft.selected=input.checked?[...draft.selected,name]:draft.selected.filter(n=>n!==name);persist();render()};row.append(input,el('span',name+(isFixed?' · espécie':isClass?' · classe':'')));list.append(row)}content.append(list,el('p','A classe treina sua perícia própria; se já estiver treinada, recebe +2 nos testes.'));valid=draft.selected.length===extraLimit();
+   const int=field(content,'Valor adicional de INT (acordo da mesa)',draft.intExtra,v=>{draft.intExtra=clamp(v,0,23);draft.selected=draft.selected.slice(0,extraLimit());},'number');int.parentElement.classList.add('argus-int-choice');int.max='23';int.step='1';int.onchange=()=>{persist();render()};
+   const chosen=new Set(draft.selected.filter(n=>K.some(([name])=>name===n)&&!fixed().includes(n)));
+   draft.selected=[...chosen].slice(0,extraLimit());
+   const count=el('strong',draft.selected.length+' / '+extraLimit()+' perícias escolhidas');count.className='argus-skill-counter';count.setAttribute('aria-live','polite');content.append(count);
+   const list=el('div');list.className='argus-create-skills argus-compact-skills';list.setAttribute('role','group');list.setAttribute('aria-label','Escolha das perícias iniciais');
+   const refreshers=[];
+   for(const [name] of K){
+     const row=el('label');row.className='argus-skill-option';
+     const input=el('input');input.type='checkbox';input.setAttribute('aria-label','Escolher '+name);
+     const isFixed=fixed().includes(name),isClass=classSkills().includes(name);
+     const title=el('span',name);title.className='argus-skill-title';
+     const badge=el('small');badge.className='argus-skill-badge';
+     function update(){
+       const selected=draft.selected.includes(name);
+       input.checked=isFixed||selected;
+       input.disabled=isFixed||(!selected&&draft.selected.length>=extraLimit());
+       row.classList.toggle('is-granted',isFixed);
+       row.classList.toggle('is-selected',selected);
+       row.classList.toggle('is-class',isClass);
+       badge.textContent=isFixed?(isClass?'Espécie + classe · +7':'Espécie · +5'):isClass?(selected?'Classe + escolha · +7':'Classe · +5'):selected?'Treinada · +5':'';
+       badge.hidden=!badge.textContent;
+       input.title=isFixed?'Treinamento automático da espécie':isClass?'A classe já treina esta perícia. Escolher também concede +2.':'Usa uma escolha de treinamento';
+     }
+     input.onchange=()=>{
+       if(isFixed)return;
+       if(input.checked&&!draft.selected.includes(name)&&draft.selected.length<extraLimit())draft.selected.push(name);
+       else if(!input.checked)draft.selected=draft.selected.filter(n=>n!==name);
+       persist();refreshers.forEach(fn=>fn());count.textContent=draft.selected.length+' / '+extraLimit()+' perícias escolhidas';
+       const next=d.querySelector('.argus-create-footer .primary');if(next)next.disabled=draft.selected.length!==extraLimit();
+     };
+     row.append(input,title,badge);list.append(row);refreshers.push(update);update();
+   }
+   const note=el('p','Perícias de espécie e classe são concedidas automaticamente. Se a perícia da classe já for treinada pela espécie ou por sua escolha, recebe +2 adicional.');note.className='argus-skill-note';
+   content.append(list,note);valid=draft.selected.length===extraLimit();
   }else{
    content.append(el('p','Dê vida ao personagem: escolha um nome e descreva sua aparência, personalidade, história e objetivos.'));
    field(content,'Personagem',draft.name,v=>draft.name=v);field(content,'Jogador',draft.player,v=>draft.player=v);
@@ -3512,4 +3543,19 @@ body.argus-creating .argus-full-wizard{padding-top:18px!important;padding-bottom
 .argus-class-grid .argus-class-training label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:11px;color:#bbb}
 .argus-class-grid .argus-class-training select{width:auto!important;min-height:26px!important;padding:3px 6px!important;font-size:11px}
 @media(max-width:640px){.argus-full-wizard .argus-class-grid{grid-template-columns:1fr;gap:8px}.argus-class-grid .argus-wizard-class{padding:9px 10px}}
+</style><style id="argus-wizard-skills-overflow-fix">
+#argusWizardScreen .argus-compact-skills{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px!important;width:100%!important;min-width:0!important;max-width:100%!important;max-height:none!important;overflow:visible!important;box-sizing:border-box}
+#argusWizardScreen .argus-compact-skills .argus-skill-option{display:grid!important;grid-template-columns:16px minmax(0,1fr) auto;align-items:center!important;gap:8px!important;min-width:0!important;max-width:100%!important;min-height:36px!important;padding:6px 9px!important;margin:0!important;box-sizing:border-box;background:#101012;border:1px solid #282428;border-radius:4px;cursor:pointer}
+#argusWizardScreen .argus-compact-skills input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;width:15px!important;min-width:15px!important;max-width:15px!important;height:15px!important;min-height:15px!important;max-height:15px!important;flex:none!important;padding:0!important;margin:0!important;accent-color:#a92837;cursor:pointer;box-sizing:border-box}
+#argusWizardScreen .argus-skill-title{display:block;min-width:0;font-size:13px!important;line-height:1.3;color:#eee;overflow-wrap:anywhere}
+#argusWizardScreen .argus-skill-badge{font-size:10px!important;line-height:1.3;color:#dba7ad;text-align:right;max-width:120px;overflow-wrap:normal}
+#argusWizardScreen .argus-skill-badge[hidden]{display:none!important}
+#argusWizardScreen .argus-skill-option.is-selected{border-color:#a92837;background:#1c1013}
+#argusWizardScreen .argus-skill-option.is-granted{background:#151214;cursor:default}
+#argusWizardScreen .argus-skill-option.is-granted input{cursor:default}
+#argusWizardScreen .argus-skill-counter{font-size:13px;color:#e998a1}
+#argusWizardScreen .argus-int-choice{display:flex!important;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px}
+#argusWizardScreen .argus-int-choice input{width:72px!important;min-height:30px!important;text-align:center;padding:4px!important}
+#argusWizardScreen .argus-skill-note{font-size:12px!important;color:#aaa;line-height:1.4!important}
+@media(max-width:650px){#argusWizardScreen .argus-compact-skills{grid-template-columns:minmax(0,1fr)}#argusWizardScreen .argus-skill-option{gap:6px!important}#argusWizardScreen .argus-skill-badge{font-size:10px!important}}
 </style></body></html>
