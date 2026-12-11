@@ -6,8 +6,8 @@
  let librarySystem=SYSTEMS[0];
  const nativeSystem=()=>['Sacramento','Assimilação'].includes(librarySystem);
  const libraryKey=(system=librarySystem)=>system===SYSTEMS[0]?KEY:'d20x_homebrew_advanced_v1:'+encodeURIComponent(system);
- const LABEL={ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
- const TABS={ameacas:['ameaca'],npcs:['npc'],habilidades:['origem','poder_paranormal','poder_geral','poder','habilidade','trilha'],rituais:['ritual'],itens:['item'],melhorias:['melhoria'],paranormal:['item','maldicao']};
+ const LABEL={aliado:'Aliado',ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
+ const TABS={aliados:['aliado'],ameacas:['ameaca'],npcs:['npc'],habilidades:['origem','poder_paranormal','poder_geral','poder','habilidade','trilha'],rituais:['ritual'],itens:['item'],melhorias:['melhoria'],paranormal:['item','maldicao']};
  const SKILL_TABS={origens:['origem'],paranormais:['poder_paranormal'],gerais:['poder_geral','poder','habilidade'],trilhas:['trilha']};
  const TRAIL_NEX=[10,40,65,99];
  const ITEM_CATEGORIES=['Armas','Munições','Proteções','Geral','Itens Amaldiçoados'];
@@ -95,8 +95,10 @@
   return out;
  }
  const valid=x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.id==='string'&&/^[\w-]{3,100}$/.test(x.id)&&Object.hasOwn(LABEL,x.type)&&typeof x.name==='string'&&x.name.trim().length>0;
+ const allyTypes=['Humano','Animal','Drone','Paranormal','Outro'],droneTypes=['Médico','Hacker','Utilitário','Atirador','Inteligente','Protetor','Espião'],allyEffects=['manual','roll','damage','pv','pe','san','allyPv','defense','skill'];
+ const normalizeAlly=(a={})=>{a=a||{};const type=allyTypes.includes(a.type)?a.type:'Humano',b=a.ability||{},maxPv=a.maxPv==null||a.maxPv===''?null:num(a.maxPv,0,9999,0),seen=new Set();return {type,maxPv,pv:maxPv,attributes:Object.fromEntries(['agi','for','int','pre','vig'].map(k=>[k,num(a.attributes?.[k],0,4,1)])),skills:(Array.isArray(a.skills)?a.skills:[]).filter(s=>NPC_SKILLS.includes(s?.name)&&!seen.has(s.name)&&seen.add(s.name)).slice(0,3).map(s=>({name:s.name,bonus:num(s.bonus,-99,99,0)})),benefits:cut(a.benefits,2000),ability:{name:cut(b.name,80),effect:allyEffects.includes(b.effect)?b.effect:'manual',value:cut(b.value,30),skill:NPC_SKILLS.includes(b.skill)?b.skill:'',cost:num(b.cost,0,99,0)},droneProfile:type==='Drone'?{type:droneTypes.includes(a.droneProfile?.type)?a.droneProfile.type:'',status:'Funcional',mods:[]}:undefined};};
  const normalize=x=>({
-   id:x.id,type:x.type,name:cut(x.name,90),description:cut(x.description,2000),nativeFields:Object.fromEntries(Object.entries(x.nativeFields&&typeof x.nativeFields==='object'?x.nativeFields:{}).filter(([k])=>['kind','cost','requirement','rank','dor','vida','defesa','acoes','teste','pool','objective','activations','skills','notes'].includes(k)).map(([k,v])=>[k,cut(v,4000)])),
+   id:x.id,type:x.type,name:cut(x.name,90),description:cut(x.description,2000),ally:x.type==='aliado'?normalizeAlly(x.ally):undefined,nativeFields:Object.fromEntries(Object.entries(x.nativeFields&&typeof x.nativeFields==='object'?x.nativeFields:{}).filter(([k])=>['kind','cost','requirement','rank','dor','vida','defesa','acoes','teste','pool','objective','activations','skills','notes'].includes(k)).map(([k,v])=>[k,cut(v,4000)])),
    originShareId:cut(x.originShareId||'',100),originItemId:cut(x.originItemId||'',100),originalCreatorUid:cut(x.originalCreatorUid||'',150),
    requirements:cut(x.requirements,650),minNex:num(x.minNex,0,99,5),
    className:['Livre','Geral','Combatente','Especialista','Ocultista'].includes(x.className)?(x.className==='Livre'&&['poder_geral','poder','habilidade'].includes(x.type)?'Geral':x.className):(['poder_geral','poder','habilidade'].includes(x.type)?'Geral':'Livre'),
@@ -531,15 +533,15 @@
 
 
  let tab='ameacas',skillTab='origens',ritualFilter='Todas',itemTab='Armas',paranormalSection='itens',cursedKind='Itens Paranormais',opened=null;
- const titleFor=t=>t==='ameacas'?'Ameaças':t==='npcs'?'NPCs':t==='habilidades'?'Habilidades':t==='rituais'?'Rituais':t==='paranormal'?'Paranormal':'Itens';
+ const titleFor=t=>t==='aliados'?'Aliados':t==='ameacas'?'Ameaças':t==='npcs'?'NPCs':t==='habilidades'?'Habilidades':t==='rituais'?'Rituais':t==='paranormal'?'Paranormal':'Itens';
  const currentTypes=()=>tab==='habilidades'?SKILL_TABS[skillTab]:tab==='paranormal'?(paranormalSection==='maldicoes'?['maldicao']:['item']):TABS[tab];
- const defaultType=()=>({ameacas:'ameaca',npcs:'npc',habilidades:({origens:'origem',paranormais:'poder_paranormal',gerais:'poder_geral',trilhas:'trilha'})[skillTab],rituais:'ritual',itens:'item',melhorias:'melhoria',paranormal:paranormalSection==='maldicoes'?'maldicao':'item'})[tab];
+ const defaultType=()=>({aliados:'aliado',ameacas:'ameaca',npcs:'npc',habilidades:({origens:'origem',paranormais:'poder_paranormal',gerais:'poder_geral',trilhas:'trilha'})[skillTab],rituais:'ritual',itens:'item',melhorias:'melhoria',paranormal:paranormalSection==='maldicoes'?'maldicao':'item'})[tab];
  const api=()=>window.NEX51_BRIDGE;
  function message(text){const box=$('nex52Message');if(box)box.textContent=text;const local=$('d20xBebesEditorMessage');if(local)local.textContent=meusBebesContext?text:'';}
  mount.innerHTML=
  '<div class="nex52-tabs" role="tablist" aria-label="Tipos de homebrew">'+
  '<button type="button" data-nex52-tab="ameacas" role="tab" aria-selected="true">AMEAÇAS</button>'+ 
- '<button type="button" data-nex52-tab="npcs" role="tab" aria-selected="false">NPC</button>'+
+ '<button type="button" data-nex52-tab="npcs" role="tab" aria-selected="false">NPC</button>'+ '<button type="button" data-nex52-tab="aliados" role="tab" aria-selected="false">ALIADOS</button>'+
  '<button type="button" data-nex52-tab="habilidades" role="tab" aria-selected="false">HABILIDADES</button>'+
 
  '<button type="button" data-nex52-tab="itens" role="tab" aria-selected="false">ITENS</button>'+ 
@@ -1558,6 +1560,7 @@
  }
  let campaignNpcContext=null,campaignThreatContext=null,meusBebesContext=null;
  function closeEditor(){
+  if($('nexHbAllyEditor'))$('nexHbAllyEditor').hidden=true;
   const wasCampaign=!!(campaignNpcContext||campaignThreatContext),wasBebes=!!meusBebesContext;
   if(wasBebes){for(const select of [$('nexHbTag'),...document.querySelectorAll('select[data-hb-sync="nexHbTag"]')])select.innerHTML=select.closest('#nexHbGeneralForm')?'<option>Acessórios</option><option value="Explosivos">Granadas</option><option>Itens Operacionais</option>':'<option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option>'+ (select.id==='nexHbTag'?'<option>Suporte</option>':'');}
   meusBebesContext=null;$('nexHbTag').disabled=false;$('d20xBebesEditorMessage')?.remove();
@@ -1569,7 +1572,17 @@
   if(wasCampaign)window.dispatchEvent(new CustomEvent('nex:campaign-homebrew-editor-closed'));
   if(wasBebes)window.dispatchEvent(new CustomEvent('nex:meus-bebes-editor-closed'));
  }
+ function openAllyEditor(item){
+   $('nex52Editor').hidden=true;let panel=$('nexHbAllyEditor');if(!panel){panel=document.createElement('section');panel.id='nexHbAllyEditor';panel.className='nex52-editor';$('nex52Editor').after(panel);}
+   const a=normalizeAlly(item?.ally),opt=(arr,v)=>arr.map(x=>'<option value="'+esc(x)+'" '+(x===v?'selected':'')+'>'+esc(x||'Selecionar')+'</option>').join('');
+   const skillOpt=v=>opt(['',...NPC_SKILLS],v);
+   panel.innerHTML='<div class="nex52-editor-head"><strong>'+(item?'Editar aliado':'Adicionar aliado')+'</strong><button type="button" data-close-ally>×</button></div><form class="nex52-form"><label>Nome<input name="name" required maxlength="90" value="'+esc(item?.name||'')+'"></label><label>Tipo<select name="type">'+opt(allyTypes,a.type)+'</select></label><div class="nex52-full" data-ally-drone><label>Tipo de drone<select name="droneType">'+opt(['',...droneTypes],a.droneProfile?.type||'')+'</select></label></div><div class="nex52-full" data-ally-normal><label>PV máximos<input name="maxPv" type="number" min="0" max="9999" value="'+esc(a.maxPv??'')+'"></label><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">'+['agi','for','int','pre','vig'].map(k=>'<label>'+k.toUpperCase()+'<input name="'+k+'" type="number" min="0" max="4" value="'+a.attributes[k]+'"></label>').join('')+'</div>'+[0,1,2].map(i=>'<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><label>Perícia '+(i+1)+'<select name="skill'+i+'">'+skillOpt(a.skills[i]?.name||'')+'</select></label><label>Bônus<input type="number" name="bonus'+i+'" min="-99" max="99" value="'+(a.skills[i]?.bonus||0)+'"></label></div>').join('')+'<label>Nome da habilidade<input name="abilityName" maxlength="80" value="'+esc(a.ability.name)+'"></label><label>Efeito<select name="effect">'+allyEffects.map((k,i)=>'<option value="'+k+'" '+(a.ability.effect===k?'selected':'')+'>'+['Manual','Rolar dados','Dar dano','Recuperar PV','Recuperar PE','Recuperar SAN','Recuperar PV do aliado','Bônus de Defesa','Bônus de perícia'][i]+'</option>').join('')+'</select></label><label>Valor / dados<input name="value" placeholder="Ex.: 2d6+2 ou 5" value="'+esc(a.ability.value)+'"></label><label>Perícia beneficiada<select name="abilitySkill">'+skillOpt(a.ability.skill)+'</select></label><label>Custo em PE<input name="cost" type="number" min="0" max="99" value="'+a.ability.cost+'"></label><label>Habilidades e benefícios<textarea name="benefits" maxlength="2000">'+esc(a.benefits)+'</textarea></label></div><div class="nex52-form-actions"><button type="submit" class="btn primary">Salvar</button><button type="button" class="btn" data-close-ally>Cancelar</button></div></form>';
+   const f=panel.querySelector('form'),sync=()=>{const d=f.elements.type.value==='Drone';panel.querySelector('[data-ally-drone]').hidden=!d;panel.querySelector('[data-ally-normal]').hidden=d;};f.elements.type.onchange=sync;sync();panel.querySelectorAll('[data-close-ally]').forEach(b=>b.onclick=()=>panel.hidden=true);
+   f.onsubmit=e=>{e.preventDefault();const v=new FormData(f),name=cut(v.get('name'),90),type=v.get('type'),effect=v.get('effect'),value=cut(v.get('value'),30),skills=[0,1,2].map(i=>({name:v.get('skill'+i),bonus:v.get('bonus'+i)})).filter(x=>x.name);if(!name)return message('Informe o nome.');if(type!=='Drone'&&new Set(skills.map(x=>x.name)).size!==skills.length)return message('Escolha perícias diferentes.');if(type!=='Drone'&&effect!=='manual'&&(!cut(v.get('abilityName'),80)||!/^\d{1,3}$|^(?:[1-9]|[1-4]\d|50)d(?:[2-9]|[1-9]\d|100)(?:[+-]\d{1,3})?$/.test(value)))return message('Informe a habilidade e um valor ou dados válidos.');if(type!=='Drone'&&effect==='skill'&&!v.get('abilitySkill'))return message('Escolha a perícia beneficiada.');const all=read();if(!item&&all.filter(x=>x.type==='aliado').length>=50)return message('Limite de 50 aliados.');const ally=normalizeAlly({type,maxPv:v.get('maxPv'),attributes:Object.fromEntries(['agi','for','int','pre','vig'].map(k=>[k,v.get(k)])),skills,benefits:v.get('benefits'),ability:{name:v.get('abilityName'),effect,value,skill:v.get('abilitySkill'),cost:v.get('cost')},droneProfile:{type:v.get('droneType')}});const record=normalize({...item,id:item?.id||'hb_'+crypto.randomUUID(),type:'aliado',name,description:ally.benefits,ally});try{write(item?all.map(x=>x.id===item.id?record:x):[record,...all]);panel.hidden=true;renderLibrary();document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));window.dispatchEvent(new Event('nex-auto-local-change'));message('Aliado salvo!');}catch(err){message('Não foi possível salvar o aliado.');}};
+   panel.hidden=false;panel.scrollIntoView({block:'start'});
+ }
  function openEditor(item){
+   if(tab==='aliados'||item?.type==='aliado'){openAllyEditor(item);return;}
    resetForm();
    if(item){
      $('nex51Edit').value=item.id;$('nex51Type').value=item.type;
@@ -1647,6 +1660,7 @@
    $('nex52Editor').scrollIntoView({block:'start',behavior:'smooth'});
  }
  function meta(item){
+   if(item.type==='aliado')return [item.ally?.type||'Aliado',item.ally?.type==='Drone'?(item.ally.droneProfile?.type||'Tipo não definido'):(item.ally?.maxPv==null?'PV não definidos':'PV '+item.ally.maxPv)];
    if(nativeSystem()&&Object.keys(item.nativeFields||{}).length)return [item.nativeFields.kind||({'ameaca':'Ameaça','npc':'NPC','item':'Equipamento','poder_paranormal':librarySystem==='Sacramento'?'Carta de Sina':'Assimilação','trilha':librarySystem==='Sacramento'?'Redenção':'Propósito'}[item.type]||'Habilidade'),item.nativeFields.rank?'NdC '+item.nativeFields.rank:librarySystem];
    if(item.type==='npc')return ['NPC','Ficha personalizada'];
    if(item.type==='ameaca')return ['VD: '+item.vd,item.creatureType+' - '+item.size];
