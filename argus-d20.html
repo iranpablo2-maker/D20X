@@ -2577,7 +2577,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
     <div class="n193-topstat n193-pe-limit" id="peTurnNotice" role="status" aria-live="polite"><strong id="peTurnNoticeValue">1</strong><span>MAGIAS</span><small class="sr-only" id="peTurnNoticeDetail"></small></div>
     <div class="n193-topstat argus-mana-limit" id="argusManaRound">
       <div class="argus-mana-value"><strong id="argusManaRoundText" aria-live="polite">6</strong></div>
-      <span>MANA<br>DISPONÍVEL</span>
+      <span>MANA POR<br>RODADA</span>
     </div>
   </div>
 <div id="nexProgressPanel" class="nex-nex-progress" aria-label="Prévia de progressão por NEX">
@@ -2703,7 +2703,7 @@ function catalog(host,rows,groupKey,onAdd,format){
 }
 function spellDetail(m){return [m.element&&m.element+' · Nível '+m.level+' · '+m.type,m.test&&'Teste: '+m.test,m.damage&&'Resultado: '+m.damage,m.note,m.range&&'Alcance: '+m.range,m.duration&&'Duração: '+m.duration,m.resistance&&'Resistência: '+m.resistance+(m.half?' · metade do dano quando indicado':''),m.cost!=null?'Custo: '+m.cost+' MANA':'']}
 function itemDetail(i){return [i.category,i.note,i.space==null?'Espaço a definir pelo mestre':'Espaço: '+i.space]}
-function renderManaRound(){const x=state.argusManaRound;const value=q('argusManaRoundText');value.textContent=state.peCurrent;value.title='MANA disponível para gastar livremente';value.setAttribute('aria-label',value.title);q('argusNextRound').hidden=!x.active;q('argusCombatToggle').checked=!!x.active;}
+function renderManaRound(){const x=state.argusManaRound;const value=q('argusManaRoundText');value.textContent=manaLimit();value.title='Limite recomendado de MANA por rodada (5 + nível). Apenas informativo: não impede gastar mais MANA.';value.setAttribute('aria-label',value.title);q('argusNextRound').hidden=!x.active;q('argusCombatToggle').checked=!!x.active;}
 function payMana(cost){cost=Math.max(0,Math.trunc(Number(cost)||0));const x=state.argusManaRound;if(state.peCurrent<cost){toast('Mana insuficiente');return false}state.peCurrent-=cost;if(x.active)x.spent+=cost;stats();save();return true}
 function nextArgusRound(){const x=state.argusManaRound;if(!x.active)return;x.round++;x.spent=0;const effects=bookState().effects;for(const [name,ef] of Object.entries(effects)){const m=Number(ef.maintenance||ef.text?.match(/^Sustentada · (\d+) (?:PM|MANA) por turno/)?.[1]||0);if(m>0){if(payMana(m))logBook(name+' sustentada · '+m+' MANA');else{delete effects[name];logBook(name+' encerrada: mana insuficiente');}}else if(Number(ef.turns)>0&&--ef.turns===0){delete effects[name];}}stats();attrs();skills();powers();magic();save();}
 q('argusNextRound').onclick=nextArgusRound;
@@ -3170,7 +3170,7 @@ function openArgusCreation(){
    content.classList.add('argus-skill-stage');
    const base=speciesExtra[draft.species];const sab=Number(state.attributes.int)||0;draft.intExtra=sab;
    const summary=el('div');summary.className='argus-stage-summary';
-   for(const [label,value] of [['Nível inicial','1'],['Gasto de MANA','Livre'],['Sabedoria (SAB)',String(sab)],['Perícias à escolha',base+' + '+sab+' = '+extraLimit()]]){const item=el('div');item.append(el('small',label),el('strong',value));summary.append(item);}content.append(summary);
+   for(const [label,value] of [['Nível inicial','1'],['MANA por rodada','6 (aviso)'],['Sabedoria (SAB)',String(sab)],['Perícias à escolha',base+' + '+sab+' = '+extraLimit()]]){const item=el('div');item.append(el('small',label),el('strong',value));summary.append(item);}content.append(summary);
    const chosen=new Set(draft.selected.filter(n=>K.some(([name])=>name===n)&&!fixed().includes(n)));
    draft.selected=[...chosen].slice(0,extraLimit());
    const count=el('strong',draft.selected.length+' / '+extraLimit()+' perícias escolhidas');count.className='argus-skill-counter';count.setAttribute('aria-live','polite');const skillHead=el('div');skillHead.className='argus-skill-stage-head';skillHead.append(el('strong','Treinamentos iniciais'),count);content.append(skillHead);
