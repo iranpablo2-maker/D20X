@@ -1082,14 +1082,20 @@
  function canonicalCategory(value){if(isArgus())return ARGUS_ITEM_CATEGORIES.includes(value)?value:({'Arma':'Armas','Munição':'Munições e acessórios','Munições':'Munições e acessórios','Proteção':'Armaduras e escudos','Proteções':'Armaduras e escudos','Geral':'Equipamentos','Itens Gerais':'Equipamentos','Itens Amaldiçoados':'Itens mágicos','Item Amaldiçoado':'Itens mágicos'}[value]||'Equipamentos');return ITEM_CATEGORIES.includes(value)?value:({'Arma':'Armas','Munição':'Munições','Proteção':'Proteções','Item Amaldiçoado':'Itens Amaldiçoados'}[value]||'Geral');}
 
  const THREAT_BG={
-  Sangue:{file:'sangue-fundo.svg',color:'#c43850'},
-  Morte:{file:'morte-fundo.svg',color:'#a4a5ae'},
-  Conhecimento:{file:'conhecimento-fundo.svg',color:'#d4b450'},
-  Energia:{file:'energia-fundo.svg',color:'#b282db'},
-  Medo:{file:'medo-fundo.svg',color:'#e3e3e9'},
-  'Transmissão':{file:'energia-fundo.svg',color:'#67bf94'},
-  Realidade:{file:'conhecimento-fundo.svg',color:'#c3a9a6'}
+  Sangue:{file:'sangue-carta.webp',color:'#c43850'},
+  Morte:{file:'morte-carta.webp',color:'#a4a5ae'},
+  Conhecimento:{file:'conhecimento-carta.webp',color:'#d4b450'},
+  Energia:{file:'energia-carta.webp',color:'#b282db'},
+  Medo:{file:'medo-carta.webp',color:'#e3e3e9'},
+  'Transmissão':{file:'transmissao-carta.webp',color:'#67bf94'},
+  Realidade:{file:'realidade-carta.webp',color:'#c3a9a6'}
  };
+ const ordemThreatCardStyle=document.createElement('style');
+ ordemThreatCardStyle.textContent=`
+ #nex51AdvancedMount[data-homebrew-system="Ordem Paranormal"] #nex52ThreatFields[data-nex-npc="false"] .nex-hb-threat-edit-header{background-image:linear-gradient(90deg,rgba(12,8,13,.62),rgba(18,10,17,.28)),var(--nex-threat-bg)!important;background-size:cover!important;background-position:center!important;}
+ #nex51AdvancedMount[data-homebrew-system="Ordem Paranormal"] .nex52-card-threat{background-image:linear-gradient(100deg,rgba(12,8,13,.84),rgba(12,8,13,.38)),var(--nex-threat-card-bg)!important;background-size:cover!important;background-position:center!important;}
+ `;
+ document.head.append(ordemThreatCardStyle);
  function updateThreatBackground(){
   const key=$('nexHbThreatElement').value;
   const bg=THREAT_BG[key]||THREAT_BG.Medo;
