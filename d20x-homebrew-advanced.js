@@ -1114,6 +1114,9 @@
  document.head.append(ordemThreatCardStyle);
  const argusCardStyle=document.createElement('style');
  argusCardStyle.textContent=`
+ #homebrewScreen .nex52-form #nex52ThreatFields.nex-hb-threat-editor[data-argus-homebrew-type],.nex-hb-threat-sheet[data-argus-homebrew-type]{background-color:#130e12!important;background-image:none!important;}
+ #homebrewScreen .nex52-form #nex52ThreatFields.nex-hb-threat-editor[data-argus-homebrew-type] .nex-hb-threat-edit-header,.nex-hb-threat-sheet[data-argus-homebrew-type] .nex-hb-threat-sheet-head{background-image:linear-gradient(90deg,rgba(12,8,13,.68),rgba(18,10,17,.22)),var(--art,none)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;}
+
  #homebrewScreen #nex52ThreatFields[data-argus-homebrew-type] .nex-hb-threat-edit-header{background-image:linear-gradient(90deg,rgba(12,8,13,.78),rgba(18,10,17,.36)),var(--art)!important;background-size:cover!important;background-position:center!important;}
  #homebrewScreen .nex52-card-threat[data-argus-homebrew-type]{background-image:linear-gradient(100deg,rgba(12,8,13,.84),rgba(12,8,13,.38)),var(--art)!important;background-size:cover!important;background-position:center!important;}
  .nex-hb-threat-sheet[data-argus-homebrew-type] .nex-hb-threat-sheet-head{background-image:linear-gradient(90deg,rgba(16,9,14,.7),rgba(19,10,16,.42)),var(--art)!important;background-size:cover!important;background-position:center!important;}
