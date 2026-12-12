@@ -682,7 +682,7 @@
  '<div class="nex55-origin-skills nex52-full" id="nex55OriginSkills" hidden><label>Primeira perícia<select id="nex55Skill1"><option value="">Escolha a primeira perícia</option></select></label>'+
  '<label>Segunda perícia<select id="nex55Skill2"><option value="">Escolha a segunda perícia</option></select></label>'+
  '<p>Ao aplicar esta origem, as duas perícias ficam treinadas (+5) automaticamente na ficha, sem reduzir treinamentos existentes.</p></div>'+
- '<div id="nexHbDescHome" hidden></div><label class="nex52-full" id="nex55DescriptionField"><span id="nex55DescriptionLabel">Descrição e efeitos</span><div id="nexHbDescriptionToolbar" class="nex-hb-text-toolbar" hidden><button type="button" data-hb-format="**" aria-label="Negrito"><b>B</b></button><button type="button" data-hb-format="*" aria-label="Itálico"><i>I</i></button><button type="button" data-hb-format="__" aria-label="Sublinhado"><u>U</u></button></div><textarea id="nex51Description" maxlength="2000" rows="4" placeholder="Descreva seu homebrew"></textarea></label>'+
+ '<div id="nexHbDescHome" hidden></div><div class="nex52-full" id="nex55DescriptionField"><label for="nex51Description" id="nex55DescriptionLabel">Descrição e efeitos</label><div id="nexHbDescriptionToolbar" class="nex-hb-text-toolbar" hidden><button type="button" data-hb-format="**" aria-label="Negrito"><b>B</b></button><button type="button" data-hb-format="*" aria-label="Itálico"><i>I</i></button><button type="button" data-hb-format="__" aria-label="Sublinhado"><u>U</u></button></div><textarea id="nex51Description" maxlength="2000" rows="4" placeholder="Descreva seu homebrew"></textarea></div>'+
  '<label class="nex52-full" id="nex55RequirementsField">Pré-requisitos ou observações<textarea id="nex51Requirements" maxlength="650" rows="2"></textarea></label>'+
  '<div class="nex52-form-actions"><button type="submit" class="btn primary" id="nex52Save">Salvar</button><button type="button" class="btn" id="nex52Cancel">Cancelar</button></div></form></section>'+
  '<div id="nex51List" class="nex52-list" role="tabpanel" aria-label="Lista de homebrews"></div>'+
@@ -2013,12 +2013,21 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    reader.readAsDataURL(file);
  });
  $('nexHbDescriptionToolbar').addEventListener('click',e=>{
-   const button=e.target.closest('[data-hb-format]');if(!button)return;
-   const box=$('nex51Description'),marker=button.dataset.hbFormat,start=box.selectionStart,end=box.selectionEnd;
-   const selected=box.value.slice(start,end)||'texto';
-   const replacement=marker+selected+marker;
-   if(box.value.length+replacement.length-selected.length>2000)return;
+   const button=e.target.closest('button[data-hb-format]');if(!button||$('nexHbDescriptionToolbar').hidden)return;
+   e.preventDefault();e.stopPropagation();
+   const box=$('nex51Description'),marker=button.dataset.hbFormat;
+   let start=box.selectionStart,end=box.selectionEnd;
+   if(start===end){box.focus();return;}
+   const selected=box.value.slice(start,end);
+   const wrapped=selected.startsWith(marker)&&selected.endsWith(marker)&&selected.length>2*marker.length;
+   const surrounding=box.value.slice(Math.max(0,start-marker.length),start)===marker&&box.value.slice(end,end+marker.length)===marker;
+   let replacement;
+   if(wrapped){replacement=selected.slice(marker.length,-marker.length);}
+   else if(surrounding){start-=marker.length;end+=marker.length;replacement=selected;}
+   else{replacement=marker+selected+marker;}
+   if(box.value.length+replacement.length-(end-start)>2000)return;
    box.setRangeText(replacement,start,end,'select');box.focus();
+   box.dispatchEvent(new Event('input',{bubbles:true}));
  });
  $('nexHbImageUrl').addEventListener('input',e=>{
    const url=e.target.value.trim(),image=$('nexHbImagePreview');
