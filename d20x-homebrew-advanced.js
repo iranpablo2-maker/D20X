@@ -702,7 +702,7 @@
  }
  const originalArgusSelects=new Map();
  function adaptArgusItemOptions(){
-  const sets={nex51Element:ARGUS_ELEMENTS,nex53ParanormalElement:ARGUS_ELEMENTS,nexHbElement:ARGUS_ELEMENTS,nexHbCurseElement:ARGUS_ELEMENTS,nexHbThreatElement:['Sem elemento',...ARGUS_ELEMENTS],nex52Category:ARGUS_ITEM_CATEGORIES,nexHbWeaponDamageType:ARGUS_DAMAGE,nexHbWeaponSecondaryType:['Normal',...ARGUS_DAMAGE],nexHbCursedExplosionType:['Normal',...ARGUS_DAMAGE],nexHbWeaponProficiency:['Leve','Semipesada','Pesada']};
+  const sets={nex52CreatureType:ARGUS_CARD_TYPES,nex51Element:ARGUS_ELEMENTS,nex53ParanormalElement:ARGUS_ELEMENTS,nexHbElement:ARGUS_ELEMENTS,nexHbCurseElement:ARGUS_ELEMENTS,nexHbThreatElement:['Sem elemento',...ARGUS_ELEMENTS],nex52Category:ARGUS_ITEM_CATEGORIES,nexHbWeaponDamageType:ARGUS_DAMAGE,nexHbWeaponSecondaryType:['Normal',...ARGUS_DAMAGE],nexHbCursedExplosionType:['Normal',...ARGUS_DAMAGE],nexHbWeaponProficiency:['Leve','Semipesada','Pesada']};
   for(const [id,values] of Object.entries(sets)){
    const el=$(id);if(!el)continue;
    if(!originalArgusSelects.has(id))originalArgusSelects.set(id,el.innerHTML);
@@ -1094,6 +1094,9 @@
  }
  function canonicalCategory(value){if(isArgus())return ARGUS_ITEM_CATEGORIES.includes(value)?value:({'Arma':'Armas','Munição':'Munições e acessórios','Munições':'Munições e acessórios','Proteção':'Armaduras e escudos','Proteções':'Armaduras e escudos','Geral':'Equipamentos','Itens Gerais':'Equipamentos','Itens Amaldiçoados':'Itens mágicos','Item Amaldiçoado':'Itens mágicos'}[value]||'Equipamentos');return ITEM_CATEGORIES.includes(value)?value:({'Arma':'Armas','Munição':'Munições','Proteção':'Proteções','Item Amaldiçoado':'Itens Amaldiçoados'}[value]||'Geral');}
 
+ const ARGUS_CARD_TYPES=['Fera-praga','Fera','Fera Mágica','Fera Mística','Fera Elemental','Humanoide','Humanoide Amaldiçoado','Aberração','Morto-vivo','Morto-vivo Guerreiro','Elemental','Predador Sombrio','Construto','Construto Mágico','Construto Ancestral','Réptil Monstruoso','Espírito','Espírito Elemental','Gigante','Gigante Elemental','Dragão Menor','Planta Predatória','Entidade Natural','Entidade Abissal','Entidade do Véu'];
+ const argusCardKey=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,'-');
+ const argusCardType=value=>ARGUS_CARD_TYPES.find(v=>argusCardKey(v)===argusCardKey(value))||'';
  const THREAT_BG={
   Sangue:{file:'sangue-carta.webp',color:'#c43850'},
   Morte:{file:'morte-carta.webp',color:'#a4a5ae'},
@@ -1109,6 +1112,12 @@
  #nex51AdvancedMount[data-homebrew-system="Ordem Paranormal"] .nex52-card-threat{background-image:linear-gradient(100deg,rgba(12,8,13,.84),rgba(12,8,13,.38)),var(--nex-threat-card-bg)!important;background-size:cover!important;background-position:center!important;}
  `;
  document.head.append(ordemThreatCardStyle);
+ const argusCardStyle=document.createElement('style');
+ argusCardStyle.textContent=`
+ #homebrewScreen #nex52ThreatFields[data-argus-homebrew-type] .nex-hb-threat-edit-header{background-image:linear-gradient(90deg,rgba(12,8,13,.78),rgba(18,10,17,.36)),var(--art)!important;background-size:cover!important;background-position:center!important;}
+ #homebrewScreen .nex52-card-threat[data-argus-homebrew-type]{background-image:linear-gradient(100deg,rgba(12,8,13,.84),rgba(12,8,13,.38)),var(--art)!important;background-size:cover!important;background-position:center!important;}
+ .nex-hb-threat-sheet[data-argus-homebrew-type] .nex-hb-threat-sheet-head{background-image:linear-gradient(90deg,rgba(16,9,14,.7),rgba(19,10,16,.42)),var(--art)!important;background-size:cover!important;background-position:center!important;}
+ `;document.head.append(argusCardStyle);
  const argusThreatVitalsStyle=document.createElement('style');
  argusThreatVitalsStyle.textContent=`
 #homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor{position:relative!important;display:block!important;padding:0!important;height:42px!important;min-height:42px!important;box-sizing:border-box!important}
@@ -1138,11 +1147,19 @@
   const key=$('nexHbThreatElement').value;
   const bg=THREAT_BG[key]||THREAT_BG.Medo;
   const panel=$('nex52ThreatFields');
+  if(isArgus()&&$('nex51Type').value==='ameaca'){
+   panel.dataset.argusHomebrewType=argusCardKey(argusCardType($('nex52CreatureType').value));
+   panel.style.setProperty('--nex-threat-bg','var(--art,none)');
+   panel.style.setProperty('--nex-threat-accent','#a92837');
+   panel.dataset.threatElement=key;return;
+  }
+  delete panel.dataset.argusHomebrewType;
   panel.style.setProperty('--nex-threat-bg',isArgus()||$('nex51Type').value==='npc'?'none':'url("./assets/rituais/'+bg.file+'")');
   panel.style.setProperty('--nex-threat-accent',bg.color);
   panel.dataset.threatElement=key;
  }
  $('nexHbThreatElement').addEventListener('change',updateThreatBackground);
+ $('nex52CreatureType').addEventListener('change',updateThreatBackground);
  let threatImage='';
  function showThreatEditorTab(tabId){
   mount.querySelectorAll('[data-threat-editor-tab]').forEach(btn=>btn.setAttribute('aria-selected',String(btn.dataset.threatEditorTab===tabId)));
@@ -1559,7 +1576,8 @@
         (entries.length?entries.map(({a,index})=>kind==='attack'?renderNpcAttack(a,index):renderNpcAbility(a,index)).join(''):'<p>Nenhum registro cadastrado.</p>')+'</section>';
     }).join('')+ritualsPanel:(t.actions.length?t.actions.map(renderCombatAction).join(''):'<p>Nenhuma ação cadastrada.</p>');
   const descriptionPanel=note('Descrição',item.description)+(item.type==='npc'?'':note('Enigma de Medo',t.enigma));
-  return '<section class="nex-hb-threat-sheet'+(item.type==='npc'?' nex-hb-npc-preview':'')+'" data-nex-threat-preview style="--nex-threat-bg:'+(item.type==='npc'?'none':'url(&quot;./assets/rituais/'+esc(threatBg.file)+'&quot;)')+';--nex-threat-accent:'+esc(threatBg.color)+'">'+
+  const argusArt=isArgus()&&item.type==='ameaca'&&argusCardType(item.creatureType);
+  return '<section class="nex-hb-threat-sheet'+(item.type==='npc'?' nex-hb-npc-preview':'')+'" data-nex-threat-preview '+(argusArt?'data-argus-homebrew-type="'+esc(argusCardKey(argusArt))+'" ':'')+'style="--nex-threat-bg:'+(argusArt?'var(--art,none)':isArgus()||item.type==='npc'?'none':'url(&quot;./assets/rituais/'+esc(threatBg.file)+'&quot;)')+';--nex-threat-accent:'+esc(isArgus()?'#a92837':threatBg.color)+'">'+
    '<div class="nex-hb-threat-sheet-head">'+(item.image?'<img class="nex-hb-threat-avatar" src="'+esc(item.image)+'" alt="Imagem de '+esc(LABEL[item.type])+'">':'')+
      '<div><small>'+esc(item.type==='npc'?'NPC HOMEBREW':'AMEAÇA HOMEBREW')+'</small><h2>'+esc(item.name)+'</h2>'+(item.type==='npc'?'':'<p>'+esc(item.creatureType)+' · '+esc(item.size)+'</p><span>'+esc(t.element)+' · VD '+esc(item.vd)+'</span>')+'</div></div>'+
    '<div class="nex-hb-threat-pv">'+esc(t.pv)+' PV</div>'+
@@ -1733,7 +1751,8 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      $('nex53ParanormalElement').value=['Sangue','Morte','Energia','Conhecimento','Medo'].includes(item.element)?item.element:'Sangue';if($('nex51Cost'))$('nex51Cost').value=item.cost;
      $('nex52VD').value=item.vd;$('nex52Size').value=item.size;
      if(isThreatType(item.type)){populateThreatSheet(item.threatSheet);threatImage=item.image||'';if(threatImage){$('nexHbThreatPreview').src=threatImage;$('nexHbThreatPreview').hidden=false;$('nexHbThreatRemovePhoto').hidden=false;}}
-     $('nex52CreatureType').value=item.creatureType;
+     if(isArgus()&&item.type==='ameaca'&&!argusCardType(item.creatureType)){$('nex52CreatureType').append(new Option(item.creatureType,item.creatureType));}
+     $('nex52CreatureType').value=isArgus()?(argusCardType(item.creatureType)||item.creatureType):item.creatureType;
      $('nex52Category').value=canonicalCategory(item.category);
      $('nexHbCurseElement').value=item.element||'Sangue';$('nexHbCurseTarget').value=item.curseTarget||'Armas';
      $('nexHbCursedAmmoType').value=item.cursedAmmoType||'Balas curtas';if(!$('nexHbCursedAmmoType').value){const option=document.createElement('option');option.value=item.cursedAmmoType;option.textContent=item.cursedAmmoType;$('nexHbCursedAmmoType').append(option);$('nexHbCursedAmmoType').value=item.cursedAmmoType;}$('nexHbCursedAmmoBonus').value=item.cursedAmmoBonus||'';
@@ -1823,7 +1842,8 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    const details=meta(item);
    const threat=isThreatType(item.type);
    const bg=item.type==='ameaca'&&!nativeSystem()&&!isArgus()?(THREAT_BG[item.threatSheet?.element]||THREAT_BG.Sangue):null;
-   const theme=bg?' style="--nex-threat-card-bg:url(&quot;./assets/rituais/'+esc(bg.file)+'&quot;);--nex-threat-card-accent:'+esc(bg.color)+'"':'';
+   const argusArt=isArgus()&&item.type==='ameaca'&&argusCardType(item.creatureType);
+   const theme=argusArt?' data-argus-homebrew-type="'+esc(argusCardKey(argusArt))+'" style="--nex-threat-card-bg:var(--art,none);--nex-threat-card-accent:#a92837"':bg?' style="--nex-threat-card-bg:url(&quot;./assets/rituais/'+esc(bg.file)+'&quot;);--nex-threat-card-accent:'+esc(bg.color)+'"':'';
    const portrait=threat&&item.image?'<img class="nex-hb-threat-card-portrait" src="'+esc(item.image)+'" alt="" loading="lazy">':'';
    const tag=item.type==='ameaca'&&!nativeSystem()&&!isArgus()?'<span class="nex-hb-threat-card-element">'+esc(item.threatSheet?.element||'Sangue')+'</span>':'';
    return '<article class="nex52-card nex52-card-'+(item.type==='npc'?'npc':threat?'threat':item.type==='ritual'?'ritual':item.type==='item'?'item':'ability')+'"'+theme+'>'+
