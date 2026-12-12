@@ -922,6 +922,8 @@
  }
  function nativeLabels(){
   const native=nativeSystem(),sac=librarySystem==='Sacramento';
+  const alliesTab=mount.querySelector('[data-nex52-tab="aliados"]');if(alliesTab){alliesTab.hidden=isArgus();if(isArgus())alliesTab.style.setProperty('display','none','important');else alliesTab.style.removeProperty('display');}
+  if(isArgus()&&tab==='aliados')tab='ameacas';
   for(const b of mount.querySelectorAll('[data-nex53-skill]')){
    const k=b.dataset.nex53Skill;
    const names=isArgus()?{origens:'Raças',paranormais:'Poderes de Classe',gerais:'Poderes Gerais',trilhas:'Classes'}:native?(sac?{origens:'Conceitos',paranormais:'Cartas de Sina',gerais:'Habilidades',trilhas:'Redenção'}:{origens:'Origens',paranormais:'Assimilações',gerais:'Características',trilhas:'Propósitos'}):{origens:'Origens',paranormais:'Poderes Paranormais',gerais:'Poderes Gerais',trilhas:'Trilhas'};
@@ -1707,6 +1709,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    });
  }
  function openEditor(item){
+   if(isArgus()&&(tab==='aliados'||item?.type==='aliado'))return;
    if(tab==='aliados'||item?.type==='aliado'){openAllyEditor(item);return;}
    resetForm();
    if(item){
