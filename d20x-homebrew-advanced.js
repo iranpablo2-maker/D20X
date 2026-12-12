@@ -4,6 +4,10 @@
  const KEY='nex_homebrew_advanced_v2051';
  const SYSTEMS=window.D20XSystems?.names()||['Ordem Paranormal','Assimilação','Sacramento','Argus D20'];
  let librarySystem=SYSTEMS[0];
+ const isArgus=()=>librarySystem==='Argus D20';
+ const ARGUS_ELEMENTS=['Fogo','Água','Terra','Ar','Natureza','Combinada'];
+ const ARGUS_DAMAGE=['Cortante','Perfurante','Impacto',...ARGUS_ELEMENTS];
+ const ARGUS_SKILLS=['Acrobacia','Adestramento','Arcanismo','Artes','Artes Marciais','Atletismo','Atuação','Atualidades','Crime','Fortitude','Furtividade','Iniciativa','Intimidação','Investigação','Lábia','Medicina','Percepção','Pilotagem','Pontaria','Reflexos','Sobrevivência','Teologia','Vontade'];
  const nativeSystem=()=>['Sacramento','Assimilação'].includes(librarySystem);
  const libraryKey=(system=librarySystem)=>system===SYSTEMS[0]?KEY:'d20x_homebrew_advanced_v1:'+encodeURIComponent(system);
  const LABEL={aliado:'Aliado',ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
@@ -13,7 +17,7 @@
  const ITEM_CATEGORIES=['Armas','Munições','Proteções','Geral','Itens Amaldiçoados'];
  const CURSED_KINDS=['Armas Amaldiçoadas','Proteções Amaldiçoadas','Munições Amaldiçoadas','Itens Paranormais'];
  const IMPROVEMENT_TARGETS=['Armas','Munições','Proteções','Geral'];
- const EFFECT_TYPES=[['','Sem bônus automático'],['pv','PV máximo'],['pe','PE máximo'],['san','SAN máxima'],['ataque','Ataque'],['dano','Dano'],['defesa','Defesa'],['resistencia','Redução de dano'],['pericia','Perícia'],['bloqueio','Bloqueio'],['esquiva','Esquiva'],['carga','Capacidade de carga'],['pv_temp','PV temporários'],['pe_temp','PE temporários']];
+ const EFFECT_TYPES=[['','Sem bônus automático'],['pv','PV máximo'],['pe','PE máximo'],['mana','MANA máxima'],['san','SAN máxima'],['ataque','Ataque'],['dano','Dano'],['defesa','Defesa'],['resistencia','Redução de dano'],['pericia','Perícia'],['bloqueio','Bloqueio'],['esquiva','Esquiva'],['carga','Capacidade de carga'],['pv_temp','PV temporários'],['pe_temp','PE temporários'],['mana_temp','MANA temporária']];
  const parseEffects=(items,type,value,skill)=>{const src=Array.isArray(items)?items:(type?[{type,value,skill}]:[]);return src.slice(0,20).map(b=>{if(!b)return null;const legacy={iniciativa:'Iniciativa',fortitude:'Fortitude',reflexos:'Reflexos',vontade:'Vontade'}[b.type];const id=legacy?'pericia':b.type;if(![...EFFECT_TYPES,...CURSED_EXTRA_BONUSES].some(([key])=>key&&key===id))return null;return {type:id,value:Number.isFinite(Number(b.value))?Math.max(-999,Math.min(999,Number(b.value))):0,skill:id==='pericia'?cut(legacy||b.skill||'',60):'',scaling:b.scaling==='nex'?'nex':'fixed',nexInterval:[5,10,15,20].includes(Number(b.nexInterval))?Number(b.nexInterval):5};}).filter(Boolean);};
  const IMPROVEMENT_NO_SKILL=['Armas','Munições','Proteções'];
  const CURSED_NO_SKILL=['Armas Amaldiçoadas','Munições Amaldiçoadas','Proteções Amaldiçoadas'];
@@ -677,6 +681,22 @@
      renderEffects('main');
    }
  }
+ const originalArgusSelects=new Map();
+ function adaptArgusItemOptions(){
+  const sets={nexHbWeaponDamageType:ARGUS_DAMAGE,nexHbWeaponSecondaryType:['Normal',...ARGUS_DAMAGE],nexHbCursedExplosionType:['Normal',...ARGUS_DAMAGE],nexHbWeaponProficiency:['Leve','Semipesada','Pesada']};
+  for(const [id,values] of Object.entries(sets)){
+   const el=$(id);if(!el)continue;
+   if(!originalArgusSelects.has(id))originalArgusSelects.set(id,el.innerHTML);
+   const old=el.value;
+   const mapped=({Corte:'Cortante',Perfuração:'Perfurante'})[old]||old;
+   el.innerHTML=isArgus()?values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join(''):originalArgusSelects.get(id);
+   if([...el.options].some(o=>o.value===(isArgus()?mapped:old)))el.value=isArgus()?mapped:old;
+  }
+  const proficiency=$('nexHbWeaponProficiency').closest('label');if(proficiency.firstChild.nodeType===3)proficiency.firstChild.textContent=isArgus()?'Classe da arma':'Proficiência';
+  for(const el of $('nex52ItemFields').querySelectorAll('[data-hb-sync="nexHbTier"],[data-hb-sync="nexHbTag"]')){if(isArgus())el.closest('label').hidden=true;else if(!el.closest('#nexHbCursedForm'))el.closest('label').hidden=false;}
+  $('nexHbWeaponMultiplier').closest('label').hidden=isArgus();
+  if(isArgus())$('nexHbWeaponMultiplier').value='2';
+ }
  function editorFields(){
    const type=$('nex51Type').value;
    $('nex52Editor').classList.toggle('d20x-item-form-standard',type==='item');
@@ -803,6 +823,7 @@
    syncCursedWeaponElement();
    syncParanormalWeaponTier();
    adaptNativeEditor(type);
+   adaptArgusItemOptions();
  }
  
  function nativeEditorFields(type){
@@ -871,7 +892,7 @@
  const effectEditing=Object.create(null);
  function getEffects(scope){return scope==='main'?effectRows:scope==='improvement'?improvementRows:(trailRows[scope]||(trailRows[scope]=[]));}
  function compactEffectLabel(b){
-  const name=({pv:'PV',pe:'PE',san:'SAN',pv_temp:'PV temporários',pe_temp:'PE temporários',pericia:b.skill||'Perícia',ataque:'Ataque',dano:'Dano',defesa:'Defesa',resistencia:'Redução de dano',critico:'Margem de crítico',multiplicador:'Multiplicador crítico',espacos:'Espaços',iniciativa:'Iniciativa',fortitude:'Fortitude',reflexos:'Reflexos',vontade:'Vontade',bloqueio:'Bloqueio',esquiva:'Esquiva',carga:'Carga'})[b.type]||b.type;
+  const name=({pv:'PV',pe:'PE',mana:'MANA',mana_temp:'MANA temporária',san:'SAN',pv_temp:'PV temporários',pe_temp:'PE temporários',pericia:b.skill||'Perícia',ataque:'Ataque',dano:'Dano',defesa:'Defesa',resistencia:'Redução de dano',critico:'Margem de crítico',multiplicador:'Multiplicador crítico',espacos:'Espaços',iniciativa:'Iniciativa',fortitude:'Fortitude',reflexos:'Reflexos',vontade:'Vontade',bloqueio:'Bloqueio',esquiva:'Esquiva',carga:'Carga'})[b.type]||b.type;
   return (Number(b.value)>=0?'+':'')+Number(b.value||0)+' '+name+(b.scaling==='nex'?' a cada '+(b.nexInterval||5)+'% de NEX':'');
  }
  function isAbilityBonusScope(scope){
@@ -919,13 +940,15 @@
   const choices=allowed?[...EFFECT_TYPES,...BONUS_TYPES,...CURSED_EXTRA_BONUSES]:all;
   const noSkill=scope==='improvement'&&IMPROVEMENT_NO_SKILL.includes($('nexHbImprovementTarget').value)||scope==='main'&&cursedNoSkill();
   const options=choices.filter(([id],i,arr)=>id&&(!allowed||allowed.includes(id))&&(!noSkill||id!=='pericia')&&arr.findIndex(([key])=>key===id)===i);
-  return allowed?options.sort((a,b)=>allowed.indexOf(a[0])-allowed.indexOf(b[0])):options;
+  const filtered=options.filter(([id])=>isArgus()?!['pe','san','pe_temp','bloqueio','multiplicador'].includes(id):!['mana','mana_temp'].includes(id));
+  if(isArgus()&&scope==='main'&&$('nex51Type').value==='item'&&itemTab==='Geral')for(const id of ['pv','mana','pv_temp','mana_temp'])if(!filtered.some(x=>x[0]===id))filtered.push(EFFECT_TYPES.find(x=>x[0]===id));
+  return allowed?filtered.sort((a,b)=>allowed.indexOf(a[0])-allowed.indexOf(b[0])):filtered;
  }
  function renderEffects(scope){
   const list=getEffects(scope),id=scope==='main'?'nexHbEffectBonusList':scope==='improvement'?'nexHbImprovementBonusList':'nex53TrailBonusList'+scope;
-  const allowProgression=isAbilityBonusScope(scope);
+  const allowProgression=!isArgus()&&isAbilityBonusScope(scope);
   if(!allowProgression)list.forEach(b=>{b.scaling='fixed';b.nexInterval=5;});
-  const skills=api()?.skillNames?.()||FALLBACK_SKILLS;
+  const skills=isArgus()?ARGUS_SKILLS:(api()?.skillNames?.()||FALLBACK_SKILLS);
   const types=bonusOptions(scope);
   $(id).innerHTML=list.map((b,i)=>{
    const editing=effectEditing[scope]===i;
@@ -986,7 +1009,7 @@
    $('nex55Skill1').innerHTML='<option value="">Escolha a primeira perícia</option>'+options;
    $('nex55Skill2').innerHTML='<option value="">Escolha a segunda perícia</option>'+options;
  }
- function isGrenadeEditor(){return $('nex51Type').value==='item'&&(!!meusBebesContext||tab==='itens'&&itemTab==='Geral'&&['Explosivos','Suporte'].includes($('nexHbTag').value));}
+ function isGrenadeEditor(){return !isArgus()&&$('nex51Type').value==='item'&&(!!meusBebesContext||tab==='itens'&&itemTab==='Geral'&&['Explosivos','Suporte'].includes($('nexHbTag').value));}
  function syncSupportFields(){const tagLabel=$('nexHbGeneralTagLabel');if(tagLabel)tagLabel.textContent=meusBebesContext?'Tipo da granada':'Tag';const grenade=isGrenadeEditor(),tag=$('nexHbTag').value;const panel=$('nexHbSupportFields');if(panel)panel.hidden=!(grenade&&tag==='Suporte');$('nexHbGrenadeTypeField').hidden=!grenade||!!meusBebesContext;$('nexHbGrenadeType').value=tag==='Suporte'?'Suporte':'Explosivos';if(grenade){$('nexHbCursedExplosion').hidden=tag!=='Explosivos';$('nexHbCursedExplosionType').closest('label').hidden=false;$('nexHbEffectBonusFields').hidden=true;$('nexHbEffectBonusHome').hidden=true;}else if($('nex51Type').value==='item'){$('nexHbEffectBonusFields').hidden=false;$('nexHbEffectBonusHome').hidden=false;}}
  $('nexHbGrenadeType').addEventListener('change',()=>{$('nexHbTag').value=$('nexHbGrenadeType').value;syncItemCategoryFields();});
  function syncItemCategoryFields(){
@@ -2230,6 +2253,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
   if(!SYSTEMS.includes(system)||system===librarySystem)return;
   closeDialog();closeEditor();
   librarySystem=system;
+  adaptArgusItemOptions();
   mount.dataset.homebrewSystem=system;
   tab='ameacas';skillTab='origens';itemTab='Armas';paranormalSection='itens';cursedKind='Itens Paranormais';ritualFilter='Todas';$('nex51Search').value='';
   resetForm();let warning='';try{migrateLegacy(system)}catch(error){console.warn(error);warning='Não foi possível importar a biblioteca anterior. Os registros originais foram preservados.'}
