@@ -3268,6 +3268,7 @@ function argusOpenReaction(kind){
  const panel=q('argusReactionResolver');
  if(argusReactionMode===kind){argusReactionMode='';panel.hidden=true;panel.replaceChildren();argusRefreshDefenseReactions();return;}
  if(!argusReactionAvailable()||!argusReactionAllowed(kind))return;
+ if(kind==='defend'){argusReactionMode='';panel.hidden=true;panel.replaceChildren();const rd=argusFortitudeRD();const x=bookState();if(state.argusManaRound.active)x.reactionUsed=true;const gained=argusGrantDefenseVE();save();stats();powers();extras();argusRefreshDefenseReactions();toast('Defender · RD '+rd+(gained?' · +'+gained+' VE':''));return;}
  argusReactionMode=kind;panel.hidden=false;panel.replaceChildren();
  const title=el('div');title.className='argus-reaction-resolver-head';title.append(el('strong',({defend:'Defender',dodge:'Esquiva',counter:'Contra-ataque'})[kind]),btn('×',()=>argusOpenReaction(kind)));panel.append(title);
  const fields=el('div');fields.className='argus-reaction-fields';
