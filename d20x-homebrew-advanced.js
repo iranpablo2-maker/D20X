@@ -1143,7 +1143,14 @@
  #homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) #nex52ThreatFields[data-nex-npc="false"] :is(.nex-hb-threat-heading-info,.nex-hb-threat-heading-badges){grid-template-columns:minmax(0,1fr)!important}
 }#nexArgusThreatLevel{min-width:64px}#nexArgusThreatLevel[hidden]{display:none!important}`;
  document.head.append(argusThreatVitalsStyle);
+ function ensureArgusCardStyles(){
+  const id='argusThreatBackgrounds';
+  if(!document.getElementById(id)){
+   const link=document.createElement('link');link.id=id;link.rel='stylesheet';link.href='./argus-threat-backgrounds.css?v=20261212cards7';document.head.append(link);
+  }
+ }
  function updateThreatBackground(){
+  if(isArgus())ensureArgusCardStyles();
   const key=$('nexHbThreatElement').value;
   const bg=THREAT_BG[key]||THREAT_BG.Medo;
   const panel=$('nex52ThreatFields');
@@ -2382,6 +2389,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
   localStorage.setItem(marker,'1');
  }
  function setLibrarySystem(system){
+  if(system==='Argus D20')ensureArgusCardStyles();
   if(!SYSTEMS.includes(system)||system===librarySystem)return;
   closeDialog();closeEditor();
   librarySystem=system;
