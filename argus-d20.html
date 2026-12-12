@@ -2628,7 +2628,7 @@ body[data-d20x-screen="home"] [data-nexnav="systems"],body[data-d20x-screen="ord
     </div>
     <div id="argusDefenseReactions" aria-label="Reações defensivas">
       <div class="argus-reaction-grid">
-        <div class="argus-defense-reaction"><strong>DEFENDER</strong><button type="button" id="nex20Block" class="argus-reaction-value" data-argus-reaction="defend" aria-label="DEFENDER" aria-expanded="false">—</button><small id="nex20BlockInfo"></small><div class="argus-reaction-mod argus-rd-fixed"><span>RD por treino</span><small>2 / 3 / 4</small></div></div>
+        <div class="argus-defense-reaction"><strong>DEFENDER</strong><button type="button" id="nex20Block" class="argus-reaction-value" data-argus-reaction="defend" aria-label="DEFENDER" aria-expanded="false">—</button><small id="nex20BlockInfo"></small><div class="argus-reaction-mod argus-rd-fixed"><span>Redução fixa</span><small id="argusDefendRank">—</small></div></div>
         <div class="argus-defense-reaction"><strong>ESQUIVA</strong><button type="button" id="nex20Dodge" class="argus-reaction-value" data-argus-reaction="dodge" aria-label="ESQUIVA" aria-expanded="false">—</button><small id="nex20DodgeInfo"></small><div class="argus-reaction-mod"><span>Bônus</span><div><button type="button" data-argus-reaction-mod="dodge" data-delta="-1" aria-label="Diminuir bônus de ESQUIVA">‹</button><input type="number" id="argusReactionBonusdodge" min="-99" max="99" step="1" value="0" aria-label="Bônus de ESQUIVA"><button type="button" data-argus-reaction-mod="dodge" data-delta="1" aria-label="Aumentar bônus de ESQUIVA">›</button></div></div></div>
         <div class="argus-defense-reaction"><strong>CONTRA-ATAQUE</strong><button type="button" id="argusCounterValue" class="argus-reaction-value" data-argus-reaction="counter" aria-label="CONTRA-ATAQUE" aria-expanded="false">—</button><small id="argusCounterInfo"></small><div class="argus-reaction-mod"><span>Bônus</span><div><button type="button" data-argus-reaction-mod="counter" data-delta="-1" aria-label="Diminuir bônus de CONTRA-ATAQUE">‹</button><input type="number" id="argusReactionBonuscounter" min="-99" max="99" step="1" value="0" aria-label="Bônus de CONTRA-ATAQUE"><button type="button" data-argus-reaction-mod="counter" data-delta="1" aria-label="Aumentar bônus de CONTRA-ATAQUE">›</button></div></div></div>
       </div>
@@ -3096,22 +3096,22 @@ function argusCombatRow(host,rec,name,key,item){
  card.append(head,details);host.append(card);
 }
 let argusReactionMode='';
-function argusReactionMods(){const x=bookState();if(!x.reactionMods||typeof x.reactionMods!=='object')x.reactionMods={dodge:0,counter:0};return x.reactionMods;}
+function argusReactionMods(){const x=bookState();if(!x.reactionMods||typeof x.reactionMods!=='object'||Array.isArray(x.reactionMods))x.reactionMods={dodge:0,counter:0};if(x.reactionModsVersion!==2){for(const kind of ['dodge','counter']){const value=x.reactionMods[kind];x.reactionMods[kind]=Number(value)===-99?0:argusClampReactionBonus(value);}x.reactionModsVersion=2;}return x.reactionMods;}
 function argusReactionAvailable(){return !(campaign&&!campaign.editable)&&state.pvCurrent>0&&(!state.argusManaRound.active||!bookState().reactionUsed);}
 function argusReactionWeapons(){return (state.items||[]).filter(i=>i.equipped&&i.category==='Armas').map(i=>argusItemInfo(i)).filter(i=>argusWeaponSkill(i)==='Artes Marciais');}
 function argusClampReactionBonus(value){return Math.max(-99,Math.min(99,Math.trunc(Number(value)||0)));}
 function argusReactionBonus(kind){return argusClampReactionBonus(argusReactionMods()[kind]);}
 function argusReactionAllowed(kind){if(kind==='defend')return argusFortitudeRD()>0;if(kind==='dodge')return Number(state.skills.Reflexos?.training||0)>=5;return Number(state.skills['Artes Marciais']?.training||0)>=5&&argusReactionWeapons().length>0;}
-function argusReactionFormula(skill,key,kind){const bonus=argusSkillBonus(skill)+conditionPenalty(key,skill)+argusReactionBonus(kind);return diceCount(key)+'d20'+(bonus<0?' − '+Math.abs(bonus):' + '+bonus)+(argusTestPool(key)<=0?' ↓':'');}
+function argusReactionFormula(skill,key,kind){const bonus=argusSkillBonus(skill)+conditionPenalty(key,skill)+argusReactionBonus(kind);return diceCount(key)+'d20'+(bonus<0?' − '+Math.abs(bonus):bonus>0?' + '+bonus:'')+(argusTestPool(key)<=0?' ↓':'');}
 function argusRefreshDefenseReactions(){
  const host=q('argusDefenseReactions');if(!host)return;const mods=argusReactionMods(),available=argusReactionAvailable(),x=bookState();
  const specs=[['defend','nex20Block','nex20BlockInfo',argusFortitudeRD()+' RD',argusFortitudeRD()?(state.class==='Bárbaro'&&!Number(state.skills.Fortitude?.training)?'Bárbaro · sem treino':'Fortitude · sem teste'):'Exige Fortitude +5'],['dodge','nex20Dodge','nex20DodgeInfo',argusReactionFormula('Reflexos','agi','dodge'),Number(state.skills.Reflexos?.training||0)>=5?'Teste de Reflexos':'Exige Reflexos +5'],['counter','argusCounterValue','argusCounterInfo',argusReactionFormula('Artes Marciais','for','counter'),Number(state.skills['Artes Marciais']?.training||0)<5?'Exige Luta +5':argusReactionWeapons().length?'Teste de Luta':'Equipe arma corpo a corpo']];
  for(const [kind,id,info,value,note] of specs){const button=q(id),allowed=argusReactionAllowed(kind);button.textContent=allowed?value:'—';button.disabled=!available||!allowed;button.title=note;button.setAttribute('aria-expanded',String(argusReactionMode===kind));q(info).textContent=note;}
  for(const kind of ['dodge','counter']){const input=q('argusReactionBonus'+kind);if(document.activeElement!==input)input.value=argusReactionBonus(kind);input.disabled=!!campaign&&!campaign.editable;}
  host.querySelectorAll('[data-argus-reaction-mod]').forEach(b=>b.disabled=!!campaign&&!campaign.editable);
- const tracked=!!state.argusManaRound.active,used=tracked&&!!x.reactionUsed;q('argusReactionStatus').textContent=used?'Reação utilizada':tracked?'Reação disponível':'Reações · controle manual';q('argusReactionReset').hidden=!used;q('argusReactionReset').disabled=!!campaign&&!campaign.editable;
+ q('argusDefendRank').textContent=argusFortitudeRD()>0?'−'+argusFortitudeRD()+' de dano':'Sem treinamento';const tracked=!!state.argusManaRound.active,used=tracked&&!!x.reactionUsed;q('argusReactionStatus').textContent=used?'Reação utilizada':tracked?'Reação disponível':'Reações · controle manual';q('argusReactionReset').hidden=!used;q('argusReactionReset').disabled=!!campaign&&!campaign.editable;
  if(argusReactionMode&&(!available||!argusReactionAllowed(argusReactionMode))){argusReactionMode='';q('argusReactionResolver').hidden=true;q('argusReactionResolver').replaceChildren();}
- const protection=argusEquippedProtection();q('nex20ArmorName').value=protection.map(i=>i.name).join(' + ')||'';q('nex20ArmorName').readOnly=true;
+ const protection=argusEquippedProtection();q('nex20ArmorName').value=protection.map(i=>i.name).join(' + ')||'Sem proteção';q('nex20ArmorName').readOnly=true;
 }
 function argusGrantDefenseVE(){if(state.class!=='Bárbaro')return 0;const x=bookState(),round=state.argusManaRound.round,gain=state.argusLevel>=5?5:3;if(state.argusManaRound.active&&x.barbarianRound===round)return 0;const previous=Number(x.ve)||0;x.barbarianRound=round;x.ve=Math.min(gain*3,previous+gain);return Math.max(0,x.ve-previous);}
 function argusOpenReaction(kind){
@@ -3141,7 +3141,7 @@ function argusOpenReaction(kind){
 function argusBindDefenseReactions(){
  const host=q('argusDefenseReactions');if(!host)return;
  host.querySelectorAll('[data-argus-reaction]').forEach(b=>b.onclick=()=>argusOpenReaction(b.dataset.argusReaction));
- const set=(kind,value)=>{if(campaign&&!campaign.editable)return;argusReactionMods()[kind]=argusClampReactionBonus(value);save();argusRefreshDefenseReactions();};
+ const set=(kind,value)=>{if(campaign&&!campaign.editable)return;const n=argusClampReactionBonus(value);argusReactionMods()[kind]=n;q('argusReactionBonus'+kind).value=String(n);save();argusRefreshDefenseReactions();};
  host.querySelectorAll('[data-argus-reaction-mod]').forEach(b=>b.onclick=()=>{const k=b.dataset.argusReactionMod;set(k,argusReactionBonus(k)+Number(b.dataset.delta));});
  for(const k of ['dodge','counter'])q('argusReactionBonus'+k).onchange=e=>set(k,e.target.value);
  q('argusReactionReset').onclick=()=>{if(campaign&&!campaign.editable)return;nextArgusRound();};argusRefreshDefenseReactions();
@@ -3979,4 +3979,17 @@ html body #sheetScreen #argusDefenseReactions{display:grid;gap:8px;margin-top:14
 html body #sheetScreen .n193-defense-line:has(#nex20ArmorName){display:flex!important;margin-top:10px}
 html body #sheetScreen #nex20ArmorName{display:block!important;width:100%!important;border:1px solid #79313d!important;border-radius:3px!important;background:#171315!important}
 @media(max-width:375px){#sheetScreen .argus-reaction-grid{gap:3px}#sheetScreen .argus-defense-reaction>strong{font-size:9px}#sheetScreen .argus-reaction-value{font-size:12px!important}}
+</style><style id="argus-reaction-polish-v4">
+html body #sheetScreen #argusDefenseReactions{margin-top:10px;gap:6px}
+html body #sheetScreen .argus-reaction-grid{gap:8px}
+html body #sheetScreen .argus-defense-reaction{grid-template-rows:14px 27px minmax(24px,auto) 43px;gap:2px;padding:0 2px;align-items:center}
+html body #sheetScreen .argus-defense-reaction>strong{font-size:10px;white-space:nowrap}
+html body #sheetScreen .argus-reaction-value{font-size:14px!important;line-height:20px!important;height:27px!important;max-width:none}
+html body #sheetScreen .argus-defense-reaction>small{display:flex;align-items:center;justify-content:center;text-align:center;min-height:24px}
+html body #sheetScreen .argus-reaction-mod{align-self:stretch;align-content:center;gap:3px}
+html body #sheetScreen .argus-reaction-mod>div{grid-template-columns:20px minmax(32px,40px) 20px;gap:3px}
+html body #sheetScreen .argus-rd-fixed small{display:grid;place-items:center;height:25px;line-height:1.1;font-size:11px}
+html body #sheetScreen .argus-reaction-status{margin-top:0;min-height:14px}
+html body #sheetScreen #nex20ArmorName{box-sizing:border-box!important;min-height:28px!important;padding:4px 7px!important;font-size:11px!important;color:#eee!important}
+@media(max-width:375px){html body #sheetScreen .argus-reaction-grid{gap:3px}html body #sheetScreen .argus-defense-reaction>strong{font-size:9px}html body #sheetScreen .argus-reaction-value{font-size:12px!important}html body #sheetScreen .argus-reaction-mod>div{grid-template-columns:16px minmax(26px,34px) 16px;gap:2px}}
 </style></body></html>
