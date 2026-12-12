@@ -19,11 +19,12 @@
  acquisitionStyle.textContent=`
  html body button.d20x-acquisition.d20x-acquisition{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;flex:0 0 32px!important;border:1px solid #ed5965!important;border-radius:4px!important;background:#c02d39!important;color:#fff!important;font-size:0!important;line-height:1!important;opacity:1!important}
  html body button.d20x-acquisition::after{content:'+';font:700 18px/1 Arial,sans-serif}
- html body button.d20x-acquisition:disabled,html body button.d20x-acquisition[aria-disabled="true"]{background:#292124!important;border-color:#44363a!important;color:#d0a43a!important;cursor:default!important}
- html body button.d20x-acquisition:disabled::after,html body button.d20x-acquisition[aria-disabled="true"]::after{content:'🔒';font-size:12px}
- html body button.d20x-acquisition[data-acquisition-owned="true"]::after{content:'✓';font-size:15px}
+ html body button.d20x-acquisition:disabled,html body button.d20x-acquisition[aria-disabled="true"]{background:#292124!important;border-color:#44363a!important;color:#a92837!important;cursor:default!important}
+ html body button.d20x-acquisition:disabled::after,html body button.d20x-acquisition[aria-disabled="true"]::after{content:'';width:15px;height:15px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+ html body button.d20x-acquisition[data-acquisition-owned="true"]::after{content:'✓';font-size:15px;width:auto;height:auto;background:none;mask:none;color:#c9c1cb}
  html body button.d20x-acquisition:focus-visible{outline:2px solid #fff;outline-offset:2px}
  `;
+ acquisitionStyle.textContent += '\n.argus-power-lock{color:#a92837!important}';
  document.head.append(acquisitionStyle);
  const acquisitionSelector='button.n215-add, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add], #sheetScreen button, #editor button, dialog button';
  const standardizeAdd=(b)=>{
