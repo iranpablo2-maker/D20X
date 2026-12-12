@@ -167,7 +167,13 @@ h2{font-size:18px;font-weight:600;margin:22px 0 9px}.skills{display:grid;gap:6px
 body.d20x-shared-threat .hero.argus-threat-hero-art{background-size:cover;background-position:center 45%;border-bottom:1px solid #a92837}
 body.d20x-shared-threat .hero.argus-threat-hero-art::before{background:linear-gradient(90deg,rgba(10,8,11,.88) 0%,rgba(10,8,11,.56) 48%,rgba(10,8,11,.15) 100%)}
 body.d20x-shared-threat .hero.argus-threat-hero-art h1,body.d20x-shared-threat .hero.argus-threat-hero-art .muted{text-shadow:0 1px 4px #000}
-</style><style id="d20x-hide-scrollbars">html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}*::-webkit-scrollbar-button{display:none!important}</style></head>
+</style><style id="d20x-hide-scrollbars">html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}*::-webkit-scrollbar-button{display:none!important}</style><style id="d20x-centered-threat-arrows">
+#combat details.threat-action-fold>summary.threat-action-heading{position:relative!important;display:flex!important;align-items:center!important;min-height:48px;box-sizing:border-box;padding-right:42px!important}
+#combat details.threat-action-fold>summary.threat-action-heading::after{content:none!important}
+#combat details.threat-action-fold>summary.threat-action-heading>.threat-action-arrow{position:absolute!important;right:17px!important;top:50%!important;display:block!important;width:9px!important;height:9px!important;box-sizing:border-box!important;border:solid #a92837;border-width:0 2px 2px 0;font-size:0!important;line-height:0!important;margin:0!important;transform:translateY(-50%) rotate(45deg)!important;transform-origin:center;transition:transform .15s ease;pointer-events:none}
+#combat details.threat-action-fold[open]>summary.threat-action-heading>.threat-action-arrow{transform:translateY(-50%) rotate(225deg)!important}
+@media(prefers-reduced-motion:reduce){#combat .threat-action-arrow{transition:none!important}}
+</style></head>
 <body>
 <div class="shell">
 <nav class="threat-sheet-brand"><span class="brand">D20X</span></nav>
