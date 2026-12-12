@@ -614,9 +614,11 @@
  '<section class="nex-hb-special-form" id="nexHbCursedForm" hidden><div class="nex-hb-cursed-fields"><label>Elemento<select data-hb-sync="nexHbElement"><option>Conhecimento</option><option>Energia</option><option>Medo</option><option>Morte</option><option>Sangue</option></select></label><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label><label id="nexHbCursedTagField">Tag<select data-hb-sync="nexHbTag"><option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option></select></label></div><div id="nexHbCursedExplosion" class="nex-hb-paranormal-extra-fields" hidden><label>Dano<input id="nexHbCursedExplosionDamage" maxlength="90" placeholder="Ex.: 2d6"></label><label>Dano secundário<input id="nexHbCursedExplosionSecondary" maxlength="90" placeholder="Opcional"></label><label>Tipo do dano secundário<select id="nexHbCursedExplosionType"><option>Normal</option><option>Sangue</option><option>Morte</option><option>Energia</option><option>Conhecimento</option><option>Medo</option></select></label><label>Multiplicador<input id="nexHbCursedExplosionMultiplier" type="number" min="1" max="20" value="2"></label><label>Alcance<input id="nexHbCursedExplosionRange" maxlength="60" placeholder="Curto, Médio..."></label></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbGeneralForm" hidden><div class="nex-hb-general-fields"><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label><label><span id="nexHbGeneralTagLabel">Tag</span><select data-hb-sync="nexHbTag"><option>Acessórios</option><option value="Explosivos">Granadas</option><option>Itens Operacionais</option></select></label><label id="nexHbGrenadeTypeField" hidden>Tipo da granada<select id="nexHbGrenadeType"><option>Explosivos</option><option>Suporte</option></select></label></div><div id="nexHbSupportFields" class="nex-hb-paranormal-extra-fields" hidden><label>Nome do efeito<input id="nexHbSupportName" maxlength="80" placeholder="Ex.: Cegueira"></label><label>Alcance<input id="nexHbSupportRange" maxlength="60" placeholder="Ex.: Curto"></label><label>Área<input id="nexHbSupportArea" maxlength="80" placeholder="Ex.: raio de 3 m"></label><label>Alvos<input id="nexHbSupportTarget" maxlength="80" placeholder="Ex.: criaturas na área"></label><label>Resistência / DT<input id="nexHbSupportResistance" maxlength="80" placeholder="Ex.: Fortitude DT 20"></label><label>Duração fixa<input id="nexHbSupportDuration" maxlength="60" placeholder="Ex.: 1 cena"></label><label>Duração ou efeito em dados<input id="nexHbSupportRoll" maxlength="60" placeholder="Ex.: 1d4 (opcional)"></label><label>Unidade do resultado<input id="nexHbSupportUnit" maxlength="30" placeholder="Ex.: rodadas, PV, pontos"></label></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbWeaponForm" hidden><div class="nex-hb-weapon-fields">'+
+ '<div class="d20x-item-section-title">Características</div>'+
  '<label>Proficiência<select id="nexHbWeaponProficiency"><option>Armas Simples</option><option>Armas Táticas</option><option>Armas Pesadas</option></select></label>'+
  '<label>Tipo<select id="nexHbWeaponKind"><option>Corpo a Corpo</option><option>Arma de Disparo</option><option>Arma de Fogo</option><option>Arremesso</option></select></label>'+
  '<label>Empunhadura<select id="nexHbWeaponWield"><option>Uma Mão</option><option>Duas Mãos</option><option>Leve</option></select></label>'+
+ '<div class="d20x-item-section-title">Combate e dano</div>'+
  '<label>Dano<input id="nexHbWeaponDamage" maxlength="90" placeholder="1d8" required></label>'+
  '<label>Dano secundário<input id="nexHbWeaponSecondary" maxlength="90" placeholder="Opcional"></label>'+
  '<label>Tipo do dano secundário<select id="nexHbWeaponSecondaryType"><option>Normal</option><option>Sangue</option><option>Morte</option><option>Energia</option><option>Conhecimento</option><option>Medo</option></select></label>'+
@@ -624,14 +626,16 @@
  '<label>Multiplicador<input id="nexHbWeaponMultiplier" maxlength="10" value="2" required></label>'+
  '<label>Tipo de Dano<select id="nexHbWeaponDamageType"><option>Corte</option><option>Perfuração</option><option>Impacto</option><option>Balístico</option><option>Fogo</option><option>Energia</option><option>Morte</option><option>Sangue</option><option>Conhecimento</option><option>Medo</option></select></label>'+
  '<label>Alcance<input id="nexHbWeaponRange" maxlength="60" placeholder="Toque, Curto, Médio..."></label>'+
+ '<div class="d20x-item-section-title">Inventário</div>'+
  '<label>Categoria base<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label>'+
  '<label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label>'+
  '<label>Quantidade<input id="nexHbWeaponQuantity" type="number" min="1" max="9999" value="1"></label></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbProtectionForm" hidden><div class="nex-hb-protection-fields">'+
+ '<div class="d20x-item-section-title">Proteção e inventário</div>'+
  '<label>Defesa<input type="number" id="nexHbProtectionDefense" min="0" max="100" value="1" required></label>'+
  '<label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label>'+
  '<label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label></div></section>'+
- '<section class="nex-hb-special-form" id="nexHbOtherForm" hidden><div class="nex-hb-general-fields"><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label></div></section>'+
+ '<section class="nex-hb-special-form" id="nexHbOtherForm" hidden><div class="nex-hb-general-fields"><div class="d20x-item-section-title">Inventário</div><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label></div></section>'+
  '<section id="nexHbSharedImprovements" class="nex52-full nex-hb-item-improvements" hidden><div class="nex-hb-improvement-heading"><strong>Melhorias</strong><button type="button" id="nex52ImprovementAdd">Adicionar</button></div><input type="text" id="nex52ImprovementName" maxlength="80" placeholder="Nome da melhoria" aria-label="Nome da melhoria"><div id="nex52ImprovementList" class="nex-hb-improvement-list" aria-live="polite"></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbParanormalExtras" hidden><strong id="nexHbParanormalKindLabel">Itens Paranormais</strong>'+
  '<div id="nexHbAmmoExtras" class="nex-hb-paranormal-extra-fields" hidden><label>Tipo de munição<select id="nexHbCursedAmmoType"><option>Balas curtas</option><option>Balas longas</option><option>Cartuchos</option><option>Flechas</option><option>Foguete</option><option>Combustível</option></select></label><label>Dano ou efeito adicional<input id="nexHbCursedAmmoBonus" maxlength="60" placeholder="Ex.: 1d6 de Energia"></label></div>'+
@@ -639,7 +643,7 @@
  '<div id="nexHbArtifactExtras" class="nex-hb-paranormal-extra-fields" hidden><label>Condição de uso<input id="nexHbCursedArtifactRequirement" maxlength="120" placeholder="Ex.: Apenas em uma cena"></label></div>'+
  '</section>'+ 
  '<div class="nex-hb-image-area nex52-full"><input id="nexHbImageUrl" type="hidden">'+
- '<label>Imagem<input id="nexHbImageFile" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+ '<div class="d20x-item-section-title">Imagem (opcional)</div><label>Arquivo<input id="nexHbImageFile" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
  '<img id="nexHbImagePreview" alt="Prévia da imagem do item" hidden></div>'+
  '</div>'+
  '<div class="nex52-specific nex52-full" id="nexHbImprovementFields" hidden>'+
@@ -675,6 +679,7 @@
  }
  function editorFields(){
    const type=$('nex51Type').value;
+   $('nex52Editor').classList.toggle('d20x-item-form-standard',type==='item');
    const isTrail=type==='trilha',isOrigin=type==='origem',isGeneral=['poder_geral','poder','habilidade'].includes(type);
    const isParanormal=type==='poder_paranormal';
    // Ao escolher a subcategoria, não é preciso selecionar "Categoria" novamente.
