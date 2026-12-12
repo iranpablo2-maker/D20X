@@ -4116,49 +4116,49 @@ window.D20X_ARGUS_SUPPLEMENTS = {
     },
     {
       "name": "Veneno Sonolento",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: VEL e Percepção -2; Fortitude DT 15, 2 turnos."
     },
     {
       "name": "Veneno Paralisante",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: VEL -3; Fortitude DT 20; 1 turno."
     },
     {
       "name": "Veneno Febril",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: dano 3 por turno; Fortitude DT 15; 3 turnos."
     },
     {
       "name": "Bomba de Fumaça",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: Pontaria -2 na área por 2 turnos."
     },
     {
       "name": "Bomba de Luz",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: Reflexos DT 15 ou ataques -2 por 1 turno."
     },
     {
       "name": "Frasco Ácido",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: dano 5; armadura -1 até reparo."
     },
     {
       "name": "Caltrops (estrepe)",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: dano 3 e movimento reduzido; Percepção/Reflexos DT 15."
     },
     {
       "name": "Rede de Caça",
-      "category": "Preparados de combate",
+      "category": "Equipamentos",
       "space": null,
       "note": "Efeito fictício: Reflexos DT 15; FOR DT 15 para escapar."
     },
