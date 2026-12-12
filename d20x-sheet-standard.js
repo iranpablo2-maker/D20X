@@ -28,7 +28,12 @@
  acquisitionStyle.textContent += `
  html body details.d20x-acquisition-card{position:relative!important}
  html body details.d20x-acquisition-card>summary{padding-right:48px!important;min-height:40px!important;box-sizing:border-box}
- html body details.d20x-acquisition-card>button.d20x-acquisition{position:absolute!important;top:4px!important;right:6px!important;margin:0!important;max-width:32px!important;z-index:2}
+ html body details.d20x-acquisition-card>summary>button.d20x-acquisition{position:absolute!important;top:50%!important;right:6px!important;transform:translateY(-50%)!important;margin:0!important;max-width:32px!important;z-index:2}
+ html body details.d20x-acquisition-card>summary{position:relative!important}
+ html body button.d20x-acquisition.d20x-acquisition>span.d20x-acquisition-label{display:none!important}
+ html body button.d20x-acquisition.d20x-acquisition::after{font-size:18px!important}
+ html body button.d20x-acquisition.d20x-acquisition:disabled::after{font-size:12px!important}
+ html body button.d20x-acquisition.d20x-acquisition[data-acquisition-owned="true"]::after{font-size:15px!important}
  html body details.d20x-acquisition-card>summary>.argus-power-lock{display:none!important}
  html body .argus-spell-catalog-row{align-items:start!important}
  html body .argus-spell-catalog-row>button.d20x-acquisition{margin-top:4px!important;justify-self:end}
@@ -44,10 +49,21 @@
   const known=b.matches('button.n215-add, button.nex-item-plus, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add]');
   const isAdd=/^(?:[+＋]\s*)?Adicionar(?:\s|$)/i.test(label);
   if(!known&&!isAdd&&!b.classList.contains('d20x-acquisition'))return;
-  if(!known&&!isAdd){b.classList.remove('d20x-acquisition');return;}
+  if(!known&&!isAdd){b.classList.remove('d20x-acquisition');for(const span of b.querySelectorAll(':scope > .d20x-acquisition-label'))span.replaceWith(...span.childNodes);return;}
   b.classList.add('d20x-acquisition');
-  const card=b.parentElement;
-  if(card?.matches('details.argus-standard-card')&&card.closest('dialog'))card.classList.add('d20x-acquisition-card');
+  const card=b.closest('details');
+  if(card&&b.parentElement===card&&card.querySelector(':scope > summary')){
+   const summary=card.querySelector(':scope > summary');
+   card.classList.add('d20x-acquisition-card');
+   b.addEventListener('click',event=>{event.stopPropagation();event.preventDefault();});
+   summary.append(b);
+  }
+  for(const node of Array.from(b.childNodes)){
+   if(node.nodeType===3&&node.textContent.trim()){
+    const span=document.createElement('span');span.className='d20x-acquisition-label';
+    node.before(span);span.append(node);
+   }
+  }
   if(!b.hasAttribute('title')||b.dataset.acquisitionGeneratedTitle==='true'){b.title=label==='+'?'Adicionar à ficha':label;b.dataset.acquisitionGeneratedTitle='true';}
   if(!b.hasAttribute('aria-label')||b.dataset.acquisitionGeneratedLabel==='true'){b.setAttribute('aria-label',b.title||label);b.dataset.acquisitionGeneratedLabel='true';}
   const owned=/^(?:✓|Adicionado(?:a)?|Já (?:está na ficha|adicionado(?:a)?))$/i.test(label);
