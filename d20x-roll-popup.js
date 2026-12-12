@@ -131,10 +131,8 @@
   details.append(heading,formula,breakdown);
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
-  toast.append(emblem,details,number,close);stack.prepend(toast);
+  toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),7000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
   animateResult(toast,emblem,number,total);
-  const toasts=stack.querySelectorAll('.nex-roll20-toast');
-  for(let i=4;i<toasts.length;i++)toasts[i].remove();
   return {total,terms:rollValues.map(x=>({dice:x.nums,selected:x.selected})),pool:usePool,critical:criticalHit};
  }
  // Exibe uma rolagem que a ficha de personagem JA calculou; nunca gera novos dados.
@@ -152,10 +150,8 @@
   const breakdown=document.createElement('div');breakdown.className='nex-roll20-breakdown';breakdown.textContent=String(options.detail||'').slice(0,450);
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
-  details.append(title,formula,breakdown);toast.append(emblem,details,number,close);stack.prepend(toast);
+  details.append(title,formula,breakdown);toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),7000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
   animateResult(toast,emblem,number,total);
-  const toasts=stack.querySelectorAll('.nex-roll20-toast');
-  for(let i=4;i<toasts.length;i++)toasts[i].remove();
   return true;
  }
  const api={roll,showResult,parse,icon,button:(expression,label='Rolar',pool)=>{
