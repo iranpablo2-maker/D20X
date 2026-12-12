@@ -2567,6 +2567,18 @@ dialog.argus-condition-catalog::backdrop{background:#000b}
 #sheetScreen .argus-rest-reset small{font-size:10px;color:#bbb;line-height:1.4}
 #sheetScreen .argus-rest-apply{width:100%;min-height:36px;background:#a92837!important;border:1px solid #a92837!important;color:#fff!important;font-weight:700;border-radius:4px}
 #sheetScreen .argus-rest-end{width:100%;min-height:34px;margin-top:5px;background:transparent!important;border:1px solid #54383f!important;color:#e78c96!important;border-radius:4px}
+</style><style id="argus-dice-compact-v1">
+#sheetScreen .argus-dice-card{display:grid;gap:12px;padding:12px;border:1px solid #403139;border-radius:5px;background:#101012;min-width:0}
+#sheetScreen .argus-dice-card>strong{font-size:13px;color:#fff}
+#sheetScreen .argus-dice-types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#sheetScreen .argus-dice-types button{height:34px;min-width:0;padding:4px!important;background:#242224!important;border:1px solid #403139!important;border-radius:4px;color:#eee!important;font-size:12px;font-weight:700}
+#sheetScreen .argus-dice-types button[aria-pressed=true]{background:#a92837!important;border-color:#a92837!important;color:#fff!important}
+#sheetScreen .argus-dice-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#sheetScreen .argus-dice-fields label{min-width:0;font-size:11px}
+#sheetScreen .argus-dice-fields input{box-sizing:border-box;min-width:0;width:100%!important;height:36px;text-align:center;border:1px solid #443239!important;border-radius:4px;background:#191619!important;color:#fff;font-weight:700;font-size:16px}
+#sheetScreen .argus-dice-formula{display:block;text-align:center;font-size:20px;font-weight:700;color:#eee;padding:5px}
+#sheetScreen .argus-dice-roll{width:100%;min-height:36px;background:#a92837!important;border:1px solid #a92837!important;border-radius:4px;color:#fff!important;font-weight:700}
+#sheetScreen .argus-dice-card>select[hidden]{display:none!important}
 </style></head><body data-d20x-screen="sheet"><header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div></header>
 <nav class="nex-ref-nav" aria-label="Navegação principal">
  <div class="nex-ref-nav-inner">
@@ -2997,7 +3009,19 @@ function extras(){
  }
 
 
- if(argusExtraTab==='dice'){const faces=el('select');opts(faces,['2','3','4','6','8','10','12','20','100'],'20');faces.setAttribute('aria-label','Tipo do dado');const count=el('input');count.type='number';count.min='1';count.max='100';count.value='1';count.setAttribute('aria-label','Quantidade de dados');const bonus=el('input');bonus.type='number';bonus.value='0';bonus.setAttribute('aria-label','Bônus');const b=btn('Rolar dados',()=>{const f=Number(faces.value),n=Math.max(1,Math.min(100,Math.trunc(Number(count.value)||1)));argusShowRoll('Dados',Array.from({length:n},()=>argusRollFace(f)),f,Number(bonus.value)||0,'sum');});for(const [title,input] of [['Dado',faces],['Quantidade',count],['Bônus',bonus]]){const label=el('label',title);label.append(input);panel.append(label);}panel.append(b);}
+ if(argusExtraTab==='dice'){
+ const card=el('section');card.className='argus-dice-card';card.append(el('strong','Rolagem de dados'));
+ const faces=el('select');opts(faces,['2','3','4','6','8','10','12','20','100'],'20');faces.setAttribute('aria-label','Tipo do dado');faces.hidden=true;card.append(faces);
+ const types=el('div');types.className='argus-dice-types';types.setAttribute('role','group');types.setAttribute('aria-label','Tipo do dado');
+ for(const f of ['2','3','4','6','8','10','12','20','100']){const choice=btn('D'+f,()=>{faces.value=f;for(const item of types.children)item.setAttribute('aria-pressed',String(item.dataset.faces===f));preview();});choice.dataset.faces=f;choice.setAttribute('aria-pressed',String(f==='20'));types.append(choice);}card.append(types);
+ const fields=el('div');fields.className='argus-dice-fields';
+ const count=el('input');count.type='number';count.min='1';count.max='100';count.value='1';count.setAttribute('aria-label','Quantidade de dados');
+ const bonus=el('input');bonus.type='number';bonus.value='0';bonus.setAttribute('aria-label','Bônus');
+ const formula=el('output');formula.className='argus-dice-formula';formula.setAttribute('aria-live','polite');
+ function preview(){const n=Math.max(1,Math.min(100,Math.trunc(Number(count.value)||1))),v=Number(bonus.value)||0;formula.textContent=n+'d'+faces.value+(v>0?' + '+v:v<0?' − '+Math.abs(v):'');}
+ for(const [title,input] of [['Quantidade',count],['Bônus',bonus]]){const label=el('label',title);label.append(input);input.addEventListener('input',preview);fields.append(label);}card.append(fields,formula);
+ const b=btn('Rolar dados',()=>{const f=Number(faces.value),n=Math.max(1,Math.min(100,Math.trunc(Number(count.value)||1)));argusShowRoll('Dados',Array.from({length:n},()=>argusRollFace(f)),f,Number(bonus.value)||0,'sum');});b.className='argus-dice-roll';card.append(b);panel.append(card);preview();
+ }
 }
 function argusPowerRows(){
  const base=Object.entries({"Aumento de Crítico":"Reduz taxa crítica em 2 na primeira escolha e 1 nas três seguintes.","Senso de Poder":"+3 dano corpo a corpo com metade ou menos dos PV máximos (convenção).","Habilidade de Poder Favorita":"Uma habilidade escolhida custa 1 MANA a menos; custo mínimo a definir.","Proficiência em Armas Pesadas":"Remove -2d20 com armas pesadas; FOR 3, ou 2 para Bárbaro.","Proficiência em Armadura Pesada":"Remove -2d20 em VEL por armadura pesada.","Organizado":"Reduz 0,5 espaço de objeto; escopo conforme mesa.","Saque Rápido":"VEL 2; sacar, guardar ou recarregar como ação livre uma vez por turno.","Ambidestro":"Ataques com duas mãos sofrem -1d20.","Golpe Pesado":"FOR 2; soma FOR ao dano corpo a corpo; interação com dano-base a decidir.","Imitação":"Consultar regra específica do livro."}).map(([name,note])=>({name,note,type:'Livro-base',bookText:book.basePowers?.[name]?.text,bookPage:book.basePowers?.[name]?.page}));
