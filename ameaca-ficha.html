@@ -173,7 +173,7 @@ body.d20x-shared-threat .hero.argus-threat-hero-art h1,body.d20x-shared-threat .
 #combat details.threat-action-fold>summary.threat-action-heading>.threat-action-arrow{position:absolute!important;right:17px!important;top:50%!important;display:block!important;width:9px!important;height:9px!important;box-sizing:border-box!important;border:solid #a92837;border-width:0 2px 2px 0;font-size:0!important;line-height:0!important;margin:0!important;transform:translateY(-50%) rotate(45deg)!important;transform-origin:center;transition:transform .15s ease;pointer-events:none}
 #combat details.threat-action-fold[open]>summary.threat-action-heading>.threat-action-arrow{transform:translateY(-50%) rotate(225deg)!important}
 @media(prefers-reduced-motion:reduce){#combat .threat-action-arrow{transition:none!important}}
-</style></head>
+</style><style id="d20x-threat-readonly">#hpTrack [data-hp-change][hidden]{display:none!important}#hpEditButton:disabled{opacity:1;cursor:default;pointer-events:none}</style></head>
 <body>
 <div class="shell">
 <nav class="threat-sheet-brand"><span class="brand">D20X</span></nav>
@@ -366,9 +366,10 @@ function senseEntries(data){
  const other=source.replace(re,"").replace(/^[\s|;·,:-]+|[\s|;·,:-]+$/g,"").replace(/^[\s|;·,:-]+|[\s|;·,:-]+$/g,"");
  return {rolls:output,other};
 }
-const nexPublicLibrary=new URLSearchParams(location.search).get('publicLibrary')==='1';
+const nexPublicLibrary=sharedParams.get('publicLibrary')==='1';
+const threatCampaignMode=!nexPublicLibrary&&(sharedParams.get('campaign')==='1'||sharedParams.get('campaignMode')==='1'||Boolean(sharedParams.get('campaignId'))||Boolean(sharedRecord?.campaignId));
 function threatRollButton(expression,label,low=false,critical='',pool){
- if(nexPublicLibrary)return '';
+ if(!threatCampaignMode)return '';
  if(!window.NEX_DICE_UI?.parse?.(expression))return '';
  return '<button type="button" class="nex-roll20-btn" data-nex-roll-expression="'+esc(expression)+'" data-nex-roll-title="'+esc(label)+'"'+(typeof pool==='boolean'?' data-nex-roll-pool="'+pool+'"':'')+(low?' data-nex-roll-low="true"':'')+(critical?' data-nex-roll-critical="'+esc(String(critical).slice(0,20))+'"':'')+'><img class="nex-dice20-icon" src="./d20x-d20-icon.svg?v=20261120geometricd20v1" alt=""><span class="sr-only">Rolar</span></button>';
 }
@@ -625,10 +626,12 @@ function updateThreatHP(baseMaximum){
  const available=Number.isFinite(maxFromBook)&&maxFromBook>0;
  $("hpBar").hidden=!available;
  $("hpEditButton").hidden=false;
+ $("hpEditButton").disabled=!threatCampaignMode;
+ document.querySelectorAll('[data-hp-change]').forEach(b=>{b.hidden=!threatCampaignMode;b.disabled=!threatCampaignMode;});
  $("hpCurrentInline").hidden=true;
  if(!available){hpState=null;return;}
  let restored=null;
- try{restored=JSON.parse(localStorage.getItem(hpStorageKey())||'null');}catch(error){}
+ try{if(threatCampaignMode)restored=JSON.parse(localStorage.getItem(hpStorageKey())||'null');}catch(error){}
  const max=Number.isSafeInteger(restored?.max)&&restored.max>=1?restored.max:Math.trunc(maxFromBook);
  const current=Number.isSafeInteger(restored?.current)?Math.max(0,Math.min(max,restored.current)):max;
  hpState={current,max};
@@ -650,7 +653,7 @@ function saveThreatHP(){
  refreshThreatHP();
 }
 function setThreatHP(value){
- if(!hpState||!Number.isSafeInteger(value))return;
+ if(!threatCampaignMode||!hpState||!Number.isSafeInteger(value))return;
  hpState.current=Math.max(0,Math.min(hpState.max,value));
  saveThreatHP();
 }
@@ -671,7 +674,7 @@ function closeHpInline(commit){
  }
 }
 $("hpEditButton").addEventListener('click',()=>{
- if(!hpState)return;
+ if(!threatCampaignMode||!hpState)return;
  $("hpEditButton").hidden=true;
  const input=$("hpCurrentInline");input.hidden=false;input.value=String(hpState.current);input.focus();input.select();
 });
