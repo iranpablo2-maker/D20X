@@ -694,6 +694,7 @@
  sheet.innerHTML='<details class="nex51-sheet"><summary>Homebrews associados à ficha (<span id="nex51SheetCount">0</span>)</summary><div id="nex51SheetItems" class="nex52-sheet-list"></div></details>';
  function toggleRitualDamageFields(){
    const hasDice=$('nex51Type').value==='ritual'&&['Dano','Cura'].includes($('nex53RitualType').value);
+   if(isArgus()&&$('nex51Type').value==='ritual')$('nexHbEffectBonusHome').hidden=false;
    const diceLabel=$('nex53Dice').closest('label');if(diceLabel.firstChild.nodeType===3)diceLabel.firstChild.textContent=isArgus()?($('nex53RitualType').value==='Cura'?'Cura':'Dano'):'Dados';
    mount.querySelectorAll('.nex53-damage-field').forEach(el=>{el.hidden=!hasDice||(isArgus()&&!el.contains($('nex53Dice')));});
    if($('nex51Type').value==='ritual'){
@@ -756,7 +757,22 @@
   if(isArgus()&&isThreatType($('nex51Type').value)){for(const key of ['presencaPerturbadora','enigma']){const e=mount.querySelector('[data-nex-threat-text="'+key+'"]')?.closest('section');if(e){e.hidden=true;e.style.setProperty('display','none','important');}}}
   if(isArgus()&&['poder_paranormal','poder_geral','poder','habilidade'].includes($('nex51Type').value)){$('nex52AbilityFields').hidden=false;$('nex55ClassField').hidden=false;$('nex51NexField').hidden=false;$('nex53ParanormalElementField').hidden=true;$('nex55RequirementsField').hidden=false;}
   if(isArgus()){$('nexHbTag').value='Acessórios';$('nexHbCursedExplosion').hidden=true;}
-  if(isArgus()&&$('nex51Type').value==='ritual'){$('nex55DescriptionField').hidden=false;$('nex51Name').placeholder='Nova magia';}
+  const argusSpell=isArgus()&&$('nex51Type').value==='ritual';
+  $('nex52Editor').classList.toggle('argus-simple-spell',argusSpell);
+  if(argusSpell){
+   const fields=$('nex52RitualFields'),image=fields.querySelector('.nex53-ritual-image');
+   for(const id of ['nex53RitualType','nex51Element','nex51Circle','argusSpellCost','argusSpellRange','nex53Duration','nex53Dice','nex53Resistance'])fields.insertBefore($(id).closest('label'),image);
+   fields.insertBefore($('nexHbEffectBonusHome'),image);
+   $('nexHbEffectBonusHome').hidden=false;$('nexHbEffectBonusFields').hidden=false;
+   $('nex55DescriptionField').hidden=false;$('nex55DescriptionLabel').textContent='Descrição';
+   $('nex51Name').placeholder='Nome da magia';$('nex51Description').placeholder='Descreva o funcionamento da magia...';
+   $('nex53Resistance').closest('label').firstChild.textContent='Resistência (opcional)';
+   $('nex55TypeField').hidden=true;
+   if(!$('nex51Edit').value)$('nex52EditorTitle').textContent='Adicionar magia';
+  }else{
+   if($('nexHbEffectBonusHome').parentElement===$('nex52RitualFields'))$('nex53TrailFields').before($('nexHbEffectBonusHome'));
+   $('nex53Resistance').closest('label').firstChild.textContent='Resistência';
+  }
   for(const e of $('nex52ItemFields').querySelectorAll('[data-hb-sync="nexHbSpaces"]'))e.step=isArgus()?'0.5':'1';
   
   if(isArgus())$('nexHbWeaponMultiplier').value='2';
@@ -1125,6 +1141,14 @@
  #nex51AdvancedMount[data-homebrew-system="Ordem Paranormal"] .nex52-card-threat{background-image:linear-gradient(100deg,rgba(12,8,13,.84),rgba(12,8,13,.38)),var(--nex-threat-card-bg)!important;background-size:cover!important;background-position:center!important;}
  `;
  document.head.append(ordemThreatCardStyle);
+ const simpleSpellStyle=document.createElement('style');simpleSpellStyle.textContent=`
+ #homebrewScreen #nex52Editor.argus-simple-spell #nex52RitualFields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%!important;grid-column:1/-1}
+ #homebrewScreen #nex52Editor.argus-simple-spell #nex52RitualFields>label{min-width:0!important;width:100%!important;margin:0!important;grid-column:auto!important}
+ #homebrewScreen #nex52Editor.argus-simple-spell #nex52RitualFields>label[hidden],#homebrewScreen #nex52Editor.argus-simple-spell #nex55TypeField{display:none!important}
+ #homebrewScreen #nex52Editor.argus-simple-spell :is(#nex53NameField,#nex55DescriptionField,#nexHbEffectBonusHome,.nex53-ritual-image){grid-column:1/-1!important;width:100%!important}
+ #homebrewScreen #nex52Editor.argus-simple-spell #nex52RitualFields :is(input,select){max-width:100%;min-width:0}
+ @media(max-width:440px){#homebrewScreen #nex52Editor.argus-simple-spell #nex52RitualFields{gap:8px!important}}
+ `;document.head.append(simpleSpellStyle);
  const argusCardStyle=document.createElement('style');
  argusCardStyle.textContent=`
  #homebrewScreen .nex52-form #nex52ThreatFields.nex-hb-threat-editor[data-argus-homebrew-type],.nex-hb-threat-sheet[data-argus-homebrew-type]{background-color:#130e12!important;background-image:none!important;}
