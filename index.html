@@ -6347,6 +6347,7 @@ function nexAbilityPublication(a){
   if(/^(power:|paranormal:)/.test(key))return 'Catálogo de referência D20X — publicação específica a conferir';
   return '';
 }
+window.NEX_ABILITY_PUBLICATION=nexAbilityPublication;
 function abilityRecords(){
    const entries=[];
    const agePower=d20xAgePowerRecord();if(agePower)entries.push({name:agePower.name,source:agePower.source||'Classe: '+state.class,detail:agePower.detail,id:null,catalogKey:agePower.key,ageGranted:true});
@@ -9326,6 +9327,14 @@ const PARANORMAL=[
   if(d.name==='Ataque Especial'&&state.class==='Combatente')return true;
   return false;
  }
+ function catalogDescription(d){
+  const original=String(d.detail||'Descrição não cadastrada.');
+  if(/^(homebrew:|nexhb:)/.test(d.key))return escape(original);
+  let summary=original,metadata=[],publication='';
+  try{const compact=window.NEX_COMPACT_ABILITY_TEXT?.(original,d.name,d.source);if(compact){summary=compact.summary||original;metadata=Array.isArray(compact.metadata)?compact.metadata:[];}}catch(error){console.warn('D20X: descrição de habilidade indisponível',d.name,error);}
+  try{publication=window.NEX_ABILITY_PUBLICATION?.(d)||'';}catch(error){console.warn('D20X: referência de habilidade indisponível',d.name,error);}
+  return escape(summary)+'<details class="nex-ability-extra"><summary style="color:#f04455;font-weight:700">Mais informações</summary><div>'+escape([...metadata,'Consulte o livro oficial para conferir o efeito completo, as condições de uso e as limitações.'].join('\n\n'))+'</div></details>'+(publication?'<div class="hint" style="margin-top:8px;font-size:11px">Fonte: '+escape(publication)+' · resumo de consulta</div>':'');
+ }
  function redraw(){
   ensure();
   get('n215CatalogControls').hidden=false;
@@ -9349,7 +9358,7 @@ const PARANORMAL=[
   get('n215Meta').textContent=records.length+' resultado(s) · NEX '+state.nex+'% · '+state.class;
   get('n215List').innerHTML=records.length?records.map(d=>{
    const locked=eligibility(d),owned=manualPresent(d)||autoPresent(d),disabled=locked||owned;
-   return `<article class="n215-row"><div class="n215-row-main"><details><summary><span>${escape(d.name)}<small class="n215-source">${escape(d.source)}${locked?' · Requer '+escape(locked):''}</small></span></summary><div class="n215-description">${/^(homebrew:|nexhb:)/.test(d.key)?escape(d.detail):escape(window.NEX_COMPACT_ABILITY_TEXT(d.detail,d.name,d.source).summary)+'<details class="nex-ability-extra"><summary style="color:#f04455;font-weight:700">Mais informações</summary><div>'+escape([...window.NEX_COMPACT_ABILITY_TEXT(d.detail,d.name,d.source).metadata,'Consulte o livro oficial para conferir o efeito completo, as condições de uso e as limitações.'].join('\n\n'))+'</div></details>'}${nexAbilityPublication(d)?`<div class="hint" style="margin-top:8px;font-size:11px">Fonte: ${escape(nexAbilityPublication(d))} · resumo de consulta</div>`:''}</div></details><button type="button" class="n215-add" data-n215-add="${escape(d.key)}" ${disabled?'disabled':''} title="${owned?'Já está na ficha':locked?'Não disponível: '+escape(locked):'Adicionar à ficha'}" aria-label="Adicionar ${escape(d.name)}">${owned?'✓':locked?'🔒':'+'}</button></div></article>`;
+   return `<article class="n215-row"><div class="n215-row-main"><details><summary><span>${escape(d.name)}<small class="n215-source">${escape(d.source)}${locked?' · Requer '+escape(locked):''}</small></span></summary><div class="n215-description">${catalogDescription(d)}</div></details><button type="button" class="n215-add" data-n215-add="${escape(d.key)}" ${disabled?'disabled':''} title="${owned?'Já está na ficha':locked?'Não disponível: '+escape(locked):'Adicionar à ficha'}" aria-label="Adicionar ${escape(d.name)}">${owned?'✓':locked?'🔒':'+'}</button></div></article>`;
   }).join(''):'<p class="n215-empty">Nenhuma habilidade encontrada nesta categoria.</p>';
  }
  function refreshSheet(button=null,change='',id='',kind='ability',homebrewKey=''){
