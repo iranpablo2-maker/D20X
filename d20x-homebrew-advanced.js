@@ -1655,8 +1655,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
   const get=(key,fallback='')=>old[key]??fallback;
   field('name','Nome',item?.name||'',{full:true,required:true,maxLength:90});
   if(type==='item'){
-   field('category','Categoria',category,{options:ARGUS_ITEM_CATEGORIES});
-   fields.category.addEventListener('change',()=>{if(fields.category.value===category)return;const draft={...item,type:'item',name:fields.name.value,description:fields.description?.value||'',category:fields.category.value,argusData:{...old,space:fields.space?.value||'1',price:fields.price?.value||''}};openArgusHomebrewEditor(draft);});
+   field('category','Categoria',category,{options:[category]}).disabled=true;
    if(category==='Armas'){
     head('Características e combate');
     field('weaponClass','Classe da arma',get('weaponClass',['Leve','Semipesada','Pesada'].includes(item?.weaponProficiency)?item.weaponProficiency:'Leve'),{options:['Leve','Semipesada','Pesada']});
@@ -1891,7 +1890,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
  }
  function argusTypeLabel(type){return ({origem:'Raça',poder_paranormal:'Poder de classe',poder_geral:'Poder geral',poder:'Poder geral',habilidade:'Poder geral',trilha:'Classe',ritual:'Magia',maldicao:'Item mágico (registro anterior)',melhoria:'Melhoria (registro anterior)'})[type]||LABEL[type];}
  function argusNav(){
-  const b=mount.querySelector('[data-nex52-tab="paranormal"]');b.textContent=isArgus()?'MAGIAS':'PARANORMAL';
+  const b=mount.querySelector('[data-nex52-tab="paranormal"]');b.textContent=isArgus()?'MAGIAS':'PARANORMAL';if(isArgus())b.hidden=false;
   for(const k of mount.querySelectorAll('[data-nex53-skill]')){
    if(isArgus())k.textContent=({origens:'Raças',paranormais:'Poderes de classe',gerais:'Poderes gerais',trilhas:'Classes'})[k.dataset.nex53Skill];
   }
@@ -1996,6 +1995,15 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      .replace(/\n/g,'<br>');
  }
  function view(item){
+   if(isArgus()){
+    opened=item.id;const info=meta(item),d=item.argusData||{};
+    $('nex52DetailBody').innerHTML='<div class="nex52-detail-top"><span>'+esc(argusTypeLabel(item.type))+'</span><h3>'+esc(item.name)+'</h3></div><p class="nex52-detail-meta">'+esc(info.join(' · '))+'</p>'+
+     (item.image?'<img class="nex-hb-preview-detail" src="'+esc(item.image)+'" alt="Imagem de '+esc(item.name)+'">':'')+
+     (d.attributes?'<p>'+ARGUS_ATTRIBUTES.map(([k,n])=>esc(n)+' '+esc(d.attributes[k]??0)).join(' · ')+'</p>':'')+
+     (item.effectBonuses?.length?'<h4>Bônus</h4><p>'+effectsLabel(item.effectBonuses)+'</p>':'')+
+     '<h4>Descrição</h4><p>'+formattedDescription(item.description||'Sem descrição.')+'</p>';
+    $('nex52Apply').hidden=true;$('nex51Target').closest('label').hidden=true;const dialog=$('nex52Detail');if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');return;
+   }
    opened=item.id;const info=meta(item);
    $('nex52DetailBody').innerHTML=(isThreatType(item.type)?'':'<div class="nex52-detail-top"><span>'+esc(LABEL[item.type])+'</span><h3>'+esc(item.name)+'</h3></div>'+
      '<p class="nex52-detail-meta">'+esc(info.join(' · '))+'</p>')+
