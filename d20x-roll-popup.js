@@ -17,6 +17,8 @@
  '.nex-roll20-breakdown{margin-top:6px;color:#c9b7c1;font-size:10px;overflow-wrap:anywhere}',
  '.nex-roll20-number{font-size:27px;font-weight:850;text-align:center;font-variant-numeric:tabular-nums}',
  '.nex-roll20-close{position:absolute;top:4px;right:7px;z-index:2;color:#eee;border:0;background:transparent;border-radius:4px;cursor:pointer;font-size:18px;line-height:1;padding:1px 3px}',
+ '.nex-roll20-toast.nex-natural-20{border-left-color:#36b96a;background:#14291d}.nex-natural-20 .nex-roll20-number,.nex-natural-20 .nex-roll20-name{color:#75ed9e}.nex-natural-20 .nex-roll20-gem{background:#36b96a}',
+ '.nex-roll20-toast.nex-natural-1{border-left-color:#e53945;background:#31161a}.nex-natural-1 .nex-roll20-number,.nex-natural-1 .nex-roll20-name{color:#ff737d}.nex-natural-1 .nex-roll20-gem{background:#e53945}',
  '.nex-roll20-close:focus-visible,.nex-roll20-btn:focus-visible{outline:2px solid #ff879c;outline-offset:2px}'
  ].join('\n');
  document.head.append(style);
@@ -84,6 +86,19 @@
   ]:[{transform:'translateY(-25px) rotate(0deg)'},{transform:'translateY(5px) rotate(220deg)'},{transform:'translateY(-8px) rotate(430deg)'},{transform:'translateY(0) rotate(720deg)'}],{duration:650,easing:'ease-out'});
   number.animate([{opacity:0,transform:'scale(.75)'},{opacity:0,offset:.75},{opacity:1,transform:'scale(1)'}],{duration:700});
  }
+ function markNatural(toast,value){
+  if(value===20)toast.classList.add('nex-natural-20');
+  else if(value===1)toast.classList.add('nex-natural-1');
+ }
+ function naturalFromResult(options){
+  if(options.natural===20||options.natural===1)return options.natural;
+  const g=options.graphics;
+  if(!g)return null;
+  const sides=g.faces;
+  if(sides===20&&Number.isInteger(g.chosen))return g.chosen;
+  if(sides===20&&Array.isArray(g.values)&&g.values.length===1&&!/dano/i.test(String(options.title||''))&&!/\(soma\)/i.test(String(options.expression||'')))return g.values[0];
+  return null;
+ }
  function roll(options={}){
   let parsed;
   if(options.count!==undefined&&options.count!==null){
@@ -114,7 +129,7 @@
   const stack=document.getElementById('nex-roll20-stack')||(()=>{
    const node=document.createElement('div');node.id='nex-roll20-stack';node.setAttribute('aria-live','polite');document.body.append(node);return node;
   })();
-  const toast=document.createElement('section');toast.className='nex-roll20-toast';
+  const toast=document.createElement('section');toast.className='nex-roll20-toast';markNatural(toast,usePool?selection:null);
   const emblem=document.createElement('div');emblem.className='nex-roll20-gem';emblem.setAttribute('aria-hidden','true');
   const details=document.createElement('div');
   const heading=document.createElement('div');heading.className='nex-roll20-name';heading.textContent=String(options.title||'Rolagem').slice(0,90);
@@ -131,7 +146,7 @@
   details.append(heading,formula,breakdown);
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
-  toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),7000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
+  toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),5000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
   animateResult(toast,emblem,number,total);
   return {total,terms:rollValues.map(x=>({dice:x.nums,selected:x.selected})),pool:usePool,critical:criticalHit};
  }
@@ -142,7 +157,7 @@
   const stack=document.getElementById('nex-roll20-stack')||(()=>{
    const node=document.createElement('div');node.id='nex-roll20-stack';node.setAttribute('aria-live','polite');document.body.append(node);return node;
   })();
-  const toast=document.createElement('section');toast.className='nex-roll20-toast';
+  const toast=document.createElement('section');toast.className='nex-roll20-toast';markNatural(toast,naturalFromResult(options));
   const emblem=document.createElement('div');emblem.className='nex-roll20-gem';emblem.setAttribute('aria-hidden','true');
   const details=document.createElement('div');
   const title=document.createElement('div');title.className='nex-roll20-name';title.textContent=String(options.title||'Rolagem').slice(0,90);
@@ -150,7 +165,7 @@
   const breakdown=document.createElement('div');breakdown.className='nex-roll20-breakdown';breakdown.textContent=String(options.detail||'').slice(0,450);
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
-  details.append(title,formula,breakdown);toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),7000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
+  details.append(title,formula,breakdown);toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),5000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
   animateResult(toast,emblem,number,total);
   return true;
  }
