@@ -615,6 +615,7 @@
  '<label class="nex53-ritual-category">Categoria do ritual<select id="nex53RitualType"><option>Dano</option><option>Suporte</option><option>Cura</option></select></label>'+
  '<label>Elemento<select id="nex51Element"><option>Conhecimento</option><option>Energia</option><option>Medo</option><option>Morte</option><option>Sangue</option></select></label>'+
  '<label>Círculo<select id="nex51Circle"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>'+
+ '<label id="argusSpellCostField" hidden>Custo em MANA<input id="argusSpellCost" type="number" min="0" max="999" value="1"></label><label id="argusSpellMaintenanceField" hidden>Manutenção em MANA<input id="argusSpellMaintenance" type="number" min="0" max="999" value="0"></label><label id="argusSpellTestField" hidden>Teste<input id="argusSpellTest" maxlength="150" placeholder="Ex.: MAG"></label>'+
  '<label>Execução<select id="nex53Execution"><option>Padrão</option><option>Movimento</option><option>Completa</option><option>Reação</option><option>Livre</option></select></label>'+
  '<label>Alcance<select id="nex53Range"><option>Pessoal</option><option>Toque</option><option>Curto</option><option>Médio</option><option>Longo</option><option>Extremo</option><option>Ilimitado</option></select></label>'+
  '<label>Área<input id="nex53Area" maxlength="150" placeholder="Ex.: Esfera de 3m"></label>'+
@@ -721,7 +722,12 @@
   for(const [k,n] of [['agi','VEL'],['for','FOR'],['int','SAB'],['pre','CAR'],['vig','VIG']]){const input=attrGrid.querySelector('[data-nex-threat-attr="'+k+'"]');if(input){input.previousElementSibling.textContent=isArgus()?n:k.toUpperCase();}}
   let mag=attrGrid.querySelector('[data-argus-mag]');if(!mag){mag=document.createElement('label');mag.dataset.argusMag='1';mag.innerHTML='<span>MAG</span><input type="number" data-nex-threat-attr="mag" aria-label="Magia" min="0" max="99" value="1">';attrGrid.append(mag);}mag.hidden=!isArgus();mag.style.display=isArgus()?'':'none';
   if(isArgus())attrGrid.style.setProperty('grid-template-columns','repeat(6,minmax(0,1fr))','important');else attrGrid.style.removeProperty('grid-template-columns');
-  const ritualLevel=$('nex51Circle');for(const o of ritualLevel.options)o.hidden=isArgus()&&Number(o.value)>3;
+  const ritualLevel=$('nex51Circle');for(const o of ritualLevel.options){o.hidden=isArgus()&&Number(o.value)>3;o.disabled=o.hidden;o.textContent=isArgus()?({1:'Básica',2:'Média',3:'Difícil',4:'4'})[o.value]:o.value;}
+  if(isArgus()&&Number(ritualLevel.value)>3)ritualLevel.value='3';
+  for(const id of ['argusSpellCostField','argusSpellMaintenanceField','argusSpellTestField']){$(id).hidden=!isArgus();$(id).style.display=isArgus()?'':'none';}
+  $('nex53Effect').placeholder=isArgus()?'Efeito da magia':'Efeito do ritual';
+  $('nex53Resistance').placeholder=isArgus()?'Teste de resistência da magia':'Ex.: Fortitude parcial';
+  $('nex53RitualPreview').alt=isArgus()?'Prévia da imagem da magia':'Prévia da imagem do ritual';
   const vd=$('nex52VD');
   let levelChoice=$('nexArgusThreatLevel');
   if(!levelChoice){levelChoice=document.createElement('select');levelChoice.id='nexArgusThreatLevel';levelChoice.setAttribute('aria-label','Nível da ameaça');for(let n=1;n<=8;n++)levelChoice.append(new Option(String(n),String(n)));vd.after(levelChoice);levelChoice.addEventListener('change',()=>{vd.value=levelChoice.value;});}
@@ -1816,7 +1822,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    editorFields();if(item)fillNativeFields(item);
    if(isArgus()&&item?.argusData){const d=item.argusData;const set=(id,v)=>{if(v!=null&&$(id))$(id).value=String(v);};
     if(item.type==='item'){set('nexHbSpaces',d.space);set('nexHbWeaponProficiency',d.weaponClass);set('nexHbWeaponDamage',d.damage);set('nexHbWeaponDamageType',d.damageType);set('nexHbWeaponSecondary',d.secondaryDamage);set('nexHbWeaponSecondaryType',d.secondaryType);set('nexHbWeaponCritical',d.critical);set('nexHbWeaponRange',d.range);set('nexHbProtectionDefense',d.defense);syncItemCategoryFields();}
-    if(item.type==='ritual'){set('nex51Element',d.element);set('nex51Circle',d.grade);set('nex53Dice',d.damage);set('nex53Resistance',d.resistance);set('nex53Duration',d.duration);set('nex53Range',d.range);}
+    if(item.type==='ritual'){set('nex51Element',d.element);set('nex51Circle',d.grade);set('nex53Dice',d.damage);set('nex53Resistance',d.resistance);set('nex53Duration',d.duration);set('nex53Range',d.range);set('argusSpellCost',d.cost??([0,1,3,5][Number(d.grade)||1]));set('argusSpellMaintenance',d.maintenance??0);set('argusSpellTest',d.test);}
     if(['poder_paranormal','poder_geral','poder','habilidade'].includes(item.type)){set('nex51Class',d.className);set('nex51Nex',d.level);}
     if(isThreatType(item.type)){set('nex52VD',d.level);if($('nexArgusThreatLevel')){const n=Math.max(1,Math.min(8,Number($('nex52VD').value)||1));$('nex52VD').value=String(n);$('nexArgusThreatLevel').value=String(n);}const mag=mount.querySelector('[data-nex-threat-attr="mag"]');if(mag&&d.attributes)mag.value=d.attributes.mag??1;}
    }
@@ -1995,6 +2001,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
  });
  $('nex51Circle').addEventListener('change',()=>{
    const circle=Number($('nex51Circle').value);
+   if(isArgus()){$('argusSpellCost').value=String([0,1,3,5][Math.min(3,circle)]);return;}
    $('nex53DiscenteCircle').value=String(Math.min(4,circle+1));
    $('nex53VerdadeiroCircle').value=String(Math.min(4,circle+2));
  });
@@ -2283,7 +2290,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    if(isArgus()){
     const d={...(old?.argusData||{})};
     if(type==='item'){d.category=record.category;d.space=$('nexHbSpaces').value;if(itemTab==='Armas')Object.assign(d,{weaponClass:record.weaponProficiency,damage:record.weaponDamage,damageType:record.weaponDamageType,critical:record.weaponCritical,secondaryDamage:record.weaponSecondary,secondaryType:record.weaponSecondaryType,range:record.weaponRange});if(formItemTab()==='Proteções')d.defense=String(record.protectionDefense);}
-    if(type==='ritual')Object.assign(d,{element:$('nex51Element').value,grade:Math.min(3,Number($('nex51Circle').value)||1),kind:record.ritualType,damage:record.ritualDice,resistance:record.resistance,duration:record.duration,range:record.range,cost:d.cost??([0,1,3,5][Math.min(3,Number($('nex51Circle').value)||1)])});
+    if(type==='ritual')Object.assign(d,{element:$('nex51Element').value,grade:Math.min(3,Number($('nex51Circle').value)||1),kind:record.ritualType,damage:record.ritualDice,resistance:record.resistance,duration:record.duration,range:record.range,cost:Number($('argusSpellCost').value)||0,maintenance:Number($('argusSpellMaintenance').value)||0,test:$('argusSpellTest').value,activation:record.execution});
     if(['poder_paranormal','poder_geral','poder','habilidade'].includes(type))Object.assign(d,{className:type==='poder_paranormal'?$('nex51Class').value:'',level:Math.max(1,Math.min(8,Number($('nex51Nex').value)||1)),requirements:record.requirements});
     if(isThreatType(type))Object.assign(d,{kind:record.creatureType,level:Math.max(1,record.vd),pv:record.threatSheet.pv,defense:record.threatSheet.defense,attributes:record.threatSheet.attributes,element:record.threatSheet.element});
     record.argusData=normalizeArgusData(d);
