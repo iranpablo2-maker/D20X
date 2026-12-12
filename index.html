@@ -9470,7 +9470,7 @@ const PARANORMAL=[
 })();
 </script>
 <script src="d20x-duplicate-review.js?v=2055"></script>
-<script src="d20x-homebrew-advanced.js?v=20261212argusnoallies6"></script>
+<script src="d20x-homebrew-advanced.js?v=20261212arguscards7"></script>
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
@@ -10416,7 +10416,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
  function renderStandardLibrary(host,system,area){
  const argus=system==='Argus D20',threat=area==='threats',key=argus?'d20x_argus_'+area+'_v1':'d20x_universal_records:'+encodeURIComponent(system)+':'+area;
  const argusBackgroundType=value=>{const type=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return type==='humanoide-amaldicoada'?'humanoide-amaldicoado':type;};
- if(argus&&threat&&!document.getElementById('argusThreatBackgrounds')){const link=document.createElement('link');link.id='argusThreatBackgrounds';link.rel='stylesheet';link.href='./argus-threat-backgrounds.css?v=20261209';document.head.append(link);}
+ if(argus&&threat&&!document.getElementById('argusThreatBackgrounds')){const link=document.createElement('link');link.id='argusThreatBackgrounds';link.rel='stylesheet';link.href='./argus-threat-backgrounds.css?v=20261212cards7';document.head.append(link);}
 
  const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!=null)n.textContent=String(value);return n};
  const btn=(label,cls,fn)=>{const n=make('button',cls||'btn sm',label);n.type='button';if(fn)n.onclick=fn;return n};
