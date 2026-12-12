@@ -330,7 +330,7 @@ style.textContent=[
 ].join('\n');
 style.textContent += "\n#sheetScreen #inventoryList details.nex-item-card-new:has(>summary .nex-item-equipped-label)>summary{position:relative!important;padding-right:58px!important;min-height:48px!important;box-sizing:border-box!important}\n#sheetScreen #inventoryList details.nex-item-card-new>summary .nex-item-equipped-label{position:absolute!important;right:14px!important;top:50%!important;transform:translateY(-50%)!important;width:34px!important;height:34px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important}\n#sheetScreen #inventoryList details.nex-item-card-new>summary .nex-item-equipped-label input{appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;width:32px!important;height:32px!important;min-width:32px!important;margin:0!important;padding:0!important;position:relative!important;display:block!important;background:#1e1e1e!important;border:1px solid #dedede!important;border-radius:4px!important;cursor:pointer!important}\n#sheetScreen #inventoryList details.nex-item-card-new>summary .nex-item-equipped-label input:checked::after{content:\"\"!important;position:absolute!important;left:50%!important;top:50%!important;width:8px!important;height:15px!important;border:solid #e44855!important;border-width:0 3px 3px 0!important;transform:translate(-50%,-58%) rotate(40deg)!important;box-sizing:border-box!important;margin:0!important;padding:0!important}\n";
 document.head.appendChild(style);
-const modal=document.createElement('div');modal.id='nexItemEditor';modal.hidden=true;
+const modal=document.createElement('div');modal.id='nexItemEditor';modal.classList.add('d20x-item-form-standard');modal.hidden=true;
 modal.innerHTML='<section class="nex-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="nexEditorTitle">'+
 '<header class="nex-editor-head"><h2 id="nexEditorTitle">Editar item</h2><button class="nex-editor-close" type="button" aria-label="Fechar">×</button></header>'+
 '<form id="nexEditorForm"><div id="nexEditorFields"></div></form>'+
@@ -352,20 +352,20 @@ function editorFields(d){
   // Mesma ordem da janela de edição de armas: os campos de combate vêm antes das melhorias.
   // A categoria de inventário fica preservada sem ocupar espaço na interface.
   html='<input type="hidden" data-edit="category" value="Arma"><div class="nex-editor-grid nex-editor-weapon-grid">'+
-   field('name','Nome*',d.name,'text',4)+
+   field('name','Nome*',d.name,'text',4)+'<div class="d20x-item-section-title">Características</div>'+
    field('proficiency','Proficiência',d.proficiency)+field('kind','Tipo',d.kind)+
-   field('wield','Empunhadura',d.wield,'text',2)+
+   field('wield','Empunhadura',d.wield)+'<div class="d20x-item-section-title">Combate e dano</div>'+
    field('damage','Dano*',d.damage)+field('secondary','Dano secundário',d.secondary)+
    '<label class="nex-editor-field"><span>Munição vinculada (bônus no Combate)</span><select data-edit="ammoItemId"><option value="">Nenhuma</option>'+
    (state.items||[]).filter(x=>x.category==='Munição').map(x=>'<option value="'+safe(x.id)+'"'+(String(d.ammoItemId||'')===String(x.id)?' selected':'')+'>'+safe(x.name)+'</option>').join('')+
    '</select></label>'+
    select('secondaryType','Tipo do dano secundário',d.secondaryType||'Normal',['Normal','Sangue','Morte','Energia','Conhecimento','Medo'])+
    field('critical','Crítico*',d.critical)+field('multiplier','Multiplicador*',d.multiplier)+
-   field('damageType','Tipo de Dano',d.damageType,'text',2)+field('range','Alcance',d.range,'text',2)+
+   field('damageType','Tipo de Dano',d.damageType)+field('range','Alcance',d.range)+'<div class="d20x-item-section-title">Inventário</div>'+
    select('baseTier','Categoria base',d.baseTier||d.tier,['0','I','II','III','IV'])+field('spaces','Espaços*',d.spaces,'number')+
    field('quantity','Quantidade',d.quantity,'number')+'</div>';
  }else{
-  html='<div class="nex-editor-grid">'+field('name','Nome*',d.name,'text',2)+
+  html='<div class="nex-editor-grid">'+field('name','Nome*',d.name,'text',4)+'<div class="d20x-item-section-title">Inventário</div>'+
    select('category','Tipo de item',d.category,cats)+field('quantity','Quantidade',d.quantity,'number')+
    select('baseTier','Categoria base',d.baseTier||d.tier,['0','I','II','III','IV'])+field('spaces','Espaços*',d.spaces,'number')+'</div>';
  }
