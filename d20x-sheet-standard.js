@@ -40,6 +40,12 @@
  html body .n215-row-main>button.d20x-acquisition,html body .nex-item-card-header>button.d20x-acquisition{margin-left:auto!important;align-self:center}
  html body .argus-power-toolbar>button.d20x-acquisition,html body .right-head>button.d20x-acquisition{margin-left:auto!important}
  `;
+
+ acquisitionStyle.textContent += `
+ html body button.d20x-acquisition.d20x-acquisition:not(:disabled):not([aria-disabled="true"]):not([data-acquisition-owned="true"]){width:88px!important;min-width:88px!important;max-width:88px!important;flex:0 0 88px!important;color:#fff!important}
+ html body button.d20x-acquisition.d20x-acquisition:not(:disabled):not([aria-disabled="true"]):not([data-acquisition-owned="true"])::after{content:'Adicionar'!important;font:700 12px/1 Arial,sans-serif!important;color:#fff!important;white-space:nowrap!important}
+ html body details.d20x-acquisition-card>summary:has(>button.d20x-acquisition:not(:disabled):not([aria-disabled="true"]):not([data-acquisition-owned="true"])){padding-right:102px!important}
+ `;
  document.head.append(acquisitionStyle);
  const acquisitionSelector='button.n215-add, button.nex-item-plus, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add], #sheetScreen button, #editor button, dialog button';
  const standardizeAdd=(b)=>{
