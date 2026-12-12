@@ -2975,7 +2975,7 @@ function extras(){
  if(argusExtraTab==='conditions'){
  const header=el('div');header.className='argus-condition-heading';const title=el('strong','Condições');const add=btn('Adicionar',()=>argusOpenConditionCatalog());add.id='d20xOpenConditionCatalog';add.disabled=readonly;header.append(title,add);panel.append(header);
  const active=el('div');active.className='argus-condition-active';for(const [i,a] of x.conditions.entries()){const line=el('div');line.className='argus-condition-chip';const name=el('span',a.name+(a.turns>0?' · '+a.turns+' turnos':''));name.title=condRules[a.name]?.[2]||'';const remove=btn('×',()=>{if(readonly)return;x.conditions.splice(i,1);save();stats();skills();items();extras();});remove.setAttribute('aria-label','Remover '+a.name);remove.disabled=readonly;line.append(name,remove);active.append(line);}if(x.conditions.length)panel.append(active);
- const controls=el('details');controls.className='argus-condition-turn';controls.append(el('summary','Controle de turno'));controls.open=!!x.turnStarted;const turn=el('p','Turno atual: '+(Number(x.turn)||0));controls.append(turn);argusConditionHealthPanel(controls,readonly);panel.append(controls);
+
  }
 
 
