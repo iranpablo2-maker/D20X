@@ -824,7 +824,8 @@
    // Campos exclusivos das ameaças permanecem disponíveis nas fichas de ameaça.
    const npc=type==='npc';
    $('nex52ThreatFields').dataset.nexNpc=String(npc);
-   $('nexHbNpcSkillsSection').hidden=!npc;
+   $('nexHbNpcSkillsSection').hidden=!(npc||isArgus()&&type==='ameaca');
+   $('nexHbNpcSkillsSection').querySelector('.nex-hb-npc-skills-hint').textContent=isArgus()?'Escolha as perícias da ameaça e defina os bônus.':'Escolha as perícias do NPC e defina o bônus de cada uma.';
    const abilityPanel=mount.querySelector('[data-threat-editor-panel="combate"]');
    const abilityHeading=abilityPanel?.querySelector('h4');
    if(abilityHeading)abilityHeading.textContent='Habilidades e ações';
@@ -1569,7 +1570,7 @@
       '<h4>Sentidos</h4>'+[['Percepção',t.percepcao],['Iniciativa',t.iniciativa]].map(([label,v])=>'<div class="nex-hb-threat-skill-line"><span>'+label+'</span><strong>'+esc(v)+'</strong></div>').join('')+
       note('Sentidos especiais',t.sentidos)+note('Resistências',t.resistencias)+note('Imunidades',t.imunidades)+note('Vulnerabilidades',t.vulnerabilidades)
     ));
-  const npcSkillsPanel=item.type==='npc'?
+  const npcSkillsPanel=(item.type==='npc'||isArgus()&&item.type==='ameaca')?
     '<h4>Perícias</h4>'+(t.npcSkills.length?t.npcSkills.map((row,index)=>{
       const dice=npcSkillDice(row,t.attributes);
       const formula=dice.count+'d20'+(row.bonus>=0?'+':'')+row.bonus;
@@ -1717,7 +1718,7 @@
 
   const rollButton=event.target.closest('[data-npc-roll]');
   if(rollButton){
-   const item=read().find(record=>record.id===opened&&record.type==='npc');
+   const item=read().find(record=>record.id===opened&&(record.type==='npc'||isArgus()&&record.type==='ameaca'));
    const skills=item?.threatSheet?normalizeThreat(item).npcSkills:[];
    const entry=skills[Number(rollButton.dataset.npcRoll)];
    if(!entry)return;
