@@ -722,7 +722,18 @@
   let mag=attrGrid.querySelector('[data-argus-mag]');if(!mag){mag=document.createElement('label');mag.dataset.argusMag='1';mag.innerHTML='<span>MAG</span><input type="number" data-nex-threat-attr="mag" aria-label="Magia" min="0" max="99" value="1">';attrGrid.append(mag);}mag.hidden=!isArgus();mag.style.display=isArgus()?'':'none';
   if(isArgus())attrGrid.style.setProperty('grid-template-columns','repeat(6,minmax(0,1fr))','important');else attrGrid.style.removeProperty('grid-template-columns');
   const ritualLevel=$('nex51Circle');for(const o of ritualLevel.options)o.hidden=isArgus()&&Number(o.value)>3;
-  const vd=$('nex52VD');if(isArgus()&&Number(vd.value)<1)vd.value='1';
+  const vd=$('nex52VD');
+  let levelChoice=$('nexArgusThreatLevel');
+  if(!levelChoice){levelChoice=document.createElement('select');levelChoice.id='nexArgusThreatLevel';levelChoice.setAttribute('aria-label','Nível da ameaça');for(let n=1;n<=8;n++)levelChoice.append(new Option(String(n),String(n)));vd.after(levelChoice);levelChoice.addEventListener('change',()=>{vd.value=levelChoice.value;});}
+  vd.hidden=isArgus();vd.style.display=isArgus()?'none':'';
+  levelChoice.hidden=!isArgus();levelChoice.style.display=isArgus()?'':'none';
+  if(isArgus()){vd.value=String(Math.max(1,Math.min(8,Math.trunc(Number(vd.value)||1))));levelChoice.value=vd.value;}
+  const pvAlias=$('nexHbThreatPvAlias'),pvField=mount.querySelector('[data-nex-threat-number="pv"]');
+  const pvBar=pvAlias.closest('.nex-hb-threat-vital-editor');pvBar.classList.toggle('argus-threat-pv',isArgus());
+  pvAlias.setAttribute('aria-label',isArgus()?'Editar PV máximos da ameaça':'PV máximos');
+  pvAlias.title=isArgus()?'Clique para editar os PV máximos':'';
+  pvAlias.style.width=isArgus()?Math.max(1,pvAlias.value.length)+'ch':'';
+  if(pvField){const label=pvField.closest('label');label.style.display=isArgus()?'none':'';label.hidden=isArgus();}
   for(const [id,text,defaultText] of [['resistencias','Ex.: Fogo 5','Ex.: Sangue 10'],['vulnerabilidades','Ex.: Água','Ex.: Morte']]){const e=mount.querySelector('[data-nex-threat-text="'+id+'"]');if(e)e.placeholder=isArgus()?text:defaultText;}
   const classList=$('nex51Class');if(isArgus()&&classList.options.length&&!ARGUS_CLASSES.includes(classList.value)&&classList.value!=='Geral'&&classList.value!=='Livre')classList.selectedIndex=0;
   for(const [i,n] of TRAIL_NEX.entries()){const legend=$('nex53TrailName'+n)?.closest('fieldset')?.querySelector('legend');if(legend)legend.textContent=isArgus()?'Habilidade '+(i+1):'NEX '+n+'% · Habilidade '+(i+1);}
@@ -1096,6 +1107,9 @@
  #nex51AdvancedMount[data-homebrew-system="Ordem Paranormal"] .nex52-card-threat{background-image:linear-gradient(100deg,rgba(12,8,13,.84),rgba(12,8,13,.38)),var(--nex-threat-card-bg)!important;background-size:cover!important;background-position:center!important;}
  `;
  document.head.append(ordemThreatCardStyle);
+ const argusThreatVitalsStyle=document.createElement('style');
+ argusThreatVitalsStyle.textContent=`#homebrewScreen .nex52-form #nex52ThreatFields .argus-threat-pv label{gap:5px!important;justify-content:center!important}#homebrewScreen .nex52-form #nex52ThreatFields .argus-threat-pv input{width:auto!important;field-sizing:content;min-width:1ch!important;max-width:7ch!important;text-align:center!important;appearance:textfield;-moz-appearance:textfield;padding:4px!important}#homebrewScreen .argus-threat-pv input::-webkit-inner-spin-button,#homebrewScreen .argus-threat-pv input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#nex51AdvancedMount[data-homebrew-system="Argus D20"] .nex-hb-threat-edit-major{grid-template-columns:repeat(2,minmax(0,1fr))!important}#nexArgusThreatLevel{min-width:64px}#nexArgusThreatLevel[hidden]{display:none!important}`;
+ document.head.append(argusThreatVitalsStyle);
  function updateThreatBackground(){
   const key=$('nexHbThreatElement').value;
   const bg=THREAT_BG[key]||THREAT_BG.Medo;
@@ -1337,7 +1351,7 @@
   npcSkillRows=data.npcSkills.map(row=>({...row}));renderNpcSkills();
   threatActions=data.actions.map(a=>({...a}));threatRituals=data.rituals.map(r=>({...r}));showThreatRitualPicker=false;threatRitualSearch='';openThreatActionIndex=null;openNpcAttackDescriptionIndex=null;renderThreatActions();
  }
- $('nexHbThreatPvAlias').addEventListener('input',()=>{mount.querySelector('[data-nex-threat-number="pv"]').value=$('nexHbThreatPvAlias').value;});
+ $('nexHbThreatPvAlias').addEventListener('input',()=>{const input=$('nexHbThreatPvAlias');mount.querySelector('[data-nex-threat-number="pv"]').value=input.value;if(isArgus())input.style.width=Math.max(1,input.value.length)+'ch';});
  mount.querySelector('[data-nex-threat-number="pv"]').addEventListener('input',event=>{$('nexHbThreatPvAlias').value=event.target.value;});
  $('nexHbThreatAddAction').addEventListener('click',()=>{
   const npc=$('nex51Type').value==='npc';
@@ -1749,7 +1763,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
     if(item.type==='item'){set('nexHbSpaces',d.space);set('nexHbWeaponProficiency',d.weaponClass);set('nexHbWeaponDamage',d.damage);set('nexHbWeaponDamageType',d.damageType);set('nexHbWeaponSecondary',d.secondaryDamage);set('nexHbWeaponSecondaryType',d.secondaryType);set('nexHbWeaponCritical',d.critical);set('nexHbWeaponRange',d.range);set('nexHbProtectionDefense',d.defense);syncItemCategoryFields();}
     if(item.type==='ritual'){set('nex51Element',d.element);set('nex51Circle',d.grade);set('nex53Dice',d.damage);set('nex53Resistance',d.resistance);set('nex53Duration',d.duration);set('nex53Range',d.range);}
     if(['poder_paranormal','poder_geral','poder','habilidade'].includes(item.type)){set('nex51Class',d.className);set('nex51Nex',d.level);}
-    if(isThreatType(item.type)){set('nex52VD',d.level);const mag=mount.querySelector('[data-nex-threat-attr="mag"]');if(mag&&d.attributes)mag.value=d.attributes.mag??1;}
+    if(isThreatType(item.type)){set('nex52VD',d.level);if($('nexArgusThreatLevel')){const n=Math.max(1,Math.min(8,Number($('nex52VD').value)||1));$('nex52VD').value=String(n);$('nexArgusThreatLevel').value=String(n);}const mag=mount.querySelector('[data-nex-threat-attr="mag"]');if(mag&&d.attributes)mag.value=d.attributes.mag??1;}
    }
    $('nex52Editor').hidden=false;
    $('nex52Editor').scrollIntoView({block:'start',behavior:'smooth'});
