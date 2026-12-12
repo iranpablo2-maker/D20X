@@ -3152,9 +3152,8 @@ function argusBindDefenseReactions(){
 function items(){
  const host=q('argusItems');const expanded=new Set(Array.from(host.querySelectorAll('details[data-item-index][open]')).map(d=>d.dataset.itemIndex));host.replaceChildren();
  const combat=q('argusCombat');if(combat){combat.replaceChildren();const label=el('h3','Ataques e armamentos');label.className='argus-combat-title';combat.append(label);}
- const ordered=state.items.map((item,i)=>({item,i})).sort((a,b)=>Number(!!b.item.equipped)-Number(!!a.item.equipped));let previous=null;
+ const ordered=state.items.map((item,i)=>({item,i})).sort((a,b)=>Number(!!b.item.equipped)-Number(!!a.item.equipped));
  ordered.forEach(({item,i})=>{
-  const group=item.equipped?'Equipados':'Na mochila';if(group!==previous){const label=el('h3',group);label.className='argus-inv-group';host.append(label);previous=group;}
   const rec=argusItemInfo(item),card=el('details');card.className='nex-item-card-new nex-ref-weapon';card.dataset.itemIndex=String(i);card.open=expanded.has(String(i));
   const heading=el('summary');heading.className='nex-ref-heading';
   const arrow=el('span','⌄');arrow.className='nex-item-chevron';arrow.setAttribute('aria-hidden','true');
