@@ -3099,7 +3099,8 @@ let argusReactionMode='';
 function argusReactionMods(){const x=bookState();if(!x.reactionMods||typeof x.reactionMods!=='object')x.reactionMods={dodge:0,counter:0};return x.reactionMods;}
 function argusReactionAvailable(){return !(campaign&&!campaign.editable)&&state.pvCurrent>0&&(!state.argusManaRound.active||!bookState().reactionUsed);}
 function argusReactionWeapons(){return (state.items||[]).filter(i=>i.equipped&&i.category==='Armas').map(i=>argusItemInfo(i)).filter(i=>argusWeaponSkill(i)==='Artes Marciais');}
-function argusReactionBonus(kind){return clamp(argusReactionMods()[kind]||0,-99,99);}
+function argusClampReactionBonus(value){return Math.max(-99,Math.min(99,Math.trunc(Number(value)||0)));}
+function argusReactionBonus(kind){return argusClampReactionBonus(argusReactionMods()[kind]);}
 function argusReactionAllowed(kind){if(kind==='defend')return argusFortitudeRD()>0;if(kind==='dodge')return Number(state.skills.Reflexos?.training||0)>=5;return Number(state.skills['Artes Marciais']?.training||0)>=5&&argusReactionWeapons().length>0;}
 function argusReactionFormula(skill,key,kind){const bonus=argusSkillBonus(skill)+conditionPenalty(key,skill)+argusReactionBonus(kind);return diceCount(key)+'d20'+(bonus<0?' − '+Math.abs(bonus):' + '+bonus)+(argusTestPool(key)<=0?' ↓':'');}
 function argusRefreshDefenseReactions(){
@@ -3140,7 +3141,7 @@ function argusOpenReaction(kind){
 function argusBindDefenseReactions(){
  const host=q('argusDefenseReactions');if(!host)return;
  host.querySelectorAll('[data-argus-reaction]').forEach(b=>b.onclick=()=>argusOpenReaction(b.dataset.argusReaction));
- const set=(kind,value)=>{if(campaign&&!campaign.editable)return;argusReactionMods()[kind]=clamp(value,-99,99);save();argusRefreshDefenseReactions();};
+ const set=(kind,value)=>{if(campaign&&!campaign.editable)return;argusReactionMods()[kind]=argusClampReactionBonus(value);save();argusRefreshDefenseReactions();};
  host.querySelectorAll('[data-argus-reaction-mod]').forEach(b=>b.onclick=()=>{const k=b.dataset.argusReactionMod;set(k,argusReactionBonus(k)+Number(b.dataset.delta));});
  for(const k of ['dodge','counter'])q('argusReactionBonus'+k).onchange=e=>set(k,e.target.value);
  q('argusReactionReset').onclick=()=>{if(campaign&&!campaign.editable)return;nextArgusRound();};argusRefreshDefenseReactions();
