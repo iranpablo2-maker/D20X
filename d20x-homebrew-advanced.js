@@ -55,8 +55,12 @@
    'Pilotagem':'agi','Pontaria':'agi','Profissão':'int','Reflexos':'agi','Religião':'pre',
    'Sobrevivência':'int','Tática':'int','Tecnologia':'int','Vontade':'pre'
  };
+ const ARGUS_SKILL_ATTR={Acrobacia:'agi',Adestramento:'pre',Arcanismo:'mag',Artes:'pre','Artes Marciais':'for',Atletismo:'for',Atuação:'pre',Atualidades:'int',Crime:'agi',Fortitude:'vig',Furtividade:'agi',Iniciativa:'agi',Intimidação:'pre',Investigação:'int',Lábia:'pre',Medicina:'int',Percepção:'int',Pilotagem:'agi',Pontaria:'agi',Reflexos:'agi',Sobrevivência:'int',Teologia:'int',Vontade:'int'};
+ const npcSkillsForSystem=()=>isArgus()?ARGUS_SKILLS:NPC_SKILLS;
+ const npcSkillAttr=name=>(isArgus()?ARGUS_SKILL_ATTR:NPC_SKILL_ATTR)[name]||'int';
+ const npcAttrLabel=k=>isArgus()?({agi:'VEL',pre:'CAR',int:'SAB',mag:'MAG',for:'FOR',vig:'VIG'}[k]||k.toUpperCase()):k.toUpperCase();
  const npcSkillDice=(row,attributes)=>{
-   const attribute=NPC_SKILL_ATTR[row.name]||'int';
+   const attribute=npcSkillAttr(row.name);
    const value=num(attributes?.[attribute],0,6,1);
    return {attribute,value,count:value===0?2:value,keepLowest:value===0};
  };
@@ -65,13 +69,14 @@
    THREAT_ATTRS.forEach(([key])=>{
      attributes[key]=num(mount.querySelector('[data-nex-threat-attr="'+key+'"]')?.value,0,6,1);
    });
+   if(isArgus())attributes.mag=num(mount.querySelector('[data-nex-threat-attr="mag"]')?.value,0,99,1);
    return attributes;
  };
  const normalizeNpcSkills=raw=>{
    const seen=new Set();
-   return (Array.isArray(raw)?raw:[]).slice(0,NPC_SKILLS.length).map(row=>{
+   return (Array.isArray(raw)?raw:[]).slice(0,npcSkillsForSystem().length).map(row=>{
      const name=cut(row?.name||'',60);
-     if(!NPC_SKILLS.includes(name)||seen.has(name))return null;
+     if(!npcSkillsForSystem().includes(name)||seen.has(name))return null;
      seen.add(name);
      return {name,bonus:num(row?.bonus,-99,99,5)};
    }).filter(Boolean);
@@ -94,7 +99,7 @@
   out.actions=Array.isArray(raw.actions)?raw.actions.slice(0,12).map(a=>({
     name:cut(a?.name||'',90),action:cut(a?.action??'Padrão',60),
     kind:a?.kind==='ability'||a?.kind==='attack'?a.kind:(a?.damage||a?.secondaryDamage?'attack':'ability'),
-    test:cut(a?.test||'',80),testSkill:NPC_SKILLS.includes(a?.testSkill)?a.testSkill:'',damage:cut(a?.damage||'',80),secondaryDamage:cut(a?.secondaryDamage||'',80),secondaryType:cut(a?.secondaryType||'Normal',40),
+    test:cut(a?.test||'',80),testSkill:npcSkillsForSystem().includes(a?.testSkill)?a.testSkill:'',damage:cut(a?.damage||'',80),secondaryDamage:cut(a?.secondaryDamage||'',80),secondaryType:cut(a?.secondaryType||'Normal',40),
     subtitle:cut(a?.subtitle||'',90),critical:cut(a?.critical??'20',8),damageType:cut(a?.damageType||'Corte',40),
     range:cut(a?.range||'',70),effect:cut(a?.effect||'',1000)
   })).filter(a=>a.name):[];
@@ -715,6 +720,7 @@
   const attrGrid=mount.querySelector('.nex-hb-threat-edit-attributes');
   for(const [k,n] of [['agi','VEL'],['for','FOR'],['int','SAB'],['pre','CAR'],['vig','VIG']]){const input=attrGrid.querySelector('[data-nex-threat-attr="'+k+'"]');if(input){input.previousElementSibling.textContent=isArgus()?n:k.toUpperCase();}}
   let mag=attrGrid.querySelector('[data-argus-mag]');if(!mag){mag=document.createElement('label');mag.dataset.argusMag='1';mag.innerHTML='<span>MAG</span><input type="number" data-nex-threat-attr="mag" aria-label="Magia" min="0" max="99" value="1">';attrGrid.append(mag);}mag.hidden=!isArgus();mag.style.display=isArgus()?'':'none';
+  if(isArgus())attrGrid.style.setProperty('grid-template-columns','repeat(6,minmax(0,1fr))','important');else attrGrid.style.removeProperty('grid-template-columns');
   const ritualLevel=$('nex51Circle');for(const o of ritualLevel.options)o.hidden=isArgus()&&Number(o.value)>3;
   const vd=$('nex52VD');if(isArgus()&&Number(vd.value)<1)vd.value='1';
   for(const [id,text,defaultText] of [['resistencias','Ex.: Fogo 5','Ex.: Sangue 10'],['vulnerabilidades','Ex.: Água','Ex.: Morte']]){const e=mount.querySelector('[data-nex-threat-text="'+id+'"]');if(e)e.placeholder=isArgus()?text:defaultText;}
@@ -1121,10 +1127,10 @@
    const attrs=currentNpcAttributes();
    root.innerHTML=npcSkillRows.length?npcSkillRows.map((row,index)=>{
      const dice=npcSkillDice(row,attrs);
-     const tip='Atributo '+dice.attribute.toUpperCase()+' '+dice.value+': '+dice.count+'d20'+(dice.keepLowest?' (usar o menor)':' (usar o maior)');
+     const tip='Atributo '+npcAttrLabel(dice.attribute)+' '+dice.value+': '+dice.count+'d20'+(dice.keepLowest?' (usar o menor)':' (usar o maior)');
      return '<div class="nex-hb-npc-skill-row nex-hb-npc-skill-inline" data-npc-skill-index="'+index+'">'+
        '<select data-npc-skill-name aria-label="Perícia do NPC">'+
-       NPC_SKILLS.map(skill=>'<option value="'+esc(skill)+'"'+(skill===row.name?' selected':'')+'>'+esc(skill)+'('+esc((NPC_SKILL_ATTR[skill]||'int').toUpperCase())+')</option>').join('')+
+       npcSkillsForSystem().map(skill=>'<option value="'+esc(skill)+'"'+(skill===row.name?' selected':'')+'>'+esc(skill)+'('+esc(npcAttrLabel(npcSkillAttr(skill)))+')</option>').join('')+
        '</select>'+
        '<span class="nex-hb-npc-dice-formula" title="'+esc(tip)+'">'+
          '<span class="nex-hb-npc-dice-auto" data-npc-auto-dice>'+esc(dice.count)+'d20</span>'+
@@ -1135,11 +1141,11 @@
        '<button type="button" class="btn sm" data-npc-skill-remove="'+index+'" aria-label="Excluir '+esc(row.name)+'">Excluir</button>'+
      '</div>';
    }).join(''):'<p class="nex-hb-npc-skills-empty">Nenhuma perícia selecionada.</p>';
-   $('nexHbNpcAddSkill').disabled=npcSkillRows.length>=NPC_SKILLS.length;
+   $('nexHbNpcAddSkill').disabled=npcSkillRows.length>=npcSkillsForSystem().length;
  }
   $('nexHbNpcAddSkill').addEventListener('click',()=>{
-   if(npcSkillRows.length>=NPC_SKILLS.length)return;
-   const name=NPC_SKILLS.find(s=>!npcSkillRows.some(row=>row.name===s));
+   if(npcSkillRows.length>=npcSkillsForSystem().length)return;
+   const name=npcSkillsForSystem().find(s=>!npcSkillRows.some(row=>row.name===s));
    if(!name)return;
    npcSkillRows.push({name,bonus:5});
    renderNpcSkills();
@@ -1152,7 +1158,7 @@
    if(!entry)return;
    if(event.target.matches('[data-npc-skill-name]')){
      const name=event.target.value;
-     if(!NPC_SKILLS.includes(name)||npcSkillRows.some((other,i)=>i!==index&&other.name===name)){
+     if(!npcSkillsForSystem().includes(name)||npcSkillRows.some((other,i)=>i!==index&&other.name===name)){
        message('Escolha uma perícia diferente para cada linha.');
        renderNpcSkills();
        return;
@@ -1186,17 +1192,22 @@
   root.querySelectorAll('[data-npc-attack-test-preview]').forEach(el=>{
    const index=Number(el.dataset.npcAttackTestPreview);
    const name=threatActions[index]?.testSkill;
-   if(!NPC_SKILLS.includes(name)){el.textContent='';el.hidden=true;return;}
+   if(!npcSkillsForSystem().includes(name)){el.textContent='';el.hidden=true;return;}
    const trained=npcSkillRows.find(row=>row.name===name);
    const bonus=trained?.bonus??0;
    const dice=npcSkillDice({name},attributes);
-   el.textContent=dice.count+'d20'+(bonus>=0?'+':'')+bonus+' · '+dice.attribute.toUpperCase()+' '+dice.value+' · '+(trained?'Treinado':'Não treinado');
+   el.textContent=dice.count+'d20'+(bonus>=0?'+':'')+bonus+' · '+npcAttrLabel(dice.attribute)+' '+dice.value+' · '+(trained?'Treinado':'Não treinado');
    el.title=dice.keepLowest?'Atributo 0: role 2d20 e use o menor resultado':'Use o maior resultado dos dados';
    el.hidden=false;
   });
  }
  function threatRitualCatalog(){
   try{
+   if(isArgus()){
+    const official=(window.D20X_ARGUS_SUPPLEMENTS?.spells||[]).map(m=>({name:m.name,element:m.element,circle:Number(m.level)||1,source:'Argus D20',description:[m.type,m.cost!=null?m.cost+' MANA':'',m.test,m.damage?'Resultado: '+m.damage:'',m.note,m.resistance].filter(Boolean).join(' · ')}));
+    const custom=read().filter(r=>r.type==='ritual').map(r=>({name:r.name,element:r.argusData?.element||r.element,circle:Number(r.argusData?.grade||r.circle)||1,source:'Homebrew',description:[r.argusData?.cost!=null?r.argusData.cost+' MANA':'',r.description,r.argusData?.damage||r.ritualDice].filter(Boolean).join(' · ')}));
+    return [...official,...custom].filter(r=>r.name);
+   }
    const list=typeof window.NEX_RITUAL_CATALOG==='function'?window.NEX_RITUAL_CATALOG():[];
    return Array.isArray(list)?list.filter(r=>r&&r.name).map(r=>({
      name:String(r.name||''),element:String(r.element||''),circle:Number(r.circle)||1,
@@ -1213,13 +1224,13 @@
   const catalog=threatRitualCatalog();
   const query=threatRitualSearch.toLocaleLowerCase('pt-BR').trim();
   const matches=catalog.filter(r=>!query||[r.name,r.element,r.source,String(r.circle)].join(' ').toLocaleLowerCase('pt-BR').includes(query));
-  root.innerHTML='<div class="nex-hb-threat-ritual-search"><label>Pesquisar rituais<input type="search" data-threat-ritual-search placeholder="Nome, elemento, círculo ou fonte" value="'+esc(threatRitualSearch)+'"></label>'+
+  root.innerHTML='<div class="nex-hb-threat-ritual-search"><label>Pesquisar '+(isArgus()?'magias':'rituais')+'<input type="search" data-threat-ritual-search placeholder="Nome, elemento, '+(isArgus()?'grau':'círculo')+' ou fonte" value="'+esc(threatRitualSearch)+'"></label>'+
    '<button type="button" class="btn sm" data-threat-close-ritual>Fechar</button></div>'+
    '<div class="nex-hb-threat-ritual-results">'+(matches.length?matches.slice(0,160).map(r=>{
     const key=ritualKey(r),selected=threatRituals.some(item=>ritualKey(item)===key);
     return '<button type="button" class="nex-hb-threat-ritual-choice" data-threat-pick-ritual="'+esc(key)+'"'+(selected?' disabled':'')+'>'+
-      '<strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+r.circle+'º círculo · '+esc(r.source)+(selected?' · Adicionado':'')+'</small></button>';
-   }).join(''):'<p>Nenhum ritual encontrado no catálogo.</p>')+'</div>';
+      '<strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+r.circle+(isArgus()?'º grau':'º círculo')+' · '+esc(r.source)+(selected?' · Adicionado':'')+'</small></button>';
+   }).join(''):'<p>Nenhuma '+(isArgus()?'magia encontrada':'opção de ritual encontrada')+' no catálogo.</p>')+'</div>';
  }
  function renderThreatActions(){
   const el=$('nexHbThreatActions');if(!el)return;
@@ -1282,14 +1293,14 @@
    el.innerHTML='<div class="nex-hb-npc-action-buttons">'+
      '<button type="button" class="btn sm" data-npc-add-kind="ability">+ Adicionar habilidade</button>'+
      '<button type="button" class="btn sm" data-npc-add-kind="attack">+ Adicionar ataque</button>'+
-     '<button type="button" class="btn sm" data-threat-add-ritual>+ Adicionar Ritual</button>'+
+     '<button type="button" class="btn sm" data-threat-add-ritual>'+(isArgus()?'+ Adicionar Magia':'+ Adicionar Ritual')+'</button>'+
      '</div>'+
      '<div id="nexHbThreatRitualPicker" class="nex-hb-threat-ritual-picker" hidden></div>'+
      threatActions.map((a,i)=>row(a,i)).join('')+
      threatRituals.map((r,i)=>
        '<div class="nex-hb-threat-action-editor nex-hb-threat-ritual-row">'+
        '<div class="nex-hb-threat-action-summary">'+
-       '<details class="nex-hb-ritual-collapse"><summary aria-label="Mostrar ou esconder descrição do ritual '+esc(r.name)+'"><span class="nex-hb-ritual-chevron" aria-hidden="true">▸</span><span class="nex-hb-threat-ritual-name"><strong>RITUAL ◆ '+esc(r.name.toUpperCase())+'</strong><small>'+esc(r.element)+' · '+r.circle+'º círculo'+(r.source?' · '+esc(r.source):'')+'</small></span></summary>'+
+       '<details class="nex-hb-ritual-collapse"><summary aria-label="Mostrar ou esconder descrição '+(isArgus()?'da magia':'do ritual')+' '+esc(r.name)+'"><span class="nex-hb-ritual-chevron" aria-hidden="true">▸</span><span class="nex-hb-threat-ritual-name"><strong>'+(isArgus()?'MAGIA':'RITUAL')+' ◆ '+esc(r.name.toUpperCase())+'</strong><small>'+esc(r.element)+' · '+r.circle+(isArgus()?'º grau':'º círculo')+(r.source?' · '+esc(r.source):'')+'</small></span></summary>'+
        (r.description?'<p class="nex-hb-threat-ritual-description">'+esc(r.description)+'</p>':'<p class="nex-hb-threat-ritual-description">Sem descrição cadastrada.</p>')+'</details>'+
        '<button type="button" class="btn sm" data-threat-remove-ritual="'+i+'">Excluir</button></div></div>'
      ).join('');
@@ -1424,7 +1435,7 @@
     '<h4>Perícias</h4>'+(t.npcSkills.length?t.npcSkills.map((row,index)=>{
       const dice=npcSkillDice(row,t.attributes);
       const formula=dice.count+'d20'+(row.bonus>=0?'+':'')+row.bonus;
-      const name=row.name+'('+dice.attribute.toUpperCase()+')';
+      const name=row.name+'('+npcAttrLabel(dice.attribute)+')';
       return '<div class="nex-hb-npc-roll-row">'+
         '<button type="button" class="nex-hb-npc-roll" data-npc-roll="'+index+'" aria-label="Rolar '+esc(name)+' '+esc(formula)+'">'+
           '<span class="nex-hb-npc-roll-name">'+esc(name)+'</span>'+
@@ -1444,7 +1455,7 @@
   };
   const npcTestFor=a=>{
    const name=a.testSkill;
-   if(!name||!NPC_SKILLS.includes(name))return null;
+   if(!name||!npcSkillsForSystem().includes(name))return null;
    const skill=t.npcSkills.find(row=>row.name===name)||{name,bonus:0};
    const dice=npcSkillDice(skill,t.attributes);
    return {name,dice,bonus:skill.bonus,formula:dice.count+'d20'+(skill.bonus>=0?'+':'')+skill.bonus};
@@ -1494,7 +1505,7 @@
   };
   const ritualsPanel=isThreatType(item.type)&&t.rituals.length?
    '<section class="nex-hb-npc-action-group"><h4>Rituais</h4>'+
-    t.rituals.map(r=>'<details class="nex-hb-threat-action nex-hb-npc-attack-sheet nex-hb-ritual-collapse"><summary aria-label="Mostrar ou esconder descrição do ritual '+esc(r.name)+'"><span class="nex-hb-ritual-chevron" aria-hidden="true">▸</span><span><strong class="nex-hb-npc-attack-title">RITUAL ◆ '+esc(r.name.toUpperCase())+'</strong><small>'+esc(r.element)+' · '+r.circle+'º círculo'+(r.source?' · '+esc(r.source):'')+'</small></span></summary>'+
+    t.rituals.map(r=>'<details class="nex-hb-threat-action nex-hb-npc-attack-sheet nex-hb-ritual-collapse"><summary aria-label="Mostrar ou esconder descrição '+(isArgus()?'da magia':'do ritual')+' '+esc(r.name)+'"><span class="nex-hb-ritual-chevron" aria-hidden="true">▸</span><span><strong class="nex-hb-npc-attack-title">'+(isArgus()?'MAGIA':'RITUAL')+' ◆ '+esc(r.name.toUpperCase())+'</strong><small>'+esc(r.element)+' · '+r.circle+(isArgus()?'º grau':'º círculo')+(r.source?' · '+esc(r.source):'')+'</small></span></summary>'+
      (r.description?'<p>'+esc(r.description)+'</p>':'<p>Sem descrição cadastrada.</p>')+'</details>').join('')+'</section>':'';
   const combatPanel=isThreatType(item.type)?
     ['ability','attack'].map(kind=>{
@@ -1549,7 +1560,7 @@
    const sheet=normalizeThreat(item);
    let formula='',rolled=null;
    if(field==='skillTest'){
-    const skill=sheet.npcSkills.find(row=>row.name===action.testSkill)||(NPC_SKILLS.includes(action.testSkill)?{name:action.testSkill,bonus:0}:null);
+    const skill=sheet.npcSkills.find(row=>row.name===action.testSkill)||(npcSkillsForSystem().includes(action.testSkill)?{name:action.testSkill,bonus:0}:null);
     if(!skill)return;
     const dice=npcSkillDice(skill,sheet.attributes);
     const rolls=Array.from({length:dice.count},()=>1+Math.floor(Math.random()*20));
