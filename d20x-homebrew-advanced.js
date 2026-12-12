@@ -733,7 +733,7 @@
   pvAlias.setAttribute('aria-label',isArgus()?'Editar PV máximos da ameaça':'PV máximos');
   pvAlias.title=isArgus()?'Clique para editar os PV máximos':'';
   $('nexHbThreatPvMeasure').textContent=(pvAlias.value||'0')+' PV';
-  if(pvField){const label=pvField.closest('label');label.style.display=isArgus()?'none':'';label.hidden=isArgus();}
+  if(pvField){const label=pvField.closest('label');if(isArgus())label.style.setProperty('display','none','important');else label.style.removeProperty('display');label.hidden=isArgus();}
   for(const [id,text,defaultText] of [['resistencias','Ex.: Fogo 5','Ex.: Sangue 10'],['vulnerabilidades','Ex.: Água','Ex.: Morte']]){const e=mount.querySelector('[data-nex-threat-text="'+id+'"]');if(e)e.placeholder=isArgus()?text:defaultText;}
   const classList=$('nex51Class');if(isArgus()&&classList.options.length&&!ARGUS_CLASSES.includes(classList.value)&&classList.value!=='Geral'&&classList.value!=='Livre')classList.selectedIndex=0;
   for(const [i,n] of TRAIL_NEX.entries()){const legend=$('nex53TrailName'+n)?.closest('fieldset')?.querySelector('legend');if(legend)legend.textContent=isArgus()?'Habilidade '+(i+1):'NEX '+n+'% · Habilidade '+(i+1);}
@@ -1115,7 +1115,22 @@
 #homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor #nexHbThreatPvAlias{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-sizing:border-box!important;opacity:0!important;cursor:text!important;appearance:textfield!important;-moz-appearance:textfield!important}
 #homebrewScreen #nex52ThreatFields .nex-hb-pv-center:focus-within{outline:1px solid #ffffff99;outline-offset:-3px;border-radius:5px}
 #nexHbThreatPvAlias::-webkit-inner-spin-button,#nexHbThreatPvAlias::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-#nex51AdvancedMount[data-homebrew-system="Argus D20"] .nex-hb-threat-edit-major{grid-template-columns:repeat(2,minmax(0,1fr))!important}#nexArgusThreatLevel{min-width:64px}#nexArgusThreatLevel[hidden]{display:none!important}`;
+/* Keep the existing editor, but size visible fields to the full available width.
+   Match the specificity of the shared threat-form rules. */
+#homebrewScreen #nex51AdvancedMount[data-homebrew-system="Argus D20"] .nex52-form #nex52ThreatFields .nex-hb-threat-edit-major{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#homebrewScreen #nex51AdvancedMount[data-homebrew-system="Ordem Paranormal"] .nex52-form #nex52ThreatFields .nex-hb-threat-edit-major{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) .nex52-form #nex52ThreatFields .nex-hb-threat-edit-major>label{width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;align-self:stretch!important}
+#homebrewScreen #nex51AdvancedMount[data-homebrew-system="Argus D20"] #nex52ThreatFields .nex-hb-threat-edit-major>label[hidden]{display:none!important}
+#homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) #nex52ThreatFields[data-nex-npc="false"] :is(.nex-hb-threat-heading-info,.nex-hb-threat-heading-badges){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-items:center!important;width:100%!important;box-sizing:border-box!important}
+#homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) #nex52ThreatFields[data-nex-npc="false"] :is(.nex-hb-threat-heading-info,.nex-hb-threat-heading-badges)>label{width:100%!important;min-width:0!important;min-height:32px!important;box-sizing:border-box!important;margin:0!important;justify-content:space-between!important}
+#homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) #nex52ThreatFields[data-nex-npc="false"] :is(.nex-hb-threat-heading-info,.nex-hb-threat-heading-badges) select{flex:1 1 0!important;max-width:none!important;min-width:0!important;text-align:right!important}
+#homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) #nex52ThreatFields #nexHbThreatPvMeasure{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;line-height:20px!important}
+@media(max-width:610px){
+ #homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) .nex52-form #nex52ThreatFields .nex-hb-threat-edit-major{grid-template-columns:1fr!important}
+}
+@media(max-width:460px){
+ #homebrewScreen #nex51AdvancedMount:is([data-homebrew-system="Argus D20"],[data-homebrew-system="Ordem Paranormal"]) #nex52ThreatFields[data-nex-npc="false"] :is(.nex-hb-threat-heading-info,.nex-hb-threat-heading-badges){grid-template-columns:minmax(0,1fr)!important}
+}#nexArgusThreatLevel{min-width:64px}#nexArgusThreatLevel[hidden]{display:none!important}`;
  document.head.append(argusThreatVitalsStyle);
  function updateThreatBackground(){
   const key=$('nexHbThreatElement').value;
