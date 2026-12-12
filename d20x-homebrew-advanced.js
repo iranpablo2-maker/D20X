@@ -769,6 +769,9 @@
    $('nexHbEffectBonusHome').hidden=$('nexHbEffectBonusFields').hidden;
    // O botão permanece fora dos painéis que podem ser ocultados.
    if($('nexHbEffectBonusFields').parentElement!==$('nexHbEffectBonusHome'))$('nexHbEffectBonusHome').appendChild($('nexHbEffectBonusFields'));
+   const itemImage=$('nexHbImageFile').closest('.nex-hb-image-area');
+   if(type==='item'&&itemImage) itemImage.before($('nexHbEffectBonusHome'));
+   else $('nex53TrailFields').before($('nexHbEffectBonusHome'));
    if(type==='item'||type==='maldicao')renderEffects('main');
    if(type==='item')$('nex52Category').value=tab==='paranormal'?'Itens Amaldiçoados':$('nex51Edit').value?$('nex52Category').value:itemTab;
    $('nex52Category').hidden=true;
