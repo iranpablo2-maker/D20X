@@ -1,0 +1,13 @@
+/* D20X universal sheet presentation. Ordem is the reference; rules stay in each system. */
+:root{--d20x-sheet-accent:#a92837;--d20x-sheet-bg:#000;--d20x-sheet-border:#343034;--d20x-sheet-text:#f5eff1;--d20x-sheet-panel:#141216}
+html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+*::-webkit-scrollbar-button{display:none!important}
+#sheetScreen,#editor[data-d20x-sheet-standard]{color:var(--d20x-sheet-text)}
+#sheetScreen .tabs,#editor .standard-tabs{border-bottom:1px solid var(--d20x-sheet-border)}
+#sheetScreen .tabs .tab.active,#editor .standard-tabs button[aria-selected=true]{background:var(--d20x-sheet-accent);color:#fff;border-bottom:2px solid #d45b69}
+#sheetScreen .tabs .tab,#editor .standard-tabs button{font-weight:700;font-size:12px;text-transform:uppercase;white-space:nowrap}
+#sheetScreen .nex-combat-weapon,#sheetScreen .argus-combat-weapon{border-bottom:1px solid var(--d20x-sheet-accent)}
+#editor .standard-column,#editor .standard-content{border-color:var(--d20x-sheet-border);background:var(--d20x-sheet-bg)}
+#editor .standard-content textarea,#editor .standard-column textarea{min-height:90px}
+@media(max-width:650px){#sheetScreen .tabs,#editor .standard-tabs{overflow-x:auto;max-width:100%}#editor .standard-layout{min-width:0}}
