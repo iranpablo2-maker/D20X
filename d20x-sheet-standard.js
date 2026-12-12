@@ -17,24 +17,37 @@
  const acquisitionStyle=document.createElement('style');
  acquisitionStyle.id='d20x-acquisition-standard';
  acquisitionStyle.textContent=`
- html body button.d20x-acquisition.d20x-acquisition{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;flex:0 0 32px!important;border:1px solid #ed5965!important;border-radius:4px!important;background:#c02d39!important;color:#fff!important;font-size:0!important;line-height:1!important;opacity:1!important}
- html body button.d20x-acquisition::after{content:'+';font:700 18px/1 Arial,sans-serif}
+ html body button.d20x-acquisition.d20x-acquisition{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;flex:0 0 32px!important;border:1px solid #ed5965!important;border-radius:4px!important;background:#c02d39!important;color:#fff!important;font-size:0!important;line-height:0!important;opacity:1!important;position:relative!important;overflow:hidden!important;text-indent:0!important;white-space:nowrap!important}
+ html body button.d20x-acquisition::before{content:none!important} html body button.d20x-acquisition::after{content:'+';font:700 18px/1 Arial,sans-serif!important;position:absolute!important;inset:0;display:grid;place-items:center;pointer-events:none} html body button.d20x-acquisition>*{visibility:hidden!important}
  html body button.d20x-acquisition:disabled,html body button.d20x-acquisition[aria-disabled="true"]{background:#292124!important;border-color:#44363a!important;color:#a92837!important;cursor:default!important}
- html body button.d20x-acquisition:disabled::after,html body button.d20x-acquisition[aria-disabled="true"]::after{content:'';width:15px;height:15px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat}
- html body button.d20x-acquisition[data-acquisition-owned="true"]::after{content:'✓';font-size:15px;width:auto;height:auto;background:none;mask:none;color:#c9c1cb}
+ html body button.d20x-acquisition:disabled::after,html body button.d20x-acquisition[aria-disabled="true"]::after{content:'';width:15px;height:15px;inset:0;margin:auto;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+ html body button.d20x-acquisition[data-acquisition-owned="true"]::after{content:'✓';font-size:15px!important;width:auto;height:auto;background:none;mask:none;color:#c9c1cb}
  html body button.d20x-acquisition:focus-visible{outline:2px solid #fff;outline-offset:2px}
  `;
  acquisitionStyle.textContent += '\n.argus-power-lock{color:#a92837!important}';
+ acquisitionStyle.textContent += `
+ html body details.d20x-acquisition-card{position:relative!important}
+ html body details.d20x-acquisition-card>summary{padding-right:48px!important;min-height:40px!important;box-sizing:border-box}
+ html body details.d20x-acquisition-card>button.d20x-acquisition{position:absolute!important;top:4px!important;right:6px!important;margin:0!important;max-width:32px!important;z-index:2}
+ html body details.d20x-acquisition-card>summary>.argus-power-lock{display:none!important}
+ html body .argus-spell-catalog-row{align-items:start!important}
+ html body .argus-spell-catalog-row>button.d20x-acquisition{margin-top:4px!important;justify-self:end}
+ html body .n215-row-main>button.d20x-acquisition,html body .nex-item-card-header>button.d20x-acquisition{margin-left:auto!important;align-self:center}
+ html body .argus-power-toolbar>button.d20x-acquisition,html body .right-head>button.d20x-acquisition{margin-left:auto!important}
+ `;
  document.head.append(acquisitionStyle);
- const acquisitionSelector='button.n215-add, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add], #sheetScreen button, #editor button, dialog button';
+ const acquisitionSelector='button.n215-add, button.nex-item-plus, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add], #sheetScreen button, #editor button, dialog button';
  const standardizeAdd=(b)=>{
   if(!b.matches(acquisitionSelector))return;
   const label=(b.textContent||'').trim();
-  const known=b.matches('button.n215-add, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add]');
+  if(b.hasAttribute('data-n215-remove')){b.classList.remove('d20x-acquisition');return;}
+  const known=b.matches('button.n215-add, button.nex-item-plus, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add]');
   const isAdd=/^(?:[+＋]\s*)?Adicionar(?:\s|$)/i.test(label);
   if(!known&&!isAdd&&!b.classList.contains('d20x-acquisition'))return;
   if(!known&&!isAdd){b.classList.remove('d20x-acquisition');return;}
   b.classList.add('d20x-acquisition');
+  const card=b.parentElement;
+  if(card?.matches('details.argus-standard-card')&&card.closest('dialog'))card.classList.add('d20x-acquisition-card');
   if(!b.hasAttribute('title')||b.dataset.acquisitionGeneratedTitle==='true'){b.title=label==='+'?'Adicionar à ficha':label;b.dataset.acquisitionGeneratedTitle='true';}
   if(!b.hasAttribute('aria-label')||b.dataset.acquisitionGeneratedLabel==='true'){b.setAttribute('aria-label',b.title||label);b.dataset.acquisitionGeneratedLabel='true';}
   const owned=/^(?:✓|Adicionado(?:a)?|Já (?:está na ficha|adicionado(?:a)?))$/i.test(label);
