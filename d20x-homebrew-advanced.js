@@ -589,7 +589,7 @@
  '<div class="nex52-specific nex52-full nex-hb-threat-editor" id="nex52ThreatFields" hidden>'+
  '<section class="nex-hb-threat-edit-header"><div class="nex-hb-threat-photo"><img id="nexHbThreatPreview" alt="Imagem da ameaça" hidden><label class="nex-hb-threat-upload">+ Foto<input id="nexHbThreatFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="nexHbThreatRemovePhoto" type="button" class="btn sm" hidden>Remover foto</button></div>'+
  '<div class="nex-hb-threat-heading-fields"><div class="nex-hb-threat-overline">HOMEBREW · FICHA EDITÁVEL</div><div id="nexHbThreatNameSlot"></div><div class="nex-hb-threat-heading-info"><label>Tipo de ameaça<select id="nex52CreatureType"><option>Criatura</option><option>Ameaça</option><option>Ameaça da Realidade</option><option>Humanoide</option><option>Animal</option><option>Outra</option></select></label><label>Tamanho<select id="nex52Size"><option>Minúsculo</option><option>Pequeno</option><option selected>Médio</option><option>Grande</option><option>Enorme</option><option>Colossal</option></select></label></div><div class="nex-hb-threat-heading-badges"><label>Elemento<select id="nexHbThreatElement">'+THREAT_ELEMENTS.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label><label>VD<input id="nex52VD" type="number" min="0" max="9999" value="0"></label></div></div></section>'+
- '<div class="nex-hb-threat-vital-editor"><label><span class="nex-hb-pv-number"><span id="nexHbThreatPvMeasure" aria-hidden="true">0</span><input id="nexHbThreatPvAlias" type="number" min="0" max="99999" value="0" aria-label="PV máximos"></span><span>PV</span></label></div>'+
+ '<div class="nex-hb-threat-vital-editor"><label class="nex-hb-pv-center"><span id="nexHbThreatPvMeasure" aria-hidden="true">0 PV</span><input id="nexHbThreatPvAlias" type="number" min="0" max="99999" value="0" aria-label="PV máximos"></label></div>'+
  '<div class="nex-hb-threat-nav" role="tablist" aria-label="Editar ficha da ameaça"><button type="button" data-threat-editor-tab="status" role="tab" aria-selected="true">STATUS</button><button type="button" data-threat-editor-tab="combate" role="tab" aria-selected="false">COMBATE</button><button type="button" data-threat-editor-tab="descricao" role="tab" aria-selected="false">DESCRIÇÃO</button></div>'+
  '<div data-threat-editor-panel="status" class="nex-hb-threat-status-edit">'+
  '<div class="nex-hb-threat-edit-attributes">'+THREAT_ATTRS.map(([id,label])=>'<label><span>'+id.toUpperCase()+'</span><input type="number" data-nex-threat-attr="'+id+'" aria-label="'+label+'" min="0" max="6" value="1"></label>').join('')+'</div>'+
@@ -732,7 +732,7 @@
   const pvBar=pvAlias.closest('.nex-hb-threat-vital-editor');pvBar.classList.toggle('argus-threat-pv',isArgus());
   pvAlias.setAttribute('aria-label',isArgus()?'Editar PV máximos da ameaça':'PV máximos');
   pvAlias.title=isArgus()?'Clique para editar os PV máximos':'';
-  $('nexHbThreatPvMeasure').textContent=pvAlias.value||'0';
+  $('nexHbThreatPvMeasure').textContent=(pvAlias.value||'0')+' PV';
   if(pvField){const label=pvField.closest('label');label.style.display=isArgus()?'none':'';label.hidden=isArgus();}
   for(const [id,text,defaultText] of [['resistencias','Ex.: Fogo 5','Ex.: Sangue 10'],['vulnerabilidades','Ex.: Água','Ex.: Morte']]){const e=mount.querySelector('[data-nex-threat-text="'+id+'"]');if(e)e.placeholder=isArgus()?text:defaultText;}
   const classList=$('nex51Class');if(isArgus()&&classList.options.length&&!ARGUS_CLASSES.includes(classList.value)&&classList.value!=='Geral'&&classList.value!=='Livre')classList.selectedIndex=0;
@@ -1109,11 +1109,11 @@
  document.head.append(ordemThreatCardStyle);
  const argusThreatVitalsStyle=document.createElement('style');
  argusThreatVitalsStyle.textContent=`
-#homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor{display:flex!important;align-items:center!important;justify-content:center!important;padding:7px 0!important}
-#homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor label{display:flex!important;flex-direction:row!important;width:max-content!important;max-width:100%!important;margin:0!important;padding:0!important;gap:6px!important;align-items:center!important;justify-content:center!important;font-size:17px!important;font-weight:800!important;line-height:26px!important}
-#homebrewScreen #nex52ThreatFields .nex-hb-pv-number{position:relative;display:inline-grid;place-items:center;font:inherit;line-height:inherit;min-width:1ch}
-#nexHbThreatPvMeasure{visibility:hidden;white-space:pre;font:inherit}
-#homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor #nexHbThreatPvAlias{position:absolute!important;inset:0!important;width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;box-sizing:border-box!important;text-align:center!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;font:inherit!important;line-height:inherit!important;appearance:textfield!important;-moz-appearance:textfield!important}
+#homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor{position:relative!important;display:block!important;padding:0!important;height:42px!important;min-height:42px!important;box-sizing:border-box!important}
+#homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor .nex-hb-pv-center{display:grid!important;place-items:center!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;gap:0!important;cursor:text}
+#homebrewScreen #nex52ThreatFields #nexHbThreatPvMeasure{display:block!important;width:max-content!important;max-width:100%!important;margin:0!important;padding:0!important;white-space:nowrap!important;text-align:center!important;font-size:17px!important;font-weight:800!important;line-height:1!important;color:#fff!important;letter-spacing:normal!important;pointer-events:none}
+#homebrewScreen .nex52-form #nex52ThreatFields .nex-hb-threat-vital-editor #nexHbThreatPvAlias{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-sizing:border-box!important;opacity:0!important;cursor:text!important;appearance:textfield!important;-moz-appearance:textfield!important}
+#homebrewScreen #nex52ThreatFields .nex-hb-pv-center:focus-within{outline:1px solid #ffffff99;outline-offset:-3px;border-radius:5px}
 #nexHbThreatPvAlias::-webkit-inner-spin-button,#nexHbThreatPvAlias::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #nex51AdvancedMount[data-homebrew-system="Argus D20"] .nex-hb-threat-edit-major{grid-template-columns:repeat(2,minmax(0,1fr))!important}#nexArgusThreatLevel{min-width:64px}#nexArgusThreatLevel[hidden]{display:none!important}`;
  document.head.append(argusThreatVitalsStyle);
@@ -1352,14 +1352,15 @@
   updateThreatBackground();
   THREAT_ATTRS.forEach(([k])=>{mount.querySelector('[data-nex-threat-attr="'+k+'"]').value=data.attributes[k];});
   THREAT_NUMERIC.forEach(([k])=>{mount.querySelector('[data-nex-threat-number="'+k+'"]').value=data[k];});
-  $('nexHbThreatPvAlias').value=data.pv;$('nexHbThreatPvMeasure').textContent=String(data.pv);
+  $('nexHbThreatPvAlias').value=data.pv;$('nexHbThreatPvMeasure').textContent=String(data.pv)+' PV';
   THREAT_TESTS.forEach(([k])=>{mount.querySelector('[data-nex-threat-test="'+k+'"]').value=data[k];});
   THREAT_TEXT.forEach(([k])=>{mount.querySelector('[data-nex-threat-text="'+k+'"]').value=data[k];});
   npcSkillRows=data.npcSkills.map(row=>({...row}));renderNpcSkills();
   threatActions=data.actions.map(a=>({...a}));threatRituals=data.rituals.map(r=>({...r}));showThreatRitualPicker=false;threatRitualSearch='';openThreatActionIndex=null;openNpcAttackDescriptionIndex=null;renderThreatActions();
  }
- $('nexHbThreatPvAlias').addEventListener('input',()=>{const input=$('nexHbThreatPvAlias');mount.querySelector('[data-nex-threat-number="pv"]').value=input.value;$('nexHbThreatPvMeasure').textContent=input.value||'0';});
- mount.querySelector('[data-nex-threat-number="pv"]').addEventListener('input',event=>{$('nexHbThreatPvAlias').value=event.target.value;$('nexHbThreatPvMeasure').textContent=event.target.value||'0';});
+ $('nexHbThreatPvAlias').addEventListener('focus',event=>{event.target.select();});
+ $('nexHbThreatPvAlias').addEventListener('input',()=>{const input=$('nexHbThreatPvAlias');mount.querySelector('[data-nex-threat-number="pv"]').value=input.value;$('nexHbThreatPvMeasure').textContent=(input.value||'0')+' PV';});
+ mount.querySelector('[data-nex-threat-number="pv"]').addEventListener('input',event=>{$('nexHbThreatPvAlias').value=event.target.value;$('nexHbThreatPvMeasure').textContent=(event.target.value||'0')+' PV';});
  $('nexHbThreatAddAction').addEventListener('click',()=>{
   const npc=$('nex51Type').value==='npc';
   if(threatActions.length>=12){message('Limite de 12 habilidades/ações para esta ficha.');return;}
