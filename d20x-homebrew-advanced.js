@@ -1262,6 +1262,20 @@
  let showThreatRitualPicker=false;
  let threatRitualSearch='';
  let npcSkillRows=[];
+ function refreshThreatTestDice(){
+  const attrs=currentNpcAttributes();
+  for(const [key,name] of THREAT_TESTS){
+   const field=mount.querySelector('[data-nex-threat-test="'+key+'"]');if(!field)continue;
+   let wrap=field.parentElement.querySelector('[data-threat-auto-test]');
+   if(!wrap){wrap=document.createElement('span');wrap.dataset.threatAutoTest=key;wrap.style.cssText='display:flex;align-items:center;gap:5px;justify-content:flex-end;flex:0 0 auto';const dice=document.createElement('strong');const bonus=document.createElement('input');bonus.type='number';bonus.min='-99';bonus.max='99';bonus.step='1';bonus.style.cssText='width:58px!important;min-width:0!important;text-align:center;padding:6px!important';bonus.setAttribute('aria-label','Bônus de '+name);const icon=document.createElement('img');icon.src=NPC_D20_ICON;icon.alt='';icon.style.cssText='width:24px;height:26px;object-fit:contain';wrap.append(dice,bonus,icon);field.after(wrap);
+    bonus.addEventListener('change',()=>{if(!isArgus())return;let row=npcSkillRows.find(r=>r.name===name);const value=num(bonus.value,-99,99,0);if(row)row.bonus=value;else npcSkillRows.push({name,bonus:value});renderNpcSkills();refreshNpcAttackTestPreviews();});
+   }
+   field.hidden=isArgus();field.style.display=isArgus()?'none':'';wrap.hidden=!isArgus();wrap.style.display=isArgus()?'flex':'none';
+   if(!isArgus())continue;
+   const bonus=npcSkillRows.find(r=>r.name===name)?.bonus??0,dice=npcSkillDice({name},attrs),formula=dice.count+'d20'+(bonus>=0?'+':'')+bonus;
+   wrap.children[0].textContent=dice.count+'d20'+(bonus>=0?' +':'');wrap.children[0].title=dice.keepLowest?'Usar o menor dado':'Usar o maior dado';wrap.children[1].value=bonus;field.value=formula;
+  }
+ }
  function renderNpcSkills(){
    const root=$('nexHbNpcSkillsList');
    if(!root)return;
@@ -1283,6 +1297,7 @@
      '</div>';
    }).join(''):'<p class="nex-hb-npc-skills-empty">Nenhuma perícia selecionada.</p>';
    $('nexHbNpcAddSkill').disabled=npcSkillRows.length>=npcSkillsForSystem().length;
+   refreshThreatTestDice();
  }
   $('nexHbNpcAddSkill').addEventListener('click',()=>{
    if(npcSkillRows.length>=npcSkillsForSystem().length)return;
@@ -1314,7 +1329,7 @@
  // Alterações nos atributos atualizam imediatamente os dados de todas as perícias.
  $('nex52ThreatFields').querySelectorAll('[data-nex-threat-attr]').forEach(input=>{
    input.addEventListener('input',()=>{
-     if($('nex51Type').value==='npc'){renderNpcSkills();refreshNpcAttackTestPreviews();}
+     if(isThreatType($('nex51Type').value)){renderNpcSkills();refreshNpcAttackTestPreviews();}
    });
  });
  $('nexHbNpcSkillsList').addEventListener('click',event=>{
@@ -1455,6 +1470,7 @@
   const out={element:$('nexHbThreatElement').value,attributes,actions:threatActions.map(a=>({...a})),rituals:threatRituals.map(r=>({...r})),npcSkills:normalizeNpcSkills(npcSkillRows)};
   THREAT_NUMERIC.forEach(([k])=>{out[k]=Number(mount.querySelector('[data-nex-threat-number="'+k+'"]').value)||0;});
   out.pv=Number($('nexHbThreatPvAlias').value)||0;
+  refreshThreatTestDice();
   THREAT_TESTS.forEach(([k])=>{out[k]=mount.querySelector('[data-nex-threat-test="'+k+'"]').value;});
   THREAT_TEXT.forEach(([k])=>{out[k]=mount.querySelector('[data-nex-threat-text="'+k+'"]').value;});
   return out;
@@ -1469,7 +1485,9 @@
   $('nexHbThreatPvAlias').value=data.pv;$('nexHbThreatPvMeasure').textContent=String(data.pv)+' PV';
   THREAT_TESTS.forEach(([k])=>{mount.querySelector('[data-nex-threat-test="'+k+'"]').value=data[k];});
   THREAT_TEXT.forEach(([k])=>{mount.querySelector('[data-nex-threat-text="'+k+'"]').value=data[k];});
-  npcSkillRows=data.npcSkills.map(row=>({...row}));renderNpcSkills();
+  npcSkillRows=data.npcSkills.map(row=>({...row}));
+  if(isArgus()){for(const [k,name] of THREAT_TESTS){if(npcSkillRows.some(row=>row.name===name))continue;const raw=String(data[k]||'').trim();const m=raw.match(/^(?:\d+d20)?\s*([+-]?\s*\d+)?$/i);if(raw&&m)npcSkillRows.push({name,bonus:num((m[1]||'0').replace(/\s/g,''),-99,99,0)});}}
+  renderNpcSkills();
   threatActions=data.actions.map(a=>({...a}));threatRituals=data.rituals.map(r=>({...r}));showThreatRitualPicker=false;threatRitualSearch='';openThreatActionIndex=null;openNpcAttackDescriptionIndex=null;renderThreatActions();
  }
  $('nexHbThreatPvAlias').addEventListener('focus',event=>{event.target.select();});
