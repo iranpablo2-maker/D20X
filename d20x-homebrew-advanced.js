@@ -1391,6 +1391,12 @@
       '<strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+r.circle+(isArgus()?'º grau':'º círculo')+' · '+esc(r.source)+(selected?' · Adicionado':'')+'</small></button>';
    }).join(''):'<p>Nenhuma '+(isArgus()?'magia encontrada':'opção de ritual encontrada')+' no catálogo.</p>')+'</div>';
  }
+ function argusAttackDiceFields(key,raw){
+  const value=String(raw||'').trim(),match=value.match(/^(\d+)d(2|3|4|6|8|10|12|20|100)([+-]\d+)?$/i),flat=/^\d+$/.test(value);
+  const type=match?match[2]:flat?'fixed':value?'custom':'',qty=match?match[1]:'1',bonus=match?Number(match[3]||0):flat?Number(value):0;
+  const options=[['','Sem dano'],...([2,3,4,6,8,10,12,20,100].map(n=>[String(n),'D'+n])),['fixed','Fixo'],['custom','Personalizado']];
+  return '<span class="argus-attack-dice" data-argus-attack-dice="'+key+'" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:end"><span><small>Quantidade</small><input type="number" data-dice-qty min="1" max="100" step="1" value="'+qty+'" aria-label="Quantidade de dados"></span><span><small>Dado</small><select data-dice-type aria-label="Tipo de dado">'+options.map(([v,l])=>'<option value="'+v+'"'+(v===type?' selected':'')+'>'+l+'</option>').join('')+'</select></span><span><small>Bônus</small><input type="number" data-dice-bonus min="-999" max="999" step="1" value="'+bonus+'" aria-label="Bônus de dano"></span><input data-dice-custom maxlength="80" value="'+esc(value)+'" aria-label="Fórmula personalizada" style="grid-column:1/-1;'+(type==='custom'?'':'display:none!important;')+'"><small data-dice-preview style="grid-column:1/-1">'+esc(value||'Sem dano')+'</small></span>';
+ }
  function renderThreatActions(){
   const el=$('nexHbThreatActions');if(!el)return;
   const npc=isThreatType($('nex51Type').value);
@@ -1409,7 +1415,7 @@
    const skillOptions=isArgus()?(kind==='ability'?ARGUS_SKILLS:['Artes Marciais','Pontaria','Arcanismo']):kind==='ability'?NPC_SKILLS:['Luta','Pontaria','Ocultismo'];
    const selectField=(k,options,current)=>'<select data-threat-key="'+k+'">'+
       options.map(option=>'<option value="'+esc(option)+'"'+(option===current?' selected':'')+'>'+esc(option||'Selecionar')+'</option>').join('')+'</select>';
-   const npcTestSkill=a.testSkill||'';
+   const npcTestSkill=isArgus()&&a.testSkill==='Luta'?'Artes Marciais':isArgus()&&a.testSkill==='Ocultismo'?'Arcanismo':a.testSkill||'';
    const skillEntry=skillOptions.includes(npcTestSkill)?(npcSkillRows.find(r=>r.name===npcTestSkill)||{name:npcTestSkill,bonus:0}):null;
    const npcTestPreview=skillEntry?npcSkillDice(skillEntry,currentNpcAttributes()).count+'d20'+
       (skillEntry.bonus>=0?'+':'')+skillEntry.bonus:'';
@@ -1419,7 +1425,7 @@
    const compactSummary=isNpcAttack?
      '<span class="nex-hb-npc-attack-summary"><strong>'+esc((a.action||'Padrão').toUpperCase())+' ◆ '+esc((a.name||'Novo ataque').toUpperCase())+'</strong>'+
        (a.subtitle||a.range?'<span>'+esc((a.subtitle||'').toUpperCase())+' '+esc(a.range||'')+'</span>':'')+
-       '<small>'+esc(a.testSkill||'Luta')+' '+esc(npcTestPreview||'—')+', crítico '+esc(a.critical||'20')+
+       '<small>'+esc(npcTestSkill||(isArgus()?'Artes Marciais':'Luta'))+' '+esc(npcTestPreview||'—')+', crítico '+esc(a.critical||'20')+
        ' | Dano '+esc(a.damage||'—')+' '+esc((a.damageType||'Corte').toLowerCase())+'</small></span>':
      isNpcAbility?'<span class="nex-hb-npc-attack-summary"><strong>HABILIDADE ◆ '+esc((a.name||'Nova habilidade').toUpperCase())+'</strong>'+
        (npcTestSkill?'<small>'+esc(npcTestSkill)+' '+esc(npcTestPreview||'—')+'</small>':'')+'</span>':
@@ -1439,6 +1445,7 @@
         selectField('action',['','Padrão','Movimento','Completa','Reação','Livre',...(a.action&&!['Padrão','Movimento','Completa','Reação','Livre'].includes(a.action)?[a.action]:[])],a.action||''):
        npc&&kind==='attack'&&k==='range'?
         selectField('range',['','Corpo a corpo','Pessoal','Toque','Curto','Médio','Longo','Extremo','Ilimitado',...(a.range&&!['Corpo a corpo','Pessoal','Toque','Curto','Médio','Longo','Extremo','Ilimitado'].includes(a.range)?[a.range]:[])],a.range||''):
+       isArgus()&&['damage','secondaryDamage'].includes(k)?argusAttackDiceFields(k,a[k]):
        k==='effect'?'<textarea data-threat-key="'+k+'" maxlength="1000" rows="3">'+esc(a[k]||'')+'</textarea>':
        k==='damageType'?selectField('damageType',isArgus()?ARGUS_DAMAGE:['Corte','Perfuração','Impacto','Balístico','Fogo','Frio','Eletricidade','Químico','Mental','Sangue','Morte','Conhecimento','Energia','Medo','Outros',...(a.damageType&&!['Corte','Perfuração','Impacto','Balístico','Fogo','Frio','Eletricidade','Químico','Mental','Sangue','Morte','Conhecimento','Energia','Medo','Outros'].includes(a.damageType)?[a.damageType]:[])],a.damageType||'Corte'):
        k==='secondaryType'?'<select data-threat-key="secondaryType" aria-label="Tipo do dano secundário">'+
@@ -1501,6 +1508,18 @@
   if(threatActions.length>=12){message('Limite de 12 habilidades/ações para esta ficha.');return;}
   threatActions.push({kind:'attack',name:'Nova ação',action:'Padrão',test:'',damage:'',secondaryDamage:'',secondaryType:'Normal',range:'',effect:''});openThreatActionIndex=threatActions.length-1;renderThreatActions();
  });
+ function updateArgusAttackDice(event){
+  const group=event.target.closest('[data-argus-attack-dice]'),row=event.target.closest('[data-threat-row]');
+  if(!group||!row||!isArgus())return;
+  const action=threatActions[Number(row.dataset.threatRow)];if(!action)return;
+  const type=group.querySelector('[data-dice-type]').value,qty=num(group.querySelector('[data-dice-qty]').value,1,100,1),bonus=num(group.querySelector('[data-dice-bonus]').value,-999,999,0),custom=group.querySelector('[data-dice-custom]');
+  const value=type==='custom'?custom.value:type==='fixed'?String(bonus):type?qty+'d'+type+(bonus>0?'+'+bonus:bonus<0?String(bonus):''):'';
+  custom.style.setProperty('display',type==='custom'?'block':'none','important');
+  group.querySelector('[data-dice-preview]').textContent=value||'Sem dano';
+  action[group.dataset.argusAttackDice]=value;
+ }
+ $('nexHbThreatActions').addEventListener('input',updateArgusAttackDice);
+ $('nexHbThreatActions').addEventListener('change',updateArgusAttackDice);
  $('nexHbThreatActions').addEventListener('change',event=>{
   const row=event.target.closest('[data-threat-row]'),field=event.target.closest('select[data-threat-key]');
   if(row&&field&&threatActions[Number(row.dataset.threatRow)]){
@@ -1544,8 +1563,8 @@
    if(threatActions.length>=12){message('Limite de 12 habilidades e ataques para esta ficha.');return;}
    const kind=btn.dataset.npcAddKind;
    if(kind!=='ability'&&kind!=='attack')return;
-   threatActions.push({kind,name:kind==='ability'?'Nova habilidade':'Agredir',action:kind==='attack'?'Padrão':'',subtitle:'',critical:'20',damageType:'Corte',test:'',testSkill:kind==='attack'?'Luta':'',damage:'',secondaryDamage:'',secondaryType:'Normal',range:kind==='attack'?'Corpo a corpo':'',effect:''});
-   openThreatActionIndex=null;openNpcAttackDescriptionIndex=null;renderThreatActions();return;
+   threatActions.push({kind,name:kind==='ability'?'Nova habilidade':'Agredir',action:kind==='attack'?'Padrão':'',subtitle:'',critical:'20',damageType:isArgus()?'Cortante':'Corte',test:'',testSkill:kind==='attack'?(isArgus()?'Artes Marciais':'Luta'):'',damage:'',secondaryDamage:'',secondaryType:'Normal',range:kind==='attack'?'Corpo a corpo':'',effect:''});
+   openThreatActionIndex=isArgus()?threatActions.length-1:null;openNpcAttackDescriptionIndex=null;renderThreatActions();return;
   }
   if(btn.hasAttribute('data-threat-delete')){
     const index=Number(btn.dataset.threatDelete);
