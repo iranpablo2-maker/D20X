@@ -1262,6 +1262,9 @@
  let showThreatRitualPicker=false;
  let threatRitualSearch='';
  let npcSkillRows=[];
+ const argusAutoTestStyle=document.createElement('style');
+ argusAutoTestStyle.textContent='#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;min-height:42px!important;padding:6px 10px!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>input[data-nex-threat-test]{display:none!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;flex:0 0 auto!important;margin-left:auto!important;white-space:nowrap!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]>input{width:48px!important;max-width:48px!important;min-width:48px!important;flex:0 0 48px!important;border:1px solid #62404a!important;border-radius:5px!important;background:#201a1d!important;color:#fff!important;text-align:center!important;padding:6px 2px!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]>strong{font-size:13px!important;white-space:nowrap!important}';
+ document.head.append(argusAutoTestStyle);
  function refreshThreatTestDice(){
   const attrs=currentNpcAttributes();
   for(const [key,name] of THREAT_TESTS){
@@ -1270,7 +1273,7 @@
    if(!wrap){wrap=document.createElement('span');wrap.dataset.threatAutoTest=key;wrap.style.cssText='display:flex;align-items:center;gap:5px;justify-content:flex-end;flex:0 0 auto';const dice=document.createElement('strong');const bonus=document.createElement('input');bonus.type='number';bonus.min='-99';bonus.max='99';bonus.step='1';bonus.style.cssText='width:58px!important;min-width:0!important;text-align:center;padding:6px!important';bonus.setAttribute('aria-label','Bônus de '+name);const icon=document.createElement('img');icon.src=NPC_D20_ICON;icon.alt='';icon.style.cssText='width:24px;height:26px;object-fit:contain';wrap.append(dice,bonus,icon);field.after(wrap);
     bonus.addEventListener('change',()=>{if(!isArgus())return;let row=npcSkillRows.find(r=>r.name===name);const value=num(bonus.value,-99,99,0);if(row)row.bonus=value;else npcSkillRows.push({name,bonus:value});renderNpcSkills();refreshNpcAttackTestPreviews();});
    }
-   field.hidden=isArgus();field.style.display=isArgus()?'none':'';wrap.hidden=!isArgus();wrap.style.display=isArgus()?'flex':'none';
+   field.hidden=isArgus();field.type=isArgus()?'hidden':'text';field.style.setProperty('display',isArgus()?'none':'block','important');wrap.hidden=!isArgus();wrap.style.setProperty('display',isArgus()?'flex':'none','important');field.parentElement.classList.toggle('argus-auto-test-line',isArgus());
    if(!isArgus())continue;
    const bonus=npcSkillRows.find(r=>r.name===name)?.bonus??0,dice=npcSkillDice({name},attrs),formula=dice.count+'d20'+(bonus>=0?'+':'')+bonus;
    wrap.children[0].textContent=dice.count+'d20'+(bonus>=0?' +':'');wrap.children[0].title=dice.keepLowest?'Usar o menor dado':'Usar o maior dado';wrap.children[1].value=bonus;field.value=formula;
