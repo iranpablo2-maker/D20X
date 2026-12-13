@@ -831,7 +831,7 @@
    $('nexHbNpcSkillsSection').querySelector('.nex-hb-npc-skills-hint').textContent=isArgus()?'Escolha as perícias da ameaça e defina os bônus.':'Escolha as perícias do NPC e defina o bônus de cada uma.';
    const abilityPanel=mount.querySelector('[data-threat-editor-panel="combate"]');
    const abilityHeading=abilityPanel?.querySelector('h4');
-   if(abilityHeading)abilityHeading.textContent='Habilidades e ações';
+   if(abilityHeading)abilityHeading.textContent=standardThreatUI()?'Combate e habilidades':'Habilidades e ações';
    $('nexHbThreatAddAction').textContent='+ Adicionar ação';
    $('nexHbThreatAddAction').hidden=true;
    $('nexHbThreatAddAction').style.setProperty('display','none','important');
@@ -1347,6 +1347,8 @@
    refreshNpcAttackTestPreviews();
  });
  let openThreatActionIndex=null;
+ // Shared visual standard: Argus-style cards and category tabs for homebrew threats.
+ const standardThreatUI=()=>isArgus()||(!nativeSystem()&&$('nex51Type').value==='ameaca');
  let argusActiveGroup='Combate';
  let openNpcAttackDescriptionIndex=null;
  function refreshNpcAttackTestPreviews(){
@@ -1364,7 +1366,7 @@
    el.title=dice.keepLowest?'Atributo 0: role 2d20 e use o menor resultado':'Use o maior resultado dos dados';
    el.hidden=false;
   });
-  if(isArgus())root.querySelectorAll('[data-argus-card-test]').forEach(el=>{const name=threatActions[Number(el.dataset.argusCardTest)]?.testSkill;if(!npcSkillsForSystem().includes(name))return;const dice=npcSkillDice({name},attributes),bonus=argusEditorSkillBonus(name);el.textContent=dice.count+'d20'+(bonus>=0?'+':'')+bonus;});
+  if(standardThreatUI())root.querySelectorAll('[data-argus-card-test]').forEach(el=>{const name=threatActions[Number(el.dataset.argusCardTest)]?.testSkill;if(!npcSkillsForSystem().includes(name))return;const dice=npcSkillDice({name},attributes),bonus=argusEditorSkillBonus(name);el.textContent=dice.count+'d20'+(bonus>=0?'+':'')+bonus;});
  }
  function threatRitualCatalog(){
   try{
@@ -1437,14 +1439,14 @@
    const isNpcAttack=npc&&kind==='attack';
    const isNpcAbility=npc&&kind==='ability';
    const descriptionOpen=(isNpcAttack||isNpcAbility)&&openNpcAttackDescriptionIndex===i&&!expanded;
-   const compactSummary=isArgus()&&isNpcAttack?
+   const compactSummary=standardThreatUI()&&isNpcAttack?
      '<span class="argus-attack-card-content"><strong class="argus-attack-name">'+esc(a.name||'Novo ataque')+'</strong><span class="argus-attack-meta"><span>'+esc(a.action||'Padrão')+'</span>'+ (a.subtitle?'<span>'+esc(a.subtitle)+'</span>':'')+(a.range?'<span>'+esc(a.range)+'</span>':'')+'</span><span class="argus-attack-stats"><span><small>'+esc(npcTestSkill||'Teste')+'</small><b data-argus-card-test="'+i+'">'+esc(npcTestPreview||'—')+'</b></span><span><small>Dano'+(a.damageType?' · '+esc(a.damageType):'')+'</small><b>'+esc(a.damage||'—')+'</b></span><span><small>Crítico</small><b>'+esc(a.critical||'20')+'</b></span>'+(a.secondaryDamage?'<span><small>'+esc(a.secondaryType||'Dano secundário')+'</small><b>'+esc(a.secondaryDamage)+'</b></span>':'')+'</span></span>':
      isNpcAttack?
      '<span class="nex-hb-npc-attack-summary"><strong>'+esc((a.action||'Padrão').toUpperCase())+' ◆ '+esc((a.name||'Novo ataque').toUpperCase())+'</strong>'+
        (a.subtitle||a.range?'<span>'+esc((a.subtitle||'').toUpperCase())+' '+esc(a.range||'')+'</span>':'')+
        '<small>'+esc(npcTestSkill||(isArgus()?'Artes Marciais':'Luta'))+' '+esc(npcTestPreview||'—')+', crítico '+esc(a.critical||'20')+
        ' | Dano '+esc(a.damage||'—')+' '+esc((a.damageType||'Corte').toLowerCase())+'</small></span>':
-     isArgus()&&isNpcAbility?'<span class="argus-ability-card-content"><strong>'+esc(a.name||'Nova habilidade')+'</strong><small>'+esc(a.action||'Passiva')+(npcTestSkill?' · '+esc(npcTestSkill)+' '+esc(npcTestPreview):'')+'</small>'+(a.effectDice?'<span class="argus-ability-effect">'+esc(a.effectKind||'Efeito')+' <b>'+esc(a.effectDice)+'</b></span>':'')+'</span>':
+     standardThreatUI()&&isNpcAbility?'<span class="argus-ability-card-content"><strong>'+esc(a.name||'Nova habilidade')+'</strong><small>'+esc(a.action||(isArgus()?'Passiva':'Habilidade'))+(npcTestSkill?' · '+esc(npcTestSkill)+' '+esc(npcTestPreview):'')+'</small>'+(a.effectDice?'<span class="argus-ability-effect">'+esc(a.effectKind||'Efeito')+' <b>'+esc(a.effectDice)+'</b></span>':'')+'</span>':
      isNpcAbility?'<span class="nex-hb-npc-attack-summary"><strong>HABILIDADE ◆ '+esc((a.name||'Nova habilidade').toUpperCase())+'</strong>'+
        (isArgus()?'<small>'+esc(a.action||'Passiva')+(a.effectDice?' · '+esc(a.effectKind||'Efeito')+': '+esc(a.effectDice):'')+'</small>':'')+(npcTestSkill?'<small>'+esc(npcTestSkill)+' '+esc(npcTestPreview||'—')+'</small>':'')+'</span>':
      '<strong>'+esc(title)+'</strong>';
@@ -1455,7 +1457,7 @@
     '</div>'+
     (descriptionOpen?'<div class="nex-hb-npc-attack-description"><strong>Descrição</strong><p>'+esc(a.effect||'Nenhuma descrição cadastrada.').replace(/\n/g,'<br>')+'</p></div>':'')+
     (expanded?'<div class="nex-hb-threat-action-fields"><div class="nex-hb-threat-grid">'+
-     fields.map(([k,label])=>'<label'+(isArgus()&&['effect','effectDice','damage','secondaryDamage'].includes(k)?' class="argus-action-wide"':'')+'>'+(npc&&k==='test'&&kind==='attack'?'Teste (perícia)':label)+
+     fields.map(([k,label])=>'<label'+(standardThreatUI()&&['effect','effectDice','damage','secondaryDamage'].includes(k)?' class="argus-action-wide"':'')+'>'+(npc&&k==='test'&&kind==='attack'?'Teste (perícia)':label)+
       (npc&&k==='test'?
         selectField('testSkill',['',...skillOptions,...(!isArgus()&&npcTestSkill&&!skillOptions.includes(npcTestSkill)?[npcTestSkill]:[])],npcTestSkill)+
         (npcTestPreview?'<small class="nex-hb-npc-test-preview" data-npc-attack-test-preview="'+i+'">'+esc(npcTestPreview)+'</small>':'<small class="nex-hb-npc-test-preview" data-npc-attack-test-preview="'+i+'" hidden></small>'):
@@ -1483,18 +1485,19 @@
        (r.description?'<p class="nex-hb-threat-ritual-description">'+esc(r.description)+'</p>':'<p class="nex-hb-threat-ritual-description">Sem descrição cadastrada.</p>')+'</details>'+
        '<button type="button" class="btn sm" data-threat-remove-ritual="'+i+'">Excluir</button></div></div>'
      ).join('');
-   if(isArgus()){
+   if(standardThreatUI()){
+    const magicLabel=isArgus()?'Magias':'Rituais';
     const group=(title,button,contents,count)=>'<section class="argus-combat-group" data-argus-panel="'+title+'" '+(argusActiveGroup===title?'':'hidden')+'><div class="argus-combat-group-body"><div class="argus-group-add">'+button+'</div>'+(contents||'<p class="argus-combat-empty">Nenhum registro adicionado.</p>')+'</div></section>';
     const attacks=threatActions.map((a,i)=>({a,i})).filter(({a})=>kindFor(a)==='attack');
     const abilities=threatActions.map((a,i)=>({a,i})).filter(({a})=>kindFor(a)==='ability');
-    el.innerHTML='<nav class="argus-group-tabs" role="tablist">'+['Combate','Habilidades','Magias'].map(title=>'<button type="button" role="tab" data-argus-group="'+title+'" aria-selected="'+(argusActiveGroup===title)+'">'+title+'</button>').join('')+'</nav>'+group('Combate','<button type="button" class="btn sm" data-npc-add-kind="attack">+ Adicionar ataque</button>',attacks.map(({a,i})=>row(a,i)).join(''),attacks.length)+
+    el.innerHTML='<nav class="argus-group-tabs" role="tablist">'+['Combate','Habilidades','Magias'].map(title=>'<button type="button" role="tab" data-argus-group="'+title+'" aria-selected="'+(argusActiveGroup===title)+'">'+(title==='Magias'?magicLabel:title)+'</button>').join('')+'</nav>'+group('Combate','<button type="button" class="btn sm" data-npc-add-kind="attack">+ Adicionar ataque</button>',attacks.map(({a,i})=>row(a,i)).join(''),attacks.length)+
      group('Habilidades','<button type="button" class="btn sm" data-npc-add-kind="ability">+ Adicionar habilidade</button>',abilities.map(({a,i})=>row(a,i)).join(''),abilities.length)+
-     group('Magias','<button type="button" class="btn sm" data-threat-add-ritual>+ Adicionar magia</button>','<div id="nexHbThreatRitualPicker" class="nex-hb-threat-ritual-picker" hidden></div>'+spellCards+(!threatRituals.length?'<p class="argus-combat-empty">Nenhuma magia adicionada.</p>':''),threatRituals.length);
+     group('Magias','<button type="button" class="btn sm" data-threat-add-ritual>+ Adicionar '+(isArgus()?'magia':'ritual')+'</button>','<div id="nexHbThreatRitualPicker" class="nex-hb-threat-ritual-picker" hidden></div>'+spellCards+(!threatRituals.length?'<p class="argus-combat-empty">'+(isArgus()?'Nenhuma magia adicionada.':'Nenhum ritual adicionado.')+'</p>':''),threatRituals.length);
    }else{
     el.innerHTML='<div class="nex-hb-npc-action-buttons"><button type="button" class="btn sm" data-npc-add-kind="ability">+ Adicionar habilidade</button><button type="button" class="btn sm" data-npc-add-kind="attack">+ Adicionar ataque</button><button type="button" class="btn sm" data-threat-add-ritual>+ Adicionar Ritual</button></div><div id="nexHbThreatRitualPicker" class="nex-hb-threat-ritual-picker" hidden></div>'+threatActions.map((a,i)=>row(a,i)).join('')+spellCards;
    }
   }else el.innerHTML=threatActions.map(row).join('');
-  el.classList.toggle('argus-action-editor',isArgus());
+  el.classList.toggle('argus-action-editor',standardThreatUI());
   if(npc)refreshNpcAttackTestPreviews();
   if(npc)renderThreatRitualPicker();
  }
@@ -1594,7 +1597,7 @@
    const kind=btn.dataset.npcAddKind;
    if(kind!=='ability'&&kind!=='attack')return;
    threatActions.push({kind,name:kind==='ability'?'Nova habilidade':'Agredir',action:kind==='attack'?'Padrão':isArgus()?'Passiva':'',effectDice:'',effectKind:'Outro',subtitle:'',critical:'20',damageType:isArgus()?'Cortante':'Corte',test:'',testSkill:kind==='attack'?(isArgus()?'Artes Marciais':'Luta'):'',damage:'',secondaryDamage:'',secondaryType:'Normal',range:kind==='attack'?'Corpo a corpo':'',effect:''});
-   openThreatActionIndex=isArgus()?threatActions.length-1:null;openNpcAttackDescriptionIndex=null;renderThreatActions();return;
+   openThreatActionIndex=standardThreatUI()?threatActions.length-1:null;openNpcAttackDescriptionIndex=null;renderThreatActions();return;
   }
   if(btn.hasAttribute('data-threat-delete')){
     const index=Number(btn.dataset.threatDelete);
@@ -1717,7 +1720,7 @@
      '<p class="nex-hb-action-roll-result" role="status" aria-live="polite" hidden></p></div>';
   };
   const ritualsPanel=isThreatType(item.type)&&t.rituals.length?
-   '<section class="nex-hb-npc-action-group"><h4>Rituais</h4>'+
+   '<section class="nex-hb-npc-action-group"><h4>'+(isArgus()?'Magias':'Rituais')+'</h4>'+
     t.rituals.map(r=>'<details class="nex-hb-threat-action nex-hb-npc-attack-sheet nex-hb-ritual-collapse"><summary aria-label="Mostrar ou esconder descrição '+(isArgus()?'da magia':'do ritual')+' '+esc(r.name)+'"><span class="nex-hb-ritual-chevron" aria-hidden="true">▸</span><span><strong class="nex-hb-npc-attack-title">'+(isArgus()?'MAGIA':'RITUAL')+' ◆ '+esc(r.name.toUpperCase())+'</strong><small>'+esc(r.element)+' · '+r.circle+(isArgus()?'º grau':'º círculo')+(r.source?' · '+esc(r.source):'')+'</small></span></summary>'+
      (r.description?'<p>'+esc(r.description)+'</p>':'<p>Sem descrição cadastrada.</p>')+'</details>').join('')+'</section>':'';
   const combatPanel=isThreatType(item.type)?
@@ -1730,7 +1733,7 @@
   const argusArt=isArgus()&&item.type==='ameaca'&&argusCardType(item.creatureType);
   return '<section class="nex-hb-threat-sheet'+(item.type==='npc'?' nex-hb-npc-preview':'')+'" data-nex-threat-preview '+(argusArt?'data-argus-homebrew-type="'+esc(argusCardKey(argusArt))+'" ':'')+'style="--nex-threat-bg:'+(argusArt?'var(--art,none)':isArgus()||item.type==='npc'?'none':'url(&quot;./assets/rituais/'+esc(threatBg.file)+'&quot;)')+';--nex-threat-accent:'+esc(isArgus()?'#a92837':threatBg.color)+'">'+
    '<div class="nex-hb-threat-sheet-head">'+(item.image?'<img class="nex-hb-threat-avatar" src="'+esc(item.image)+'" alt="Imagem de '+esc(LABEL[item.type])+'">':'')+
-     '<div><small>'+esc(item.type==='npc'?'NPC HOMEBREW':'AMEAÇA HOMEBREW')+'</small><h2>'+esc(item.name)+'</h2>'+(item.type==='npc'?'':'<p>'+esc(item.creatureType)+' · '+esc(item.size)+'</p><span>'+esc(t.element)+' · VD '+esc(item.vd)+'</span>')+'</div></div>'+
+     '<div><small>'+esc(item.type==='npc'?'NPC HOMEBREW':'AMEAÇA HOMEBREW')+'</small><h2>'+esc(item.name)+'</h2>'+(item.type==='npc'?'':'<p>'+esc(item.creatureType)+' · '+esc(item.size)+'</p><span>'+esc(t.element)+(isArgus()?' · Nível ':' · VD ')+esc(item.vd)+'</span>')+'</div></div>'+
    '<div class="nex-hb-threat-pv">'+esc(t.pv)+' PV</div>'+
    '<nav class="nex-hb-threat-tabs" role="tablist" aria-label="Seções da ficha"><button type="button" data-threat-preview-tab="status" aria-selected="true">STATUS</button><button type="button" data-threat-preview-tab="combate" aria-selected="false">'+'HABILIDADES/COMBATE'+'</button><button type="button" data-threat-preview-tab="descricao" aria-selected="false">DESCRIÇÃO</button></nav>'+
    '<div class="nex-hb-threat-panel" data-threat-preview-panel="status">'+statPanel+npcSkillsPanel+'</div>'+
@@ -1821,6 +1824,7 @@
   root.querySelectorAll('[data-threat-preview-panel]').forEach(panel=>{panel.hidden=panel.dataset.threatPreviewPanel!==tab;});
  });
  function resetForm(){
+   argusActiveGroup='Combate';
    if($('argusCustomItemFields')){$('argusCustomItemFields').replaceChildren();$('argusCustomItemFields').dataset.category='';}
    $('d20xNativeHbFields')?.replaceChildren();$('d20xNativeHbCombat')?.replaceChildren();$('nex51Form').reset();$('nex51Edit').value='';
    populateThreatSheet(null);
