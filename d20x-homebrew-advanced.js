@@ -1404,6 +1404,7 @@
  argusActionsStyle.textContent+="#nexHbThreatActions.argus-action-editor .argus-combat-group{margin:0 0 8px!important;border:1px solid #51303a!important;border-radius:6px!important;overflow:hidden!important;background:#151113!important}#nexHbThreatActions .argus-group-tab{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;padding:11px 13px!important;background:#21171b!important;border:0!important;color:#fff!important;text-align:left!important;cursor:pointer!important}#nexHbThreatActions .argus-group-tab strong{font-size:14px!important}#nexHbThreatActions .argus-group-tab small{color:#c4aeb5!important;font-size:11px!important}#nexHbThreatActions .argus-group-tab>span:last-child{margin-left:auto!important;color:#e46b7a!important;font-size:17px!important}#nexHbThreatActions .argus-group-tab[aria-expanded=true]{border-bottom:1px solid #a92837!important}#nexHbThreatActions .argus-combat-group-body{padding:10px!important}#nexHbThreatActions .argus-combat-group-body[hidden]{display:none!important}#nexHbThreatActions .argus-group-add{display:flex!important;justify-content:flex-end!important;margin-bottom:8px!important}#nexHbThreatActions .argus-group-add button{background:#a92837!important;border:1px solid #a92837!important;color:#fff!important;border-radius:4px!important;padding:6px 9px!important;font-size:11px!important}";
  argusActionsStyle.textContent+="#nexHbThreatActions.argus-action-editor .argus-group-tabs{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin:0 0 12px!important}#nexHbThreatActions.argus-action-editor .argus-group-tabs button{background:#21191c!important;border:1px solid #51343d!important;color:#d7c4ca!important;border-radius:6px!important;padding:9px 15px!important;font-size:13px!important;font-weight:600!important;cursor:pointer!important}#nexHbThreatActions.argus-action-editor .argus-group-tabs button[aria-selected=true]{background:#a92837!important;border-color:#c64b59!important;color:white!important}#nexHbThreatActions.argus-action-editor .argus-combat-group[hidden]{display:none!important}#nexHbThreatActions.argus-action-editor .argus-combat-group{border:0!important;background:transparent!important}#nexHbThreatActions.argus-action-editor .argus-combat-group-body{padding:0!important}";
  argusActionsStyle.textContent+='#nex51AdvancedMount .d20x-hb-threat-buttons{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:5px!important}#nex51AdvancedMount .d20x-hb-threat-buttons .nex52-open{width:auto!important;min-width:0!important;padding:6px 9px!important;font-size:11px!important;background:#a92837!important;color:#fff!important;border-radius:4px!important}';
+ argusActionsStyle.textContent+='#nex52Detail.d20x-threat-readonly .nex52-dialog-actions label,#nex52Detail.d20x-threat-readonly #nex52Apply{display:none!important}#nex52Detail.d20x-threat-readonly .nex52-dialog-actions{justify-content:flex-end!important}#nex52Detail.d20x-threat-readonly .d20x-static-roll{cursor:default!important;pointer-events:none!important}';
  document.head.append(argusActionsStyle);
  function argusAttackDiceFields(key,raw){
   const value=String(raw||'').trim(),match=value.match(/^(\d+)d(2|3|4|6|8|10|12|20|100)([+-]\d+)?$/i),flat=/^\d+$/.test(value);
@@ -1766,6 +1767,7 @@
  $('nex52DetailBody').addEventListener('click',event=>{
   const actionRoll=event.target.closest('[data-npc-action-roll]');
   if(actionRoll){
+   if($('nex52Detail').classList.contains('d20x-threat-readonly'))return;
    const item=read().find(record=>record.id===opened&&isThreatType(record.type));
    const action=item?.threatSheet?normalizeThreat(item).actions[Number(actionRoll.dataset.npcActionRoll)]:null;
    const field=actionRoll.dataset.npcActionField;
@@ -1793,6 +1795,7 @@
 
   const rollButton=event.target.closest('[data-npc-roll]');
   if(rollButton){
+   if($('nex52Detail').classList.contains('d20x-threat-readonly'))return;
    const item=read().find(record=>record.id===opened&&(record.type==='npc'||isArgus()&&record.type==='ameaca'));
    const skills=item?.threatSheet?normalizeThreat(item).npcSkills:[];
    const entry=skills[Number(rollButton.dataset.npcRoll)];
@@ -2114,6 +2117,15 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      (item.type==='item'&&item.category==='Itens Amaldiçoados'&&item.cursedKind==='Munições Amaldiçoadas'?'<p>'+esc(item.cursedAmmoType)+' · '+esc(item.cursedAmmoBonus)+'</p>':'')+
      (item.type==='item'&&item.category==='Itens Amaldiçoados'&&item.cursedKind==='Acessórios Amaldiçoados'?'<p>'+esc(item.cursedAccessoryType)+' · '+esc(item.cursedAccessoryBenefit)+'</p>':'')+
      (item.type==='item'&&item.customImprovements?.length?'<h4>Melhorias</h4><p>'+item.customImprovements.map(esc).join(' · ')+'</p>':'')+ritualDetails(item)+trailDetails(item);
+   const readOnlyThreat=item.type==='ameaca';
+   $('nex52Detail').classList.toggle('d20x-threat-readonly',readOnlyThreat);
+   if(readOnlyThreat){
+    $('nex52DetailBody').querySelectorAll('[data-npc-roll],[data-npc-action-roll]').forEach(control=>{
+     const display=document.createElement('div');display.className=control.className+' d20x-static-roll';
+     while(control.firstChild)display.append(control.firstChild);
+     display.querySelectorAll('img').forEach(img=>img.remove());control.replaceWith(display);
+    });
+   }
    targetOptions();$('nex52Apply').hidden=librarySystem!==SYSTEMS[0]||item.type==='melhoria'||item.type==='maldicao'||isThreatType(item.type);$('nex51Target').closest('label').hidden=librarySystem!==SYSTEMS[0]||item.type==='melhoria'||item.type==='maldicao'||isThreatType(item.type);const d=$('nex52Detail');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
  }
  $('nex51Type').addEventListener('change',editorFields);
