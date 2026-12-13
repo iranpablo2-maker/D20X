@@ -1265,17 +1265,21 @@
  const argusAutoTestStyle=document.createElement('style');
  argusAutoTestStyle.textContent='#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;min-height:42px!important;padding:6px 10px!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>input[data-nex-threat-test]{display:none!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;flex:0 0 auto!important;margin-left:auto!important;white-space:nowrap!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]>input{width:48px!important;max-width:48px!important;min-width:48px!important;flex:0 0 48px!important;border:1px solid #62404a!important;border-radius:5px!important;background:#201a1d!important;color:#fff!important;text-align:center!important;padding:6px 2px!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]>strong{font-size:13px!important;white-space:nowrap!important}';
  document.head.append(argusAutoTestStyle);
+ const argusFixedTestKey=name=>THREAT_TESTS.find(([,n])=>n===name)?.[0];
+ const argusEditableSkills=()=>npcSkillsForSystem().filter(name=>!isArgus()||!argusFixedTestKey(name));
+ const argusTestBonus=raw=>{const m=String(raw??'').trim().match(/^(?:\d+d20)?\s*([+-]?\s*\d+)?$/i);return m?num((m[1]||'0').replace(/\s/g,''),-99,99,0):0;};
+ const argusEditorSkillBonus=name=>{const key=isArgus()&&argusFixedTestKey(name);return key?argusTestBonus(mount.querySelector('[data-nex-threat-test="'+key+'"]')?.value):npcSkillRows.find(r=>r.name===name)?.bonus??0;};
  function refreshThreatTestDice(){
   const attrs=currentNpcAttributes();
   for(const [key,name] of THREAT_TESTS){
    const field=mount.querySelector('[data-nex-threat-test="'+key+'"]');if(!field)continue;
    let wrap=field.parentElement.querySelector('[data-threat-auto-test]');
    if(!wrap){wrap=document.createElement('span');wrap.dataset.threatAutoTest=key;wrap.style.cssText='display:flex;align-items:center;gap:5px;justify-content:flex-end;flex:0 0 auto';const dice=document.createElement('strong');const bonus=document.createElement('input');bonus.type='number';bonus.min='-99';bonus.max='99';bonus.step='1';bonus.style.cssText='width:58px!important;min-width:0!important;text-align:center;padding:6px!important';bonus.setAttribute('aria-label','Bônus de '+name);const icon=document.createElement('img');icon.src=NPC_D20_ICON;icon.alt='';icon.style.cssText='width:24px;height:26px;object-fit:contain';wrap.append(dice,bonus,icon);field.after(wrap);
-    bonus.addEventListener('change',()=>{if(!isArgus())return;let row=npcSkillRows.find(r=>r.name===name);const value=num(bonus.value,-99,99,0);if(row)row.bonus=value;else npcSkillRows.push({name,bonus:value});renderNpcSkills();refreshNpcAttackTestPreviews();});
+    bonus.addEventListener('input',()=>{if(!isArgus())return;const value=num(bonus.value,-99,99,0),dice=npcSkillDice({name},currentNpcAttributes());field.value=dice.count+'d20'+(value>=0?'+':'')+value;wrap.children[0].textContent=dice.count+'d20'+(value>=0?' +':'');refreshNpcAttackTestPreviews();});
    }
    field.hidden=isArgus();field.type=isArgus()?'hidden':'text';field.style.setProperty('display',isArgus()?'none':'block','important');wrap.hidden=!isArgus();wrap.style.setProperty('display',isArgus()?'flex':'none','important');field.parentElement.classList.toggle('argus-auto-test-line',isArgus());
    if(!isArgus())continue;
-   const bonus=npcSkillRows.find(r=>r.name===name)?.bonus??0,dice=npcSkillDice({name},attrs),formula=dice.count+'d20'+(bonus>=0?'+':'')+bonus;
+   const bonus=argusTestBonus(field.value),dice=npcSkillDice({name},attrs),formula=dice.count+'d20'+(bonus>=0?'+':'')+bonus;
    wrap.children[0].textContent=dice.count+'d20'+(bonus>=0?' +':'');wrap.children[0].title=dice.keepLowest?'Usar o menor dado':'Usar o maior dado';wrap.children[1].value=bonus;field.value=formula;
   }
  }
@@ -1288,7 +1292,7 @@
      const tip='Atributo '+npcAttrLabel(dice.attribute)+' '+dice.value+': '+dice.count+'d20'+(dice.keepLowest?' (usar o menor)':' (usar o maior)');
      return '<div class="nex-hb-npc-skill-row nex-hb-npc-skill-inline" data-npc-skill-index="'+index+'">'+
        '<select data-npc-skill-name aria-label="Perícia do NPC">'+
-       npcSkillsForSystem().map(skill=>'<option value="'+esc(skill)+'"'+(skill===row.name?' selected':'')+'>'+esc(skill)+'('+esc(npcAttrLabel(npcSkillAttr(skill)))+')</option>').join('')+
+       argusEditableSkills().map(skill=>'<option value="'+esc(skill)+'"'+(skill===row.name?' selected':'')+'>'+esc(skill)+'('+esc(npcAttrLabel(npcSkillAttr(skill)))+')</option>').join('')+
        '</select>'+
        '<span class="nex-hb-npc-dice-formula" title="'+esc(tip)+'">'+
          '<span class="nex-hb-npc-dice-auto" data-npc-auto-dice>'+esc(dice.count)+'d20</span>'+
@@ -1299,12 +1303,12 @@
        '<button type="button" class="btn sm" data-npc-skill-remove="'+index+'" aria-label="Excluir '+esc(row.name)+'">Excluir</button>'+
      '</div>';
    }).join(''):'<p class="nex-hb-npc-skills-empty">Nenhuma perícia selecionada.</p>';
-   $('nexHbNpcAddSkill').disabled=npcSkillRows.length>=npcSkillsForSystem().length;
+   $('nexHbNpcAddSkill').disabled=npcSkillRows.length>=argusEditableSkills().length;
    refreshThreatTestDice();
  }
   $('nexHbNpcAddSkill').addEventListener('click',()=>{
-   if(npcSkillRows.length>=npcSkillsForSystem().length)return;
-   const name=npcSkillsForSystem().find(s=>!npcSkillRows.some(row=>row.name===s));
+   if(npcSkillRows.length>=argusEditableSkills().length)return;
+   const name=argusEditableSkills().find(s=>!npcSkillRows.some(row=>row.name===s));
    if(!name)return;
    npcSkillRows.push({name,bonus:5});
    renderNpcSkills();
@@ -1317,7 +1321,7 @@
    if(!entry)return;
    if(event.target.matches('[data-npc-skill-name]')){
      const name=event.target.value;
-     if(!npcSkillsForSystem().includes(name)||npcSkillRows.some((other,i)=>i!==index&&other.name===name)){
+     if(!argusEditableSkills().includes(name)||npcSkillRows.some((other,i)=>i!==index&&other.name===name)){
        message('Escolha uma perícia diferente para cada linha.');
        renderNpcSkills();
        return;
@@ -1353,7 +1357,7 @@
    const name=threatActions[index]?.testSkill;
    if(!npcSkillsForSystem().includes(name)){el.textContent='';el.hidden=true;return;}
    const trained=npcSkillRows.find(row=>row.name===name);
-   const bonus=trained?.bonus??0;
+   const bonus=argusEditorSkillBonus(name);
    const dice=npcSkillDice({name},attributes);
    el.textContent=dice.count+'d20'+(bonus>=0?'+':'')+bonus+' · '+npcAttrLabel(dice.attribute)+' '+dice.value+' · '+(trained?'Treinado':'Não treinado');
    el.title=dice.keepLowest?'Atributo 0: role 2d20 e use o menor resultado':'Use o maior resultado dos dados';
@@ -1419,7 +1423,7 @@
    const selectField=(k,options,current)=>'<select data-threat-key="'+k+'">'+
       options.map(option=>'<option value="'+esc(option)+'"'+(option===current?' selected':'')+'>'+esc(option||'Selecionar')+'</option>').join('')+'</select>';
    const npcTestSkill=isArgus()&&a.testSkill==='Luta'?'Artes Marciais':isArgus()&&a.testSkill==='Ocultismo'?'Arcanismo':a.testSkill||'';
-   const skillEntry=skillOptions.includes(npcTestSkill)?(npcSkillRows.find(r=>r.name===npcTestSkill)||{name:npcTestSkill,bonus:0}):null;
+   const skillEntry=skillOptions.includes(npcTestSkill)?{name:npcTestSkill,bonus:argusEditorSkillBonus(npcTestSkill)}:null;
    const npcTestPreview=skillEntry?npcSkillDice(skillEntry,currentNpcAttributes()).count+'d20'+
       (skillEntry.bonus>=0?'+':'')+skillEntry.bonus:'';
    const isNpcAttack=npc&&kind==='attack';
@@ -1502,7 +1506,7 @@
   THREAT_TESTS.forEach(([k])=>{mount.querySelector('[data-nex-threat-test="'+k+'"]').value=data[k];});
   THREAT_TEXT.forEach(([k])=>{mount.querySelector('[data-nex-threat-text="'+k+'"]').value=data[k];});
   npcSkillRows=data.npcSkills.map(row=>({...row}));
-  if(isArgus()){for(const [k,name] of THREAT_TESTS){if(npcSkillRows.some(row=>row.name===name))continue;const raw=String(data[k]||'').trim();const m=raw.match(/^(?:\d+d20)?\s*([+-]?\s*\d+)?$/i);if(raw&&m)npcSkillRows.push({name,bonus:num((m[1]||'0').replace(/\s/g,''),-99,99,0)});}}
+  if(isArgus()){for(const [k,name] of THREAT_TESTS){const old=npcSkillRows.find(row=>row.name===name);if(old&&!String(data[k]||'').trim())mount.querySelector('[data-nex-threat-test="'+k+'"]').value=String(old.bonus);}npcSkillRows=npcSkillRows.filter(row=>!argusFixedTestKey(row.name));}
   renderNpcSkills();
   threatActions=data.actions.map(a=>({...a}));threatRituals=data.rituals.map(r=>({...r}));showThreatRitualPicker=false;threatRitualSearch='';openThreatActionIndex=null;openNpcAttackDescriptionIndex=null;renderThreatActions();
  }
@@ -1644,7 +1648,7 @@
   const npcTestFor=a=>{
    const name=a.testSkill;
    if(!name||!npcSkillsForSystem().includes(name))return null;
-   const skill=t.npcSkills.find(row=>row.name===name)||{name,bonus:0};
+   const key=isArgus()&&argusFixedTestKey(name);const skill=key?{name,bonus:argusTestBonus(t[key])}:t.npcSkills.find(row=>row.name===name)||{name,bonus:0};
    const dice=npcSkillDice(skill,t.attributes);
    return {name,dice,bonus:skill.bonus,formula:dice.count+'d20'+(skill.bonus>=0?'+':'')+skill.bonus};
   };
@@ -1750,7 +1754,7 @@
    const sheet=normalizeThreat(item);
    let formula='',rolled=null;
    if(field==='skillTest'){
-    const skill=sheet.npcSkills.find(row=>row.name===action.testSkill)||(npcSkillsForSystem().includes(action.testSkill)?{name:action.testSkill,bonus:0}:null);
+    const key=isArgus()&&argusFixedTestKey(action.testSkill);const skill=key?{name:action.testSkill,bonus:argusTestBonus(sheet[key])}:sheet.npcSkills.find(row=>row.name===action.testSkill)||(npcSkillsForSystem().includes(action.testSkill)?{name:action.testSkill,bonus:0}:null);
     if(!skill)return;
     const dice=npcSkillDice(skill,sheet.attributes);
     const rolls=Array.from({length:dice.count},()=>1+Math.floor(Math.random()*20));
