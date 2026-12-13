@@ -27,7 +27,8 @@ service cloud.firestore {
         (resource.data.format == 'nex-hb-share-v1' && resource.data.ownerUid == request.auth.uid));
       allow list: if false;
       allow create: if request.auth != null && shareId.matches('[a-f0-9]{32}')
-        && request.resource.data.keys().hasOnly(['format','active','items','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['format','active','items','createdAt','updatedAt','system'])
+        && request.resource.data.get('system','Ordem Paranormal') in ['Ordem Paranormal','Argus D20','Assimilação','Sacramento']
         && request.resource.data.format == 'nex-hb-share-v2'
         && !exists(/databases/$(database)/documents/sharedHomebrewOwners/$(shareId))
         && getAfter(/databases/$(database)/documents/sharedHomebrewOwners/$(shareId)).data.ownerUid == request.auth.uid
