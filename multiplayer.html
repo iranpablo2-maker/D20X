@@ -3062,7 +3062,7 @@ if(new URLSearchParams(location.search).get('integrado')==='1'){
   <div class="room-content">
    <div id="roomNavigation" class="room-navigation" role="group" aria-label="Seções da campanha">
     <button type="button" data-room-section="characters" aria-pressed="true">Personagens</button>
-    <button type="button" data-room-section="players" aria-pressed="false">Jogadores</button>
+    <button type="button" data-room-section="players" aria-pressed="false">Jogadores</button><button type="button" data-room-section="homebrews" aria-pressed="false">Homebrews</button>
     <button type="button" data-room-section="master" id="roomMasterTab" aria-pressed="false" class="hide">Escudo do Mestre</button>
     <button type="button" data-room-section="invites" aria-pressed="false" class="hide">Convites</button>
    </div>
@@ -3136,7 +3136,7 @@ if(new URLSearchParams(location.search).get('integrado')==='1'){
      </div>
     </details>
    </section>
-   <section id="roomCharactersPanel" class="room-panel">
+   <section id="roomHomebrewsPanel" class="room-panel hide"><h3>Homebrews da campanha</h3><p class="room-note">Conteúdo compartilhado pelo mestre. Os participantes podem importar cópias para sua biblioteca.</p><button type="button" id="campaignHbAdd">+ Compartilhar homebrew</button><div id="campaignHbPicker" hidden></div><p id="campaignHbStatus" role="status"></p><div id="campaignHbList" class="grid"></div></section><section id="roomCharactersPanel" class="room-panel">
     <div class="room-panel-head"><h2>Personagens</h2><button id="newSheet">Criar ficha simples</button></div>
     <div id="nexLinkPanel" class="row" style="margin:0 0 14px"><select id="nexAgentSelect" aria-label="Escolher personagem D20X" style="flex:1;min-width:180px"><option value="">Carregando fichas do D20X…</option></select><button type="button" id="nexLinkAgent">Vincular ficha existente</button><button type="button" id="nexRefreshAgents" class="alt">Atualizar lista</button></div>
     <p class="room-note">Todos os participantes podem visualizar. Cada jogador edita as fichas que controla. O Mestre administra as permissões e as vagas.</p>
@@ -3823,7 +3823,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   if(snap.data().gmUid!==uid)throw Error('Somente o mestre pode excluir a campanha.');
   // O Firestore não apaga automaticamente as subcoleções junto com o documento pai.
   // Excluí-las antes evita dados órfãos e convites ainda existentes.
-  for(const subcollection of ['joinRequests','sheets','privateSheets','masterNotes','members']){
+  for(const subcollection of ['homebrews','joinRequests','sheets','privateSheets','masterNotes','members']){
    const docs=await getDocs(collection(db,'campaigns',id,subcollection));
    for(const item of docs.docs)await deleteDoc(item.ref);
   }
@@ -3866,7 +3866,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   };
   if(uid&&saved?.uid===uid&&saved.campaignId&&!inviteId){
     const campaign=saved.campaignId;
-    const section=['characters','master','players','invites','tabletop'].includes(saved.section)?saved.section:'characters';
+    const section=['characters','master','players','invites','tabletop','homebrews'].includes(saved.section)?saved.section:'characters';
     if(section==='tabletop')nexPendingTabletopRestore=campaign;
     void enterRoom(campaign,section).then(()=>{
       if(roomId!==campaign){notifyRestoration(false);return;}
@@ -4005,10 +4005,28 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
    event.preventDefault();closeVttGmOverlay();
   }
  });
+
+ function campaignHbApi(){try{return window.parent.NEX51;}catch{return null;}}
+ function hbStatus(msg){$('campaignHbStatus').textContent=msg;}
+ function hbButton(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b;}
+ function renderCampaignHomebrews(rows){
+  const host=$('campaignHbList');host.replaceChildren();if(!rows.length){host.textContent='Nenhum homebrew compartilhado.';return;}
+  for(const row of rows){const card=document.createElement('article');card.className='card';const title=document.createElement('strong');title.textContent=row.name;const meta=document.createElement('p');meta.textContent=row.type+' · '+row.system;card.append(title,meta);
+   card.append(hbButton('Importar para minha biblioteca',()=>{try{const api=campaignHbApi();if(!api?.importHomebrews)throw Error('Abra a campanha pelo D20X.');if(row.system!==currentCampaignSystem())throw Error('Sistema incompatível.');const item=JSON.parse(row.payload);const result=api.importHomebrews([item],'campaign-'+roomId+'-'+row.id,'',row.system);hbStatus(result.added?'Homebrew importado.':'Este homebrew já foi importado.');}catch(e){hbStatus(e.message);}}));
+   if(gm)card.append(hbButton('Remover compartilhamento',async()=>{try{await deleteDoc(doc(db,'campaigns',roomId,'homebrews',row.id));hbStatus('Compartilhamento removido. Cópias importadas permanecem.');}catch(e){hbStatus(e.message);}}));host.append(card);
+  }
+ }
+ $('campaignHbAdd').onclick=()=>{
+  if(!gm||!roomId)return;const picker=$('campaignHbPicker');picker.replaceChildren();picker.hidden=false;
+  const api=campaignHbApi(),system=currentCampaignSystem(),items=api?.readSystemLibrary?.(system)||[];
+  if(!items.length){picker.textContent='Nenhum homebrew pessoal disponível neste sistema.';return;}
+  for(const item of items){const row=document.createElement('div');row.className='card';const title=document.createElement('strong');title.textContent=item.name+' · '+item.type;row.append(title,hbButton('Compartilhar',async()=>{try{if(!gm||!roomId||currentCampaignSystem()!==system)throw Error('Campanha alterada.');const payload=JSON.stringify(item,(k,v)=>['originalCreatorUid','ownerUid','authorUid'].includes(k)?undefined:v);if(new TextEncoder().encode(payload).length>450000)throw Error('Homebrew muito grande. Reduza a imagem.');if(!/^[A-Za-z0-9_-]{1,150}$/.test(item.id))throw Error('ID inválido.');await setDoc(doc(db,'campaigns',roomId,'homebrews',item.id),{system,payload,name:String(item.name).slice(0,200),type:String(item.type).slice(0,60),updatedAt:serverTimestamp()});hbStatus('Homebrew compartilhado com a campanha.');}catch(e){hbStatus(e.message);}}));picker.append(row);}
+ };
+
  function roomSection(section){
   if(section!=='tabletop'){closeVttGmOverlay();detachInlineGm();}
   if(section==='manage')section='players'; // Compatibilidade com navegação anterior.
-  const allowed=['characters','master','players','invites','tabletop'];
+  const allowed=['characters','master','players','invites','tabletop','homebrews'];
   if(!allowed.includes(section)||(['master','invites'].includes(section)&&!gm))section='characters';
   if(section==='tabletop'&&!gm&&!vttHostActive){
    updateTabletopAccess();
@@ -4019,6 +4037,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   document.querySelectorAll('[data-room-section]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.roomSection===section)));
   nexSaveNavigation(roomId,section);
   show('roomCharactersPanel',section==='characters');
+  show('roomHomebrewsPanel',section==='homebrews');if(section==='homebrews'){ $('campaignHbAdd').hidden=!gm; $('campaignHbPicker').hidden=true; }
   show('roomTabletopPanel',section==='tabletop');
   if(section==='tabletop'){
    const last=nexReadNavigation();
@@ -5019,6 +5038,8 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   for(const key of ['roomEditAction','roomInviteAction'])$(key).hidden=!gm;
   show('leaveCampaign',!gm);
   updateRoomCover();
+  $('campaignHbList').replaceChildren();$('campaignHbPicker').replaceChildren();$('campaignHbPicker').hidden=true;$('campaignHbStatus').textContent='';
+  unsubs.push(onSnapshot(collection(db,'campaigns',id,'homebrews'),snap=>{if(roomId===id)renderCampaignHomebrews(snap.docs.map(d=>({id:d.id,...d.data()})));},error=>{if(roomId===id)$('campaignHbStatus').textContent='Homebrews indisponíveis: '+error.message;}));
   subscribeTabletop(id);
   show('roomMasterTab',gm);
   $('nexVttMainMenu')?.querySelector('[data-nex-main-tab="master"]')?.classList.toggle('hide',!gm);
