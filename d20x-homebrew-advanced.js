@@ -1264,21 +1264,26 @@
  let npcSkillRows=[];
  const argusAutoTestStyle=document.createElement('style');
  argusAutoTestStyle.textContent='#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;min-height:42px!important;padding:6px 10px!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>input[data-nex-threat-test]{display:none!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;flex:0 0 auto!important;margin-left:auto!important;white-space:nowrap!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]>input{width:48px!important;max-width:48px!important;min-width:48px!important;flex:0 0 48px!important;border:1px solid #62404a!important;border-radius:5px!important;background:#201a1d!important;color:#fff!important;text-align:center!important;padding:6px 2px!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .argus-auto-test-line>[data-threat-auto-test]>strong{font-size:13px!important;white-space:nowrap!important}';
+ argusAutoTestStyle.textContent+='#homebrewScreen #nex51AdvancedMount:not([data-native-hb="1"]) #nex52ThreatFields[data-nex-npc="false"] .nex-hb-threat-status-edit .nex-hb-threat-inline-section:has([data-nex-threat-test]),#homebrewScreen #nex51AdvancedMount:not([data-native-hb="1"]) #nex52ThreatFields[data-nex-npc="false"] .nex-hb-threat-status-edit .nex-hb-threat-inline-section:has([data-nex-threat-text="presencaPerturbadora"]){margin:10px 18px!important;padding:12px!important;border:1px solid #51303a!important;border-radius:7px!important;background:#191316!important;box-sizing:border-box!important}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .nex-hb-threat-status-edit .nex-hb-threat-inline-section:has([data-nex-threat-test]) h4,#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .nex-hb-threat-status-edit .nex-hb-threat-inline-section:has([data-nex-threat-text="presencaPerturbadora"]) h4{font-size:14px!important;padding-bottom:8px;border-bottom:1px solid #51303a}#homebrewScreen #nex51AdvancedMount #nex52ThreatFields .nex-hb-threat-status-edit .nex-hb-threat-inline-section:has([data-nex-threat-test]) .nex-hb-threat-edit-line{background:#110e10!important;border:1px solid #422c33!important;border-radius:5px!important}';
  document.head.append(argusAutoTestStyle);
+ const usesStandardTests=()=>isArgus()||(!nativeSystem()&&$('nex51Type').value==='ameaca');
  const argusFixedTestKey=name=>THREAT_TESTS.find(([,n])=>n===name)?.[0];
  const argusEditableSkills=()=>npcSkillsForSystem().filter(name=>!isArgus()||!argusFixedTestKey(name));
  const argusTestBonus=raw=>{const m=String(raw??'').trim().match(/^(?:\d+d20)?\s*([+-]?\s*\d+)?$/i);return m?num((m[1]||'0').replace(/\s/g,''),-99,99,0):0;};
- const argusEditorSkillBonus=name=>{const key=isArgus()&&argusFixedTestKey(name);return key?argusTestBonus(mount.querySelector('[data-nex-threat-test="'+key+'"]')?.value):npcSkillRows.find(r=>r.name===name)?.bonus??0;};
+ const argusEditorSkillBonus=name=>{const key=usesStandardTests()&&argusFixedTestKey(name);return key?argusTestBonus(mount.querySelector('[data-nex-threat-test="'+key+'"]')?.value):npcSkillRows.find(r=>r.name===name)?.bonus??0;};
  function refreshThreatTestDice(){
   const attrs=currentNpcAttributes();
   for(const [key,name] of THREAT_TESTS){
    const field=mount.querySelector('[data-nex-threat-test="'+key+'"]');if(!field)continue;
    let wrap=field.parentElement.querySelector('[data-threat-auto-test]');
    if(!wrap){wrap=document.createElement('span');wrap.dataset.threatAutoTest=key;wrap.style.cssText='display:flex;align-items:center;gap:5px;justify-content:flex-end;flex:0 0 auto';const dice=document.createElement('strong');const bonus=document.createElement('input');bonus.type='number';bonus.min='-99';bonus.max='99';bonus.step='1';bonus.style.cssText='width:58px!important;min-width:0!important;text-align:center;padding:6px!important';bonus.setAttribute('aria-label','Bônus de '+name);const icon=document.createElement('img');icon.src=NPC_D20_ICON;icon.alt='';icon.style.cssText='width:24px;height:26px;object-fit:contain';wrap.append(dice,bonus,icon);field.after(wrap);
-    bonus.addEventListener('input',()=>{if(!isArgus())return;const value=num(bonus.value,-99,99,0),dice=npcSkillDice({name},currentNpcAttributes());field.value=dice.count+'d20'+(value>=0?'+':'')+value;wrap.children[0].textContent=dice.count+'d20'+(value>=0?' +':'');refreshNpcAttackTestPreviews();});
+    bonus.addEventListener('input',()=>{if(!usesStandardTests())return;const value=num(bonus.value,-99,99,0),dice=npcSkillDice({name},currentNpcAttributes());field.value=dice.count+'d20'+(value>=0?'+':'')+value;wrap.children[0].textContent=dice.count+'d20'+(value>=0?' +':'');refreshNpcAttackTestPreviews();});
    }
-   field.hidden=isArgus();field.type=isArgus()?'hidden':'text';field.style.setProperty('display',isArgus()?'none':'block','important');wrap.hidden=!isArgus();wrap.style.setProperty('display',isArgus()?'flex':'none','important');field.parentElement.classList.toggle('argus-auto-test-line',isArgus());
-   if(!isArgus())continue;
+   // Keep legacy custom test expressions editable rather than overwriting them.
+   const raw=String(field.value||'').trim();
+   const auto=isArgus()||(usesStandardTests()&&field.dataset.standardTestMode!=='manual'&&/^(?:\d+d20)?\s*(?:[+-]?\s*\d+)?$/i.test(raw));
+   field.hidden=auto;field.type=auto?'hidden':'text';field.style.setProperty('display',auto?'none':'block','important');wrap.hidden=!auto;wrap.style.setProperty('display',auto?'flex':'none','important');field.parentElement.classList.toggle('argus-auto-test-line',auto);
+   if(!auto)continue;
    const bonus=argusTestBonus(field.value),dice=npcSkillDice({name},attrs),formula=dice.count+'d20'+(bonus>=0?'+':'')+bonus;
    wrap.children[0].textContent=dice.count+'d20'+(bonus>=0?' +':'');wrap.children[0].title=dice.keepLowest?'Usar o menor dado':'Usar o maior dado';wrap.children[1].value=bonus;field.value=formula;
   }
@@ -1427,7 +1432,7 @@
      ['test','Teste (perícia)'],['critical','Crítico'],['damage','Dano'],['damageType','Tipo do dano'],
      ['secondaryDamage','Dano secundário'],['secondaryType','Tipo do dano secundário'],['effect','Descrição']
    ]:[['name','Nome'],['action','Tipo de ação'],['test','Teste (opcional)'],['damage','Dano'],['secondaryDamage','Dano secundário'],['secondaryType','Tipo do dano secundário'],['range','Alcance'],['effect','Descrição']];
-   const abilityFields=npc?(isArgus()?[['name','Nome da habilidade'],['action','Ativação'],['test','Teste (opcional)'],['effectKind','Tipo de efeito'],['effectDice','Dados e bônus do efeito'],['effect','Descrição']]:[['name','Nome da habilidade'],['test','Teste (perícia)'],['effect','Descrição']]):[['name','Nome da habilidade'],['action','Ativação (opcional)'],['test','Rolagem (opcional)'],['effect','Descrição']];
+   const abilityFields=npc?(standardThreatUI()?[['name','Nome da habilidade'],['action','Ativação'],['test','Teste (opcional)'],['effectKind','Tipo de efeito'],['effectDice','Dados e bônus do efeito'],['effect','Descrição']]:[['name','Nome da habilidade'],['test','Teste (perícia)'],['effect','Descrição']]):[['name','Nome da habilidade'],['action','Ativação (opcional)'],['test','Rolagem (opcional)'],['effect','Descrição']];
    const fields=npc&&kind==='ability'?abilityFields:attackFields;
    const skillOptions=isArgus()?ARGUS_SKILLS:kind==='ability'?NPC_SKILLS:['Luta','Pontaria','Ocultismo'];
    const selectField=(k,options,current)=>'<select data-threat-key="'+k+'">'+
@@ -1461,13 +1466,13 @@
       (npc&&k==='test'?
         selectField('testSkill',['',...skillOptions,...(!isArgus()&&npcTestSkill&&!skillOptions.includes(npcTestSkill)?[npcTestSkill]:[])],npcTestSkill)+
         (npcTestPreview?'<small class="nex-hb-npc-test-preview" data-npc-attack-test-preview="'+i+'">'+esc(npcTestPreview)+'</small>':'<small class="nex-hb-npc-test-preview" data-npc-attack-test-preview="'+i+'" hidden></small>'):
-       isArgus()&&kind==='ability'&&k==='action'?selectField('action',['Passiva','Padrão','Movimento','Completa','Reação','Livre','Gatilho'],a.action||'Passiva'):
-       isArgus()&&k==='effectKind'?selectField(k,['Outro','Cura de PV','Dano','Bônus','Recuperar MANA'],a.effectKind||'Outro'):
+       standardThreatUI()&&kind==='ability'&&k==='action'?selectField('action',[...new Set(['Passiva','Padrão','Movimento','Completa','Reação','Livre','Gatilho',a.action].filter(Boolean))],a.action||'Passiva'):
+       standardThreatUI()&&k==='effectKind'?selectField(k,[...new Set(['Outro','Cura de PV','Dano','Bônus',...(isArgus()?['Recuperar MANA']:[]),a.effectKind].filter(Boolean))],a.effectKind||'Outro'):
        npc&&kind==='attack'&&k==='action'?
         selectField('action',['','Padrão','Movimento','Completa','Reação','Livre',...(a.action&&!['Padrão','Movimento','Completa','Reação','Livre'].includes(a.action)?[a.action]:[])],a.action||''):
        npc&&kind==='attack'&&k==='range'?
         selectField('range',['','Corpo a corpo','Pessoal','Toque','Curto','Médio','Longo','Extremo','Ilimitado',...(a.range&&!['Corpo a corpo','Pessoal','Toque','Curto','Médio','Longo','Extremo','Ilimitado'].includes(a.range)?[a.range]:[])],a.range||''):
-       isArgus()&&['damage','secondaryDamage','effectDice'].includes(k)?argusAttackDiceFields(k,a[k]):
+       standardThreatUI()&&['damage','secondaryDamage','effectDice'].includes(k)?argusAttackDiceFields(k,a[k]):
        k==='effect'?'<textarea data-threat-key="'+k+'" maxlength="1000" rows="3">'+esc(a[k]||'')+'</textarea>':
        k==='damageType'?selectField('damageType',isArgus()?ARGUS_DAMAGE:['Corte','Perfuração','Impacto','Balístico','Fogo','Frio','Eletricidade','Químico','Mental','Sangue','Morte','Conhecimento','Energia','Medo','Outros',...(a.damageType&&!['Corte','Perfuração','Impacto','Balístico','Fogo','Frio','Eletricidade','Químico','Mental','Sangue','Morte','Conhecimento','Energia','Medo','Outros'].includes(a.damageType)?[a.damageType]:[])],a.damageType||'Corte'):
        k==='secondaryType'?'<select data-threat-key="secondaryType" aria-label="Tipo do dano secundário">'+
@@ -1520,7 +1525,7 @@
   THREAT_ATTRS.forEach(([k])=>{mount.querySelector('[data-nex-threat-attr="'+k+'"]').value=data.attributes[k];});
   THREAT_NUMERIC.forEach(([k])=>{mount.querySelector('[data-nex-threat-number="'+k+'"]').value=data[k];});
   $('nexHbThreatPvAlias').value=data.pv;$('nexHbThreatPvMeasure').textContent=String(data.pv)+' PV';
-  THREAT_TESTS.forEach(([k])=>{mount.querySelector('[data-nex-threat-test="'+k+'"]').value=data[k];});
+  THREAT_TESTS.forEach(([k,name])=>{const field=mount.querySelector('[data-nex-threat-test="'+k+'"]');field.value=data[k];const raw=String(data[k]||'').trim(),match=raw.match(/^(\d+)d20/i);field.dataset.standardTestMode=(!raw||(/^(?:\d+d20)?\s*(?:[+-]?\s*\d+)?$/i.test(raw)&&(!match||Number(match[1])===npcSkillDice({name},data.attributes).count)))?'auto':'manual';});
   THREAT_TEXT.forEach(([k])=>{mount.querySelector('[data-nex-threat-text="'+k+'"]').value=data[k];});
   npcSkillRows=data.npcSkills.map(row=>({...row}));
   if(isArgus()){for(const [k,name] of THREAT_TESTS){const old=npcSkillRows.find(row=>row.name===name);if(old&&!String(data[k]||'').trim())mount.querySelector('[data-nex-threat-test="'+k+'"]').value=String(old.bonus);}npcSkillRows=npcSkillRows.filter(row=>!argusFixedTestKey(row.name));}
@@ -1537,7 +1542,7 @@
  });
  function updateArgusAttackDice(event){
   const group=event.target.closest('[data-argus-attack-dice]'),row=event.target.closest('[data-threat-row]');
-  if(!group||!row||!isArgus())return;
+  if(!group||!row||!standardThreatUI())return;
   const action=threatActions[Number(row.dataset.threatRow)];if(!action)return;
   const type=group.querySelector('[data-dice-type]').value,qty=num(group.querySelector('[data-dice-qty]').value,1,30,1),bonus=num(group.querySelector('[data-dice-bonus]').value,-999,999,0),custom=group.querySelector('[data-dice-custom]');
   const value=type==='custom'?custom.value:type==='fixed'?String(bonus):type?qty+'d'+type+(bonus>0?'+'+bonus:bonus<0?String(bonus):''):'';
@@ -1596,7 +1601,7 @@
    if(threatActions.length>=12){message('Limite de 12 habilidades e ataques para esta ficha.');return;}
    const kind=btn.dataset.npcAddKind;
    if(kind!=='ability'&&kind!=='attack')return;
-   threatActions.push({kind,name:kind==='ability'?'Nova habilidade':'Agredir',action:kind==='attack'?'Padrão':isArgus()?'Passiva':'',effectDice:'',effectKind:'Outro',subtitle:'',critical:'20',damageType:isArgus()?'Cortante':'Corte',test:'',testSkill:kind==='attack'?(isArgus()?'Artes Marciais':'Luta'):'',damage:'',secondaryDamage:'',secondaryType:'Normal',range:kind==='attack'?'Corpo a corpo':'',effect:''});
+   threatActions.push({kind,name:kind==='ability'?'Nova habilidade':'Agredir',action:kind==='attack'?'Padrão':standardThreatUI()?'Passiva':'',effectDice:'',effectKind:'Outro',subtitle:'',critical:'20',damageType:isArgus()?'Cortante':'Corte',test:'',testSkill:kind==='attack'?(isArgus()?'Artes Marciais':'Luta'):'',damage:'',secondaryDamage:'',secondaryType:'Normal',range:kind==='attack'?'Corpo a corpo':'',effect:''});
    openThreatActionIndex=standardThreatUI()?threatActions.length-1:null;openNpcAttackDescriptionIndex=null;renderThreatActions();return;
   }
   if(btn.hasAttribute('data-threat-delete')){
@@ -1638,13 +1643,14 @@
   const threatBg=THREAT_BG[t.element]||THREAT_BG.Medo;
   const block=(label,value)=>'<div class="nex-hb-threat-stat"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';
   const note=(label,value)=>value?'<section class="nex-hb-threat-info"><h4>'+esc(label)+'</h4><p>'+esc(value).replace(/\n/g,'<br>')+'</p></section>':'';
+  const staticTest=(label,v)=>'<div class="nex-hb-threat-skill-line"><span>'+esc(label)+'</span><strong>'+esc(v||'—')+'</strong></div>';
+  const statusGroup=(title,content)=>'<section class="nex-hb-threat-info d20x-standard-status-group" style="background:#191316;border:1px solid #51303a;border-radius:7px;padding:12px"><h4>'+esc(title)+'</h4>'+content+'</section>';
   const statPanel='<div class="nex-hb-threat-attribute-bar">'+THREAT_ATTRS.map(([k,label])=>block(k.toUpperCase(),t.attributes[k])).join('')+'</div>'+
     '<div class="nex-hb-threat-main-stats">'+block('Defesa',t.defense)+block('Deslocamento',t.deslocamento||'—')+block('PV máximos',t.pv)+'</div>'+
-    (item.type==='npc'?'':note('Presença perturbadora',t.presencaPerturbadora))+
+    (item.type==='npc'||isArgus()?'':statusGroup('Presença perturbadora','<p>'+esc(t.presencaPerturbadora||'—').replace(/\n/g,'<br>')+'</p>'))+
     (item.type==='npc'?'':(
-      '<h4>Testes de resistência</h4>'+[['Fortitude',t.fortitude],['Reflexos',t.reflexos],['Vontade',t.vontade]].map(([label,v])=>'<div class="nex-hb-threat-skill-line"><span>'+label+'</span><strong>'+esc(v)+'</strong></div>').join('')+
-      '<h4>Sentidos</h4>'+[['Percepção',t.percepcao],['Iniciativa',t.iniciativa]].map(([label,v])=>'<div class="nex-hb-threat-skill-line"><span>'+label+'</span><strong>'+esc(v)+'</strong></div>').join('')+
-      note('Sentidos especiais',t.sentidos)+note('Resistências',t.resistencias)+note('Imunidades',t.imunidades)+note('Vulnerabilidades',t.vulnerabilidades)
+      statusGroup('Testes de resistência',[['Fortitude',t.fortitude],['Reflexos',t.reflexos],['Vontade',t.vontade]].map(([label,v])=>staticTest(label,v)).join(''))+
+      statusGroup('Sentidos',[['Iniciativa',t.iniciativa],['Percepção',t.percepcao]].map(([label,v])=>staticTest(label,v)).join('')+note('Sentidos especiais',t.sentidos))+note('Resistências',t.resistencias)+note('Imunidades',t.imunidades)+note('Vulnerabilidades',t.vulnerabilidades)
     ));
   const npcSkillsPanel=(item.type==='npc'||isArgus()&&item.type==='ameaca')?
     '<h4>Perícias</h4>'+(t.npcSkills.length?t.npcSkills.map((row,index)=>{
@@ -1671,7 +1677,7 @@
   const npcTestFor=a=>{
    const name=a.testSkill;
    if(!name||!npcSkillsForSystem().includes(name))return null;
-   const key=isArgus()&&argusFixedTestKey(name);const skill=key?{name,bonus:argusTestBonus(t[key])}:t.npcSkills.find(row=>row.name===name)||{name,bonus:0};
+   const key=(isArgus()||item.type==='ameaca')&&argusFixedTestKey(name);const skill=key?{name,bonus:argusTestBonus(t[key])}:t.npcSkills.find(row=>row.name===name)||{name,bonus:0};
    const dice=npcSkillDice(skill,t.attributes);
    return {name,dice,bonus:skill.bonus,formula:dice.count+'d20'+(skill.bonus>=0?'+':'')+skill.bonus};
   };
@@ -1695,8 +1701,8 @@
      '<div class="nex-hb-npc-attack-title">HABILIDADE ◆ '+esc((a.name||'Nova habilidade').toUpperCase())+'</div>'+
      (test?'<div class="nex-hb-npc-attack-stats">'+test+'</div>':'')+
      (a.effect?'<p class="nex-hb-npc-ability-description">'+esc(a.effect).replace(/\n/g,'<br>')+'</p>':'')+
-     (isArgus()&&a.action?'<p>'+esc(a.action)+'</p>':'')+
-     (isArgus()&&a.effectDice?actionDiceButton(a.effectKind==='Outro'?'Rolar efeito':a.effectKind,a.effectDice,index,'effectDice'):(extractNpcDiceFormula(a.effect)?actionDiceButton('Rolar descrição',a.effect,index,'effect'):''))+
+     ((isArgus()||item.type==='ameaca')&&a.action?'<p>'+esc(a.action)+'</p>':'')+
+     ((isArgus()||item.type==='ameaca')&&a.effectDice?actionDiceButton(a.effectKind==='Outro'?'Rolar efeito':a.effectKind,a.effectDice,index,'effectDice'):(extractNpcDiceFormula(a.effect)?actionDiceButton('Rolar descrição',a.effect,index,'effect'):''))+
      '<p class="nex-hb-action-roll-result" role="status" aria-live="polite" hidden></p></div>';
   };
   const renderNpcAttack=(a,index)=>{
@@ -1778,7 +1784,7 @@
    const sheet=normalizeThreat(item);
    let formula='',rolled=null;
    if(field==='skillTest'){
-    const key=isArgus()&&argusFixedTestKey(action.testSkill);const skill=key?{name:action.testSkill,bonus:argusTestBonus(sheet[key])}:sheet.npcSkills.find(row=>row.name===action.testSkill)||(npcSkillsForSystem().includes(action.testSkill)?{name:action.testSkill,bonus:0}:null);
+    const key=(isArgus()||item.type==='ameaca')&&argusFixedTestKey(action.testSkill);const skill=key?{name:action.testSkill,bonus:argusTestBonus(sheet[key])}:sheet.npcSkills.find(row=>row.name===action.testSkill)||(npcSkillsForSystem().includes(action.testSkill)?{name:action.testSkill,bonus:0}:null);
     if(!skill)return;
     const dice=npcSkillDice(skill,sheet.attributes);
     const rolls=Array.from({length:dice.count},()=>1+Math.floor(Math.random()*20));
