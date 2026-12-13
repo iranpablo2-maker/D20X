@@ -7,8 +7,11 @@ import {getFirestore,doc,getDoc,writeBatch,updateDoc,serverTimestamp} from 'http
  const mount=document.getElementById('nex51AdvancedMount'),cfg=window.NEX_FIREBASE_CONFIG;
  if(!mount||!cfg)return;
  const app=getApps().find(x=>x.name==='[DEFAULT]')||initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
- const getItems=()=>window.NEX51?.readLibrary?.()||[];
- const link=id=>{const url=new URL(location.href);url.searchParams.set('hbShare',id);url.hash='';return url.href;};
+ const systems=window.D20XSystems?.names()||['Ordem Paranormal','Argus D20'];
+ const activeSystem=()=>systems.includes(mount.dataset.homebrewSystem)?mount.dataset.homebrewSystem:systems[0];
+ let shareSystem=systems[0];
+ const getItems=()=>window.NEX51?.readSystemLibrary?.(shareSystem)||[];
+ const link=id=>{const url=new URL('./index.html',location.href);url.searchParams.set('hbShare',id);url.hash='';return url.href;};
  const style=document.createElement('style');style.textContent='#nexHbShareAll{margin:8px 0 14px;padding:10px 13px;background:#69232e;color:#fff;border:1px solid #a94855;border-radius:7px;cursor:pointer}#nexHbShareDialog{width:min(94vw,650px);max-height:90vh;overflow:auto;background:#151116;color:#fff;border:1px solid #b34d5a;border-radius:11px;padding:18px}#nexHbShareDialog::backdrop{background:#000b}#nexHbShareDialog .hb-option{display:flex;gap:12px;padding:10px;border-bottom:1px solid #432c33}#nexHbShareDialog .hb-option small{display:block;color:#aaa}#nexHbShareDialog .hb-items{max-height:42vh;overflow:auto;border:1px solid #63414b;margin:10px 0;border-radius:5px}#nexHbShareDialog button{padding:9px 12px;border:1px solid #c55d6a;border-radius:6px;color:white;background:#862d3a;cursor:pointer}#nexHbShareDialog .hb-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}#nexHbShareDialog input[type=text]{width:100%;box-sizing:border-box;padding:10px;background:#0e0d10;color:white;border:1px solid #66414a}#nexHbShareDialog [hidden]{display:none!important}#nexHbShareStatus{color:#ffbfc7;min-height:20px}';
  style.textContent+='#nexHbShareDialog .hb-option{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important}#nexHbShareDialog .hb-option input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;display:inline-block!important;flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;margin:0!important;padding:0!important;accent-color:#b23848;transform:none!important;position:static!important}#nexHbShareDialog .hb-option div{flex:1;min-width:0}';
  document.head.append(style);
@@ -29,7 +32,7 @@ import {getFirestore,doc,getDoc,writeBatch,updateDoc,serverTimestamp} from 'http
   }
  }
  function beginCreate(ids){
-  mode='create';packet=null;currentShareId=null;
+  mode='create';packet=null;currentShareId=null;shareSystem=activeSystem();
   $('nexHbShareHeading').textContent=ids?'Compartilhar Homebrew':'Compartilhar vários Homebrews';
   $('nexHbShareExplain').hidden=false;
   $('nexHbShareExplain').textContent='Compartilhe apenas material próprio ou autorizado. Não inclua dados pessoais. Quem receber o link poderá copiar o conteúdo; desativá-lo não apaga cópias existentes.';
@@ -38,10 +41,10 @@ import {getFirestore,doc,getDoc,writeBatch,updateDoc,serverTimestamp} from 'http
   tell(items.length?'':'Não há Homebrews disponíveis.');modal.showModal();
  }
  function beginImport(id,data){
-  mode='import';currentShareId=id;packet=data;
+  mode='import';currentShareId=id;packet=data;shareSystem=data.system||systems[0];
   $('nexHbShareHeading').textContent='Homebrews compartilhados';
   $('nexHbShareExplain').hidden=false;
-  $('nexHbShareExplain').textContent='Selecione quais cópias deseja adicionar. Elas serão independentes do original.';
+  $('nexHbShareExplain').textContent='Selecione quais cópias deseja adicionar à biblioteca de '+shareSystem+'. Elas serão independentes do original.';
   present(data.items,false);
   if(data.format==='nex-hb-share-v1')tell('Link antigo: gere um novo compartilhamento para preservar a privacidade.');
   $('nexHbShareGenerate').hidden=true;$('nexHbShareImport').hidden=false;$('nexHbShareLinkBox').hidden=true;
@@ -57,6 +60,7 @@ import {getFirestore,doc,getDoc,writeBatch,updateDoc,serverTimestamp} from 'http
    if(!auth.currentUser){tell('Entre na sua conta D20X e reabra o link para consultar o Homebrew.');return;}
    const snap=await getDoc(doc(db,'sharedHomebrews',id));if(!snap.exists())throw Error('Link não encontrado');
    const data=snap.data();if(!data.active||!['nex-hb-share-v1','nex-hb-share-v2'].includes(data.format)||!Array.isArray(data.items)||data.items.length<1||data.items.length>20)throw Error('Link indisponível');
+   if(data.system&&!systems.includes(data.system))throw Error('Sistema indisponível');
    beginImport(id,data);
   }catch(e){tell('Não foi possível abrir o link: '+(e.code==='permission-denied'?'permissões do Firebase ainda não ativadas':e.message));}
  }
@@ -69,7 +73,7 @@ import {getFirestore,doc,getDoc,writeBatch,updateDoc,serverTimestamp} from 'http
   try{
    const batch=writeBatch(db);
    batch.set(doc(db,'sharedHomebrewOwners',id),{ownerUid:user.uid});
-   batch.set(doc(db,'sharedHomebrews',id),{format:'nex-hb-share-v2',active:true,items,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   batch.set(doc(db,'sharedHomebrews',id),{format:'nex-hb-share-v2',active:true,items,system:shareSystem,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
    await batch.commit();
    currentShareId=id;$('nexHbShareLink').value=link(id);$('nexHbShareLinkBox').hidden=false;tell('Link criado. As cópias poderão ser alteradas e compartilhadas novamente.');
   }catch(e){tell('Não foi possível gerar o link: '+(e.code==='permission-denied'?'as regras do Firebase precisam ser publicadas.':e.message));}
@@ -81,10 +85,11 @@ import {getFirestore,doc,getDoc,writeBatch,updateDoc,serverTimestamp} from 'http
   const ids=selected(),items=packet.items.filter(item=>ids.includes(item.id));
   if(!items.length)return tell('Selecione pelo menos um Homebrew.');
   try{
-   const result=window.NEX51.importHomebrews(items,currentShareId,'');
+   const result=window.NEX51.importHomebrews(items,currentShareId,'',shareSystem);
    tell('Importados: '+result.added+'. Já importados: '+result.skipped+'. Cada cópia pode ser editada e compartilhada.');
   }catch(e){tell('Falha ao importar: '+e.message);}
  }
+ const shareAll=document.createElement('button');shareAll.id='d20xNormalShareAll';shareAll.type='button';shareAll.textContent='Compartilhar Homebrews';shareAll.style.cssText='margin:8px 0;padding:8px 12px;background:#a92837;color:white;border:0;border-radius:4px;cursor:pointer';mount.before(shareAll);shareAll.onclick=()=>beginCreate();
  document.addEventListener('click',e=>{const btn=e.target.closest('button[data-nex52-share]');if(btn){e.preventDefault();beginCreate([btn.dataset.nex52Share]);}});
  $('nexHbShareGenerate').onclick=generate;$('nexHbShareImport').onclick=importItems;$('nexHbShareClose').onclick=()=>modal.close();
  $('nexHbShareCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('nexHbShareLink').value);tell('Link copiado.');}catch{tell('Copie o link do campo acima.');}};
