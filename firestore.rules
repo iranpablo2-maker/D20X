@@ -231,6 +231,21 @@ service cloud.firestore {
       }
       // Fichas ocultas ficam em uma coleção separada e nunca são legíveis
       // pelos jogadores, mesmo com o ID ou a URL direta da ficha.
+      // Homebrews explicitly shared by the GM with approved campaign members.
+      match /homebrews/{hbId} {
+        allow get, list: if nexInCampaign(cid);
+        allow create, update: if nexGM(cid)
+          && request.resource.data.keys().hasOnly(['system','payload','name','type','updatedAt'])
+          && request.resource.data.system == get(/databases/$(database)/documents/campaigns/$(cid)).data.get('system','Ordem Paranormal')
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 450000
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 200
+          && request.resource.data.type is string
+          && request.resource.data.type.size() <= 60
+          && request.resource.data.updatedAt is timestamp;
+        allow delete: if nexGM(cid);
+      }
       match /privateSheets/{sheetId} {
         allow get, list, create, update, delete: if nexGM(cid);
       }
