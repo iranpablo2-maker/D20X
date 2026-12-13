@@ -4,7 +4,7 @@
 const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
 function base64url(text){const bytes=Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-text.length%4)%4)),c=>c.charCodeAt(0));return bytes;}
 function decode(text){return JSON.parse(new TextDecoder().decode(base64url(text)));}
-async function verifyFirebase(request,env){
+export async function verifyFirebase(request,env){
  const authorization=request.headers.get('Authorization')||'',jwt=authorization.startsWith('Bearer ')?authorization.slice(7):'';
  const parts=jwt.split('.');if(parts.length!==3)throw Error('Login obrigatório.');
  const header=decode(parts[0]),payload=decode(parts[1]);

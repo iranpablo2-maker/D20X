@@ -7,7 +7,7 @@
  const activeSystem=()=>systems.includes(mount.dataset.homebrewSystem)?mount.dataset.homebrewSystem:systems[0];
  let shareSystem=systems[0];
  const getItems=()=>window.NEX51?.readSystemLibrary?.(shareSystem)||[];
- const link=payload=>{const url=new URL('./index.html',location.href);url.hash='hb='+payload;return url.href;};
+ const link=payload=>{const url=new URL('/index.html',location.origin);url.hash='hb='+payload;return url.href;};
  const encode=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
  const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  async function unpack(payload){
@@ -43,7 +43,7 @@
   mode='create';packet=null;currentShareId=null;shareSystem=activeSystem();
   $('nexHbShareHeading').textContent=ids?'Compartilhar Homebrew':'Compartilhar vários Homebrews';
   $('nexHbShareExplain').hidden=false;
-  $('nexHbShareExplain').textContent='Compartilhe apenas material próprio ou autorizado. Não inclua dados pessoais. Quem receber o link poderá copiar o conteúdo. O link não expira e não pode ser desativado.';
+  $('nexHbShareExplain').textContent='Compartilhe apenas material próprio ou autorizado. Não inclua dados pessoais. Quem receber o link poderá copiar o conteúdo. O link não expira e não pode ser desativado. Para gerar um link curto, entre na conta D20X; o conteúdo compartilhado será armazenado no Cloudflare D1. Sem login, o link completo continua disponível.';
   const items=getItems().filter(item=>!ids||ids.includes(item.id));present(items,!!ids);
   $('nexHbShareGenerate').hidden=false;$('nexHbShareImport').hidden=true;$('nexHbShareLinkBox').hidden=true;
   tell(items.length?'':'Não há Homebrews disponíveis.');modal.showModal();
@@ -76,9 +76,22 @@
    if(bytes.length>2000000)throw Error('Pacote grande demais.');
    let payload='z.'+encode(bytes);
    if(typeof CompressionStream==='function'){const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());const packed='g.'+encode(compressed);if(packed.length<payload.length)payload=packed;}
-   const url=link(payload);
-   if(url.length>120000)throw Error('Link grande demais. Selecione menos itens ou use imagens menores ou URLs de imagens.');
-   $('nexHbShareLink').value=url;$('nexHbShareLinkBox').hidden=false;tell('Link criado sem armazenar o compartilhamento no Firebase. Links longos podem não funcionar em alguns aplicativos.');
+   if(payload.length>120000)throw Error('Pacote grande demais. Selecione menos itens ou use imagens menores.');
+   let url=link(payload),notice='Entre na conta D20X para criar links curtos. Link completo criado.';
+   const user=window.NEX_ACCOUNT_USER;
+   if(user&&typeof user.getIdToken==='function'){
+    try{
+     const token=await user.getIdToken();
+     const res=await fetch('/api/d20x-share',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'text/plain;charset=UTF-8'},body:payload});
+     if(!res.ok)throw Error('HTTP '+res.status);
+     const result=await res.json();
+     if(!/^[A-Za-z0-9_-]{8}$/.test(result.code))throw Error('Código inválido.');
+     url=new URL('/s/'+result.code,location.origin).href;
+     notice='Link curto criado. Qualquer pessoa com o endereço pode importar uma cópia.';
+    }catch{notice='O serviço de links curtos está indisponível. Link completo criado como alternativa.';}
+   }
+   if(url.length>120000)throw Error('Link completo grande demais. Selecione menos itens ou use imagens menores.');
+   $('nexHbShareLink').value=url;$('nexHbShareLinkBox').hidden=false;tell(notice);
   }catch(e){tell(e.message);}finally{$('nexHbShareGenerate').disabled=false;}
  }
  async function importItems(){
@@ -95,8 +108,26 @@
  document.addEventListener('click',e=>{const btn=e.target.closest('button[data-nex52-share]');if(btn){e.preventDefault();beginCreate([btn.dataset.nex52Share]);}});
  $('nexHbShareGenerate').onclick=generate;$('nexHbShareImport').onclick=importItems;$('nexHbShareClose').onclick=()=>modal.close();
  $('nexHbShareCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('nexHbShareLink').value);tell('Link copiado.');}catch{tell('Copie o link do campo acima.');}};
+ const shortCode=location.pathname.match(/^\/s\/([A-Za-z0-9_-]{8})\/?$/)?.[1];
  const incoming=location.hash.startsWith('#hb=')?location.hash.slice(4):'';
- if(incoming){
+ if(shortCode){
+  $('nexHbShareHeading').textContent='Homebrews compartilhados';
+  $('nexHbShareExplain').textContent='Carregando compartilhamento…';
+  $('nexHbShareGenerate').hidden=true;$('nexHbShareImport').hidden=true;
+  if(!modal.open)modal.showModal();
+  modal.addEventListener('close',()=>{if(location.pathname.startsWith('/s/'))history.replaceState(history.state,'','/');},{once:true});
+  (async()=>{
+   try{
+    const res=await fetch('/api/d20x-share?code='+encodeURIComponent(shortCode),{cache:'no-store'});
+    if(!res.ok)throw Error(res.status===404?'Compartilhamento não encontrado.':'Serviço de compartilhamento indisponível.');
+    const data=await res.json();
+    if(typeof data.payload!=='string')throw Error('Link inválido.');
+    if(!modal.open)return;
+    await openIncoming(data.payload);
+   }catch(e){if(!modal.open)return;$('nexHbShareHeading').textContent='Link indisponível';$('nexHbShareExplain').textContent='Não foi possível abrir este compartilhamento.';tell(e.message);}
+  })();
+ }
+ else if(incoming){
   const url=new URL(location.href);url.hash='';url.searchParams.delete('hbShare');
   history.replaceState(history.state,'',url.pathname+url.search);
   openIncoming(incoming);
