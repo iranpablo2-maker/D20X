@@ -96,6 +96,10 @@
  $('nexHbShareGenerate').onclick=generate;$('nexHbShareImport').onclick=importItems;$('nexHbShareClose').onclick=()=>modal.close();
  $('nexHbShareCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('nexHbShareLink').value);tell('Link copiado.');}catch{tell('Copie o link do campo acima.');}};
  const incoming=location.hash.startsWith('#hb=')?location.hash.slice(4):'';
- if(incoming)openIncoming(incoming);
+ if(incoming){
+  const url=new URL(location.href);url.hash='';url.searchParams.delete('hbShare');
+  history.replaceState(history.state,'',url.pathname+url.search);
+  openIncoming(incoming);
+ }
  else if(new URL(location.href).searchParams.has('hbShare')){ $('nexHbShareHeading').textContent='Link antigo';$('nexHbShareExplain').textContent='Este link usava o Firebase. Peça ao criador um novo link.';$('nexHbShareGenerate').hidden=true;$('nexHbShareImport').hidden=true;modal.showModal();}
 })();
