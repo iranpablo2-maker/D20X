@@ -2487,9 +2487,10 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
  }
 
  window.NEX51={renderLibrary,renderSheet,setLibrarySystem,readLibrary:()=>read(SYSTEMS[0]),readSystemLibrary:system=>read(system),
-  importHomebrews:(items,shareId,authorUid)=>{
+  importHomebrews:(items,shareId,authorUid,system=SYSTEMS[0])=>{
+   if(!SYSTEMS.includes(system))throw Error('Sistema inválido');
    if(!Array.isArray(items)||!items.length||items.length>20||typeof shareId!=='string')throw Error('Pacote inválido');
-   const current=read(SYSTEMS[0]),next=current.slice(),deleted=readDeletedIds(SYSTEMS[0]),added=[];
+   const current=read(system),next=current.slice(),deleted=readDeletedIds(system),added=[];
    for(const incoming of items){
     if(!incoming||!valid(incoming))throw Error('Homebrew compartilhado inválido');
     if(current.some(x=>x.originShareId===shareId&&x.originItemId===incoming.id))continue;
@@ -2499,7 +2500,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
     next.push(copy);added.push(copy);
    }
    if(added.length){
-    write(next,SYSTEMS[0]);
+    write(next,system);
     renderLibrary();
     document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));
     window.dispatchEvent(new Event('nex-auto-local-change'));
