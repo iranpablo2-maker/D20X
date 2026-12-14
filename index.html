@@ -7372,9 +7372,9 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    for(const group of list.querySelectorAll('.d20x-multi-ability-group'))group.hidden=![...group.querySelectorAll('[data-nex-ability-id]')].some(card=>!card.hidden);
    let empty=list.querySelector('.d20x-ability-filter-empty');if(!empty){empty=document.createElement('div');empty.className='nexv16-empty d20x-ability-filter-empty';empty.textContent='Nenhuma habilidade nesta categoria.';list.append(empty);}
    empty.textContent='Nenhuma habilidade nesta categoria.';
-   empty.hidden=['all','intention','age'].includes(d20xAbilityFilter)||cards.some(card=>!card.hidden);
+   empty.hidden=['all','age'].includes(d20xAbilityFilter)||cards.some(card=>!card.hidden);
    const agePanel=document.getElementById('d20xAgeDescription');if(agePanel)agePanel.hidden=!ageEnabled||d20xAbilityFilter!=='age';
-   const originalEmpty=list.querySelector('.nexv16-empty:not(.d20x-ability-filter-empty)');if(originalEmpty)originalEmpty.hidden=d20xAbilityFilter!=='all';
+   const originalEmpty=list.querySelector('.nexv16-empty:not(.d20x-ability-filter-empty)');if(originalEmpty)originalEmpty.hidden=d20xAbilityFilter!=='all'||cards.some(card=>!card.hidden);
    const intention=document.getElementById('d20xIntentionSection');if(intention)intention.hidden=!intentionEnabled||!['all','intention'].includes(d20xAbilityFilter);
  }
  $id('d20xAbilityFilters')?.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-ability-filter]');if(!b)return;d20xAbilityFilterOwner=state;d20xAbilityFilter=b.dataset.d20xAbilityFilter;d20xApplyAbilityFilter();});
@@ -9389,7 +9389,9 @@ const PARANORMAL=[
   get('n215SubTabs').hidden=false;
   get('n215Search').placeholder='⌕ Buscar habilidade...';
   get('n215Search').value=filter;
-  get('n215MainTabs').innerHTML=CATEGORIES.map(c=>`<button type="button" class="n215-main-tab ${c===category?'selected':''}" data-n215-cat="${escape(c)}">${escape(c)}</button>`).join('');
+  const intentionApi=window.D20XIntentionCatalog;const visibleCategories=[...CATEGORIES,...(intentionApi?.enabled()?['Intenção']:[])];if(!visibleCategories.includes(category))category=visibleCategories[0];
+  get('n215MainTabs').innerHTML=visibleCategories.map(c=>`<button type="button" class="n215-main-tab ${c===category?'selected':''}" data-n215-cat="${escape(c)}">${escape(c)}</button>`).join('');
+  if(category==='Intenção'){get('n215SubTabs').hidden=true;const defs=intentionApi.list().filter(d=>!filter||(d.name+' '+d.description+' '+d.intention.trigger).toLocaleLowerCase('pt-BR').includes(filter));get('n215Meta').textContent=defs.length+' resultado(s) · Intenção';get('n215List').innerHTML=defs.length?defs.map(d=>`<article class="n215-row"><div class="n215-row-main"><details><summary><span>${escape(d.name)}<small class="n215-source">Intenção</small></span></summary><div class="n215-description">${escape(d.description)}<p>Gatilho: ${escape(d.intention.trigger)}</p></div></details><button type="button" class="n215-add" data-n215-intention-add="${escape(d.id)}" ${intentionApi.owned(d)?'disabled':''}>${intentionApi.owned(d)?'✓':'+'}</button></div></article>`).join(''):'<p class="n215-empty">Nenhum poder de intenção disponível na biblioteca.</p>';return;}
   const allowed=branches();if(!allowed.includes(sub))sub=allowed[0];
   get('n215SubTabs').innerHTML=allowed.map(c=>`<button type="button" class="n215-sub-tab ${c===sub?'selected':''}" data-n215-sub="${escape(c)}">${escape(c)}</button>`).join('');
   const records=catalogue().filter(x=>x.cat===category&&(x.branch===sub||(category==='Origens'&&sub==='Todas as origens'&&x.key.startsWith('origin:')))&&(!filter||(x.name+' '+x.detail+' '+x.source).toLocaleLowerCase('pt-BR').includes(filter)));
@@ -9428,7 +9430,7 @@ const PARANORMAL=[
   }
  }
  function open(next='all'){
-  ensure();lastFocus=document.activeElement;mode=next;category=CATEGORIES.includes(state.class)?state.class:'Combatente';homebrewCategory=CATEGORIES.includes(state.class)?state.class:'Poderes Gerais';sub='';filter='';homebrewFilter='';get('n215Search').value='';
+  ensure();lastFocus=document.activeElement;mode=next;category=window.D20XIntentionCatalog?.enabled()&&document.querySelector('[data-d20x-ability-filter="intention"][aria-pressed="true"]')?'Intenção':CATEGORIES.includes(state.class)?state.class:'Combatente';homebrewCategory=CATEGORIES.includes(state.class)?state.class:'Poderes Gerais';sub='';filter='';homebrewFilter='';get('n215Search').value='';
   cachedCatalogue=null;
   overlay.hidden=false;document.body.style.overflow='hidden';redraw();get('n215Close').focus();
  }
@@ -9447,6 +9449,7 @@ const PARANORMAL=[
   if(button.dataset.n215HomebrewCat){homebrewCategory=button.dataset.n215HomebrewCat;redraw();return;}
   if(button.dataset.n215Cat){category=button.dataset.n215Cat;sub='';redraw();return;}
   if(button.dataset.n215Sub){sub=button.dataset.n215Sub;redraw();return;}
+  if(button.dataset.n215IntentionAdd){const api=window.D20XIntentionCatalog;const def=api?.list().find(d=>String(d.id)===button.dataset.n215IntentionAdd);if(def&&api.add(def))redraw();return;}
   if(button.dataset.n215AddHomebrew){
    const d=homebrewCatalogue().find(x=>x.key===button.dataset.n215AddHomebrew);
    if(!d||homebrewEligibility(d)||homebrewOwned(d))return;
@@ -11702,5 +11705,5 @@ window.addEventListener('popstate',()=>{
 const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 })();
 </script>
-<script src="/d20x-intention.js?v=20261214intention2"></script>
+<script src="/d20x-intention.js?v=20261214intention3"></script>
 </body></html>
