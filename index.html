@@ -3110,7 +3110,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #d20xAttrArtDialog #d20xSettingsRules>.d20x-age-panel{padding-top:0;margin-top:-5px}
 #d20xAttrArtDialog #d20xSettingsRules>section:first-child{border-bottom:0;margin-bottom:0;padding-bottom:10px}
 </style>
-</head><body>
+<style>#d20xOtherFormBar[hidden],#d20xOtherFormBar [hidden]{display:none!important}#d20xOtherFormBar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 0;margin:4px 0 10px;border-bottom:1px solid #393139}#d20xOtherFormBar strong{font-size:12px;color:#ddd;margin-right:auto}#d20xOtherFormBar button{background:#a92837!important;color:white!important;border:1px solid #a92837!important;font-size:11px;padding:6px 9px;border-radius:4px}</style></head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261206perseverante"></script>
 <script src="d20x-arquivos-secretos.js?v=20261208blaster1"></script>
@@ -4075,7 +4075,8 @@ function nexRitualAdjustMaxSan(resourceMax){
  }
  return d20xAgeResource(adjusted);
 }
-function maxValues(){if(int(state.nex)===0){return nexRitualAdjustMaxSan({pv:Math.max(0,8+int(state.attributes.vig)),pe:Math.max(0,1+int(state.attributes.pre)),san:8,bonus:0,peLimit:1});}const level=LEVELS.indexOf(int(state.nex,5));const steps=Math.max(0,level-1);const bonus=state.origin==='Ex-Militar'?level:0;const vig=nexB150Attribute('vig'),pre=nexB150Attribute(nexB150PeAttr()||(nexOfficialPassiveBonuses().rational?'int':'pre'));const rules=CLASS_RULES[state.class];if(rules&&state.autoRules!==false){return nexRitualAdjustMaxSan({pv:Math.max(0,rules.pv+vig+steps*(rules.pvStep+vig)+bonus+(state.class==='Combatente'&&nexHasSheetPower('Vitalidade Sofrida')?4+2*steps:0)),pe:Math.max(0,rules.pe+pre+steps*(rules.peStep+pre)),san:Math.max(0,rules.san+steps*rules.sanStep-(state.origin==='Cultista Arrependido'?Math.ceil(rules.san/2):0)),bonus,peLimit:level});}return nexRitualAdjustMaxSan({pv:Math.max(0,int(state.basePv)+steps*int(state.pvStep)+bonus),pe:Math.max(0,int(state.basePe)+steps*int(state.peStep)),san:Math.max(0,int(state.baseSan)+steps*int(state.sanStep)-(state.origin==='Cultista Arrependido'?Math.ceil(int(state.baseSan)/2):0)),bonus,peLimit:level});}
+function maxValues(){const m=d20xOtherFormBaseMaxValues();if(state.d20xOtherForm?.active){m.pv+=20;m.pe+=10;}return m;}
+function d20xOtherFormBaseMaxValues(){if(int(state.nex)===0){return nexRitualAdjustMaxSan({pv:Math.max(0,8+int(state.attributes.vig)),pe:Math.max(0,1+int(state.attributes.pre)),san:8,bonus:0,peLimit:1});}const level=LEVELS.indexOf(int(state.nex,5));const steps=Math.max(0,level-1);const bonus=state.origin==='Ex-Militar'?level:0;const vig=nexB150Attribute('vig'),pre=nexB150Attribute(nexB150PeAttr()||(nexOfficialPassiveBonuses().rational?'int':'pre'));const rules=CLASS_RULES[state.class];if(rules&&state.autoRules!==false){return nexRitualAdjustMaxSan({pv:Math.max(0,rules.pv+vig+steps*(rules.pvStep+vig)+bonus+(state.class==='Combatente'&&nexHasSheetPower('Vitalidade Sofrida')?4+2*steps:0)),pe:Math.max(0,rules.pe+pre+steps*(rules.peStep+pre)),san:Math.max(0,rules.san+steps*rules.sanStep-(state.origin==='Cultista Arrependido'?Math.ceil(rules.san/2):0)),bonus,peLimit:level});}return nexRitualAdjustMaxSan({pv:Math.max(0,int(state.basePv)+steps*int(state.pvStep)+bonus),pe:Math.max(0,int(state.basePe)+steps*int(state.peStep)),san:Math.max(0,int(state.baseSan)+steps*int(state.sanStep)-(state.origin==='Cultista Arrependido'?Math.ceil(int(state.baseSan)/2):0)),bonus,peLimit:level});}
 function d20xAbilityResourceText(value,pd){
  const original=String(value??'');if(!pd)return original;
  return original.replace(/\bPontos? de Esforço\b/gi,m=>/^pontos\b/i.test(m)?(m[0]==='P'?'Pontos de Determinação':'pontos de determinação'):(m[0]==='P'?'Ponto de Determinação':'ponto de determinação')).replace(/\bPE\b/g,'PD');
@@ -4103,7 +4104,7 @@ function save(show=false){d20xResetAbandonedDrone();try{localStorage.setItem(KEY
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function nexItemBonuses(){return window.NEX_ITEM_MODS?.equippedBonuses?.(state.items)||{defense:0,presence:0,damageReduction:0,skills:{}};}
-function nexTotalSheetDefense(maxPv){return Math.max(0,d20xDroneDefense()+d20xAllyBonusRows('defense').reduce((sum,e)=>sum+e[1],0)+d20xConditionDefense()+10+(d20xAgeActive()&&d20xAgeProfile().child?2:0)+nexB150Attribute('agi')+int(state.defenseBonus)+nexItemBonuses().defense+(nexHomebrewBonuses().defesa||0)+nexOfficialPassiveBonuses().defensiveReflexes+nexOfficialPassiveBonuses().precognition+nexOfficialPassiveBonuses().originDefense+nexLightProtectionBonus()+nexSceneTacticalBonus()+nexRitualDefenseBonus()+nexB100Defense()+(nexHasSheetPower('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaDefense?5:0)+(nexOfficialInquebravelActive(maxPv)?5:0)+Math.max(0,int(state.protectionDefense)));}
+function nexTotalSheetDefense(maxPv){return Math.max(0,(state.d20xOtherForm?.active?10:0)+d20xDroneDefense()+d20xAllyBonusRows('defense').reduce((sum,e)=>sum+e[1],0)+d20xConditionDefense()+10+(d20xAgeActive()&&d20xAgeProfile().child?2:0)+nexB150Attribute('agi')+int(state.defenseBonus)+nexItemBonuses().defense+(nexHomebrewBonuses().defesa||0)+nexOfficialPassiveBonuses().defensiveReflexes+nexOfficialPassiveBonuses().precognition+nexOfficialPassiveBonuses().originDefense+nexLightProtectionBonus()+nexSceneTacticalBonus()+nexRitualDefenseBonus()+nexB100Defense()+(nexHasSheetPower('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaDefense?5:0)+(nexOfficialInquebravelActive(maxPv)?5:0)+Math.max(0,int(state.protectionDefense)));}
 function renderStats(){d20xResetAbandonedDrone();const m=maxValues();for(const key of ['pv','pe','san']){let field=key==='san'?'sanCurrent':key+'Current';const v=clamp(int(state[field]),0,m[key]);state[field]=v;$(key+'NowText').textContent=v;$(key+'MaxText').textContent=m[key];$(key+'Bar').style.width=(m[key]?100*v/m[key]:0)+'%';const resourceBox=$(field)?.closest('.n193-resource-bar');if(resourceBox)resourceBox.style.setProperty('--nex-resource-fill',(m[key]?100*v/m[key]:0)+'%');const inp=$(field);if(document.activeElement!==inp)inp.value=v;inp.max=m[key];} const peLimit=$('peLimit'); if(peLimit) peLimit.textContent=m.peLimit; const peNotice=$('peTurnNoticeValue');if(peNotice){const base=m.peLimit;const universitario=state.origin==='Universitário';const actionBonus=nexOfficialActionPeBonus();const displayed=base+(universitario?1:0)+actionBonus;peNotice.textContent=String(displayed);const detail=$('peTurnNoticeDetail');if(detail)detail.textContent='NEX '+state.nex+'%: '+base+' PE base'+(universitario?' + 1 PE da origem Universitário':'')+(actionBonus?' + '+actionBonus+' PE de Encarar a Morte em cena de ação':'')+'.';} $('defense').value=nexTotalSheetDefense(m.pv); $('defense').title='Inclui +'+nexItemBonuses().defense+' de itens equipados'; $('attributeBudget').textContent='Pontos distribuídos: '+(Object.values(state.attributes).reduce((a,b)=>a+int(b),0)-5)+' / 4 (NEX inicial)'; const rulesStatus=$('rulesStatus'); if(rulesStatus) rulesStatus.textContent=int(state.nex)===0?'Regra opcional: Mundano (NEX 0%)':state.autoRules===false?'Regras personalizadas':'Regras do livro v1.3'; const od=$('originDescription'); if(od) od.innerHTML=state.origin==='Ex-Militar'?'<strong>Veterano de Combate.</strong> Você recebe +1 ponto de vida (PV) para cada 5% de NEX. Além disso, seus ataques causam +2 pontos de dano.<br><br><span class="muted">Bônus atual: +'+m.bonus+' PV máximos e +2 de dano.</span>':'<strong>Origem personalizada.</strong> Nenhum bônus automático configurado para esta origem. Use os campos de regras para ajustar sua ficha.';}
 
 function renderAttributes(){
@@ -11717,5 +11718,30 @@ window.addEventListener('popstate',()=>{
 const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 })();
 </script>
-<script src="/d20x-intention.js?v=20261214intention4"></script>
+<script src="/d20x-intention.js?v=20261214intention4"></script><script id="d20x-other-form">
+(()=>{
+ const rule=document.getElementById('d20xIntentionRule'),identity=document.querySelector('#sheetScreen .nex216-identity');if(!rule||!identity)return;
+ const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+ const keys=['name','photo','attributes','skills','attacks','powers','rituals','resistances','proficiencies','defenseBonus','speed','nexAutoChoices','nexAutoEnhancements'];
+ const snapshot=()=>{const data={};for(const k of keys)data[k]=clone(state[k]);data.abilities=clone(state.n16?.abilities||[]);return data;};
+ function restore(data){for(const k of keys){if(data[k]===undefined)delete state[k];else state[k]=clone(data[k]);}state.n16=state.n16||{};state.n16.abilities=clone(data.abilities||[]);}
+ const config=()=>state.d20xOtherForm||(state.d20xOtherForm={enabled:false,active:false});
+ const active=()=>state.d20xOtherForm?.active===true;
+ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+ const button=(label,fn)=>{const b=el('button','btn sm',label);b.type='button';b.onclick=fn;return b;};
+ const label=el('label','d20x-rest-check');const checkbox=el('input');checkbox.type='checkbox';label.append(checkbox,el('span','','Outra Forma'));rule.append(label);
+ const bar=el('div');bar.id='d20xOtherFormBar';bar.hidden=true;const badge=el('strong','','Forma Original');
+ const switcher=button('Ativar Outra Forma',()=>switchForm(!active()));const sustain=button('Sustentar · 2 SAN',()=>{if(!active()||window.NEX_SHARED_PREVIEW_RENDERING)return;if(Number(state.sanCurrent)<2){toast('SAN insuficiente.');return;}state.sanCurrent-=2;renderStats();save();});
+ bar.append(badge,sustain,switcher);identity.after(bar);
+ function refresh(){const f=state.d20xOtherForm;checkbox.checked=!!f?.enabled;bar.hidden=!f?.enabled;badge.textContent=active()?'Outra Forma':'Forma Original';switcher.textContent=active()?'Voltar à Forma Original':'Ativar Outra Forma · 6 SAN';sustain.hidden=!active();switcher.disabled=!!window.NEX_SHARED_PREVIEW_RENDERING;sustain.disabled=!!window.NEX_SHARED_PREVIEW_RENDERING;}
+ function redraw(){renderFields();if(typeof nex12RenderRitualList==='function')nex12RenderRitualList();if(typeof nex12UpdateTabVisibility==='function')nex12UpdateTabVisibility();if(window.NEX51?.renderSheet)window.NEX51.renderSheet();renderStats();save();refresh();}
+ function switchForm(next){if(window.NEX_SHARED_PREVIEW_RENDERING)return;const f=config();if(next===active()||next&&!f.enabled)return;
+ if(next){if(Number(state.sanCurrent)<6){toast('SAN insuficiente.');return;}f.original=snapshot();if(!f.other)f.other=clone(f.original);restore(f.other);f.active=true;state.sanCurrent-=6;state.pvCurrent=Number(state.pvCurrent||0)+20;state.peCurrent=Number(state.peCurrent||0)+10;}
+ else{if(!f.original){toast('Forma original indisponível.');return;}f.other=snapshot();restore(f.original);f.active=false;state.pvCurrent=Math.max(0,Number(state.pvCurrent||0)-20);state.peCurrent=Math.max(0,Number(state.peCurrent||0)-10);if(state.pvCurrent===0)toast('PV zerados: personagem morrendo.');}
+ redraw();}
+ checkbox.onchange=()=>{if(window.NEX_SHARED_PREVIEW_RENDERING){refresh();return;}const f=config();if(!checkbox.checked&&active())switchForm(false);f.enabled=checkbox.checked;save();refresh();};
+ const oldStats=renderStats;renderStats=function(...args){const result=oldStats.apply(this,args);refresh();return result;};
+ refresh();
+})();
+</script>
 </body></html>
