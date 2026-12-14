@@ -14,6 +14,7 @@
  #d20xIntentionRule input{appearance:auto!important;accent-color:#a92837;width:17px!important;height:17px!important;flex:0 0 17px!important}
  .d20x-intention-head,.d20x-intention-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
  .d20x-intention-head{justify-content:space-between}
+ .d20x-intention-actions{width:100%;justify-content:flex-start!important}
  .d20x-intention-head h3{margin:0;font-size:15px;color:#fff}
  .d20x-intention-btn{background:#a92837!important;color:#fff!important;border:1px solid #a92837!important;border-radius:4px!important;padding:6px 10px!important;font-size:12px!important;cursor:pointer}
  .d20x-intention-btn:disabled{opacity:.55;cursor:default}
@@ -74,13 +75,14 @@
    detail.append(el('p','','Progresso: '+progress+'/'+target));
    const bar=el('div','d20x-intention-progress'),fill=el('span');fill.style.width=(progress/target*100)+'%';bar.append(fill);detail.append(bar);
    const actions=el('div','d20x-intention-actions');
-   const minus=button('−',()=>updateEntry(item.id,x=>({...x,progress:Math.max(0,progress-1)})));minus.disabled=active||progress===0;
    const plus=button('+ Gatilho',()=>updateEntry(item.id,x=>({...x,progress:Math.min(target,progress+1)})));plus.disabled=active||progress>=target;
-   const instant=meta.mode==='instant';const activate=button(instant?'Usar':active?'Desativar':'Ativar',()=>updateEntry(item.id,x=>instant?({...x,active:false,progress:0}):({...x,active:!active,progress:active?0:progress})));activate.disabled=!active&&progress<target;
-   actions.append(minus,plus,activate);if(def.id==='official-intention:filho-da-dor'&&active){detail.append(el('p','hint','RD 25 e perda de 5 PV por turno: aplique manualmente.'));}
+   actions.append(plus);
+   if(meta.mode!=='instant'){const activate=button(active?'Desativar':'Ativar',()=>updateEntry(item.id,x=>({...x,active:!active,progress:active?0:progress})));activate.disabled=!active&&progress<target;actions.append(activate);}
+   if(def.id==='official-intention:filho-da-dor'&&active)detail.append(el('p','hint','RD 25 e perda de 5 PV por turno: aplique manualmente.'));
    const cost=clamp(meta.sustain,0,99);
    if(cost){const sustain=button('Sustentar · '+cost+' PE',()=>{if(!editable()||!active||Number(state.peCurrent)<cost)return;state.peCurrent=Number(state.peCurrent)-cost;saveRender();});sustain.disabled=!active||Number(state.peCurrent)<cost;actions.append(sustain);}
-   actions.append(button('↻ Resetar',()=>updateEntry(item.id,x=>({...x,active:false,progress:0}))),button('Remover',()=>{if(!editable())return;state.d20xIntentions=entries().filter(x=>x.id!==item.id);saveRender();}));
+   actions.append(button('↻ Resetar',()=>updateEntry(item.id,x=>({...x,active:false,progress:0}))));
+   const remove=button('Remover',()=>{if(!editable())return;state.d20xIntentions=entries().filter(x=>x.id!==item.id);saveRender();});remove.style.setProperty('margin-left','auto','important');actions.append(remove);
    detail.append(actions);list.append(card);
   }
   if(typeof d20xApplyAbilityFilter==='function')d20xApplyAbilityFilter();
