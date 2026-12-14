@@ -11,7 +11,7 @@
  const formItemTab=()=>isArgus()?({'Armaduras e escudos':'Proteções','Munições e acessórios':'Munições','Equipamentos':'Geral','Poções':'Geral','Itens mágicos':'Geral','Relíquias':'Geral','Materiais':'Geral'}[itemTab]||itemTab):itemTab;
  const nativeSystem=()=>['Sacramento','Assimilação'].includes(librarySystem);
  const libraryKey=(system=librarySystem)=>system===SYSTEMS[0]?KEY:'d20x_homebrew_advanced_v1:'+encodeURIComponent(system);
- const LABEL={aliado:'Aliado',ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
+ const LABEL={intencao:'Poder de Intenção',aliado:'Aliado',ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
  const TABS={aliados:['aliado'],ameacas:['ameaca'],npcs:['npc'],habilidades:['origem','poder_paranormal','poder_geral','poder','habilidade','trilha'],rituais:['ritual'],itens:['item'],melhorias:['melhoria'],paranormal:['item','maldicao']};
  const SKILL_TABS={origens:['origem'],paranormais:['poder_paranormal'],gerais:['poder_geral','poder','habilidade'],trilhas:['trilha']};
  const TRAIL_NEX=[10,40,65,99];
@@ -123,6 +123,7 @@
    ...(x.argusData?{argusData:normalizeArgusData(x.argusData)}:{}),
    id:x.id,type:x.type,name:cut(x.name,90),description:cut(x.description,2000),ally:x.type==='aliado'?normalizeAlly(x.ally):undefined,nativeFields:Object.fromEntries(Object.entries(x.nativeFields&&typeof x.nativeFields==='object'?x.nativeFields:{}).filter(([k])=>['kind','cost','requirement','rank','dor','vida','defesa','acoes','teste','pool','objective','activations','skills','notes'].includes(k)).map(([k,v])=>[k,cut(v,4000)])),
    originShareId:cut(x.originShareId||'',100),originItemId:cut(x.originItemId||'',100),originalCreatorUid:cut(x.originalCreatorUid||'',150),
+   intention:x.type==='intencao'?{trigger:cut(x.intention?.trigger,500),count:num(x.intention?.count,1,99,1),duration:cut(x.intention?.duration,150),sustain:num(x.intention?.sustain,0,99,0)}:undefined,
    requirements:cut(x.requirements,650),minNex:num(x.minNex,0,99,5),
    className:['Livre','Geral','Combatente','Especialista','Ocultista'].includes(x.className)?(x.className==='Livre'&&['poder_geral','poder','habilidade'].includes(x.type)?'Geral':x.className):(['poder_geral','poder','habilidade'].includes(x.type)?'Geral':'Livre'),
    ritualType:['Dano','Suporte','Cura'].includes(x.ritualType)?x.ritualType:(x.ritualDice||x.discenteDice||x.verdadeiroDice?'Dano':'Suporte'),
@@ -2583,7 +2584,26 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
   renderLibrary();message(warning);
  }
 
- window.NEX51={renderLibrary,renderSheet,setLibrarySystem,readLibrary:()=>read(SYSTEMS[0]),readSystemLibrary:system=>read(system),
+ window.NEX51={renderLibrary,renderSheet,setLibrarySystem,
+  saveIntention:(record)=>{
+   const system='Ordem Paranormal',items=read(system),old=items.find(x=>x.id===record.id);
+   if(old&&old.type!=='intencao')throw Error('Registro inválido.');
+   if(!record.name||!record.intention?.trigger)throw Error('Informe nome e gatilho.');
+   if(!old&&items.filter(x=>x.type==='intencao').length>=50)throw Error('Limite de 50 poderes de intenção.');
+   const id=old?old.id:'hb_'+crypto.randomUUID().replace(/-/g,'');
+   const next=normalize({...record,id,type:'intencao'});
+   write(old?items.map(x=>x.id===id?next:x):[...items,next],system);
+   document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));
+   window.dispatchEvent(new Event('nex-auto-local-change'));return next;
+  },
+  deleteIntention:(id)=>{
+   const system='Ordem Paranormal',items=read(system);
+   if(!items.some(x=>x.id===id&&x.type==='intencao'))return;
+   markDeletedId(id,system);write(items.filter(x=>x.id!==id),system);
+   document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));
+   window.dispatchEvent(new Event('nex-auto-local-change'));
+  },
+  readLibrary:()=>read(SYSTEMS[0]),readSystemLibrary:system=>read(system),
   importHomebrews:(items,shareId,authorUid,system=SYSTEMS[0])=>{
    if(!SYSTEMS.includes(system))throw Error('Sistema inválido');
    if(!Array.isArray(items)||!items.length||items.length>20||typeof shareId!=='string')throw Error('Pacote inválido');
