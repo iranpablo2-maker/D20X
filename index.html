@@ -4592,7 +4592,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   for(const entry of gathered){if(entry && entry.name && entry.name!=='Ex-Militar' && !lib.some(x=>x.name===entry.name))lib.push(entry);}
   return lib;
  }
- function syncHomebrew(){const lib=globalHomebrew();state.homebrew=structuredClone(lib);for(const entry of agents){entry.data.homebrew=structuredClone(lib);}try{localStorage.setItem(HB_KEY,JSON.stringify(lib));}catch(e){console.error(e);}return lib;}
+ function syncHomebrew(){const lib=globalHomebrew();state.homebrew=structuredClone(lib);if(!state.d20xOtherFormParentId)for(const entry of agents){if(!entry.data?.d20xOtherFormParentId)entry.data.homebrew=structuredClone(lib);}try{localStorage.setItem(HB_KEY,JSON.stringify(lib));}catch(e){console.error(e);}return lib;}
  function createId(){return 'ag_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);}
  function ensureAgentMeta(entry){
   if(!entry || typeof entry!=='object')return entry;
@@ -4800,6 +4800,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   document.getElementById('nexCampaignEditBanner')?.remove();
  }
   function persist(show=false){
+   if(window.D20X_SHEET_HYDRATING)return true;
    if(window.NEX_SHARED_PREVIEW_RENDERING)return false;
    if(nexCampaignLiveEdit){
     queueCampaignEditSave();
@@ -4854,6 +4855,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    document.querySelectorAll('#sheetScreen [data-attr]').forEach(el=>state.attributes[el.dataset.attr]=clamp(int(el.value),0,9));
  }
  save=function(show=false){
+   if(window.D20X_SHEET_HYDRATING)return true;
    if(nexCampaignLiveEdit){
     if(show)captureDisplayedFields();
     queueCampaignEditSave();
@@ -5283,7 +5285,16 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   if(nexCampaignLiveEdit)finishCampaignLiveEdit();
   if(!window.NEX_ACCOUNT_USER){toast('Entre na sua conta D20X para abrir esta ficha.');return;}
   if(!window.NEX_ACCOUNT_SYNC_READY){toast('Carregando seus personagens deste navegador.');return;}
-  if(!agents.some(a=>a.id===id))return;persist();active=id;state=normalize(JSON.parse(JSON.stringify(agents.find(a=>a.id===id).data)));visible('sheet');try{rehydrate();}catch(err){console.error(err);renderFields();renderStats();}save();}
+  const target=agents.find(a=>a.id===id);if(!target)return;
+  // Finish the previous sheet's edits before changing the active record.
+  if(!persist()){toast('Não foi possível salvar a ficha atual.');return;}
+  const next=normalize(JSON.parse(JSON.stringify(target.data)));
+  active=id;state=next;log=[];
+  // Hydration may trigger legacy UI callbacks; do not persist partially rendered fields.
+  const previousHydration=window.D20X_SHEET_HYDRATING;window.D20X_SHEET_HYDRATING=true;
+  try{visible('sheet');rehydrate();}catch(err){console.error(err);renderFields();renderStats();}
+  finally{window.D20X_SHEET_HYDRATING=previousHydration;}
+  save();}
 
  function showHome(){persist();renderAgents();visible('home');}
  function showOrdem(){persist();renderAgents();visible('ordem');}
@@ -5837,7 +5848,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   data.name=(data.name||'Personagem')+' (Outra Forma)';
   data.d20xOtherFormParentId=originalId;
   state.d20xOtherForm={enabled:true};
-  const now=new Date().toISOString(),record={id:createId(),createdAt:now,updatedAt:now,data};
+  const now=new Date().toISOString(),record={id:createId(),createdAt:now,updatedAt:now,data:JSON.parse(JSON.stringify(data))};
   agents.unshift(record);
   openAgent(record.id);
  }
@@ -5947,7 +5958,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    }
  };
 
- document.addEventListener('nex-homebrew-changed',()=>{try{const lib=state.homebrew||[];localStorage.setItem(HB_KEY,JSON.stringify(lib));for(const a of agents){a.data.homebrew=structuredClone(lib);}persist();}catch(e){console.error('Falha ao salvar biblioteca Homebrew',e);}});
+ document.addEventListener('nex-homebrew-changed',()=>{try{const lib=state.homebrew||[];localStorage.setItem(HB_KEY,JSON.stringify(lib));if(!state.d20xOtherFormParentId)for(const a of agents){if(!a.data?.d20xOtherFormParentId)a.data.homebrew=structuredClone(lib);}persist();}catch(e){console.error('Falha ao salvar biblioteca Homebrew',e);}});
  window.addEventListener('pagehide',()=>{
   try{
    const previous=JSON.parse(sessionStorage.getItem('nex_navigation_screen_v1')||'null');
