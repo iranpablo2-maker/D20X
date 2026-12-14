@@ -7370,9 +7370,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    const cards=[...list.querySelectorAll('[data-nex-ability-id]')];
    for(const card of cards)card.hidden=d20xAbilityFilter!=='all'&&!String(card.dataset.d20xAbilityCategories||'').split(' ').includes(d20xAbilityFilter);
    for(const group of list.querySelectorAll('.d20x-multi-ability-group'))group.hidden=![...group.querySelectorAll('[data-nex-ability-id]')].some(card=>!card.hidden);
-   let empty=list.querySelector('.d20x-ability-filter-empty');if(!empty){empty=document.createElement('div');empty.className='nexv16-empty d20x-ability-filter-empty';empty.textContent='Nenhuma habilidade nesta categoria.';list.append(empty);}
-   empty.textContent='Nenhuma habilidade nesta categoria.';
-   empty.hidden=['all','age'].includes(d20xAbilityFilter)||cards.some(card=>!card.hidden);
+   list.querySelector('.d20x-ability-filter-empty')?.remove();
    const agePanel=document.getElementById('d20xAgeDescription');if(agePanel)agePanel.hidden=!ageEnabled||d20xAbilityFilter!=='age';
    const originalEmpty=list.querySelector('.nexv16-empty:not(.d20x-ability-filter-empty)');if(originalEmpty)originalEmpty.hidden=d20xAbilityFilter!=='all'||cards.some(card=>!card.hidden);
    const intention=document.getElementById('d20xIntentionSection');if(intention)intention.hidden=!intentionEnabled||!['all','intention'].includes(d20xAbilityFilter);
@@ -11705,5 +11703,5 @@ window.addEventListener('popstate',()=>{
 const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 })();
 </script>
-<script src="/d20x-intention.js?v=20261214intention3"></script>
+<script src="/d20x-intention.js?v=20261214intention4"></script>
 </body></html>
