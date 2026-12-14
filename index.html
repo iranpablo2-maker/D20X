@@ -5845,7 +5845,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   delete data.d20xOtherForm;delete data.d20xOtherFormParentId;
   // Preserve the old experimental alternate profile when available.
   if(previous?.other&&!previous.active){const other=previous.other;for(const k of ['name','photo','attributes','skills','attacks','powers','rituals','resistances','proficiencies','defenseBonus','speed','nexAutoChoices','nexAutoEnhancements'])if(other[k]!==undefined)data[k]=JSON.parse(JSON.stringify(other[k]));if(other.abilities){data.n16=data.n16||{};data.n16.abilities=JSON.parse(JSON.stringify(other.abilities));}}
-  data.name=(data.name||'Personagem')+' (Outra Forma)';
+  data.name=(data.name||'Personagem')+' (Forma Alternativa)';
   data.d20xOtherFormParentId=originalId;
   state.d20xOtherForm={enabled:true};
   const now=new Date().toISOString(),record={id:createId(),createdAt:now,updatedAt:now,data:JSON.parse(JSON.stringify(data))};
@@ -11760,10 +11760,10 @@ const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 <script src="/d20x-intention.js?v=20261214intention4"></script><script id="d20x-other-form">
 (()=>{
  const rule=document.getElementById('d20xIntentionRule'),identity=document.querySelector('#sheetScreen .nex216-identity');if(!rule||!identity)return;
- const label=document.createElement('label');label.className='d20x-rest-check';const checkbox=document.createElement('input');checkbox.type='checkbox';const title=document.createElement('span');title.textContent='Outra Forma';label.append(checkbox,title);rule.append(label);
+ const label=document.createElement('label');label.className='d20x-rest-check';const checkbox=document.createElement('input');checkbox.type='checkbox';const title=document.createElement('span');title.textContent='Forma Alternativa';label.append(checkbox,title);rule.append(label);
  const bar=document.createElement('div');bar.id='d20xOtherFormBar';bar.hidden=true;
  const switcher=document.createElement('button');switcher.type='button';switcher.className='btn sm';bar.append(switcher);identity.after(bar);
- function refresh(){const info=window.NEX17?.otherFormInfo?.();const blocked=!info||!!window.NEX_SHARED_PREVIEW_RENDERING||!!window.NEX_CAMPAIGN_EDIT_SESSION;label.hidden=blocked||!!info?.parent;checkbox.checked=!!info?.enabled;bar.hidden=blocked||(!info?.parent&&!info?.enabled);switcher.textContent=info?.parent?'Voltar à Forma Original':info?.linked?'Outra Forma':'Criar Outra Forma';}
+ function refresh(){const info=window.NEX17?.otherFormInfo?.();const blocked=!info||!!window.NEX_SHARED_PREVIEW_RENDERING||!!window.NEX_CAMPAIGN_EDIT_SESSION;label.hidden=blocked||!!info?.parent;checkbox.checked=!!info?.enabled;bar.hidden=blocked||(!info?.parent&&!info?.enabled);switcher.textContent=info?.parent?'Voltar à ficha original':info?.linked?'Forma Alternativa':'Criar Forma Alternativa';}
  checkbox.onchange=()=>{window.NEX17?.setOtherFormEnabled?.(checkbox.checked);refresh();};
  switcher.onclick=()=>{window.NEX17?.openOtherForm?.();refresh();};
  const oldStats=renderStats;renderStats=function(...args){const result=oldStats.apply(this,args);refresh();return result;};
