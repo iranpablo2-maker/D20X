@@ -3452,7 +3452,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   <button type="button" id="d20xTrailConfirm" disabled>Confirmar trilha</button></dialog>
 </section>
 <div id="d20xAbilityFilters" role="group" aria-label="Categorias de habilidades"><button type="button" data-d20x-ability-filter="all" aria-pressed="true">Todos</button><button type="button" data-d20x-ability-filter="trail" aria-pressed="false">Trilha</button><button type="button" data-d20x-ability-filter="powers" aria-pressed="false">Poderes</button><button type="button" data-d20x-ability-filter="origin" aria-pressed="false">Origem</button><button type="button" data-d20x-ability-filter="class" aria-pressed="false">Classe</button><button type="button" data-d20x-ability-filter="paranormal" aria-pressed="false">Paranormais</button><button type="button" data-d20x-ability-filter="intention" aria-pressed="false" hidden>Intenção</button><button type="button" data-d20x-ability-filter="age" aria-pressed="false" hidden>Peso da Idade</button></div>
-<details class="d20x-age-panel" id="d20xAgeDescription" aria-label="Personagens de idade variada" hidden><summary data-d20x-arrow-only tabindex="-1"><span class="d20x-toggle-arrow" role="button" tabindex="0" aria-label="Expandir ou recolher Peso da Idade"></span><span>Peso da Idade</span></summary><div id="d20xAgeFields" hidden><div class="d20x-age-profile"><label>Idade do personagem<span class="d20x-age-input-wrap"><input id="d20xAgeYears" type="number" min="9" max="999" step="1" value="20"><span>anos</span></span></label><div class="d20x-age-profile-info"><small>Faixa etária</small><p id="d20xAgeSummary" role="status"></p></div><p id="d20xAgeNotes"></p></div></div></details>
+<details class="d20x-age-panel" id="d20xAgeDescription" aria-label="Personagens de idade variada" hidden><summary data-d20x-arrow-only tabindex="-1"><span class="d20x-toggle-arrow" role="button" tabindex="0" aria-label="Expandir ou recolher Peso da Idade"></span><span>Peso da Idade</span><button type="button" class="btn primary sm" id="d20xAgeAddDrawback" aria-haspopup="dialog">Adicionar</button></summary><div id="d20xAgeFields" hidden><div class="d20x-age-profile"><label>Idade do personagem<span class="d20x-age-input-wrap"><input id="d20xAgeYears" type="number" min="9" max="999" step="1" value="20"><span>anos</span></span></label><div class="d20x-age-profile-info"><small>Faixa etária</small><p id="d20xAgeSummary" role="status"></p></div><p id="d20xAgeNotes"></p></div></div></details>
 <div id="n16AbilityList" class="nexv16-list" aria-live="polite"></div>
 <span id="nexMirror" hidden>5%</span>
 <details class="ability"><summary>Veterano de Combate <span style="font-size:10px;color:#da8b96">(Ex-Militar)</span></summary><div class="inside">Você recebe <strong>+1 PV a cada 5% de NEX</strong>. Além disso, seus ataques com armas de fogo ou corpo a corpo causam <strong>+2 de dano</strong>. <p id="bonusDetails" style="margin-top:8px;color:#dea3ab"></p></div></details>
@@ -10685,25 +10685,60 @@ document.addEventListener('change',function(event){
 <div class="d20x-custom-actions"><button type="button" id="d20xCustomReset">Restaurar posições</button><button type="button" id="d20xCustomCancel">Cancelar</button><button type="button" id="d20xCustomSave">Salvar</button></div>
 </section></div>
 <p>Os temas personalizados ficam guardados nesta ficha, neste navegador.</p>
-<p id="d20xAttrArtFeedback" role="status"></p></section><div id="d20xSettingsRules" hidden><section class="d20x-settings-rules" aria-label="Regras opcionais de Sobrevivendo ao Horror"><h3>Sobrevivendo ao Horror</h3><p>Regras opcionais da ficha</p><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"> Jogando sem Sanidade (PD)</label><small id="d20xPdNote" class="hint"></small></section><section class="d20x-age-panel" aria-label="Personagens de idade variada"><h3>Personagens de idade variada</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xAgeEnable"><span>Personagens de idade variada</span></label><section class="d20x-age-group" id="d20xAgeDrawbackGroup" hidden><h4>Desvantagens</h4><div id="d20xAgeDrawbacks"></div></section><div id="d20xAgePowerWrap" class="d20x-age-group" hidden><h4>Poder adicional</h4><label>Poder de classe<select id="d20xAgePower"></select></label><p class="d20x-age-muted">Confirme os pré-requisitos com o mestre.</p></div></section></div>
+<p id="d20xAttrArtFeedback" role="status"></p></section><div id="d20xSettingsRules" hidden><section class="d20x-settings-rules" aria-label="Regras opcionais de Sobrevivendo ao Horror"><h3>Sobrevivendo ao Horror</h3><p>Regras opcionais da ficha</p><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"> Jogando sem Sanidade (PD)</label><small id="d20xPdNote" class="hint"></small></section><section class="d20x-age-panel" aria-label="Personagens de idade variada"><h3>Personagens de idade variada</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xAgeEnable"><span>Personagens de idade variada</span></label><div id="d20xAgePowerWrap" class="d20x-age-group" hidden><h4>Poder adicional</h4><label>Poder de classe<select id="d20xAgePower"></select></label><p class="d20x-age-muted">Confirme os pré-requisitos com o mestre.</p></div></section></div>
 </dialog>
 <script id="d20x-age-actions">
 document.addEventListener('change',e=>{const select=e.target.closest('[data-d20x-age-scene]');if(!select||!d20xAgeActive())return;d20xAgeSceneStart(select.value);renderStats();save();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-action]');if(!b||!d20xAgeActive())return;const act=b.dataset.d20xAgeAction;if(act==='dodge'&&d20xAgeHas('gota'))d20xAgeTestCost('agi',true);else if(act==='charge'&&d20xAgeHas('pulmao')&&!d20xAgeHas('devagar'))d20xAgeRuntime().fatigued=true;else if(act==='round'&&(d20xAgeHas('tosse')||d20xAgeHas('distraido')))toast(d20xAgeRound());else if(act==='scene')d20xAgeSceneStart(state.d20xAgeRuntime?.scene||'interpretacao');renderStats();save();});
 </script>
+<dialog id="d20xAgePicker" aria-labelledby="d20xAgePickerTitle"><section class="n215-modal"><header class="n215-heading"><div><h2 id="d20xAgePickerTitle">Adicionar desvantagens</h2><p>Escolha os efeitos de Peso da Idade.</p></div><button type="button" class="n215-iconclose" id="d20xAgePickerClose" aria-label="Fechar">×</button></header><div class="n215-search-row"><input id="d20xAgePickerSearch" type="search" placeholder="Buscar desvantagem..." aria-label="Buscar desvantagem" autocomplete="off"></div><div class="n215-result-meta" id="d20xAgePickerMeta" aria-live="polite"></div><div class="n215-list" id="d20xAgePickerList"></div></section></dialog>
+<style id="d20x-age-picker-style">
+#sheetScreen #overview #d20xAgeDescription>summary>#d20xAgeAddDrawback{margin-left:auto!important;background:#a92837!important;border:1px solid #a92837!important;color:#fff!important;border-radius:4px!important;padding:6px 10px!important;font-size:12px!important;min-height:30px;letter-spacing:0;text-transform:none;flex:0 0 auto;cursor:pointer}
+#sheetScreen #overview #d20xAgeDescription>summary>#d20xAgeAddDrawback[hidden]{display:none!important}
+#d20xAgePicker{padding:0!important;border:0!important;background:transparent!important;width:min(740px,94vw);max-width:94vw;max-height:90dvh;overflow:visible;color:#fff}
+#d20xAgePicker::backdrop{background:#000b;backdrop-filter:blur(3px)}
+#d20xAgePicker>.n215-modal{width:100%;max-height:86dvh}
+#d20xAgePicker .n215-add{background:#a92837;border-color:#a92837}
+#d20xAgePicker .n215-add:disabled{background:#3a3132;border-color:#524143}
+#d20xAgePicker .n215-add[data-age-selected="true"]{font-size:14px}
+</style>
 <script id="d20x-age-settings">
 (function(){
- const by=id=>document.getElementById(id),enabled=by('d20xAgeEnable'),years=by('d20xAgeYears'),fields=by('d20xAgeFields'),drawbacks=by('d20xAgeDrawbacks'),power=by('d20xAgePower');
+ const by=id=>document.getElementById(id),enabled=by('d20xAgeEnable'),years=by('d20xAgeYears'),fields=by('d20xAgeFields'),power=by('d20xAgePower');
  function refresh(){
-  const p=d20xAgeProfile(),on=d20xAgeActive();enabled.checked=on;fields.hidden=!on;by('d20xAgeDrawbackGroup').hidden=!on||!p.count;by('d20xAgePowerWrap').hidden=!on||!p.adult;by("d20xAgeDescription").hidden=!on||by("d20xAbilityFilters")?.querySelector('[data-d20x-ability-filter="age"]')?.getAttribute("aria-pressed")!=="true";if(!on)return;
+  const p=d20xAgeProfile(),on=d20xAgeActive();enabled.checked=on;fields.hidden=!on;by('d20xAgeAddDrawback').hidden=!on||!p.count;by('d20xAgePowerWrap').hidden=!on||!p.adult;by("d20xAgeDescription").hidden=!on||by("d20xAbilityFilters")?.querySelector('[data-d20x-ability-filter="age"]')?.getAttribute("aria-pressed")!=="true";if(!on)return;
   if(document.activeElement!==years)years.value=state.d20xAgeYears||20;
   by('d20xAgeSummary').textContent=p.name+(p.count?' · '+p.count+' desvantagem(ns) à escolha':'');
-  const chosen=Array.isArray(state.d20xAgeDrawbacks)?state.d20xAgeDrawbacks:[];
-  drawbacks.replaceChildren();by('d20xAgeDrawbackGroup').hidden=!p.count;
-  for(let i=0;i<p.count;i++){const label=document.createElement('label'),sel=document.createElement('select');label.className='d20x-age-drawback';label.textContent='Desvantagem '+(i+1);sel.append(new Option('Selecione',''));for(const [k,[name,detail]] of Object.entries(D20X_AGE_DRAWBACKS)){const opt=new Option(name,k);opt.disabled=chosen.some((v,j)=>j!==i&&v===k);sel.append(opt);}sel.value=chosen[i]||'';sel.addEventListener('change',()=>{const next=Array.from({length:p.count},(_,j)=>chosen[j]||'');next[i]=sel.value;state.d20xAgeDrawbacks=next;update();});label.append(sel);if(chosen[i]&&D20X_AGE_DRAWBACKS[chosen[i]]){const detail=document.createElement('p');detail.className='d20x-age-drawback-detail';detail.textContent=D20X_AGE_DRAWBACKS[chosen[i]][1];label.append(detail);}drawbacks.append(label);}
   by('d20xAgePowerWrap').hidden=!p.adult;power.replaceChildren(new Option('Escolha um poder',''));if(p.adult){for(const t of (window.NEX_B50_CLASS_CATALOG?.()||[]).filter(x=>x.cat===state.class&&x.classPower))power.append(new Option(t.name,t.key));power.value=state.d20xAgePower||'';}
   by('d20xAgeNotes').textContent=p.child?'FOR/VIG limitados a 1, deslocamento 6 m, Defesa +2, resistências +5 e Furtividade +2. Ajuste a distribuição inicial e o benefício de origem com o mestre.':p.teen?'FOR limitado a 2; +5 PE/PD. Ajuste a distribuição inicial e os dois benefícios de origem com o mestre.':p.elder?'NEX inicial +10 pontos percentuais; aumentos físicos de atributo limitados.':p.steps?'NEX inicial +5 pontos percentuais.':p.adult?'Um poder de classe adicional, sujeito aos requisitos.':'Sem modificadores de idade.';
  }
+ const picker=by('d20xAgePicker'),pickerList=by('d20xAgePickerList'),search=by('d20xAgePickerSearch'),add=by('d20xAgeAddDrawback');
+ const selectedDrawbacks=()=>[...new Set((Array.isArray(state.d20xAgeDrawbacks)?state.d20xAgeDrawbacks:[]).slice(0,d20xAgeProfile().count).filter(k=>Object.hasOwn(D20X_AGE_DRAWBACKS,k)))];
+ let pickerOwner=null;
+ function drawPicker(){
+  if(!d20xAgeActive()||pickerOwner!==state){if(picker.open)picker.close();return;}
+  const chosen=selectedDrawbacks(),limit=d20xAgeProfile().count,query=search.value.trim().toLocaleLowerCase('pt-BR');
+  const openKeys=new Set([...pickerList.querySelectorAll('details[open]')].map(n=>n.dataset.ageKey));
+  by('d20xAgePickerMeta').textContent=chosen.length+'/'+limit+' desvantagens selecionadas · '+d20xAgeProfile().name;
+  pickerList.replaceChildren();
+  for(const [key,[name,description]] of Object.entries(D20X_AGE_DRAWBACKS)){
+   if(query&&!(name+' '+description).toLocaleLowerCase('pt-BR').includes(query))continue;
+   const card=document.createElement('article');card.className='n215-row';
+   const row=document.createElement('div');row.className='n215-row-main';
+   const details=document.createElement('details');details.dataset.ageKey=key;details.open=openKeys.has(key);
+   const summary=document.createElement('summary');summary.textContent=name;
+   const desc=document.createElement('div');desc.className='n215-description';desc.textContent=description;details.append(summary,desc);
+   const btn=document.createElement('button');btn.type='button';btn.className='n215-add';const owned=chosen.includes(key);btn.dataset.ageSelected=String(owned);btn.textContent=owned?'−':chosen.length>=limit?'🔒':'+';btn.disabled=!owned&&chosen.length>=limit;btn.title=owned?'Remover desvantagem':btn.disabled?'Limite da faixa etária atingido':'Adicionar desvantagem';btn.setAttribute('aria-label',(owned?'Remover ':'Adicionar ')+name);
+   btn.addEventListener('click',()=>{if(pickerOwner!==state||!d20xAgeActive()||window.NEX_SHARED_PREVIEW_RENDERING)return;const current=selectedDrawbacks();if(current.includes(key))state.d20xAgeDrawbacks=current.filter(k=>k!==key);else if(current.length<d20xAgeProfile().count)state.d20xAgeDrawbacks=[...current,key];else return;update();drawPicker();});
+   row.append(details,btn);card.append(row);pickerList.append(card);
+  }
+  if(!pickerList.childElementCount){const p=document.createElement('p');p.className='n215-empty';p.textContent='Nenhuma desvantagem encontrada.';pickerList.append(p);}
+ }
+ add.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!d20xAgeActive()||!d20xAgeProfile().count||window.NEX_SHARED_PREVIEW_RENDERING)return;pickerOwner=state;search.value='';drawPicker();if(!picker.open)picker.showModal();search.focus();});
+ by('d20xAgePickerClose').addEventListener('click',()=>picker.close());
+ search.addEventListener('input',drawPicker);
+ picker.addEventListener('click',e=>{if(e.target===picker)picker.close();});
+ picker.addEventListener('close',()=>{pickerOwner=null;if(!add.hidden)add.focus();});
  function progression(){const now=LEVELS.indexOf(Number(state.nex));const old=Number(state.d20xAgeAppliedSteps)||0;const desired=d20xAgeActive()&&now>0?d20xAgeProfile().steps:0;if(now>0){const original=Math.max(1,now-old),next=Math.min(LEVELS.length-1,original+desired);state.nex=LEVELS[next];state.d20xAgeAppliedSteps=next-original;const el=by('nex');if(el)el.value=String(state.nex);}else state.d20xAgeAppliedSteps=0;}
  function update(){renderStats();renderAttributes();if(typeof renderSkills==='function')renderSkills();save();refresh();}
  enabled.addEventListener('change',()=>{state.d20xAgeEnabled=enabled.checked;if(!enabled.checked)delete state.d20xAgeRuntime;if(!state.d20xAgeYears)state.d20xAgeYears=20;progression();update();});
