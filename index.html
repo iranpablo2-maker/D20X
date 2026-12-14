@@ -1331,8 +1331,10 @@ html,body{background:#000!important;background-image:none!important}
 #sheetScreen #overview #n215AddAbility{background:#e93847;border:1px solid #e93847;color:#fff}
 #sheetScreen #overview #n16ShowAbility{background:transparent;color:#c1b9c7;border:1px solid #e93847}
 #sheetScreen #overview #n16AbilityList{display:grid;gap:5px}
-#sheetScreen #overview #d20xAbilityFilters{display:flex!important;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+#sheetScreen #overview #d20xAbilityFilters{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:4px;margin:0 0 10px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#a92837 transparent}
 #sheetScreen #overview #d20xAbilityFilters button{flex:0 0 auto;min-height:30px;padding:5px 9px;border:1px solid #454047;border-radius:4px;background:#202024;color:#c9c5ca;font-size:11px;font-weight:650;cursor:pointer}
+#sheetScreen #overview #d20xAbilityFilters:has([data-d20x-ability-filter="intention"]:not([hidden])) button{flex:0 0 auto;min-width:0;white-space:nowrap;padding:5px 6px;font-size:10.5px}
+#sheetScreen #overview #d20xAbilityFilters:has([data-d20x-ability-filter="intention"]:not([hidden])){gap:3px}
 #sheetScreen #overview #d20xAbilityFilters button[hidden]{display:none!important}
 #sheetScreen #overview #d20xAbilityFilters button[aria-pressed="true"]{background:#A92837!important;color:#fff!important;border-color:#A92837!important}
 #sheetScreen #overview #n16AbilityList [data-nex-ability-id][hidden],#sheetScreen #overview #n16AbilityList .d20x-multi-ability-group[hidden],#sheetScreen #overview #n16AbilityList .d20x-ability-filter-empty[hidden]{display:none!important}
