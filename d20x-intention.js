@@ -36,9 +36,7 @@
  const rule=el('section','d20x-settings-rules');rule.id='d20xIntentionRule';
  rule.append(el('h3','','Arquivos Secretos'));
  const label=el('label','d20x-rest-check');const toggle=el('input');toggle.type='checkbox';label.append(toggle,el('span','','Poderes de Intenção'));rule.append(label,el('small','hint','Regra opcional da ficha. Desativar preserva os poderes e o progresso.'));settings.append(rule);
- const section=el('section');section.id='d20xIntentionSection';section.hidden=true;
- const header=el('div','d20x-intention-head');header.append(el('h3','','Poderes de Intenção'),button('Adicionar',()=>openDialog('sheet')));section.append(header);
- const list=el('div');section.append(list);abilities.after(section);
+ const list=abilities;
  const libraryButton=button('Poderes de Intenção',()=>openDialog('library'));libraryButton.id='d20xIntentionLibraryButton';mount.prepend(libraryButton);
  const dialog=el('dialog');dialog.id='d20xIntentionDialog';document.body.append(dialog);
  const library=()=> (window.NEX51?.readLibrary?.()||[]).filter(x=>x.type==='intencao');
@@ -54,25 +52,25 @@
   const choice=filter?.querySelector('[data-d20x-ability-filter="intention"]');
   if(choice){choice.hidden=!enabled();if(!enabled()&&choice.getAttribute('aria-pressed')==='true')filter.querySelector('[data-d20x-ability-filter="all"]')?.click();}
   const selected=filter?.querySelector('[data-d20x-ability-filter][aria-pressed="true"]')?.dataset.d20xAbilityFilter||'all';
-  section.hidden=!enabled()||selected!=='intention';
+  const show=enabled()&&['all','intention'].includes(selected);
   libraryButton.hidden=mount.dataset.homebrewSystem!=='Ordem Paranormal';
   const sig=JSON.stringify([enabled(),entries(),Number(state.peCurrent)||0]);
-  if(!force&&owner===state&&last===sig)return;
+  if(!force&&owner===state&&last===sig&&list.querySelectorAll('[data-d20x-intention-entry]').length===(enabled()?entries().length:0))return;
   if(owner!==state){openIds=new Set();owner=state;}
   last=sig;
-  if(!enabled()){list.replaceChildren();return;}
-  list.replaceChildren();
+  list.querySelectorAll('[data-d20x-intention-entry]').forEach(n=>n.remove());
+  if(!enabled())return;
   const rows=entries();
-  if(!rows.length){list.append(el('p','hint','Nenhum poder de intenção selecionado. Adicione um da biblioteca.'));return;}
+  if(!rows.length)return;
   for(const item of rows){
    const def=item.definition,meta=def.intention,target=clamp(meta.count,1,99),progress=clamp(item.progress,0,target),active=item.active===true;
-   const card=el('details','d20x-intention-card');card.open=openIds.has(item.id);
+   const card=el('details','nexv16-entry nex-sheet-ability-entry');card.dataset.d20xIntentionEntry='true';card.dataset.nexAbilityId='intention:'+item.id;card.dataset.d20xAbilityCategories='intention';card.hidden=!show;card.open=openIds.has(item.id);
    card.addEventListener('toggle',()=>{if(card.open)openIds.add(item.id);else openIds.delete(item.id);});
-   const summary=el('summary');summary.append(el('span','',def.name),el('span',active?'':'d20x-intention-lock',active?'Ativo':progress>=target?'Disponível':'🔒 '+progress+'/'+target));card.append(summary);
-   card.append(el('p','','Gatilho: '+meta.trigger),el('p','',def.description||'Sem descrição.'));
-   if(meta.duration)card.append(el('p','','Duração: '+meta.duration));
-   card.append(el('p','','Progresso: '+progress+'/'+target));
-   const bar=el('div','d20x-intention-progress'),fill=el('span');fill.style.width=(progress/target*100)+'%';bar.append(fill);card.append(bar);
+   const summary=el('summary');summary.setAttribute('data-d20x-arrow-only','');summary.tabIndex=-1;const arrow=el('span','d20x-new-arrow d20x-toggle-arrow');arrow.setAttribute('role','button');arrow.tabIndex=0;arrow.setAttribute('aria-label','Expandir ou recolher');summary.append(arrow,el('span','nexv16-name',def.name),el('span',active?'hint':'d20x-intention-lock',active?'Ativo':progress>=target?'Disponível':'🔒 '+progress+'/'+target));card.append(summary);const detail=el('div','nexv16-detail');detail.append(el('small','hint','Categoria: Intenção'));card.append(detail);
+   detail.append(el('p','','Gatilho: '+meta.trigger),el('p','',def.description||'Sem descrição.'));
+   if(meta.duration)detail.append(el('p','','Duração: '+meta.duration));
+   detail.append(el('p','','Progresso: '+progress+'/'+target));
+   const bar=el('div','d20x-intention-progress'),fill=el('span');fill.style.width=(progress/target*100)+'%';bar.append(fill);detail.append(bar);
    const actions=el('div','d20x-intention-actions');
    const minus=button('−',()=>updateEntry(item.id,x=>({...x,progress:Math.max(0,progress-1)})));minus.disabled=active||progress===0;
    const plus=button('+ Gatilho',()=>updateEntry(item.id,x=>({...x,progress:Math.min(target,progress+1)})));plus.disabled=active||progress>=target;
@@ -81,8 +79,9 @@
    const cost=clamp(meta.sustain,0,99);
    if(cost){const sustain=button('Sustentar · '+cost+' PE',()=>{if(!editable()||!active||Number(state.peCurrent)<cost)return;state.peCurrent=Number(state.peCurrent)-cost;saveRender();});sustain.disabled=!active||Number(state.peCurrent)<cost;actions.append(sustain);}
    actions.append(button('↻ Resetar',()=>updateEntry(item.id,x=>({...x,active:false,progress:0}))),button('Remover',()=>{if(!editable())return;state.d20xIntentions=entries().filter(x=>x.id!==item.id);saveRender();}));
-   card.append(actions);list.append(card);
+   detail.append(actions);list.append(card);
   }
+  if(typeof d20xApplyAbilityFilter==='function')d20xApplyAbilityFilter();
  }
  toggle.addEventListener('change',()=>{if(window.NEX_SHARED_PREVIEW_RENDERING)return;state.d20xIntentionEnabled=toggle.checked;saveRender();});
  function openDialog(mode){
@@ -117,6 +116,7 @@
   dialog.append(form);
   for(const def of library()){const card=el('div','d20x-intention-card');card.append(el('strong','',def.name),el('p','',def.intention.trigger));const actions=el('div','d20x-intention-actions');actions.append(button('Editar',()=>renderDialog('library',def)),button('Excluir',()=>{try{window.NEX51.deleteIntention(def.id);renderDialog('library');}catch(err){status.textContent=err.message;}}));card.append(actions);dialog.append(card);}
  }
+ window.D20XIntentionCatalog={list:library,enabled,owned:def=>entries().some(x=>x.definition.id===def.id),add:def=>{if(!editable()||entries().length>=50||entries().some(x=>x.definition.id===def.id))return false;state.d20xIntentions=[...entries(),{id:crypto.randomUUID(),definition:copy(def),progress:0,active:false}];saveRender();return true;}};
  const oldRender=renderStats;renderStats=function(...args){const result=oldRender.apply(this,args);refresh();return result;};
  document.addEventListener('click',e=>{if(e.target.closest('[data-d20x-settings-tab="rules"]'))refresh(true);});
  new MutationObserver(()=>{libraryButton.hidden=mount.dataset.homebrewSystem!=='Ordem Paranormal';}).observe(mount,{attributes:true,attributeFilter:['data-homebrew-system']});
