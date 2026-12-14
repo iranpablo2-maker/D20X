@@ -54,7 +54,7 @@
   const choice=filter?.querySelector('[data-d20x-ability-filter="intention"]');
   if(choice){choice.hidden=!enabled();if(!enabled()&&choice.getAttribute('aria-pressed')==='true')filter.querySelector('[data-d20x-ability-filter="all"]')?.click();}
   const selected=filter?.querySelector('[data-d20x-ability-filter][aria-pressed="true"]')?.dataset.d20xAbilityFilter||'all';
-  section.hidden=!enabled()||!['all','intention'].includes(selected);
+  section.hidden=!enabled()||selected!=='intention';
   libraryButton.hidden=mount.dataset.homebrewSystem!=='Ordem Paranormal';
   const sig=JSON.stringify([enabled(),entries(),Number(state.peCurrent)||0]);
   if(!force&&owner===state&&last===sig)return;
