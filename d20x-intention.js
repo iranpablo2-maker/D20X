@@ -10,7 +10,7 @@
  const copy=x=>JSON.parse(JSON.stringify(x));
  const style=el('style');style.textContent=`
  #d20xIntentionSection{margin:12px 0;background:#151113;border:1px solid #51303a;border-radius:7px;padding:12px}
- #d20xIntentionSection[hidden],#d20xIntentionLibraryButton[hidden],#d20xIntentionDialog [hidden]{display:none!important}
+#d20xAbilityFilters [data-d20x-ability-filter="intention"][hidden],#d20xIntentionSection[hidden],#d20xIntentionLibraryButton[hidden],#d20xIntentionDialog [hidden]{display:none!important}
  #d20xIntentionRule input{appearance:auto!important;accent-color:#a92837;width:17px!important;height:17px!important;flex:0 0 17px!important}
  .d20x-intention-head,.d20x-intention-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
  .d20x-intention-head{justify-content:space-between}
@@ -50,7 +50,11 @@
  function updateEntry(id,fn){if(!editable())return;const next=entries().map(x=>x.id===id?fn(copy(x)):x);state.d20xIntentions=next;saveRender();}
  function refresh(force=false){
   toggle.checked=enabled();
-  section.hidden=!enabled();
+  const filter=by('d20xAbilityFilters');
+  const choice=filter?.querySelector('[data-d20x-ability-filter="intention"]');
+  if(choice){choice.hidden=!enabled();if(!enabled()&&choice.getAttribute('aria-pressed')==='true')filter.querySelector('[data-d20x-ability-filter="all"]')?.click();}
+  const selected=filter?.querySelector('[data-d20x-ability-filter][aria-pressed="true"]')?.dataset.d20xAbilityFilter||'all';
+  section.hidden=!enabled()||!['all','intention'].includes(selected);
   libraryButton.hidden=mount.dataset.homebrewSystem!=='Ordem Paranormal';
   const sig=JSON.stringify([enabled(),entries(),Number(state.peCurrent)||0]);
   if(!force&&owner===state&&last===sig)return;

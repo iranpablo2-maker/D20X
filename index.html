@@ -3424,7 +3424,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   <dialog id="d20xTrailDialog" aria-labelledby="d20xTrailDialogTitle"><div class="d20x-trail-dialog-head"><strong id="d20xTrailDialogTitle">Escolher trilha</strong><button type="button" id="d20xTrailClose" aria-label="Fechar">×</button></div><div id="d20xTrailCards" role="group" aria-label="Trilhas disponíveis"></div>
   <button type="button" id="d20xTrailConfirm" disabled>Confirmar trilha</button></dialog>
 </section>
-<div id="d20xAbilityFilters" role="group" aria-label="Categorias de habilidades"><button type="button" data-d20x-ability-filter="all" aria-pressed="true">Todos</button><button type="button" data-d20x-ability-filter="trail" aria-pressed="false">Trilha</button><button type="button" data-d20x-ability-filter="powers" aria-pressed="false">Poderes</button><button type="button" data-d20x-ability-filter="origin" aria-pressed="false">Origem</button><button type="button" data-d20x-ability-filter="class" aria-pressed="false">Classe</button><button type="button" data-d20x-ability-filter="paranormal" aria-pressed="false">Paranormais</button><button type="button" data-d20x-ability-filter="age" aria-pressed="false" hidden>Peso da Idade</button></div>
+<div id="d20xAbilityFilters" role="group" aria-label="Categorias de habilidades"><button type="button" data-d20x-ability-filter="all" aria-pressed="true">Todos</button><button type="button" data-d20x-ability-filter="trail" aria-pressed="false">Trilha</button><button type="button" data-d20x-ability-filter="powers" aria-pressed="false">Poderes</button><button type="button" data-d20x-ability-filter="origin" aria-pressed="false">Origem</button><button type="button" data-d20x-ability-filter="class" aria-pressed="false">Classe</button><button type="button" data-d20x-ability-filter="paranormal" aria-pressed="false">Paranormais</button><button type="button" data-d20x-ability-filter="intention" aria-pressed="false" hidden>Intenção</button><button type="button" data-d20x-ability-filter="age" aria-pressed="false" hidden>Peso da Idade</button></div>
 <div id="n16AbilityList" class="nexv16-list" aria-live="polite"></div>
 <span id="nexMirror" hidden>5%</span>
 <details class="ability"><summary>Veterano de Combate <span style="font-size:10px;color:#da8b96">(Ex-Militar)</span></summary><div class="inside">Você recebe <strong>+1 PV a cada 5% de NEX</strong>. Além disso, seus ataques com armas de fogo ou corpo a corpo causam <strong>+2 de dano</strong>. <p id="bonusDetails" style="margin-top:8px;color:#dea3ab"></p></div></details>
@@ -7329,15 +7329,16 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
  function d20xApplyAbilityFilter(){
    const list=$id('n16AbilityList'),bar=$id('d20xAbilityFilters');if(!list||!bar)return;
    if(d20xAbilityFilterOwner!==state){d20xAbilityFilterOwner=state;d20xAbilityFilter='all';}
-   const ageEnabled=d20xAgeActive();if(!ageEnabled&&d20xAbilityFilter==='age')d20xAbilityFilter='all';
-   for(const b of bar.querySelectorAll('[data-d20x-ability-filter]')){if(b.dataset.d20xAbilityFilter==='age')b.hidden=!ageEnabled;b.setAttribute('aria-pressed',String(b.dataset.d20xAbilityFilter===d20xAbilityFilter));}
+   const ageEnabled=d20xAgeActive(),intentionEnabled=state.d20xIntentionEnabled===true;if((!ageEnabled&&d20xAbilityFilter==='age')||(!intentionEnabled&&d20xAbilityFilter==='intention'))d20xAbilityFilter='all';
+   for(const b of bar.querySelectorAll('[data-d20x-ability-filter]')){if(b.dataset.d20xAbilityFilter==='age')b.hidden=!ageEnabled;if(b.dataset.d20xAbilityFilter==='intention')b.hidden=!intentionEnabled;b.setAttribute('aria-pressed',String(b.dataset.d20xAbilityFilter===d20xAbilityFilter));}
    const cards=[...list.querySelectorAll('[data-nex-ability-id]')];
    for(const card of cards)card.hidden=d20xAbilityFilter!=='all'&&!String(card.dataset.d20xAbilityCategories||'').split(' ').includes(d20xAbilityFilter);
    for(const group of list.querySelectorAll('.d20x-multi-ability-group'))group.hidden=![...group.querySelectorAll('[data-nex-ability-id]')].some(card=>!card.hidden);
    let empty=list.querySelector('.d20x-ability-filter-empty');if(!empty){empty=document.createElement('div');empty.className='nexv16-empty d20x-ability-filter-empty';empty.textContent='Nenhuma habilidade nesta categoria.';list.append(empty);}
    empty.textContent=d20xAbilityFilter==='age'?'Nenhum peso da idade selecionado. Confira a aba Descrição da ficha.':'Nenhuma habilidade nesta categoria.';
-   empty.hidden=d20xAbilityFilter==='all'||cards.some(card=>!card.hidden);
+   empty.hidden=d20xAbilityFilter==='all'||d20xAbilityFilter==='intention'||cards.some(card=>!card.hidden);
    const originalEmpty=list.querySelector('.nexv16-empty:not(.d20x-ability-filter-empty)');if(originalEmpty)originalEmpty.hidden=d20xAbilityFilter!=='all';
+   const intention=document.getElementById('d20xIntentionSection');if(intention)intention.hidden=!intentionEnabled||!['all','intention'].includes(d20xAbilityFilter);
  }
  $id('d20xAbilityFilters')?.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-ability-filter]');if(!b)return;d20xAbilityFilterOwner=state;d20xAbilityFilter=b.dataset.d20xAbilityFilter;d20xApplyAbilityFilter();});
  function drawAbilities(){
@@ -11615,5 +11616,5 @@ window.addEventListener('popstate',()=>{
 const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 })();
 </script>
-<script src="/d20x-intention.js?v=20261214intention1"></script>
+<script src="/d20x-intention.js?v=20261214intention2"></script>
 </body></html>
