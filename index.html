@@ -10700,7 +10700,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
 #d20xAgePicker>.n215-modal{width:100%;max-height:86dvh}
 #d20xAgePicker .n215-add{background:#a92837;border-color:#a92837}
 #d20xAgePicker .n215-add:disabled{background:#3a3132;border-color:#524143}
-#d20xAgePicker .n215-add[data-age-selected="true"]{font-size:14px}
+#d20xAgePicker .n215-row-main{align-items:center!important;gap:8px!important}
+#d20xAgePicker .n215-row summary{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;position:relative!important;min-height:42px!important;box-sizing:border-box!important;padding:10px 12px!important;line-height:1.4!important;text-align:left!important;list-style:none!important}
+#d20xAgePicker .n215-row summary::-webkit-details-marker{display:none!important}
+#d20xAgePicker .n215-row summary::marker{content:""!important}
+#d20xAgePicker .n215-row summary::after{content:none!important;display:none!important}
+#d20xAgePicker .n215-row summary::before{content:""!important;display:block!important;position:static!important;inset:auto!important;width:8px!important;height:8px!important;flex:0 0 8px!important;box-sizing:border-box!important;margin:0 2px 3px 0!important;padding:0!important;border:solid #a92837!important;border-width:0 2px 2px 0!important;background:transparent!important;transform:rotate(45deg)!important;align-self:center!important}
+#d20xAgePicker .n215-row details[open]>summary::before{transform:rotate(225deg)!important;margin-bottom:-3px!important}
+#d20xAgePicker .n215-add{display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;flex:0 0 32px!important;width:32px!important;height:31px!important;padding:0!important}
+#d20xAgePicker .n215-add[data-age-selected="true"]{background:#a92837!important;border-color:#a92837!important;color:#fff!important;font-size:20px!important;opacity:1!important;cursor:pointer!important}
+#d20xAgePicker .n215-row[data-age-owned="true"]{border-color:#a92837!important}
+#d20xAgePicker .d20x-age-picker-group{font-size:11px;font-weight:700;color:#c6b9be;margin:10px 2px 8px;text-transform:uppercase;letter-spacing:.04em}
 </style>
 <script id="d20x-age-settings">
 (function(){
@@ -10721,20 +10731,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   const openKeys=new Set([...pickerList.querySelectorAll('details[open]')].map(n=>n.dataset.ageKey));
   by('d20xAgePickerMeta').textContent=chosen.length+'/'+limit+' desvantagens selecionadas · '+d20xAgeProfile().name;
   pickerList.replaceChildren();
-  for(const [key,[name,description]] of Object.entries(D20X_AGE_DRAWBACKS)){
-   if(query&&!(name+' '+description).toLocaleLowerCase('pt-BR').includes(query))continue;
-   const card=document.createElement('article');card.className='n215-row';
+  const records=Object.entries(D20X_AGE_DRAWBACKS).filter(([,v])=>!query||v.join(' ').toLocaleLowerCase('pt-BR').includes(query)).sort(([a],[b])=>Number(chosen.includes(b))-Number(chosen.includes(a)));
+  let previousGroup=null;
+  for(const [key,[name,description]] of records){
+   const owned=chosen.includes(key);
+   if(previousGroup!==owned){const title=document.createElement('h3');title.className='d20x-age-picker-group';title.textContent=owned?'Selecionadas':'Disponíveis';pickerList.append(title);previousGroup=owned;}
+   const card=document.createElement('article');card.className='n215-row';card.dataset.ageOwned=String(owned);
    const row=document.createElement('div');row.className='n215-row-main';
    const details=document.createElement('details');details.dataset.ageKey=key;details.open=openKeys.has(key);
    const summary=document.createElement('summary');summary.textContent=name;
    const desc=document.createElement('div');desc.className='n215-description';desc.textContent=description;details.append(summary,desc);
-   const btn=document.createElement('button');btn.type='button';btn.className='n215-add';const owned=chosen.includes(key);btn.dataset.ageSelected=String(owned);btn.textContent=owned?'−':chosen.length>=limit?'🔒':'+';btn.disabled=!owned&&chosen.length>=limit;btn.title=owned?'Remover desvantagem':btn.disabled?'Limite da faixa etária atingido':'Adicionar desvantagem';btn.setAttribute('aria-label',(owned?'Remover ':'Adicionar ')+name);
-   btn.addEventListener('click',()=>{if(pickerOwner!==state||!d20xAgeActive()||window.NEX_SHARED_PREVIEW_RENDERING)return;const current=selectedDrawbacks();if(current.includes(key))state.d20xAgeDrawbacks=current.filter(k=>k!==key);else if(current.length<d20xAgeProfile().count)state.d20xAgeDrawbacks=[...current,key];else return;update();drawPicker();});
+   const btn=document.createElement('button');btn.type='button';btn.className='n215-add';btn.dataset.ageSelected=String(owned);btn.textContent=owned?'−':chosen.length>=limit?'🔒':'+';btn.disabled=!owned&&chosen.length>=limit;btn.title=owned?'Remover desvantagem':btn.disabled?'Limite da faixa etária atingido':'Adicionar desvantagem';btn.setAttribute('aria-label',(owned?'Remover ':'Adicionar ')+name);
+   btn.addEventListener('click',()=>{if(pickerOwner!==state||!d20xAgeActive()||window.NEX_SHARED_PREVIEW_RENDERING)return;const current=selectedDrawbacks();if(current.includes(key))state.d20xAgeDrawbacks=current.filter(k=>k!==key);else if(current.length<d20xAgeProfile().count)state.d20xAgeDrawbacks=[...current,key];else return;update();drawPicker();pickerList.scrollTop=0;});
    row.append(details,btn);card.append(row);pickerList.append(card);
   }
   if(!pickerList.childElementCount){const p=document.createElement('p');p.className='n215-empty';p.textContent='Nenhuma desvantagem encontrada.';pickerList.append(p);}
  }
- add.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!d20xAgeActive()||!d20xAgeProfile().count||window.NEX_SHARED_PREVIEW_RENDERING)return;pickerOwner=state;search.value='';drawPicker();if(!picker.open)picker.showModal();search.focus();});
+ add.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!d20xAgeActive()||!d20xAgeProfile().count||window.NEX_SHARED_PREVIEW_RENDERING)return;pickerOwner=state;search.value='';drawPicker();if(!picker.open)picker.showModal();pickerList.scrollTop=0;search.focus();});
  by('d20xAgePickerClose').addEventListener('click',()=>picker.close());
  search.addEventListener('input',drawPicker);
  picker.addEventListener('click',e=>{if(e.target===picker)picker.close();});
