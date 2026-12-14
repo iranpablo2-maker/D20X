@@ -1,4 +1,4 @@
-/* D20X — optional Intention powers for Ordem Paranormal. Custom definitions only. */
+/* D20X — official and custom optional Intention powers. */
 (()=>{
  'use strict';
  const by=id=>document.getElementById(id);
@@ -39,7 +39,9 @@
  const list=abilities;
  const libraryButton=button('Poderes de Intenção',()=>openDialog('library'));libraryButton.id='d20xIntentionLibraryButton';mount.prepend(libraryButton);
  const dialog=el('dialog');dialog.id='d20xIntentionDialog';document.body.append(dialog);
+ const official=[{"id":"official-intention:desejo-diabolico","name":"Desejo Diabólico","type":"intencao","official":true,"source":"Arquivos Secretos — Fevereiro, p. 94","description":"Na mesma cena, use uma reação para obter sucesso automático em um teste, equivalente a 20 natural, sem rolar. Limite: uma vez por cena.","intention":{"trigger":"Cumprir uma vontade d’Ele.","count":1,"duration":"Mesma cena","mode":"instant","sustain":0}},{"id":"official-intention:filho-da-dor","name":"Filho da Dor","type":"intencao","official":true,"source":"Arquivos Secretos — Fevereiro, p. 95","description":"Uma reação concede RD 25. Enquanto mantiver o efeito, perca 5 PV no começo de cada turno. Outra reação encerra o benefício.","intention":{"trigger":"Sofrer três ferimentos, cada um causando ao menos 5 de dano.","count":3,"duration":"Até desativar","mode":"toggle","sustain":0}},{"id":"official-intention:novo-caminho","name":"Novo Caminho","type":"intencao","official":true,"source":"Arquivos Secretos — Fevereiro, p. 95","description":"Com uma ação padrão, absorva a intenção de um cadáver humano em alcance curto e cure um ser em alcance curto em metade dos PV máximos do cadáver.","intention":{"trigger":"Presenciar a morte de uma pessoa.","count":1,"duration":"Instantânea","mode":"instant","sustain":0}},{"id":"official-intention:sabor-do-silencio","name":"Sabor do Silêncio","type":"intencao","official":true,"source":"Arquivos Secretos — Fevereiro, p. 95","description":"Até o fim da cena, ataques recebem +1d8 de dano e +2 na margem de ameaça. Um crítico silencia o alvo por 1d4 rodadas, impedindo comunicação e uso de poderes ou rituais.","intention":{"trigger":"Gastar uma ação padrão para provar o sangue de um ser adjacente machucado.","count":1,"duration":"Até o fim da cena","mode":"toggle","sustain":0}},{"id":"official-intention:sede-de-vinganca","name":"Sede de Vingança","type":"intencao","official":true,"source":"Arquivos Secretos — Fevereiro, p. 95","description":"Faça um ataque como reação contra o responsável por deixar o aliado morrendo, ou contra quem deixou você morrendo, antes de perder a consciência.","intention":{"trigger":"Um aliado que você tentou proteger fica morrendo; você o vê ou ouve seu grito. Também pode reagir ao próprio estado morrendo.","count":1,"duration":"Instantânea","mode":"instant","sustain":0}}];
  const library=()=> (window.NEX51?.readLibrary?.()||[]).filter(x=>x.type==='intencao');
+ const catalog=()=>[...official,...library()];
  const enabled=()=>state.d20xIntentionEnabled===true;
  const entries=()=>Array.isArray(state.d20xIntentions)?state.d20xIntentions.filter(x=>x&&typeof x.id==='string'&&x.definition?.intention):[];
  const editable=()=>!window.NEX_SHARED_PREVIEW_RENDERING&&enabled();
@@ -66,7 +68,7 @@
    const def=item.definition,meta=def.intention,target=clamp(meta.count,1,99),progress=clamp(item.progress,0,target),active=item.active===true;
    const card=el('details','nexv16-entry nex-sheet-ability-entry');card.dataset.d20xIntentionEntry='true';card.dataset.nexAbilityId='intention:'+item.id;card.dataset.d20xAbilityCategories='intention';card.hidden=!show;card.open=openIds.has(item.id);
    card.addEventListener('toggle',()=>{if(card.open)openIds.add(item.id);else openIds.delete(item.id);});
-   const summary=el('summary');summary.setAttribute('data-d20x-arrow-only','');summary.tabIndex=-1;const arrow=el('span','d20x-new-arrow d20x-toggle-arrow');arrow.setAttribute('role','button');arrow.tabIndex=0;arrow.setAttribute('aria-label','Expandir ou recolher');summary.append(arrow,el('span','nexv16-name',def.name),el('span',active?'hint':'d20x-intention-lock',active?'Ativo':progress>=target?'Disponível':'🔒 '+progress+'/'+target));card.append(summary);const detail=el('div','nexv16-detail');detail.append(el('small','hint','Categoria: Intenção'));card.append(detail);
+   const summary=el('summary');summary.setAttribute('data-d20x-arrow-only','');summary.tabIndex=-1;const arrow=el('span','d20x-new-arrow d20x-toggle-arrow');arrow.setAttribute('role','button');arrow.tabIndex=0;arrow.setAttribute('aria-label','Expandir ou recolher');summary.append(arrow,el('span','nexv16-name',def.name),el('span',active?'hint':'d20x-intention-lock',active?'Ativo':progress>=target?'Disponível':'🔒 '+progress+'/'+target));card.append(summary);const detail=el('div','nexv16-detail');detail.append(el('small','hint','Categoria: Intenção'+(def.source?' · '+def.source:'')));if(def.official)detail.append(el('p','hint','Pré-requisito: contato com a Coroa de Espinhos (confirme com o mestre).'));card.append(detail);
    detail.append(el('p','','Gatilho: '+meta.trigger),el('p','',def.description||'Sem descrição.'));
    if(meta.duration)detail.append(el('p','','Duração: '+meta.duration));
    detail.append(el('p','','Progresso: '+progress+'/'+target));
@@ -74,8 +76,8 @@
    const actions=el('div','d20x-intention-actions');
    const minus=button('−',()=>updateEntry(item.id,x=>({...x,progress:Math.max(0,progress-1)})));minus.disabled=active||progress===0;
    const plus=button('+ Gatilho',()=>updateEntry(item.id,x=>({...x,progress:Math.min(target,progress+1)})));plus.disabled=active||progress>=target;
-   const activate=button(active?'Desativar':'Ativar',()=>updateEntry(item.id,x=>({...x,active:!active,progress:active?0:progress})));activate.disabled=!active&&progress<target;
-   actions.append(minus,plus,activate);
+   const instant=meta.mode==='instant';const activate=button(instant?'Usar':active?'Desativar':'Ativar',()=>updateEntry(item.id,x=>instant?({...x,active:false,progress:0}):({...x,active:!active,progress:active?0:progress})));activate.disabled=!active&&progress<target;
+   actions.append(minus,plus,activate);if(def.id==='official-intention:filho-da-dor'&&active){detail.append(el('p','hint','RD 25 e perda de 5 PV por turno: aplique manualmente.'));}
    const cost=clamp(meta.sustain,0,99);
    if(cost){const sustain=button('Sustentar · '+cost+' PE',()=>{if(!editable()||!active||Number(state.peCurrent)<cost)return;state.peCurrent=Number(state.peCurrent)-cost;saveRender();});sustain.disabled=!active||Number(state.peCurrent)<cost;actions.append(sustain);}
    actions.append(button('↻ Resetar',()=>updateEntry(item.id,x=>({...x,active:false,progress:0}))),button('Remover',()=>{if(!editable())return;state.d20xIntentions=entries().filter(x=>x.id!==item.id);saveRender();}));
@@ -116,7 +118,7 @@
   dialog.append(form);
   for(const def of library()){const card=el('div','d20x-intention-card');card.append(el('strong','',def.name),el('p','',def.intention.trigger));const actions=el('div','d20x-intention-actions');actions.append(button('Editar',()=>renderDialog('library',def)),button('Excluir',()=>{try{window.NEX51.deleteIntention(def.id);renderDialog('library');}catch(err){status.textContent=err.message;}}));card.append(actions);dialog.append(card);}
  }
- window.D20XIntentionCatalog={list:library,enabled,owned:def=>entries().some(x=>x.definition.id===def.id),add:def=>{if(!editable()||entries().length>=50||entries().some(x=>x.definition.id===def.id))return false;state.d20xIntentions=[...entries(),{id:crypto.randomUUID(),definition:copy(def),progress:0,active:false}];saveRender();return true;}};
+ window.D20XIntentionCatalog={list:catalog,enabled,owned:def=>entries().some(x=>x.definition.id===def.id),add:def=>{if(!editable()||entries().length>=50||entries().some(x=>x.definition.id===def.id))return false;state.d20xIntentions=[...entries(),{id:crypto.randomUUID(),definition:copy(def),progress:0,active:false}];saveRender();return true;}};
  const oldRender=renderStats;renderStats=function(...args){const result=oldRender.apply(this,args);refresh();return result;};
  document.addEventListener('click',e=>{if(e.target.closest('[data-d20x-settings-tab="rules"]'))refresh(true);});
  new MutationObserver(()=>{libraryButton.hidden=mount.dataset.homebrewSystem!=='Ordem Paranormal';}).observe(mount,{attributes:true,attributeFilter:['data-homebrew-system']});
