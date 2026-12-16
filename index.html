@@ -4073,7 +4073,10 @@ function nexRitualAdjustMaxSan(resourceMax){
    adjusted.san=0;
   }
  }
- return d20xAgeResource(adjusted);
+ const aged=d20xAgeResource(adjusted);
+ const transfers=state.ritualToolkit?.conduitTransfers;
+ if(Array.isArray(transfers))aged.pe=Math.max(0,aged.pe-transfers.reduce((sum,t)=>sum+([1,3,6].includes(t.cost)?t.cost:0),0));
+ return aged;
 }
 function maxValues(){if(int(state.nex)===0){return nexRitualAdjustMaxSan({pv:Math.max(0,8+int(state.attributes.vig)),pe:Math.max(0,1+int(state.attributes.pre)),san:8,bonus:0,peLimit:1});}const level=LEVELS.indexOf(int(state.nex,5));const steps=Math.max(0,level-1);const bonus=state.origin==='Ex-Militar'?level:0;const vig=nexB150Attribute('vig'),pre=nexB150Attribute(nexB150PeAttr()||(nexOfficialPassiveBonuses().rational?'int':'pre'));const rules=CLASS_RULES[state.class];if(rules&&state.autoRules!==false){return nexRitualAdjustMaxSan({pv:Math.max(0,rules.pv+vig+steps*(rules.pvStep+vig)+bonus+(state.class==='Combatente'&&nexHasSheetPower('Vitalidade Sofrida')?4+2*steps:0)),pe:Math.max(0,rules.pe+pre+steps*(rules.peStep+pre)),san:Math.max(0,rules.san+steps*rules.sanStep-(state.origin==='Cultista Arrependido'?Math.ceil(rules.san/2):0)),bonus,peLimit:level});}return nexRitualAdjustMaxSan({pv:Math.max(0,int(state.basePv)+steps*int(state.pvStep)+bonus),pe:Math.max(0,int(state.basePe)+steps*int(state.peStep)),san:Math.max(0,int(state.baseSan)+steps*int(state.sanStep)-(state.origin==='Cultista Arrependido'?Math.ceil(int(state.baseSan)/2):0)),bonus,peLimit:level});}
 function d20xAbilityResourceText(value,pd){
@@ -7081,6 +7084,7 @@ function abilityRecords(){
      return '<div class="nex-auto-effect"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center;margin-bottom:8px"><span>+1d20 · Perícias</span><span>+1 · Margem</span><span>+1 · Multiplicador</span><span>RD 5</span></div><label>Tipo de presa <select data-nex-auto-resource-kind><option value="">Selecione</option>'+types.map(t=>'<option '+(t===chosen?'selected':'')+' value="'+escape(t)+'">'+escape(t)+'</option>').join('')+'</select></label><div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn sm nex-activation-red" data-nex-auto-resource="hunterPrey" style="flex:1">Ativar</button><button type="button" class="btn sm" data-nex-auto-resource="hunterPreyReset" aria-label="Resetar presa" title="Resetar presa" style="width:40px;max-width:40px;color:#e34a58;font-size:20px">↻</button></div><small>'+(active?'Ativo: '+escape(chosen)+' · ':'')+'Ative somente enquanto os testes e efeitos se referirem à presa selecionada. Reinicie ao trocar de alvo.</small></div>';
    }
    if(/^Trilha: /.test(a.source)){
+     if(a.name==='Acelerar Ritual'&&/^Trilha: Conduíte/.test(a.source))return '<div class="nex-auto-effect"><div style="display:flex;align-items:center;gap:8px;color:#e34a58"><strong>Usos por rodada: '+(state.nexAutoRoundUses?.acelerarRitual?1:0)+'/1</strong><button type="button" class="btn sm" data-nex-auto-resource="conduitRoundReset" aria-label="Nova rodada" title="Nova rodada" style="margin-left:auto;width:40px">↻</button></div><button type="button" class="btn sm nex-activation-red" data-nex-trail-view="casting">Acelerar ritual · 4 PE</button></div>';
      const integrated={'Ampliar Ritual':'Escolher alcance ou área na conjuração · +2 PE','Acelerar Ritual':'Escolher execução rápida na conjuração · +4 PE','Rituais Eficientes':'DT dos rituais: +5, calculada na conjuração.','Presença Poderosa':'Limite de PE para conjurar: +'+nexB150Attribute('pre')+' (Presença).','Parareligiosidade':'Selecionar o efeito de catalisador na conjuração · +2 PE'}[a.name];
      if(integrated)return '<div class="nex-auto-effect"><small>'+escape(integrated)+'</small><button type="button" class="btn sm" data-nex-trail-view="casting">Abrir Conjurar</button></div>';
    }
@@ -7165,6 +7169,7 @@ function abilityRecords(){
      return '<div class="nex-auto-effect"><label>Ritual conhecido <select data-nex-auto-resource-kind>'+ (state.rituals||[]).map(r=>'<option value="'+escape(String(r.id))+'">'+escape(r.name)+'</option>').join('')+'</select></label><button type="button" class="btn sm" data-nex-auto-resource="criarSelo" '+(!state.rituals?.length||seals.length>=cap||Number(state.nexAutoInterludeUses?.selos||0)>=quota?'disabled':'')+'>Criar selo</button> <button type="button" class="btn sm" data-nex-auto-resource="novoInterludioSelos">Novo interlúdio</button><small>Selos ativos: '+seals.length+'/'+cap+' · Produção por interlúdio: '+Number(state.nexAutoInterludeUses?.selos||0)+'/'+quota+'</small>'+seals.map(x=>'<div><strong>'+escape(x.name)+'</strong> · '+x.cost+' PE <button class="btn sm" type="button" data-nex-auto-resource="usarSelo" data-seal-id="'+escape(x.id)+'">Registrar uso</button></div>').join('')+'<small>O registro de selo não substitui a resolução completa do ritual; no NEX 99%, informa a DT de uso aumentada.</small></div>';
    }
    if(a.name==='Saber Ampliado'&&/^Trilha: Graduado/.test(a.source))return '<div class="nex-auto-effect"><label>Ritual conhecido adicional <select data-nex-auto-resource-kind>'+ (state.rituals||[]).filter(r=>!(state.nexAutoChoices?.saberAmpliado||[]).includes(String(r.id))).map(r=>'<option value="'+escape(String(r.id))+'">'+escape(r.name)+' · '+r.circle+'º</option>').join('')+'</select></label><button type="button" class="btn sm" data-nex-auto-resource="saberAmpliado">Marcar como adicional</button><small>Um por círculo desbloqueado; registrados: '+escape((state.rituals||[]).filter(r=>(state.nexAutoChoices?.saberAmpliado||[]).includes(String(r.id))).map(r=>r.name).join(', ')||'nenhum')+'.</small></div>';
+   if(a.name==='Canalizar o Medo'&&/^Trilha: Conduíte/.test(a.source))return '<div class="nex-auto-effect"><small>Ritual aprendido automaticamente no NEX 99%. Escolha o ritual e o destinatário em Conjurar.</small><button type="button" class="btn sm nex-activation-red" data-nex-trail-view="casting">Canalizar o Medo</button></div>';
    if(['Canalizar o Medo','Conhecendo o Medo','Presença do Medo','Medo Tangível','Lâmina do Medo'].includes(a.name)&&a.source.startsWith('Trilha:'))return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="ritualTrilha" data-ritual-name="'+escape(a.name)+'" '+((state.rituals||[]).some(r=>r.name===a.name)?'disabled':'')+'>Aprender ritual da trilha</button></div>';
    const isTrail=(trail)=>String(a.source||'').startsWith('Trilha: '+trail);
    const makeButton=(key,label,disabled=false)=>'<button type="button" class="btn sm" data-nex-auto-resource="'+escape(key)+'" '+(disabled?'disabled':'')+'>'+escape(label)+'</button>';
@@ -7254,7 +7259,7 @@ function abilityRecords(){
    if(/habilidade.*aprimorada/i.test(a.name)&&a.id)return '<div class="nex-auto-effect">'+selector('Ritual com DT de resistência',(state.rituals||[]).map(r=>[r.id,r.name]),state.nexAutoEnhancements?.[String(a.id)])+'<button type="button" class="btn sm" data-nex-auto-resource="aprimorarDT" data-ability-key="'+escape(String(a.id))+'">Aplicar bônus de DT</button><small>+2 por primeira aquisição; duas no mesmo ritual: +5.</small></div>';
    if(a.name==='Transmissão de Perícia')return '<div class="nex-auto-effect">'+selector('Perícia emprestada',skillOpts)+'<label>Atributo permanente do aliado <input data-nex-auto-ally-attr type="number" min="0" max="9" value="2"></label><label>Treinamento permanente <select data-nex-auto-ally-training>'+[0,5,10,15].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+makeButton('transmitirPericia','Ativar por cena · 2 PE',!!state.nexAutoSceneUses?.transmissaoSkill)+'<small>Informe os valores do outro portador elegível; temporários não são copiados.</small></div>';
    if(a.name==='Campo Protetor')return '<div class="nex-auto-effect">'+makeButton('campoProtetor','Registrar +5 na Defesa da esquiva · 1 PE')+'<small>O bônus é calculado para a reação de jogo, não para a Defesa permanente.</small></div>';
-   if(a.name==='Anular Ritual'&&isTrail('Conduíte'))return '<div class="nex-auto-effect">'+numInput('Custo do ritual recebido',0,Math.max(1,Number(state.peCurrent)||0),1)+numInput('Resultado de Ocultismo do conjurador',0,999,15)+makeButton('anularRitual','Rolar disputa')+'<small>O resultado será comparado automaticamente; empates ficam a cargo do mestre.</small></div>';
+   if(a.name==='Anular Ritual'&&isTrail('Conduíte'))return '<div class="nex-auto-effect"><label>Custo do ritual inimigo<input data-nex-auto-resource-kind data-conduit-cost type="number" min="0" max="999" step="1" value="3"></label>'+numInput('Resultado de Ocultismo do conjurador',0,999,15)+'<button type="button" class="btn sm nex-activation-red" data-nex-auto-resource="anularRitual">Anular ritual · '+d20xConditionCost(3)+' PE</button><small>Teste oposto de Ocultismo. O mestre resolve empates.</small></div>';
    if(a.name==='Atlético')return '<div class="nex-auto-effect"><small>Deslocamento de RPG com bônus: '+(Math.max(0,Number(state.speed)||0)+3)+' m (valor base +3). O mapa usa a medida base registrada.</small></div>';
    if(a.name==='Domínio Esotérico'||a.name==='Especialista Esotérico'||a.name==='Barreira do Oculto'||a.name==='Grão-Mestre em Elemento'||a.name==='Placas Sanguinolentas')return '<div class="nex-auto-effect"><small>Controle integrado à aba Conjurar, sujeito aos requisitos de elemento.</small></div>';
    const choiceDef={
@@ -8102,11 +8107,14 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        state.peCurrent-=2;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),transmissaoSkill:{skill,attr,training}};
      }else if(key==='campoProtetor'){
        if(!nexHasSheetPower('Campo Protetor')||Number(state.peCurrent)<1)return;state.peCurrent--;if(nexPowerAffinity('Campo Protetor'))state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b50CampoReady:true};logResult('Campo Protetor','Bônus de esquiva','Defesa contra a reação elegível',5);
+     }else if(key==='conduitRoundReset'){
+       if(!nexTrailIs('Ocultista','Conduíte',40))return;
+       delete (state.nexAutoRoundUses||{}).acelerarRitual;window.NEX_RITUAL_TOOLS?.refresh?.();
      }else if(key==='anularRitual'){
-       if(!nexTrailIs('Ocultista','Conduíte',65))return;const values=[...box.querySelectorAll('[data-nex-auto-resource-kind]')].map(x=>Number(x.value)),base=values[0],opposed=values[1],cost=d20xConditionCost(base);if(!Number.isInteger(base)||base<0||!Number.isInteger(opposed)||opposed<0||opposed>999||cost>Number(state.peCurrent))return toast('Confira o custo, o limite de PE e o resultado oposto.');
+       if(!nexTrailIs('Ocultista','Conduíte',65))return;const values=[...box.querySelectorAll('[data-nex-auto-resource-kind]')].map(x=>Number(x.value)),base=values[0],opposed=values[1],cost=d20xConditionCost(base);if(!Number.isInteger(base)||base<0||!Number.isInteger(opposed)||opposed<0||opposed>999||cost>(Number(state.peCurrent)||0)+(Number(state.temporaryResources?.pe)||0))return toast('Confira o custo e o resultado oposto.');
        const button=[...document.querySelectorAll('#skillsList [data-nex-skill-roll]')].find(b=>b.dataset.nexSkillRoll==='Ocultismo');if(!button)return toast('Teste de Ocultismo indisponível.');
        const previous=state.nexLastSkillRoll;button.click();const rolled=state.nexLastSkillRoll;if(!rolled||rolled===previous||rolled.name!=='Ocultismo'||!rolled.rolls?.length)return toast('Não foi possível realizar o teste.');
-       const result=(rolled.lower?Math.min(...rolled.rolls):Math.max(...rolled.rolls))+Number(rolled.bonus||0);state.peCurrent=Math.max(0,Number(state.peCurrent)-cost);const outcome=result>opposed?'Vitória — confirme a anulação':result===opposed?'Empate — decisão do mestre':'Falha';logResult('Anular Ritual','Ocultismo · '+cost+' PE',result+' × '+opposed+' · '+outcome,result);toast('Anular Ritual: '+outcome);
+       const result=(rolled.lower?Math.min(...rolled.rolls):Math.max(...rolled.rolls))+Number(rolled.bonus||0);const temp=Math.min(cost,Math.max(0,Number(state.temporaryResources?.pe)||0));state.temporaryResources={...(state.temporaryResources||{}),pe:Math.max(0,(Number(state.temporaryResources?.pe)||0)-temp)};state.peCurrent=Math.max(0,Number(state.peCurrent)-cost+temp);const outcome=result>opposed?'Vitória — ritual anulado':result===opposed?'Empate — decisão do mestre':'Falha';logResult('Anular Ritual','Ocultismo · '+cost+' PE',result+' × '+opposed+' · '+outcome,result);toast('Anular Ritual: '+outcome);
      }
      else if(['mapaCeleste','solucoes','percepcaoParanormal'].includes(key)){
        const l=state.nexLastSkillRoll,eligible=key==='mapaCeleste'?state.origin==='Mateiro'&&l?.name==='Sobrevivência':key==='solucoes'?nexTrailIs('Especialista','Perseverante',10):nexHasSheetPower('Percepção Paranormal');
@@ -8733,6 +8741,7 @@ document.addEventListener('change',function(event){
 (function(){
  const resourceKeys=[['pv','pvCurrent'],['pe','peCurrent'],['san','sanCurrent']];
  const snapshots=new WeakMap();
+ const reserved=()=>Array.isArray(state.ritualToolkit?.conduitTransfers)?state.ritualToolkit.conduitTransfers.reduce((sum,t)=>sum+([1,3,6].includes(t.cost)?t.cost:0),0):0;
  const previousRenderStats=renderStats;
  function limits(){const m=window.NEX_RESOURCE_BASE_MAX?window.NEX_RESOURCE_BASE_MAX():maxValues();return {pv:m.pv,pe:m.pe,san:m.san};}
  renderStats=function(){
@@ -8747,12 +8756,12 @@ document.addEventListener('change',function(event){
        if(next[key]!==old[key]){
          // Ao mudar o máximo, mantém a quantidade de pontos já consumidos.
          const missing=Math.max(0,old[key]-int(state[field]));
-         state[field]=clamp(next[key]-missing,0,next[key]);
+         state[field]=clamp(next[key]-missing+(key==='pe'?reserved()-(old.conduitReserved||0):0),0,next[key]);
        }
      }
    }
    previousRenderStats();
-   snapshots.set(state,{...limits(),pdMode});
+   snapshots.set(state,{...limits(),pdMode,conduitReserved:reserved()});
  };
  // Anula o segundo clamp antecipado da função antiga, pois o render acima já
  // faz essa operação preservando a quantidade de pontos perdidos.
@@ -9576,9 +9585,16 @@ const PARANORMAL=[
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
-<script src="d20x-rituais-ficha.js?v=20261130ritualElement1"></script>
+<script src="d20x-rituais-ficha.js?v=20261216conduit"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261211free"></script>
+<script src="d20x-ritual-tools.js?v=20261216conduit"></script>
+<script>
+document.addEventListener('input',function(e){
+ if(!e.target.matches('[data-conduit-cost]'))return;
+ const button=e.target.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-resource="anularRitual"]');
+ if(button){const n=Number(e.target.value);button.disabled=e.target.value===''||!Number.isInteger(n)||n<0||n>999;button.textContent='Anular ritual · '+d20xConditionCost(Math.max(0,n||0))+' PE';}
+});
+</script>
 <script src="d20x-livros-itens.js?v=2076"></script>
 <script src="d20x-armas-livro-basico.js?v=20261210coronhada2"></script>
 <script src="d20x-complementos-itens.js?v=20261129sahCommonFinal"></script>
