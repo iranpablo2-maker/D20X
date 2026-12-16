@@ -5598,7 +5598,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  function wRenderAttrs(){
   const keys=['agi','for','int','pre','vig'];
   const names={agi:'Agilidade',for:'Força',int:'Intelecto',pre:'Presença',vig:'Vigor'};
-  $('wAttributes').innerHTML=`<div class="wizard-attribute-art" id="wizardAttributeArt" role="img" aria-label="Diagrama com cinco atributos: Agilidade, Força, Intelecto, Presença e Vigor">${keys.map(k=>`<label class="w-art-number w-art-${k}" aria-label="${names[k]}"><input type="number" inputmode="numeric" min="0" max="3" value="${wDraft.attributes[k]}" class="${[1,2].includes(wDraft.attributes[k])?'nex-digit-12':''}" data-winput="${k}" aria-label="${names[k]}"></label>`).join('')}</div><div class="d20x-wattr-controls" aria-label="Distribuir atributos">${keys.map(k=>`<div class="d20x-wattr-row"><span>${names[k]}</span><button type="button" data-wattr="${k}" data-wdelta="-1" aria-label="Reduzir ${names[k]}" ${wDraft.attributes[k]<=0?'disabled':''}>−</button><button type="button" data-wattr="${k}" data-wdelta="1" aria-label="Aumentar ${names[k]}" ${wDraft.attributes[k]>=3||wPoints()<=0?'disabled':''}>+</button></div>`).join('')}</div>`;
+  $('wAttributes').innerHTML=`<div class="wizard-attribute-art" id="wizardAttributeArt" role="img" aria-label="Diagrama com cinco atributos: Agilidade, Força, Intelecto, Presença e Vigor">${keys.map(k=>`<label class="w-art-number w-art-${k}" aria-label="${names[k]}"><input type="number" inputmode="numeric" min="0" max="3" value="${wDraft.attributes[k]}" class="${[1,2].includes(wDraft.attributes[k])?'nex-digit-12':''}" data-winput="${k}" aria-label="${names[k]}"></label>`).join('')}</div>`;
   // Reaproveita a mesma arte incorporada à ficha, sem caminhos de arquivos externos.
   const artSource=$('attributes');
   const target=$('wizardAttributeArt');
@@ -11810,15 +11810,12 @@ const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 #wizardScreen [data-wpanel="0"]>.field{max-width:340px!important;margin:0 auto 10px!important}
 #wizardScreen #wNexStart{min-height:44px;font-size:14px!important;border:1px solid #a92837!important;border-radius:5px}
 #wizardScreen #wBudget{background:#1b1517;border:1px solid #a92837;border-radius:5px;padding:10px;max-width:340px;margin:auto;box-sizing:border-box;font-size:15px!important}
-#wizardScreen #wAttributes{max-width:660px!important;display:flex!important;align-items:center;justify-content:center;gap:18px;margin:14px auto!important}
-#wizardScreen #wAttributes .wizard-attribute-art{flex:0 1 340px;width:100%!important;max-width:340px!important}
-#wizardScreen .d20x-wattr-controls{display:grid;gap:5px;flex:1;min-width:0;width:100%;max-width:280px}
-#wizardScreen .d20x-wattr-row{display:grid;grid-template-columns:minmax(0,1fr) 36px 36px;gap:6px;align-items:center;padding:5px 8px;background:#171416;border:1px solid #383136;border-radius:5px;font-size:13px}
-#wizardScreen .d20x-wattr-row button{background:#a92837!important;color:white!important;border:0!important;border-radius:4px;min-height:36px;font-size:20px;line-height:1}
-#wizardScreen .d20x-wattr-row button:disabled{opacity:.35}
+#wizardScreen #wAttributes{max-width:480px!important;display:block!important;margin:16px auto 22px!important}
+#wizardScreen #wAttributes .wizard-attribute-art{width:min(100%,370px)!important;max-width:370px!important;margin:0 auto!important}
 #wizardScreen .wizard-actions{gap:8px!important;flex-wrap:wrap;margin:16px 0!important}
 #wizardScreen .wizard-actions .btn{min-height:44px;font-size:13px!important}
 #wizardScreen #wNext{background:#a92837!important;color:#fff!important}
-@media(max-width:600px){#wizardScreen{padding:16px 12px 24px!important}#wizardScreen #wAttributes{flex-direction:column;gap:8px}#wizardScreen #wAttributes .wizard-attribute-art{flex:auto;width:min(100%,270px)!important}#wizardScreen .d20x-wattr-controls{max-width:360px}#wizardScreen .wizard-progress button{font-size:11px!important}#wizardScreen .wizard-actions .btn{padding:8px 10px!important}}
+
+@media(max-width:600px){#wizardScreen{padding:16px 12px 24px!important}#wizardScreen .wizard-progress button{font-size:11px!important}#wizardScreen .wizard-actions .btn{padding:8px 10px!important}#wizardScreen #wAttributes .wizard-attribute-art{width:min(100%,340px)!important}}
 </style>
 </body></html>
