@@ -185,9 +185,38 @@ function applyCastSanity(element,version,cost,check){
 }
 function formEffect(){
  const el=modal.querySelector.bind(modal);
- return {type:el('#tkEffectType')?.value||'Buff',
+ const fields={type:el('#tkEffectType')?.value||'Buff',
   damageDice:String(el('#tkDamageDice')?.value||'').trim(),healDice:String(el('#tkHealDice')?.value||'').trim(),
   healFromDamage:Boolean(el('#tkHealHalf')?.checked),buffDice:String(el('#tkBuffDice')?.value||'').trim(),buffText:String(el('#tkBuffText')?.value||'').trim().slice(0,500)};
+ if(!modal.classList.contains('tk-conduit-simple'))return fields;
+ const r=learned().find(x=>String(x.id)===castingId);
+ return conduitEffect(fields,r,el('#tkCastVersion')?.value||'Normal');
+}
+function conduitEffect(fields,r,version){
+ const out={...fields},preset=window.NEX_RITUAL_EFFECTS?.[signature(r)]||{},d=info(r);
+ const base=version==='Discente'?d.discenteDice:version==='Verdadeiro'?d.verdadeiroDice:d.ritualDice;
+ const valid=x=>rollSimpleDicePattern(x);
+ const first=(...xs)=>xs.find(valid)||'';
+ const originalType=out.type;
+ if(['Dano','Dano + Cura'].includes(originalType))out.damageDice=first(base,preset.versions?.[version],out.damageDice,preset.damageDice);
+ if(['Cura','Dano + Cura'].includes(originalType)&&!out.healFromDamage)out.healDice=first(originalType==='Cura'?base:'',preset.healVersions?.[version],out.healDice,preset.healDice);
+ out.buffDice=first(preset.buffVersions?.[version],out.buffDice,preset.buffDice);
+ const labels=[],missing=[];
+ const damage=['Dano','Dano + Cura'].includes(originalType),heal=['Cura','Dano + Cura'].includes(originalType);
+ if(damage){if(out.damageDice)labels.push('Dano: '+out.damageDice);else missing.push('Dano conforme o efeito do ritual');}
+ if(heal){if(out.healFromDamage&&out.damageDice)labels.push('Cura: metade do dano');else if(out.healDice)labels.push('Cura: '+out.healDice);else missing.push('Cura conforme o efeito do ritual');}
+ if(out.buffDice)labels.push('Bônus: '+out.buffDice);
+ if(signature(r)==='eco espiral|morte|2'){
+  out.damageDice='';labels.length=0;missing.length=0;missing.push('Dano variável: repete o dano recebido pelo alvo durante a concentração.');
+ }
+ // Os efeitos sem uma expressão numérica cadastrada não são rolagens de dado.
+ // Registra o efeito para resolução em mesa, sem inventar uma fórmula.
+ const canDamage=damage&&valid(out.damageDice),canHeal=heal&&(valid(out.healDice)||(out.healFromDamage&&canDamage));
+ out.type=canDamage&&canHeal?'Dano + Cura':canDamage?'Dano':canHeal?'Cura':'Buff';
+ if(out.type!=='Dano + Cura')out.healFromDamage=false;
+ if(missing.length){out.buffText=[out.buffText,...missing].filter(Boolean).join('\n');}
+ out.displayEffect=[...labels,...missing].join(' · ')||'Efeito do ritual';
+ return out;
 }
 function syncEffectFields(reset){
  const m=castMath();if(!m)return;
@@ -278,6 +307,7 @@ style.textContent+=`
 #nexTkCastDialog.tk-conduit-simple .tk-conduit-info:empty{display:none}
 #nexTkCastDialog.tk-conduit-simple .tk-modal-fields{display:grid;grid-template-columns:1fr;gap:8px}
 #nexTkCastDialog.tk-conduit-simple .tk-sub{margin:0;font-size:11px;line-height:1.4}
+#nexTkCastDialog.tk-conduit-simple .tk-conduit-effect{padding:9px 10px;background:#111;border:1px solid #484048;border-radius:5px;color:#eee;font-size:12px;line-height:1.5}
 `;
 document.head.append(style);
 function top(){
@@ -484,9 +514,8 @@ function openConduit(mode,selectedId='',version='Normal'){
  '<input type="checkbox" id="tkCastActive" hidden '+(mode!=='canalizar'&&!/instant[aâ]ne/i.test(d.duration||'')?'checked':'')+'><input type="hidden" id="tkCastUpkeep" value="'+(/sustentad/i.test(d.duration||'')?'1':'0')+'">'+
  '<input type="hidden" id="tkEffectType"><input type="checkbox" id="tkHealHalf" hidden><input type="hidden" id="tkBuffText">'+
  '<label id="tkConduitExtra" hidden>PE extra da versão<input id="tkCastExtra" type="number" min="0" max="99" value="0"></label>'+
- '<label id="tkConduitDamage" hidden>Dados de dano<input id="tkDamageDice" placeholder="Ex.: 3d6"></label>'+
- '<label id="tkConduitHeal" hidden>Dados de cura<input id="tkHealDice" placeholder="Ex.: 3d8"></label>'+
- '<label id="tkConduitBuff" hidden>Dados de bônus<input id="tkBuffDice" placeholder="Ex.: 1d6"></label>'+
+ '<input type="hidden" id="tkDamageDice"><input type="hidden" id="tkHealDice"><input type="hidden" id="tkBuffDice">'+
+ '<div id="tkConduitEffect" class="tk-conduit-effect" hidden></div>'+
  '<p id="tkCostPreview" hidden></p><p id="tkRulesPreview" class="tk-conduit-info"></p>'+
  '<button class="tk-conduit-primary" type="submit">Conjurar</button></form>';
  syncEffectFields(true);preview();
@@ -606,13 +635,11 @@ function preview(){
   const mode=modal.querySelector('#tkCastForm')?.dataset.conduitMode;
   const unavailable=mode==='acelerar'&&!v.powerOptions.flags.includes('acelerar')||['alcance','area'].includes(mode)&&!v.powerOptions.flags.includes('ampliar');
   const extraField=modal.querySelector('#tkConduitExtra');if(extraField)extraField.hidden=v.v==='Normal'||enhancePrice(v.enhance)!==null;
-  const damageField=modal.querySelector('#tkConduitDamage');if(damageField)damageField.hidden=!hasDamage||rollSimpleDicePattern(effect.damageDice)&&damageField.hidden;
-  const healField=modal.querySelector('#tkConduitHeal');if(healField)healField.hidden=!hasHeal||effect.healFromDamage||rollSimpleDicePattern(effect.healDice)&&healField.hidden;
-  const buffField=modal.querySelector('#tkConduitBuff');if(buffField)buffField.hidden=effect.type!=='Buff'||!effect.buffDice||rollSimpleDicePattern(effect.buffDice)&&buffField.hidden;
+  const effectBox=modal.querySelector('#tkConduitEffect');if(effectBox){effectBox.textContent=effect.displayEffect||'Efeito do ritual';effectBox.hidden=transferNeeded;}
   const desc=modal.querySelector('#tkRulesPreview');
   if(desc)desc.textContent=[...v.powerOptions.notes,transferNeeded&&transfer?'−'+transfer.cost+' PE máximos':null,turnBlocked||peBlocked?'PE insuficientes':null,missingCost?'Informe o custo adicional':null,missingDice?'Informe os dados do efeito':null,unavailable?'Habilidade indisponível':null].filter(Boolean).join(' · ');
   if(costNode)costNode.textContent=v.total+' PE';
-  const submit=modal.querySelector('#tkCastForm button[type="submit"]');if(submit){submit.textContent='Conjurar · '+v.total+' PE';submit.disabled=unavailable||transferBlocked||turnBlocked||peBlocked||missingDice||missingCost;}
+  const submit=modal.querySelector('#tkCastForm button[type="submit"]');if(submit){submit.textContent='Conjurar · '+v.total+(state.d20xNoSanity===true?' PD':' PE');submit.disabled=unavailable||transferBlocked||turnBlocked||peBlocked||missingDice||missingCost;}
   return;
  }
  if(rulesNode)rulesNode.textContent=note;
@@ -733,7 +760,7 @@ function confirmCast(){
  if(powerOptions?.barrier)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),barreiraDefense:powerOptions.barrier*2};
  if(castPowerAvailable('placas')&&norm(r.element)==='sangue'){const b=Number(r.circle)+(typeof nexPowerAffinity==='function'&&nexPowerAffinity('Placas Sanguinolentas')?2:0);state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),placasDefense:b};powerOptions.notes.push('Placas: +'+b+' Defesa até o próximo turno');}
  kit().turnSpent+=total;
- kit().effectConfigs[signature(r)+'|'+v]=fields;
+ if(!mode)kit().effectConfigs[signature(r)+'|'+v]=fields;
  addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version:v,cost:total,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r),note:powerOptions?.notes.join(' · ')||''});
  if(active){
   kit().active.unshift({id:id(),ritualId:String(r.id),name:r.name,version:v,duration:d.duration||'',upkeep,rounds:0,at:new Date().toISOString()});
