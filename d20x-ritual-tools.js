@@ -264,6 +264,21 @@ style.textContent+=`#nexTkCastDialog .tk-conduit-card{grid-column:1/-1;display:f
 #nexTkCastDialog .tk-conduit-counter{display:flex;justify-content:space-between;align-items:center;color:#e34a58;font-size:12px}
 #nexTkCastDialog .tk-conduit-counter button{background:transparent;border:0;color:#e34a58;padding:3px 8px;font-size:20px}
 #nexTkCastDialog .tk-conduit-card input[hidden]{display:none!important}`;
+style.textContent+=`
+#nexTkCastDialog.tk-conduit-simple{width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 40px);padding:16px;background:#1c1b1e;color:#fff;border:1px solid #494148;border-radius:8px;box-sizing:border-box;overflow:auto}
+#nexTkCastDialog.tk-conduit-simple .tk-conduit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#nexTkCastDialog.tk-conduit-simple .tk-conduit-head h3{margin:0;color:#fff;font-size:16px;letter-spacing:0;text-transform:none}
+#nexTkCastDialog.tk-conduit-simple .tk-conduit-head button{background:none;border:0;color:#ccc;font-size:22px;line-height:1;padding:2px 4px}
+#nexTkCastDialog.tk-conduit-simple #tkCastForm{display:flex;flex-direction:column;gap:10px}
+#nexTkCastDialog.tk-conduit-simple label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#ddd}
+#nexTkCastDialog.tk-conduit-simple input,#nexTkCastDialog.tk-conduit-simple select{box-sizing:border-box;background:#111;color:white;border:1px solid #484048;border-radius:5px;max-width:100%}
+#nexTkCastDialog.tk-conduit-simple [hidden]{display:none!important}
+#nexTkCastDialog.tk-conduit-simple .tk-conduit-cost{text-align:center;font-size:24px;font-weight:bold;margin:4px 0 0;color:#fff}
+#nexTkCastDialog.tk-conduit-simple .tk-conduit-info{text-align:center;font-size:12px;color:#bcb5b8;margin:0;line-height:1.4}
+#nexTkCastDialog.tk-conduit-simple .tk-conduit-info:empty{display:none}
+#nexTkCastDialog.tk-conduit-simple .tk-modal-fields{display:grid;grid-template-columns:1fr;gap:8px}
+#nexTkCastDialog.tk-conduit-simple .tk-sub{margin:0;font-size:11px;line-height:1.4}
+`;
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -397,8 +412,8 @@ function drawGrimoire(){
  }).join(''):'<p class="tk-sub">Nenhum ritual encontrado.</p>';
 }
 function quickDamageRoll(rid,version='Normal'){
- if(conduitUnlocked(99)&&isConduitFear(learned().find(x=>String(x.id)===String(rid)))){openCast(rid,version);return;}
- if(['ampliar','acelerar','camuflar','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable)){openCast(rid,version);return;}
+ if(conduitUnlocked(99)&&isConduitFear(learned().find(x=>String(x.id)===String(rid)))){openConduit('canalizar',rid);return;}
+ if((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable)){openCast(rid,version);return;}
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado.');return;}
@@ -445,21 +460,36 @@ function castPowerAvailable(name){
  if(name==='macula')return state.origin==='Ferido por Ritual'&&!state.nexAutoSceneUses?.maculaCast;
  return false;
 }
+function conduitMainTrail(){return state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Conduíte';}
 function conduitEligibility(r){
  const d=info(r);
  return {alcance:/^(curto|m[eé]dio|longo)$/i.test(String(d.range||'').trim()),area:/área|raio|cubo|cone|esfera|quadrado|linha/i.test(String(d.target||''))};
 }
-function openConduit(mode){
- if(!conduitUnlocked(mode==='canalizar'?99:mode==='acelerar'?40:10))return;
- if(mode==='canalizar'){
-  const r=learned().find(isConduitFear);if(!r)return toast('Canalizar o Medo indisponível.');
-  openCast(r.id);return;
- }
+function openConduit(mode,selectedId='',version='Normal'){
+ const threshold=mode==='canalizar'?99:mode==='acelerar'?40:10;
+ if(!['alcance','area','acelerar','canalizar'].includes(mode)||!conduitUnlocked(threshold))return;
  if(mode==='acelerar'&&!castPowerAvailable('acelerar'))return toast('Acelerar Ritual já utilizado nesta rodada.');
- const options=learned().filter(r=>mode==='acelerar'||conduitEligibility(r)[mode]);
+ const options=learned().filter(r=>mode==='canalizar'?isConduitFear(r):!isConduitFear(r)&&(mode==='acelerar'||conduitEligibility(r)[mode]));
  if(!options.length)return toast('Nenhum ritual conhecido compatível.');
- castingId='';modal.classList.remove('nex-tk-result-compact');
- modal.innerHTML='<div class="tk-row"><h3>'+({alcance:'Ampliar alcance',area:'Ampliar área',acelerar:'Acelerar Ritual'}[mode])+'</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">✕</button></div><div class="tk-conduit-card"><label>Escolha o ritual<select id="tkConduitPick">'+options.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' · '+esc(r.element)+'</option>').join('')+'</select></label><button type="button" class="tk-conduit-primary" data-tk-conduit-pick="'+mode+'">Continuar · +'+(mode==='acelerar'?4:2)+' PE</button></div>';
+ const r=options.find(x=>String(x.id)===String(selectedId))||options[0],d=info(r);
+ const versions=['Normal'].concat(hasEnhance(d.discente)||Boolean(d.discenteDice)?['Discente']:[],hasEnhance(d.verdadeiro)||Boolean(d.verdadeiroDice)?['Verdadeiro']:[]);
+ if(!versions.includes(version))version='Normal';
+ castingId=String(r.id);castCommitted=false;
+ const label={alcance:'Ampliar alcance',area:'Ampliar área',acelerar:'Acelerar Ritual',canalizar:'Canalizar o Medo'}[mode];
+ modal.classList.remove('nex-tk-result-compact');modal.classList.add('tk-conduit-simple');
+ modal.innerHTML='<div class="tk-conduit-head"><h3>'+label+'</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div>'+
+ '<form id="tkCastForm" data-conduit-mode="'+mode+'">'+
+ (mode==='canalizar'?conduitTransferFields(r):'<label>Ritual<select id="tkConduitPick">'+options.map(x=>'<option value="'+esc(x.id)+'" '+(String(x.id)===String(r.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><label>Versão<select id="tkCastVersion">'+versions.map(v=>'<option '+(v===version?'selected':'')+'>'+v+'</option>').join('')+'</select></label>')+
+ '<input type="hidden" id="tkAmpliar" value="'+(['alcance','area'].includes(mode)?mode:'')+'"><input type="checkbox" id="tkAcelerar" hidden '+(mode==='acelerar'?'checked':'')+'>'+
+ '<input type="checkbox" id="tkCastActive" hidden '+(mode!=='canalizar'&&!/instant[aâ]ne/i.test(d.duration||'')?'checked':'')+'><input type="hidden" id="tkCastUpkeep" value="'+(/sustentad/i.test(d.duration||'')?'1':'0')+'">'+
+ '<input type="hidden" id="tkEffectType"><input type="checkbox" id="tkHealHalf" hidden><input type="hidden" id="tkBuffText">'+
+ '<label id="tkConduitExtra" hidden>PE extra da versão<input id="tkCastExtra" type="number" min="0" max="99" value="0"></label>'+
+ '<label id="tkConduitDamage" hidden>Dados de dano<input id="tkDamageDice" placeholder="Ex.: 3d6"></label>'+
+ '<label id="tkConduitHeal" hidden>Dados de cura<input id="tkHealDice" placeholder="Ex.: 3d8"></label>'+
+ '<label id="tkConduitBuff" hidden>Dados de bônus<input id="tkBuffDice" placeholder="Ex.: 1d6"></label>'+
+ '<p id="tkCostPreview" hidden></p><p id="tkRulesPreview" class="tk-conduit-info"></p>'+
+ '<button class="tk-conduit-primary" type="submit">Conjurar</button></form>';
+ syncEffectFields(true);preview();
  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
 }
 function castPowerFields(r){
@@ -469,12 +499,13 @@ function castPowerFields(r){
  if(castPowerAvailable('graoMestre')&&matching)out.push('<label><input type="checkbox" id="tkGraoMestre">Grão-Mestre em Elemento · +1 PE</label>');
  if(castPowerAvailable('catalisadores')){const max=nexHasSheetPower('Especialista Esotérico')?3:2;out.push('<label>Catalisadores distintos no RPG (máx. '+max+')<select id="tkCatalisadores">'+Array.from({length:max+1},(_,i)=>'<option value="'+i+'">'+i+'</option>').join('')+'</select></label><label>Efeitos escolhidos<input id="tkCatalisadoresNota" maxlength="180" placeholder="Registre os efeitos confirmados na mesa"></label>');}
  if(castPowerAvailable('macula')&&String(state.nexAutoChoices?.maculaRitual||'')===String(r?.id))out.push('<label><input type="checkbox" id="tkMacula">Usar Mácula Ritualística · custo básico dispensado</label>');
- if(castPowerAvailable('ampliar')){
+ if(!conduitMainTrail()&&castPowerAvailable('ampliar')){
   const eligible=conduitEligibility(r);
   out.push('<div class="tk-conduit-card"><strong>Ampliar Ritual</strong><input type="hidden" id="tkAmpliar" value=""><div class="tk-conduit-pair"><button type="button" data-tk-ampliar="alcance" aria-pressed="false" '+(eligible.alcance?'':'disabled')+'>Ampliar alcance · 2 PE</button><button type="button" data-tk-ampliar="area" aria-pressed="false" '+(eligible.area?'':'disabled')+'>Ampliar área · 2 PE</button></div><small>O custo adicional será incorporado à conjuração.</small></div>');
  }
  if(castPowerAvailable('avatarReaction')&&norm(r.element)===norm(nexB150Profile().element))out.push('<label><input type="checkbox" id="tkAvatarReaction"> Conjurar como reação uma vez por cena (condição confirmada pelo mestre)</label>');
- if(conduitUnlocked(40))out.push('<div class="tk-conduit-card"><strong>Acelerar Ritual</strong><div class="tk-conduit-counter"><span>Usos por rodada: '+(state.nexAutoRoundUses?.acelerarRitual?1:0)+'/1</span><button type="button" data-tk-conduit-reset title="Nova rodada" aria-label="Nova rodada">↻</button></div><input type="checkbox" id="tkAcelerar" hidden '+(castPowerAvailable('acelerar')?'':'disabled')+'><button type="button" class="tk-conduit-primary" data-tk-conduit-accelerate aria-pressed="false" '+(castPowerAvailable('acelerar')?'':'disabled')+'>Acelerar ritual · 4 PE</button></div>');
+
+ if(!conduitMainTrail()&&conduitUnlocked(40))out.push('<div class="tk-conduit-card"><strong>Acelerar Ritual</strong><div class="tk-conduit-counter"><span>Usos por rodada: '+(state.nexAutoRoundUses?.acelerarRitual?1:0)+'/1</span><button type="button" data-tk-conduit-reset title="Nova rodada" aria-label="Nova rodada">↻</button></div><input type="checkbox" id="tkAcelerar" hidden '+(castPowerAvailable('acelerar')?'':'disabled')+'><button type="button" class="tk-conduit-primary" data-tk-conduit-accelerate aria-pressed="false" '+(castPowerAvailable('acelerar')?'':'disabled')+'>Acelerar ritual · 4 PE</button></div>');
  if(castPowerAvailable('lamina')&&norm(r.name)==='amaldicoar arma')out.push('<label><input type="checkbox" id="tkLamina"> Lâmina Maldita: conjurar como ação de movimento · +1 PE</label>');
  if(castPowerAvailable('camuflar'))out.push('<label><input type="checkbox" id="tkCamuflar">Camuflar Ocultismo · +2 PE</label>');
  if(castPowerAvailable('parareligiosidade'))out.push('<label><input type="checkbox" id="tkParareligiosidade">Parareligiosidade · +2 PE</label><label>Catalisador escolhido<input id="tkCatalisador" maxlength="80" placeholder="Nome do efeito de RPG"></label>');
@@ -502,10 +533,12 @@ function castPowerOptions(r,d){
  return {cost,flags,notes,barrier,macula};
 }
 function openCast(rid,requestedVersion='Normal',conduitMode=''){
+ if(conduitMode)return openConduit(conduitMode,rid,requestedVersion);
+ modal.classList.remove('tk-conduit-simple');
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado nesta ficha.');return;}
- if(isConduitFear(r)&&!conduitUnlocked(99)){toast('Requer Conduíte no NEX 99%.');return;}
+ if(isConduitFear(r)){if(!conduitUnlocked(99))return toast('Requer Conduíte no NEX 99%.');return openConduit('canalizar',r.id);}
  castingId=String(rid);castCommitted=false;
  const d=info(r);
  const options=['Normal'].concat(hasEnhance(d.discente)||Boolean(d.discenteDice)?['Discente']:[],hasEnhance(d.verdadeiro)||Boolean(d.verdadeiroDice)?['Verdadeiro']:[]);
@@ -532,8 +565,7 @@ function openCast(rid,requestedVersion='Normal',conduitMode=''){
  const versionField=modal.querySelector('#tkCastVersion');if(versionField)versionField.value=requestedVersion;
  modal.classList.remove('nex-tk-result-compact');
  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
- if(conduitMode==='acelerar')modal.querySelector('[data-tk-conduit-accelerate]:not(:disabled)')?.click();
- else if(['alcance','area'].includes(conduitMode))modal.querySelector('[data-tk-ampliar="'+conduitMode+'"]:not(:disabled)')?.click();
+
  syncEffectFields(true);
  preview();
 }
@@ -570,6 +602,19 @@ function preview(){
  if(missingCost)note+=' Informe o PE adicional desta versão.';
  if(missingDice)note+=' Informe os dados do efeito (ex.: 2d6+2).';
  if(effect.type==='Buff')note+=' O buff será registrado para aplicar no alvo; não altera automaticamente os atributos da ficha.';
+ if(modal.classList.contains('tk-conduit-simple')){
+  const mode=modal.querySelector('#tkCastForm')?.dataset.conduitMode;
+  const unavailable=mode==='acelerar'&&!v.powerOptions.flags.includes('acelerar')||['alcance','area'].includes(mode)&&!v.powerOptions.flags.includes('ampliar');
+  const extraField=modal.querySelector('#tkConduitExtra');if(extraField)extraField.hidden=v.v==='Normal'||enhancePrice(v.enhance)!==null;
+  const damageField=modal.querySelector('#tkConduitDamage');if(damageField)damageField.hidden=!hasDamage||rollSimpleDicePattern(effect.damageDice)&&damageField.hidden;
+  const healField=modal.querySelector('#tkConduitHeal');if(healField)healField.hidden=!hasHeal||effect.healFromDamage||rollSimpleDicePattern(effect.healDice)&&healField.hidden;
+  const buffField=modal.querySelector('#tkConduitBuff');if(buffField)buffField.hidden=effect.type!=='Buff'||!effect.buffDice||rollSimpleDicePattern(effect.buffDice)&&buffField.hidden;
+  const desc=modal.querySelector('#tkRulesPreview');
+  if(desc)desc.textContent=[...v.powerOptions.notes,transferNeeded&&transfer?'−'+transfer.cost+' PE máximos':null,turnBlocked||peBlocked?'PE insuficientes':null,missingCost?'Informe o custo adicional':null,missingDice?'Informe os dados do efeito':null,unavailable?'Habilidade indisponível':null].filter(Boolean).join(' · ');
+  if(costNode)costNode.textContent=v.total+' PE';
+  const submit=modal.querySelector('#tkCastForm button[type="submit"]');if(submit){submit.textContent='Conjurar · '+v.total+' PE';submit.disabled=unavailable||transferBlocked||turnBlocked||peBlocked||missingDice||missingCost;}
+  return;
+ }
  if(rulesNode)rulesNode.textContent=note;
  const submit=modal.querySelector('#tkCastForm button[type="submit"]');
  if(submit){submit.disabled=transferBlocked||turnBlocked||peBlocked||missingDice||missingCost||v.powerOptions?.flags.includes('missingCatalyst');submit.title=submit.disabled?'Corrija os dados ou os limites de conjuração':'';}
@@ -651,6 +696,8 @@ function confirmCast(){
  if(castCommitted)return;
  const m=castMath();if(!m)return;
  const {r,d,v,total,enhance,extra,powerOptions}=m;
+ const mode=modal.querySelector('#tkCastForm')?.dataset.conduitMode;
+ if(mode==='acelerar'&&!powerOptions.flags.includes('acelerar')||['alcance','area'].includes(mode)&&!powerOptions.flags.includes('ampliar'))return toast('Habilidade indisponível.');
  const transfer=isConduitFear(r)?conduitSelection():null;
  if(isConduitFear(r)&&(!conduitUnlocked(99)||!transfer||transfer.cost>(Number((window.NEX_RESOURCE_BASE_MAX?.()||maxValues()).pe)||0)))return toast('Selecione um ritual e destinatário válidos; confira os PE máximos.');
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
@@ -694,7 +741,7 @@ function confirmCast(){
  }
  update();
  if(transfer)save();
- modal.classList.toggle('nex-tk-result-compact',Boolean(effect.damage));
+ modal.classList.remove('tk-conduit-simple');modal.classList.toggle('nex-tk-result-compact',Boolean(effect.damage));
  modal.innerHTML=castingResultHTML(m,check,sanity,effect);
  castingId='';
  toast('Conjuração registrada: '+total+' PE descontados.');
@@ -797,7 +844,7 @@ modal.addEventListener('click',e=>{
  if(e.target.closest('[data-tk-modal-close]')){if(typeof modal.close==='function')modal.close();else modal.open=false;castingId='';}
 });
 modal.addEventListener('input',e=>{if(['tkCastExtra','tkTOBonus','tkDamageDice','tkHealDice','tkBuffText','tkCatalisador','tkBarreira','tkCatalisadoresNota','tkConduitTarget'].includes(e.target.id))preview();});
-modal.addEventListener('change',e=>{if(e.target.id==='tkCastVersion'){syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
+modal.addEventListener('change',e=>{if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
 nex12RenderRitualList=function(...args){const result=previous.apply(this,args);top();return result;};
