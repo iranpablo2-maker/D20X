@@ -3207,7 +3207,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   </div>
   <div class="agents-panel-tools">
    <button class="btn" type="button" id="agentsBack">← Menu principal</button>
-   <button class="btn primary" type="button" id="agentsCreate">Criar personagem</button>
+   <button class="btn" type="button" id="ordemTestOpen">Ficha de teste</button><button class="btn primary" type="button" id="agentsCreate">Criar personagem</button>
   </div>
  </div>
  <div class="agents-count-row">
@@ -3336,7 +3336,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
   </details>
  </div>
 </section>
-<div id="sheetScreen" class="hide"><div class="shell"><div class="mini-nav"><strong>◈ FICHA DO PERSONAGEM <span style="color:#b07179">/ FICHA OPERACIONAL</span></strong><span id="nex29SheetSaveIndicator" hidden aria-hidden="true"></span></div>
+<div id="sheetScreen" class="hide"><div class="shell"><div id="ordemTestBar" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:2px solid #a92837"><strong>Ficha de teste</strong><select aria-label="Classe de teste" id="ordemTestClass" style="width:auto"><option>Ocultista</option><option>Combatente</option><option>Especialista</option></select><button type="button" class="btn sm primary" id="ordemTestRestore">Restaurar PV, PE e SAN</button></div><div class="mini-nav"><strong>◈ FICHA DO PERSONAGEM <span style="color:#b07179">/ FICHA OPERACIONAL</span></strong><span id="nex29SheetSaveIndicator" hidden aria-hidden="true"></span></div>
 <section class="nex216-identity" aria-label="Identificação do personagem">
 <button type="button" style="position:absolute;top:6px;right:8px;width:30px;height:30px;background:transparent;border:0;color:#ccc;padding:0" id="d20xAttrArtToggle" title="Configurações da ficha" aria-label="Configurações da ficha" aria-haspopup="dialog" aria-controls="d20xAttrArtDialog"><span class="d20x-sheet-settings-icon" aria-hidden="true"><img src="./assets/ordem-settings-gear.webp" alt="" width="1254" height="1254" decoding="async" draggable="false"></span></button>
   <div class="nex216-portrait-block">
@@ -4176,7 +4176,7 @@ function renderAttacks(){const list=$('attacksList');if(list)list.innerHTML='';}
 
 function renderInventory(){ $('inventoryList').innerHTML=state.items.length?state.items.map(i=>`<div class="item" data-item-id="${escapeHtml(i.id)}"><div class="item-head"><strong>${escapeHtml(i.name||'Item')}</strong><button class="btn sm" data-delete-item="${escapeHtml(i.id)}">Excluir</button></div><div class="item-grid"><div class="field"><label>Nome</label><input data-item-field="name" value="${escapeHtml(i.name||'')}"></div><div class="field"><label>Quantidade</label><input type="number" min="0" data-item-field="quantity" value="${clamp(int(i.quantity),0,9999)}"></div><div class="field"><label>Detalhes</label><input data-item-field="detail" value="${escapeHtml(i.detail||'')}"></div></div></div>`).join(''):'<p class="hint">Inventário vazio.</p>';}
 function renderPortrait(){const box=$('portraitPreview'); if(!box) return; if(state.photo){box.innerHTML='<img src="'+escapeHtml(state.photo)+'" alt="Foto do personagem">';}else{box.innerHTML='<svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>';}}
-function renderFields(){document.querySelectorAll('[data-field]').forEach(el=>{let k=el.dataset.field;el.value=k==='autoRules'?String(state.autoRules!==false):(state[k]??'');});const classSelect=$('class');if(classSelect){const mundane=classSelect.querySelector('option[value="Mundano"],option:last-child');if(mundane)mundane.hidden=int(state.nex)!==0;classSelect.disabled=int(state.nex)===0;}renderPortrait();renderStats();renderAttributes();renderSkills();renderAttacks();renderInventory();}
+function renderFields(){const testBar=$('ordemTestBar');if(testBar){testBar.style.display=state.d20xTestSheet===true?'flex':'none';if(state.d20xTestSheet)$('ordemTestClass').value=state.class;}document.querySelectorAll('[data-field]').forEach(el=>{let k=el.dataset.field;el.value=k==='autoRules'?String(state.autoRules!==false):(state[k]??'');});const classSelect=$('class');if(classSelect){const mundane=classSelect.querySelector('option[value="Mundano"],option:last-child');if(mundane)mundane.hidden=int(state.nex)!==0;classSelect.disabled=int(state.nex)===0;}renderPortrait();renderStats();renderAttributes();renderSkills();renderAttacks();renderInventory();}
 
 const d20xCoinSprite='d20x-coin-sprite.webp?v=20261210';
 const d20xCoinTexture=new Image();
@@ -4508,8 +4508,8 @@ function nex12RenderTrail(shouldSave=false){const opts=nexTrailOptions(state.cla
  $('trailMilestones').innerHTML=`<div class="subhead">Evolução de trilha</div>`+NEX12_MILESTONES.map(n=>`<div class="v12-card v12-inline"><strong>NEX ${n}% — Habilidade de trilha</strong><span class="v12-badge">${int(state.nex)>=n?'Disponível':'Bloqueado'}</span></div>`).join('')+`<div class="subhead">Poderes de classe</div>`+NEX12_POWERS.map(n=>`<div class="v12-card v12-inline"><span>Escolha de poder • NEX ${n}%</span><span class="v12-badge">${int(state.nex)>=n?'Disponível':'Bloqueado'}</span></div>`).join('')+`<p class="hint">Aumento de atributo em 20%, 50%, 80% e 95% de NEX. Graus de treinamento e versatilidade são etapas separadas. Consulte o livro para pré-requisitos.</p>`;
  if(shouldSave)save();}
 function nex12RenderPowerList(){const list=$('powerList');list.innerHTML=state.powers.length?state.powers.map(p=>`<article class="v12-card"><div class="v12-inline"><strong>${escapeHtml(p.name)}</strong><span class="v12-badge">NEX ${int(p.nex)}%</span></div><p>${escapeHtml(p.note||'Poder registrado pelo jogador.')}</p><div class="v12-actions"><button class="btn sm" data-nex12-delete-power="${escapeHtml(p.id)}">Remover</button></div></article>`).join(''):'<div class="v12-empty">Nenhum poder escolhido.</div>';}
-function nex12RitualAllowed(){const nex=int(state.nex);if(state.class==='Ocultista')return nex>=85?4:nex>=55?3:nex>=25?2:1;if(!nex12HasRitualPower())return 0;return nex>=75?3:nex>=45?2:1;}
-function nex12HasRitualPower(){return [...(state.powers||[]),...(state.n16?.abilities||[])].some(p=>/aprender\s+ritual/i.test(String(p.name||'')))||(typeof nexHasSheetPower==='function'&&nexHasSheetPower('Aprender Ritual'));}
+function nex12RitualAllowed(){if(state.d20xTestSheet===true)return 4;const nex=int(state.nex);if(state.class==='Ocultista')return nex>=85?4:nex>=55?3:nex>=25?2:1;if(!nex12HasRitualPower())return 0;return nex>=75?3:nex>=45?2:1;}
+function nex12HasRitualPower(){if(state.d20xTestSheet===true)return true;return [...(state.powers||[]),...(state.n16?.abilities||[])].some(p=>/aprender\s+ritual/i.test(String(p.name||'')))||(typeof nexHasSheetPower==='function'&&nexHasSheetPower('Aprender Ritual'));}
 function nex12CanShowRituals(){return state.class==='Ocultista' || nex12HasRitualPower();}
 function nex12UpdateTabVisibility(){const ritualTab=document.querySelector('[data-tab="rituals"]');const ritualView=$('rituals');const homebrewTab=document.querySelector('[data-tab="homebrew"]');if(homebrewTab)homebrewTab.style.display='none'; if(ritualTab) ritualTab.style.display=nex12CanShowRituals()?'':'none'; const castingTab=document.querySelector('[data-tab="casting"]');const castingView=$('casting');const canCast=nex12CanShowRituals();if(castingTab){castingTab.style.display=canCast?'':'none';castingTab.hidden=!canCast;}if(!canCast&&castingView&&castingView.classList.contains('active')){const fallback=document.querySelector('[data-tab="overview"]');if(fallback)fallback.click();} if(!nex12CanShowRituals() && ritualView && ritualView.classList.contains('active')){const fallback=document.querySelector('[data-tab="overview"]'); if(fallback) fallback.click();}}
 
@@ -5192,6 +5192,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   if(panel){
     const systems=window.D20XSystems.names();
     const selected=systems.includes(panel.dataset.systemFilter)?panel.dataset.systemFilter:'Ordem Paranormal';
+    $('ordemTestOpen').style.display=selected==='Ordem Paranormal'?'':'none';
     let local=[];try{const parsed=JSON.parse(localStorage.getItem('nex_universal_sheets_v1')||'[]');if(Array.isArray(parsed))local=parsed.filter(x=>x&&typeof x.id==='string'&&Array.isArray(x.fields)&&systems.slice(1).includes(x.systemName));}catch(e){}
     const systemCardPhoto=x=>{const v=[x.photo,x.portrait,x.argusData?.photo].find(p=>typeof p==='string'&&p.length<2000000&&/^data:image\/(?:png|jpeg|webp);base64,/i.test(p));return v?'<img src="'+escapeHtml(v)+'" alt="Retrato do personagem">':'<div class="agent-card-placeholder"><svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></div>'};
     const manual=local.filter(x=>x.systemName===selected).map(x=>'<article class="agent-card"><div class="agent-card-media">'+systemCardPhoto(x)+'</div><div class="agent-card-body"><div class="agent-card-title">'+escapeHtml(x.name||'Personagem sem nome')+'</div><div class="agent-card-role">'+escapeHtml(x.systemName)+(x.concept?' · '+escapeHtml(x.concept):'')+'</div><div class="agent-card-actions"><a class="btn primary sm" href="./fichas-universais.html?central=1&system='+encodeURIComponent(x.systemName)+'&id='+encodeURIComponent(x.id)+'">Acessar Ficha</a><button class="btn sm" data-universal-copy="'+escapeHtml(x.id)+'">Duplicar</button><button class="btn sm" data-universal-delete="'+escapeHtml(x.id)+'">Excluir</button></div></div></article>').join('');
@@ -5369,6 +5370,33 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  $('homebrewBack').onclick=showHome;
  $('agentsBack').onclick=showHome;
  $('agentsCreate').onclick=createAgent;
+ function testResources(){
+  if(state.d20xTestSheet!==true)return;
+  if(state.ritualToolkit){state.ritualToolkit.flageloLockedPV=0;state.ritualToolkit.permanentSanLoss=0;}
+  const m=maxValues();state.pvCurrent=m.pv;state.peCurrent=m.pe;state.sanCurrent=m.san;
+  renderStats();nex12RenderRitualList();save();
+ }
+ $('ordemTestRestore').onclick=testResources;
+ $('ordemTestClass').onchange=e=>{
+  if(state.d20xTestSheet!==true||!['Combatente','Especialista','Ocultista'].includes(e.target.value))return;
+  state.class=e.target.value;rehydrate();testResources();
+ };
+ function makeOrdemTest(){
+  const d=defaults();
+  for(const skill of Object.values(d.skills))skill.training=15;
+  const rituals=(window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>r.source!=='Homebrew'&&Number(r.circle)>=1&&Number(r.circle)<=4&&!['Canalizar o Medo','Medo Tangível'].includes(r.name)).map(r=>({...r,id:createId(),catalogKey:r.key,note:r.description||'',extra:0}));
+  return normalize({...d,d20xTestSheet:true,name:'Ficha de teste',class:'Ocultista',origin:'Acadêmico',nex:99,attributes:{agi:5,for:5,int:5,pre:5,vig:5},trailByClass:{Ocultista:'Flagelador',Combatente:'Aniquilador',Especialista:'Atirador de Elite'},n16:{prestige:200,rank:'Agente de Elite',credit:'Ilimitado',abilities:[]},rituals,homebrew:globalHomebrew()});
+ }
+ $('ordemTestOpen').onclick=()=>{
+  if(!window.NEX_ACCOUNT_USER||!window.NEX_ACCOUNT_SYNC_READY)return createAgent();
+  const existing=agents.find(a=>a.data?.d20xTestSheet===true);
+  if(existing)return openAgent(existing.id);
+  if(nexCampaignLiveEdit)finishCampaignLiveEdit();
+  if(!persist())return toast('Não foi possível salvar a ficha atual.');
+  const data=makeOrdemTest(),now=new Date().toISOString(),record={id:createId(),createdAt:now,updatedAt:now,data};
+  agents.unshift(record);active=record.id;state=data;log=[];
+  visible('sheet');rehydrate();testResources();renderAgents();
+ };
  $('agentsImport').onclick=()=>$('fileInput').click();
  $('agentsBackup').onclick=()=>$('exportBtn').click();
  $('agentsBackupAll').onclick=()=>window.NEX17.backupAll();
@@ -9396,7 +9424,7 @@ const PARANORMAL=[
    }
    return result;
  }
- function homebrewEligibility(d){
+ function homebrewEligibility(d){if(state.d20xTestSheet===true)return '';
    if(d.restrictedClass && d.restrictedClass!==state.class)return 'Exclusivo de '+d.restrictedClass;
    if(d.hb.type==='origem' && d.hb.name!==state.origin)return 'Exige origem '+d.hb.name;
    if(d.hb.type==='trilha' && (state.trailByClass?.[state.class]||'')!==d.hb.name)return 'Exige trilha '+d.hb.name;
@@ -9428,7 +9456,7 @@ const PARANORMAL=[
   if(d.trail)return state.class===d.cls && (state.trailByClass?.[d.cls]||'')===d.trail && Number(state.nex)>=d.req;
   return false;
  }
- function eligibility(d){
+ function eligibility(d){if(state.d20xTestSheet===true)return '';
   // Poderes oficiais de classe (incluindo Arquivos Secretos) sao exclusivos da classe correspondente.
   // Poderes gerais, paranormais, origens e regras proprias de Homebrew continuam independentes.
   if(['Combatente','Especialista','Ocultista'].includes(d.cat) && d.cat!==state.class)return 'Exclusivo de '+d.cat;
