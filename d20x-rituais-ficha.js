@@ -198,8 +198,22 @@ function syncConduitRitual(){
  state.rituals.push({id:'nr-conduit-'+Date.now().toString(36),name:t.name,circle:4,element:'Medo',extra:0,note:t.description||'',catalogKey:t.key,source:t.source,execution:t.execution||'',range:t.range||'',target:t.target||'',duration:t.duration||'',resistance:t.resistance||'',discente:t.discente||'',verdadeiro:t.verdadeiro||'',ritualType:t.ritualType||'',conduitGranted:true});
  save();
 }
+function syncFlageloRitual(){
+ const eligible=typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Flagelador',99);
+ if(!Array.isArray(state.rituals))return;
+ if(!eligible){
+  const remaining=state.rituals.filter(r=>!r.flageloGranted);
+  if(remaining.length!==state.rituals.length){state.rituals=remaining;save();}
+  return;
+ }
+ if(state.rituals.some(r=>r.name==='Medo Tangível'&&r.element==='Medo'&&Number(r.circle)===4))return;
+ const t=catalogue().find(r=>r.name==='Medo Tangível'&&r.element==='Medo'&&Number(r.circle)===4);
+ if(!t)return;
+ state.rituals.push({id:'nr-flagelo-'+Date.now().toString(36),name:t.name,circle:4,element:'Medo',extra:0,note:t.description||'',catalogKey:t.key,source:t.source,execution:t.execution||'',range:t.range||'',target:t.target||'',duration:t.duration||'',resistance:t.resistance||'',discente:t.discente||'',verdadeiro:t.verdadeiro||'',ritualType:t.ritualType||'',flageloGranted:true});
+ save();
+}
 function render(){
- syncConduitRitual();
+ syncConduitRitual();syncFlageloRitual();
  // Sincroniza a ficha com Conjurar ao adicionar, editar ou remover um ritual.
  const refreshCasting=()=>window.NEX_RITUAL_TOOLS?.refresh?.();
  const can=typeof nex12CanShowRituals==='function'?nex12CanShowRituals():true;
@@ -279,6 +293,6 @@ window.NEX_LEARN_TRAIL_RITUAL=name=>{
  return state.rituals.length>before;
 };
 nex12RenderRitualList=render;
-document.addEventListener('change',e=>{if(e.target.matches('#n19TrailSelect,#trailSelect,[data-field="nex"],[data-field="class"]'))queueMicrotask(()=>syncConduitRitual());});
+document.addEventListener('change',e=>{if(e.target.matches('#n19TrailSelect,#trailSelect,[data-field="nex"],[data-field="class"]'))queueMicrotask(()=>{syncConduitRitual();syncFlageloRitual();});});
 render();
 })();
