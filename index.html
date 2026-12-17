@@ -3551,7 +3551,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Apavorado','Asfixiado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Esmorecido','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Petrificado','Sangrando','Surdo','Surpreendido','Vulnerável'];}
 function d20xFlageloFearActive(){return nexTrailIs('Ocultista','Flagelador',99)&&Array.isArray(state.ritualToolkit?.active)&&state.ritualToolkit.active.some(r=>r.name==='Medo Tangível');}
 function d20xFlageloImmune(name){return d20xFlageloFearActive()&&['Atordoado','Cego','Debilitado','Enjoado','Envenenado','Exausto','Fatigado','Fraco','Lento','Ofuscado','Paralisado','Doente'].includes(name);}
-function d20xFlageloPVCap(max){return Math.max(0,max-Math.max(0,Math.floor(Number(state.ritualToolkit?.flageloLockedPV)||0)));}
+function d20xFlageloPVCap(max){if(state.class!=='Ocultista'||state.trailByClass?.Ocultista!=='Flagelador'||Number(state.nex)<10||nexIsCustomTrail('Ocultista','Flagelador'))return max;return Math.max(0,max-Math.max(0,Math.floor(Number(state.ritualToolkit?.flageloLockedPV)||0)));}
 function d20xConditionSet(){
  const s=new Set((Array.isArray(state.d20xConditions)?state.d20xConditions:[]).map(x=>x?.name).filter(Boolean));
  if(d20xAgeHas('distraido')&&state.d20xAgeRuntime?.surprised)s.add('Surpreendido');if(d20xAgeHas('pulmao')&&state.d20xAgeRuntime?.fatigued)s.add('Fatigado');
@@ -4543,7 +4543,7 @@ function nex12Setup(){
       $('ritualName').value=t[0];$('ritualCircle').value=String(t[1]);$('ritualElement').value=t[2];
    }
  });
- $('trailSelect').addEventListener('change',e=>{state.trailByClass[state.class]=e.target.value;save();});
+ $('trailSelect').addEventListener('change',e=>{state.trailByClass[state.class]=e.target.value;renderStats();save();});
  $('addPower').onclick=()=>{const name=$('powerName').value.trim();if(!name)return toast('Informe o nome do poder.');if(state.powers.length>=80)return toast('Limite de 80 poderes.');const nex=int($('powerNex').value);state.powers.push({id:String(++idCounter),name:name.slice(0,90),nex,note:$('powerNote').value.slice(0,1000)});$('powerName').value='';$('powerNote').value='';nex12RenderPowerList();save();};
  $('addCatalog').onclick=()=>{const t=NEX12_CATALOG[int($('catalogSelect').value)];if(!t)return;state.items.push({id:++idCounter,name:t[0],quantity:1,detail:t[1]+'. '+t[2]});renderInventory();save();toast('Modelo adicionado ao inventário.');};
  $('addRitual').onclick=()=>{if(!nex12CanShowRituals())return toast('Esta ficha ainda não possui acesso a rituais.');const name=$('ritualName').value.trim();if(!name)return toast('Informe o nome do ritual.');if(state.rituals.length>=100)return toast('Limite de 100 rituais.');state.rituals.push({id:String(++idCounter),name:name.slice(0,90),circle:clamp(int($('ritualCircle').value),1,4),element:$('ritualElement').value,extra:clamp(int($('ritualExtra').value),0,99),note:($('ritualNote').value.trim()||NEX12_RITUALS.find(t=>t[0]===name)?.[3]||'').slice(0,1000)});$('ritualName').value='';$('ritualNote').value='';$('ritualTemplate').value='';$('nexRitualTemplateDescription').textContent='';nex12RenderRitualList();save();};
