@@ -10151,11 +10151,12 @@ body > #nexVttSheetClose[hidden]{display:none!important}
  };
  // A ficha mantém os pontos normais em state.pvCurrent/peCurrent/sanCurrent,
  // enquanto a reserva temporária fica isolada em temporaryResources.
- function showResource(key){
-  const baseCap=Math.max(0,Number(baseMaxValues()[key])||0);
-  const t=temps()[key];
+ function showResource(key,caps,reserves){
+  const baseCap=Math.max(0,Number(caps[key])||0);
+  const t=reserves[key];
+  const recoverable=key==='pv'?d20xFlageloPVCap(baseCap):baseCap;
   const field=fieldOf(key);
-  const normal=limit(state[field],0,baseCap);
+  const normal=limit(state[field],0,recoverable);
   state[field]=normal;
   const total=normal+t;
   const maximum=baseCap+t;
@@ -10165,7 +10166,25 @@ body > #nexVttSheetClose[hidden]{display:none!important}
   const bar=document.getElementById(key+'Bar');
   if(now)now.textContent=String(total);
   if(max)max.textContent=String(maximum);
-  if(input){input.value=String(total);input.max=String(maximum);}
+  if(input){
+   if(document.activeElement!==input||Number(input.value)>recoverable+t||Number(input.value)<0)input.value=String(total);
+   input.max=String(recoverable+t);
+   if(key==='pv'){
+    const barBox=input.closest('.n193-resource-bar');
+    let note=document.getElementById('d20xPVRestLimit');
+    const locked=baseCap-recoverable;
+    if(locked&&barBox&&!note){
+     note=document.createElement('small');note.id='d20xPVRestLimit';
+     note.style.cssText='display:block;color:#e6b5ba;font-size:11px;line-height:1.35;margin:4px 0';
+     barBox.after(note);
+    }
+    if(locked&&note){
+     const msg='Flagelo · '+locked+' PV só voltam com descanso. Limite de cura: '+(recoverable+t)+' PV.';
+     if(note.textContent!==msg)note.textContent=msg;
+     input.setAttribute('aria-describedby',note.id);
+    }else if(note){note.remove();input.removeAttribute('aria-describedby');}
+   }
+  }
   const percent=maximum>0?Math.max(0,Math.min(100,(100*total/maximum))):0;
   const percentText=percent.toFixed(3)+'%';
   if(bar)bar.style.width=percentText;
@@ -10176,7 +10195,8 @@ body > #nexVttSheetClose[hidden]{display:none!important}
  }
  renderStats=function(){
   originalRenderStats();
-  for(const key of keys)showResource(key);
+  const caps=baseMaxValues(),reserves=temps();
+  for(const key of keys)showResource(key,caps,reserves);
  };
  function applyDelta(key,amount){
   if(!keys.includes(key))return;
