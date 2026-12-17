@@ -81,7 +81,14 @@ function ritualCastingParams(d){
   .filter(([,v])=>String(v||'').trim()&&!/^N[aã]o especificad/i.test(String(v)))
   .map(([name,value])=>'<strong>'+esc(name)+':</strong> '+esc(value)).join('; ');
 }
+let infoMemo=new WeakMap(),memoScheduled=false;
 function info(r){
+ if(!state.d20xTestSheet||!r||typeof r!=='object')return resolveInfo(r);
+ if(!memoScheduled){memoScheduled=true;queueMicrotask(()=>{infoMemo=new WeakMap();memoScheduled=false;});}
+ if(!infoMemo.has(r))infoMemo.set(r,resolveInfo(r));
+ return infoMemo.get(r);
+}
+function resolveInfo(r){
  const found=catalog().find(x=>signature(x)===signature(r)&&(!r.source||r.source==='Personalizado'||!x.source||x.source===r.source));
  const guide=window.NEX_RITUAL_GUIDES?.[signature(r)]?.description||'';
  const official=Boolean(guide)&&r.source!=='Personalizado'&&r.source!=='Homebrew';
@@ -378,18 +385,8 @@ function renderBody(){
   }).join('')+'</div>':'<p class="tk-sub">Nenhuma combinação salva.</p>');
  }
 }
-function drawLearned(){
- const container=document.getElementById('tkLearnedCards');if(!container)return;
- const list=learned().filter(r=>{
-  if(!norm(r.name+' '+r.element).includes(norm(query)))return false;
-  if(typeFilter==='Todos')return true;
-  const preset=window.NEX_RITUAL_EFFECTS?.[signature(r)];
-  const effective=effectSettings(r,'Normal').type;
-  const labels=preset?.categories|| (effective==='Dano + Cura'?['Dano','Cura']:[effective==='Buff'?'Suporte':effective]);
-  return labels.includes(typeFilter);
- });
+function fullCastCard(r){
  const diceIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.7 20.7 6.8v10.4L12 22.3l-8.7-5.1V6.8z"/><path d="m12 1.7-4.2 8.4 4.2 12.2 4.2-12.2L12 1.7ZM3.3 6.8l4.5 3.3h8.4l4.5-3.3m-17.4 10.4 4.5-7.1m12.9 7.1-4.5-7.1"/></svg>';
- container.innerHTML=list.length?list.map(r=>{
   const d=info(r),allowedCircle=permittedCircle();
   const columns=['Normal','Discente','Verdadeiro'].map(version=>{
    const enhanced=version==='Discente'?d.discente:d.verdadeiro;
@@ -426,6 +423,32 @@ function drawLearned(){
   (parameters?'<p class="tk-ritual-parameters">'+parameters+'</p>':'')+
   (d.resistance?'<p><strong>Resistência:</strong> '+esc(d.resistance)+'</p>':'')+
   '</div></details></details>';
+
+}
+host.addEventListener('toggle',e=>{
+ const el=e.target;if(!el.open||!el.hasAttribute('data-test-cast'))return;
+ const r=learned().find(x=>String(x.id)===el.dataset.testCast);if(!r)return;
+ const tmp=document.createElement('template');tmp.innerHTML=fullCastCard(r);
+ const card=tmp.content.querySelector('.tk-dmg-card');card.querySelector('summary').remove();
+ el.append(...Array.from(card.childNodes));el.removeAttribute('data-test-cast');
+},true);
+function drawLearned(){
+ const container=document.getElementById('tkLearnedCards');if(!container)return;
+ const list=learned().filter(r=>{
+  if(!norm(r.name+' '+r.element).includes(norm(query)))return false;
+  if(typeFilter==='Todos')return true;
+  const preset=window.NEX_RITUAL_EFFECTS?.[signature(r)];
+  const effective=effectSettings(r,'Normal').type;
+  const labels=preset?.categories|| (effective==='Dano + Cura'?['Dano','Cura']:[effective==='Buff'?'Suporte':effective]);
+  return labels.includes(typeFilter);
+ });
+
+ container.innerHTML=list.length?list.map(r=>{
+  if(!state.d20xTestSheet)return fullCastCard(r);
+  const type=effectSettings(r,'Normal').type;
+  const categories=window.NEX_RITUAL_EFFECTS?.[signature(r)]?.categories;
+  const category=categories?.length>1?categories.join(' + '):type==='Cura'?'Cura':type==='Buff'?'Suporte':type==='Dano + Cura'?'Dano + Cura':'Dano';
+  return '<details class="tk-dmg-card" data-test-cast="'+esc(r.id)+'" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+'</details>';
  }).join(''):'<p class="tk-sub">Nenhum ritual aprendido encontrado. Adicione rituais na aba Rituais.</p>';
 }
 function drawGrimoire(){
@@ -894,7 +917,7 @@ modal.addEventListener('input',e=>{if(['tkCastExtra','tkTOBonus','tkDamageDice',
 modal.addEventListener('change',e=>{if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
-nex12RenderRitualList=function(...args){const result=previous.apply(this,args);top();return result;};
+nex12RenderRitualList=function(...args){const result=previous.apply(this,args);if(!state.d20xTestSheet)top();return result;};
 window.NEX_RITUAL_TOOLS={refresh:top,openConduit};
 top();
 })();

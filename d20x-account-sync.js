@@ -1,7 +1,7 @@
 /* D20X: autenticação, armazenamento local e importação legada somente leitura. */
 import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,updateProfile} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import {getFirestore,collection,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+
 const cfg=window.NEX_FIREBASE_CONFIG;
 const panel=document.createElement('dialog');panel.id='nexAccountDialog';
 panel.innerHTML=`<div class="nex-account-heading"><strong>Conta D20X</strong><button type="button" id="nexAccountClose" aria-label="Fechar">×</button></div><p id="nexAccountStatus">Conectando ao serviço de contas…</p><div id="nexAccountGuest"><p style="font-size:12px;line-height:1.5">O Firebase autentica a conta. Fichas pessoais são salvas neste navegador; dados antigos podem ser importados da nuvem. Use um apelido em vez de nome completo e não inclua dados pessoais nas fichas. <a href="./licenca-d20x.html#direitos-dados" style="color:inherit;text-decoration:underline">Conheça o tratamento de dados e as limitações atuais</a>.</p><button type="button" id="nexAccountGoogle" class="nex-account-google"><span aria-hidden="true">G</span> Continuar com Google</button><div class="nex-account-separator">ou usar e-mail</div><div class="nex-account-modes" role="group" aria-label="Acesso à conta"><button type="button" id="nexAccountModeLogin" aria-pressed="true">Entrar</button><button type="button" id="nexAccountModeCreate" aria-pressed="false">Criar conta</button></div><form id="nexAccountForm"><div id="nexAccountRegistration" hidden><label>Apelido para exibição<input id="nexAccountName" autocomplete="nickname" type="text" maxlength="60"></label></div><label>E-mail<input id="nexAccountEmail" autocomplete="email" type="email" required></label><label>Senha<input id="nexAccountPassword" autocomplete="current-password" type="password" minlength="6" required></label><div id="nexAccountConfirmation" hidden><label>Confirmar senha<input id="nexAccountConfirm" autocomplete="new-password" type="password" minlength="6"></label><small>Use um nome de exibição e confirme sua senha para criar a conta.</small></div><div class="nex-account-actions"><button type="submit" id="nexAccountSubmit">Entrar na conta</button><button type="button" id="nexAccountReset">Recuperar senha</button></div></form></div><div id="nexAccountConnected" hidden><p id="nexAccountWho"></p><p class="nex-account-help">Suas fichas pessoais ficam neste navegador. Faça cópias antes de limpar os dados do site. Campanhas compartilhadas e links de homebrew usam serviços remotos próprios.</p><div class="nex-account-actions"><button id="nexAccountLogout" type="button">Sair da conta</button><button id="nexAccountRecover" type="button">Importar dados antigos da nuvem</button><button id="nexAccountPrivacy" type="button">Gerenciar dados antigos</button></div></div><small id="nexAccountMessage" role="status"></small>`;
@@ -133,7 +133,11 @@ $('nexAccountClose').onclick=()=>panel.close();
 if(!cfg?.apiKey||!cfg?.projectId){status('Configuração do Firebase não encontrada.');message('Confira firebase-config.js.');}
 else{
  const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp(cfg);
- const auth=getAuth(app),db=getFirestore(app);
+ const auth=getAuth(app);
+ async function legacyStore(){
+   const sdk=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js');
+   return {db:sdk.getFirestore(app),collection:sdk.collection,getDocsFromServer:sdk.getDocsFromServer,writeBatch:sdk.writeBatch};
+ }
  // Resolve the initial Firebase session before allowing a new OAuth operation.
  const googleLoginButton=$('nexAccountGoogle');
  googleLoginButton.disabled=true;
@@ -164,6 +168,7 @@ else{
  function restoreAgents(bridge,uid){
    const owner=localStorage.getItem(OWNER)||'';
    const hidden=localStorage.getItem(HIDDEN)==='1';
+   if(owner===uid&&!hidden&&localStorage.getItem(initializedKey(uid)))return;
    const before=bridge.read();
    if(owner&&owner!==uid&&!hidden){
      // Never clear a previous account until its local backup has been verified.
@@ -238,6 +243,8 @@ else{
    busy=true;
    status('Importando uma vez os dados antigos da nuvem…');
    try{
+     const {db,collection,getDocsFromServer}=await legacyStore();
+     if(auth.currentUser?.uid!==uid)return;
      const cloud=await getDocsFromServer(collection(db,'users',uid,'nex_v3'));
      if(current?.uid!==uid||generation!==token)return;
      const bridge=getBridge();
@@ -290,6 +297,7 @@ else{
  $('nexLegacyConfirm').onchange=updateDeleteButton;
  $('nexLegacyClose').onclick=()=>privacy.close();
  async function legacyRecords(uid){
+   const {db,collection,getDocsFromServer}=await legacyStore();
    const collections=['nex_v3','characters'];
    const result=[];
    for(const name of collections){
@@ -327,6 +335,8 @@ else{
      if(fingerprint(records)!==signature)throw new Error('Os dados mudaram. Baixe um novo backup.');
      for(let i=0;i<records.length;i+=400){
        if(current?.uid!==uid||generation!==token)throw new Error('A conta foi alterada.');
+       const {db,writeBatch}=await legacyStore();
+       if(auth.currentUser?.uid!==uid)throw new Error('Conta alterada');
        const batch=writeBatch(db);
        for(const row of records.slice(i,i+400))batch.delete(row.ref);
        await batch.commit();deleted+=Math.min(400,records.length-i);

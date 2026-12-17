@@ -63,7 +63,15 @@ const special={
  'Embaralhar':{},
  'Tecer Ilusão':{}
 };
+let cachedCatalogue=null;
 function catalogue(){
+ if(!cachedCatalogue){
+  cachedCatalogue=buildCatalogue();
+  queueMicrotask(()=>{cachedCatalogue=null;});
+ }
+ return cachedCatalogue;
+}
+function buildCatalogue(){
  const result=BASE.map((b,i)=>({...b,key:'base:'+i,...special[b.name],...ritualMetaFor(b),description:ritualGuideFor(b)||'',summaryKind:'Resumo de consulta; efeitos condicionais podem exigir conferência.'}));
  for(const r of window.NEX_SAH?.rituals||[]){
    if(!r?.name)continue;
@@ -212,17 +220,8 @@ function syncFlageloRitual(){
  state.rituals.push({id:'nr-flagelo-'+Date.now().toString(36),name:t.name,circle:4,element:'Medo',extra:0,note:t.description||'',catalogKey:t.key,source:t.source,execution:t.execution||'',range:t.range||'',target:t.target||'',duration:t.duration||'',resistance:t.resistance||'',discente:t.discente||'',verdadeiro:t.verdadeiro||'',ritualType:t.ritualType||'',flageloGranted:true});
  save();
 }
-function render(){
- syncConduitRitual();syncFlageloRitual();
- // Sincroniza a ficha com Conjurar ao adicionar, editar ou remover um ritual.
- const refreshCasting=()=>window.NEX_RITUAL_TOOLS?.refresh?.();
- const can=typeof nex12CanShowRituals==='function'?nex12CanShowRituals():true;
- if(typeof nex12UpdateTabVisibility==='function')nex12UpdateTabVisibility();
- $('nexRitualDT').textContent=ritualDT();
- $('nexRitualDTBonus').value=String(Number(state.ritualDtBonus)||0);
- if(!can){list.innerHTML='<p class="nex-ritual-hint">Acesso a rituais depende de classe ou habilidade específica.</p>';refreshCasting();return;}
- list.innerHTML=(state.rituals||[]).length?state.rituals.map(r=>{
-  const d=metadata(r),cost=Math.max(1,(costByCircle[Number(r.circle)]||1)+Math.max(0,Number(r.extra)||0)-(typeof nexRitualPowerReduction==='function'?nexRitualPowerReduction(r,d):0));
+function fullRitualCard(r){
+ const d=metadata(r),cost=Math.max(1,(costByCircle[Number(r.circle)]||1)+Math.max(0,Number(r.extra)||0)-(typeof nexRitualPowerReduction==='function'?nexRitualPowerReduction(r,d):0));
   const blocked=state.class==='Ocultista'&&Number(r.circle)>circleAccess();
   return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details><summary><span class="nex-ritual-arrow">⌃</span><strong>'+esc(r.name)+(canonical(r.name)==='amaldicoar arma'?' · '+esc(r.element):'')+'</strong></summary>'+
    '<div class="nex-ritual-detail"><div class="nex-ritual-pill nex-ritual-'+esc(r.element)+'">'+esc(r.element).toUpperCase()+' '+esc(r.circle)+'</div>'+
@@ -237,6 +236,26 @@ function render(){
    (d.verdadeiro?'<p class="nex-ritual-enhance"><b>Verdadeiro:</b> '+esc(d.verdadeiro)+'</p>':'')+
    '<div class="nex-ritual-actions"><button type="button" data-ritual-remove="'+esc(r.id)+'">Remover</button><button type="button" data-ritual-edit="'+esc(r.id)+'">Editar</button></div>'+
    '<small>'+esc(d.source||'Ritual personalizado')+' · '+esc(cost)+' PE'+(blocked?' · Círculo acima do disponível':'')+'</small>'+(window.NEX_RITUAL_PUBLICATION?.(d)?'<p class="nex-ritual-hint">Fonte: '+esc(window.NEX_RITUAL_PUBLICATION(d))+' · resumo de consulta</p>':'')+'</div></details></article>';
+
+}
+list.addEventListener('toggle',e=>{
+ const el=e.target;if(!el.open||!el.hasAttribute('data-test-ritual'))return;
+ const r=state.rituals?.find(x=>String(x.id)===el.dataset.testRitual);if(!r)return;
+ const tmp=document.createElement('template');tmp.innerHTML=fullRitualCard(r);
+ el.append(tmp.content.querySelector('.nex-ritual-detail'));el.removeAttribute('data-test-ritual');
+},true);
+function render(){
+ syncConduitRitual();syncFlageloRitual();
+ // Sincroniza a ficha com Conjurar ao adicionar, editar ou remover um ritual.
+ const refreshCasting=()=>window.NEX_RITUAL_TOOLS?.refresh?.();
+ const can=typeof nex12CanShowRituals==='function'?nex12CanShowRituals():true;
+ if(typeof nex12UpdateTabVisibility==='function')nex12UpdateTabVisibility();
+ $('nexRitualDT').textContent=ritualDT();
+ $('nexRitualDTBonus').value=String(Number(state.ritualDtBonus)||0);
+ if(!can){list.innerHTML='<p class="nex-ritual-hint">Acesso a rituais depende de classe ou habilidade específica.</p>';refreshCasting();return;}
+ list.innerHTML=(state.rituals||[]).length?state.rituals.map(r=>{
+  if(state.d20xTestSheet){return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details data-test-ritual="'+esc(r.id)+'"><summary><span class="nex-ritual-arrow">⌃</span><strong>'+esc(r.name)+(canonical(r.name)==='amaldicoar arma'?' · '+esc(r.element):'')+'</strong></summary>'+'</details></article>';}
+ return fullRitualCard(r);
  }).join(''):'<p class="nex-ritual-hint">Nenhum ritual aprendido. Clique em Adicionar para escolher um.</p>';
  refreshCasting();
 }
