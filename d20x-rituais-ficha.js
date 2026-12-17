@@ -116,7 +116,16 @@ const typeFilterStyle=document.createElement('style');
 typeFilterStyle.textContent='#nexRitualSelector .nex-ritual-filter{display:flex;flex-wrap:wrap;gap:8px}#nexRitualSelector .nex-ritual-filter input{flex:2 1 180px;min-width:140px}#nexRitualSelector .nex-ritual-filter select{flex:1 1 125px;min-width:115px}';
 document.head.append(typeFilterStyle);
 const elementPickerStyle=document.createElement('style');
-elementPickerStyle.textContent=`#nexRitualChoices .nex-element-picker{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:14px 16px;border:1px solid #684049;border-radius:9px;background:linear-gradient(125deg,#2c2025,#191619)}#nexRitualChoices .nex-element-heading{display:flex;flex-direction:column;gap:4px}#nexRitualChoices .nex-element-heading strong{font-size:14px;color:#f9f1f3}#nexRitualChoices .nex-element-heading small{font-size:11px;color:#b8a1a8}#nexRitualChoices .nex-element-actions{display:flex;align-items:flex-end;gap:10px}#nexRitualChoices .nex-element-actions label{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;margin:0}#nexRitualChoices .nex-element-actions label span{font-size:11px;font-weight:600;color:#d8b9c0}#nexRitualChoices .nex-element-actions select{box-sizing:border-box;width:100%;max-width:none;min-height:38px;padding:8px 12px;border:1px solid #78515b;border-radius:6px;background:#151216;color:#f9f1f3}#nexRitualChoices .nex-element-actions button{min-height:38px;padding:8px 18px;border:1px solid #d04a5e;border-radius:6px;background:#a92b40;color:#fff;font-weight:650;flex:none}#nexRitualChoices .nex-element-actions button:disabled{opacity:.48;cursor:not-allowed}#nexRitualChoices .nex-element-actions select:focus-visible{outline:2px solid #d04a5e;outline-offset:2px}@media(max-width:380px){#nexRitualChoices .nex-element-picker{padding:12px}#nexRitualChoices .nex-element-actions{gap:7px}#nexRitualChoices .nex-element-actions button{padding:8px 10px}}`;
+elementPickerStyle.textContent=`
+#nexRitualDialog #nexRitualChoices .nex-element-picker{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(230px,46%);align-items:center!important}
+#nexRitualChoices .nex-element-heading{display:flex;flex-direction:column;min-width:0}
+#nexRitualDialog #nexRitualChoices .nex-element-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
+#nexRitualDialog #nexRitualChoices .nex-element-actions select[data-r-element]{margin:0!important;width:100%!important;height:32px!important;min-height:32px!important;max-width:none!important;padding:0 8px!important;border-radius:5px;font-size:13px;color:#eee;cursor:pointer}
+#nexRitualDialog #nexRitualChoices .nex-element-actions select:focus-visible{outline:2px solid #a92837;outline-offset:2px}
+#nexRitualDialog #nexRitualChoices .nex-element-actions button[data-r-element-add]{margin:0!important;width:32px!important;height:32px!important;min-height:32px!important;min-width:32px!important;padding:0!important;display:grid!important;place-items:center;border-radius:5px!important}
+#nexRitualChoices .nex-element-actions button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:570px){#nexRitualDialog #nexRitualChoices .nex-element-picker{grid-template-columns:minmax(0,1fr)}}
+`;
 document.head.append(elementPickerStyle);
 document.body.append(dialog);
 elementPickerStyle.textContent+=`
@@ -170,7 +179,8 @@ function renderChoices(){
  $('nexRitualChoices').innerHTML=grouped.length?grouped.map(r=>{
   if(isElementChoice(r)){
    const available=selection?variants:variants.filter(v=>!state.rituals.some(x=>x.catalogKey===v.key||(canonical(x.name)===canonical(v.name)&&x.element===v.element&&Number(x.circle)===Number(v.circle))));
-   return '<div class="nex-ritual-option nex-element-picker"><div class="nex-element-heading"><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small></div><div class="nex-element-actions"><label><span>Elemento</span><select data-r-element aria-label="Elemento do ritual"><option value="">Selecione o elemento</option>'+available.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.element)+'</option>').join('')+'</select></label><button type="button" data-r-element-add class="btn sm" disabled>'+(available.length?'Adicionar':'Adicionado')+'</button></div></div>';
+   if(!available.length)return '<div class="nex-ritual-option"><div><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small></div><button disabled class="btn sm">Adicionado</button></div>';
+   return '<div class="nex-ritual-option nex-element-picker"><div class="nex-element-heading"><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small></div><div class="nex-element-actions"><select data-r-element aria-label="Elemento do ritual"><option value="">Selecione o elemento</option>'+available.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.element)+'</option>').join('')+'</select><button type="button" aria-label="Adicionar Amaldiçoar Arma" data-r-element-add class="btn sm" disabled>'+(available.length?'Adicionar':'Adicionado')+'</button></div></div>';
   }
   const locked=state.class==='Ocultista'&&r.circle>circleAccess();
   const already=!selection&&state.rituals.some(x=>x.catalogKey===r.key);
