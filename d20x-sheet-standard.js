@@ -82,7 +82,24 @@
  const scanAdds=(node)=>{if(node.nodeType!==1)return;if(node.matches('button'))standardizeAdd(node);node.querySelectorAll(acquisitionSelector).forEach(standardizeAdd);};
  const startAdds=()=>{scanAdds(document.body);new MutationObserver(records=>{for(const record of records){if(record.type==='characterData'){const b=record.target.parentElement?.closest('button');if(b)standardizeAdd(b);}else{if(record.target.matches?.('button'))standardizeAdd(record.target);record.addedNodes.forEach(scanAdds);}}}).observe(document.body,{childList:true,subtree:true,characterData:true});};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startAdds,{once:true});else startAdds();
+ // Shared sliders: reflect the actual min, max and selected value on the red track.
+ const rangePercent=(min,max,value)=>max>min?Math.max(0,Math.min(100,100*(value-min)/(max-min))):0;
+ const syncRange=(input)=>{
+  if(!input?.matches?.('input[type="range"]'))return;
+  const min=input.min===''?0:Number(input.min),max=input.max===''?100:Number(input.max);
+  const percent=rangePercent(min,max,input.valueAsNumber);
+  input.setAttribute('data-d20x-range','');
+  input.style.setProperty('--d20x-range-fill',(Number.isFinite(percent)?percent:0)+'%');
+ };
+ const scanRanges=node=>{if(node.nodeType!==1)return;syncRange(node);node.querySelectorAll('input[type="range"]').forEach(syncRange);};
+ const startRanges=()=>{
+  scanRanges(document.body);
+  document.addEventListener('input',e=>syncRange(e.target));
+  document.addEventListener('change',e=>syncRange(e.target));
+  new MutationObserver(records=>{for(const record of records){if(record.type==='attributes')syncRange(record.target);else record.addedNodes.forEach(scanRanges);}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['min','max','value','type']});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startRanges,{once:true});else startRanges();
  const apply=()=>{const root=document.querySelector('#sheetScreen, #editor');if(root)root.dataset.d20xSheetStandard=standard.reference;};
- window.D20XSheetStandard=Object.freeze({config:standard,canSpend,available,apply});
+ window.D20XSheetStandard=Object.freeze({config:standard,canSpend,available,apply,syncRange});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
 })();

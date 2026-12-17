@@ -11,3 +11,26 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 #editor .standard-column,#editor .standard-content{border-color:var(--d20x-sheet-border);background:var(--d20x-sheet-bg)}
 #editor .standard-content textarea,#editor .standard-column textarea{min-height:90px}
 @media(max-width:650px){#sheetScreen .tabs,#editor .standard-tabs{overflow-x:auto;max-width:100%}#editor .standard-layout{min-width:0}}
+
+/* Standard horizontal slider: the colored track reaches both endpoints. */
+html body input[type="range"]{accent-color:var(--d20x-sheet-accent,#a92837)!important}
+html body input[type="range"][data-d20x-range]{
+ -webkit-appearance:none!important;appearance:none!important;display:block!important;
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ height:20px!important;min-height:20px!important;padding:0!important;margin:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ cursor:pointer;overflow:visible!important;
+}
+html body input[type="range"][data-d20x-range]::-webkit-slider-runnable-track{
+ height:5px;border:0;border-radius:999px;
+ background:linear-gradient(to right,#a92837 0%,#a92837 var(--d20x-range-fill,0%),#555 var(--d20x-range-fill,0%),#555 100%)!important;
+}
+html body input[type="range"][data-d20x-range]::-webkit-slider-thumb{
+ -webkit-appearance:none;appearance:none;width:14px;height:14px;border:0;border-radius:50%;
+ background:#a92837!important;margin-top:-4.5px;box-shadow:none;
+}
+html body input[type="range"][data-d20x-range]::-moz-range-track{height:5px;border:0;border-radius:999px;background:#555!important}
+html body input[type="range"][data-d20x-range]::-moz-range-progress{height:5px;border-radius:999px;background:#a92837!important}
+html body input[type="range"][data-d20x-range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#a92837!important}
+html body input[type="range"][data-d20x-range]:focus-visible{outline:2px solid #a92837;outline-offset:3px}
+html body input[type="range"][data-d20x-range]:disabled{opacity:.45;cursor:not-allowed}

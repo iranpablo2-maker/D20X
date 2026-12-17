@@ -38,7 +38,7 @@ function flageloSplit(total){
  const max=node?Math.max(0,Math.min(total,Math.floor((Number(state.pvCurrent)||0)/2))):0;
  if(node)node.max=String(max);
  const converted=Math.max(0,Math.min(max,Math.floor(Number(node?.value)||0)));
- if(node)node.value=String(converted);
+ if(node){node.value=String(converted);window.D20XSheetStandard?.syncRange?.(node);}
  return {paidPE:total-converted,paidPV:converted*2};
 }
 function isConduitFear(r){return norm(r?.name)==='canalizar o medo'&&norm(r?.element)==='medo'&&Number(r?.circle)===4;}
