@@ -342,7 +342,7 @@ function renderBody(){
  if(!host.isConnected)return;
  const el=document.getElementById('tkBody');if(!el)return;
  if(view==='conjurar'){
-  el.innerHTML='<div class="tk-fields"><input id="tkLearnedSearch" type="search" placeholder="Buscar ritual…" aria-label="Buscar ritual" value="'+esc(query)+'"></div>'+
+  el.innerHTML=(window.d20xIntuitivo?.(40)?'<p>'+intuLimit()+'</p>':'')+'<div class="tk-fields"><input id="tkLearnedSearch" type="search" placeholder="Buscar ritual…" aria-label="Buscar ritual" value="'+esc(query)+'"></div>'+
   '<nav class="tk-type-filters" aria-label="Filtrar tipos de ritual">'+['Todos','Dano','Cura','Suporte'].map(x=>'<button type="button" class="tk-type-filter" data-tk-type="'+x+'" aria-pressed="'+String(typeFilter===x)+'">'+x+'</button>').join('')+'</nav>'+
   conduitTransferCards()+'<div id="tkLearnedCards" class="tk-dmg-list"></div>';
   drawLearned();return;
@@ -489,7 +489,31 @@ function drawGrimoire(){
    '<button type="button" class="tk-button" data-tk-learn="'+esc(signature(r))+'" '+(blocked?'disabled':'')+'>'+(blocked?'Círculo indisponível':'Adicionar à ficha')+'</button>')+'</div></article>';
  }).join(''):'<p class="tk-sub">Nenhum ritual encontrado.</p>';
 }
+function intuFear(action){
+ if(!window.d20xIntuitivo?.(99))return;
+ const k=kit(),r=learned().find(x=>x.name==='Presença do Medo'&&x.element==='Medo');
+ if(action==='end'){delete k.intuitivoActive;update();window.intuRedraw();return;}
+ if(!r||!canCast()||modal.open)return;
+ const start=action==='cast',cost=start?10:1;
+ if(start===!!k.intuitivoActive)return toast(start?'Presença do Medo já está ativa.':'Conjure primeiro.');
+ if(!spendCastPE(cost))return toast('PE insuficientes.');
+ k.turnSpent+=cost;
+ if(start)applyCastSanity('Medo','Normal',10,null);
+ k.intuitivoActive=true;
+ const dt=targetRitualDT(r);
+ const rows=['Mental','Medo'].map(label=>{
+  const rolls=Array.from({length:5},()=>die(8)),total=rolls.reduce((a,b)=>a+b,0);
+  return '<p><strong>'+label+' · '+total+'</strong> (5d8) · '+rolls.join(' + ')+'</p>'+ritualVisual(label,rolls,8);
+ }).join('');
+ addHistory(start?'Conjurar':'Sustentar',{name:r.name,cost});
+ update();window.intuRedraw();
+ modal.classList.add('tk-conduit-simple');
+ modal.innerHTML='<div class="tk-conduit-head"><h3>Presença do Medo</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div><small>−'+cost+' PE'+(start?' · −10 SAN · −1 SAN máxima':'')+'</small>'+rows+'<p>Vontade DT '+dt+' reduz ambos os danos à metade. Em falha, o alvo fica atordoado por 1 rodada, uma vez por cena.</p>';
+ modal.showModal();
+}
+function intuCast(id){return window.d20xIntuitivo?.(99)&&learned().some(x=>String(x.id)===String(id)&&x.name==='Presença do Medo'&&x.element==='Medo');}
 function quickDamageRoll(rid,version='Normal',directGrad=false){
+ if(intuCast(rid))return intuFear('cast');
  if(flageloUnlocked(99)&&isFlageloFear(learned().find(x=>String(x.id)===String(rid))))return openConduit('medo',rid,version);
  if(conduitUnlocked(99)&&isConduitFear(learned().find(x=>String(x.id)===String(rid)))){openConduit('canalizar',rid);return;}
  if(!directGrad&&((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable))){openCast(rid,version);return;}
@@ -621,6 +645,7 @@ function castPowerOptions(r,d){
  return {cost,flags,notes,barrier,macula};
 }
 function openCast(rid,requestedVersion='Normal',conduitMode=''){
+ if(intuCast(rid))return intuFear('cast');
  if(conduitMode)return openConduit(conduitMode,rid,requestedVersion);
  modal.classList.remove('tk-conduit-simple');
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
@@ -950,7 +975,7 @@ modal.addEventListener('close',()=>{gradCasting=null;});
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
 nex12RenderRitualList=function(...args){const result=previous.apply(this,args);if(!state.d20xTestSheet)top();return result;};
-window.NEX_RITUAL_TOOLS={refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
+window.NEX_RITUAL_TOOLS={intuFear,refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
  if(!window.D20XGrad?.active(99)||modal.open)return;
  const r=learned().find(x=>x.name==='Conhecendo o Medo'&&x.element==='Medo');
  if(!r)return toast('Ritual indisponível.');
