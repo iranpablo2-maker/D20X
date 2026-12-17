@@ -7186,7 +7186,10 @@ function abilityRecords(){
  }
  function gradControls(a){
   const g=gradData(),b=gradButton;
-  if(a.name==='Saber Ampliado')return [1,2,3,4].map(c=>{const r=g.slots[c];return '<div class="actions" style="margin:5px 0"><strong>'+c+'º</strong> '+(c>gradCircles()?'<span style="color:#df4050">🔒 NEX '+[0,10,25,55,85][c]+'%</span>':(r?escape(r.name)+' ':'')+b('slot',r?'Trocar':'Escolher ritual',c)+(r?b('remove','Remover',c):''))+'</div>';}).join('');
+  if(a.name==='Saber Ampliado')return '<div class="grad-slots">'+[1,2,3,4].map(c=>{
+   const r=g.slots[c],locked=c>gradCircles();
+   return '<div class="grad-slot"><strong>'+c+'º</strong><span>'+(r&&!locked?escape(r.name):'')+'</span>'+(locked?'<span class="grad-wide">🔒 NEX '+[0,10,25,55,85][c]+'%</span>':b('slot',r?'Trocar':'Escolher ritual',c)+(r?b('remove','Remover',c):''))+'</div>';
+  }).join('')+'</div>';
   if(a.name==='Grimório Ritualístico'&&grad(40))return '<div class="grad-quick">'+b('open','Abrir grimório')+(g.lost?'<span>Grimório perdido</span>':b('equip',g.held?'Guardar grimório':'Empunhar grimório')+b('lose','Perder grimório'))+'</div>';
   if(a.name==='Rituais Eficientes'&&grad(65))return '<strong>+5 na DT dos rituais · Ativo</strong>';
   if(a.name==='Conhecendo o Medo'&&grad(99))return b('fear','Conjurar Conhecendo o Medo · 10 '+(state.d20xNoSanity?'PD':'PE'));
@@ -11931,6 +11934,14 @@ body[data-d20x-active-system]:not([data-d20x-active-system=""]) #d20xCharacterFi
 </style><script src="./d20x-system-menu.js?v=20261217paths"></script><style id="d20x-ritual-modes-style">
 #sheetScreen .right .tabs button[data-tab="casting"]{display:none!important}
 #sheetScreen #d20xRitualModes{scroll-margin-top:58px}
+#sheetScreen #n16AbilityList .grad-slots{display:grid;gap:7px;width:100%;min-width:0;grid-column:1/-1;container-type:inline-size}
+#sheetScreen #n16AbilityList .grad-slots .grad-slot{display:grid!important;grid-template-columns:20px minmax(0,1fr) 86px 86px;align-items:center;gap:6px;font-size:12px}
+#sheetScreen #n16AbilityList .grad-slot span{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+#sheetScreen #n16AbilityList .grad-slot .grad-wide{grid-column:3/5;text-align:center;color:#ef7680}
+#sheetScreen #n16AbilityList .grad-slots .grad-slot button.btn[data-grad]{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;height:32px!important;min-height:32px!important;padding:0 4px!important;margin:0!important;font-size:12px!important;border-radius:5px!important;background:#a92837!important;color:#fff!important;border:1px solid #bd4050!important}
+#sheetScreen #n16AbilityList .grad-slot button:only-of-type{grid-column:3/5}
+@container(max-width:340px){#sheetScreen #n16AbilityList .grad-slots .grad-slot{grid-template-columns:16px minmax(0,1fr) 62px 68px;gap:4px}}
+
 #sheetScreen #n16AbilityList .nex-auto-effect .grad-quick{display:flex!important;align-items:center;gap:7px;flex-wrap:wrap;width:100%;grid-column:1/-1}
 #sheetScreen #n16AbilityList .grad-quick button.btn[data-grad]{flex:1 1 auto!important;width:auto!important;min-width:0!important;margin:0!important;padding:7px 9px!important;font-size:12px!important;line-height:17px!important;min-height:33px!important;border-radius:5px!important;white-space:nowrap}
 #sheetScreen #n16AbilityList .grad-quick button.btn[data-grad="equip"]{background:#222226!important;color:#eee!important;border:1px solid #49494f!important}
