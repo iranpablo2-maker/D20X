@@ -119,6 +119,22 @@ const elementPickerStyle=document.createElement('style');
 elementPickerStyle.textContent=`#nexRitualChoices .nex-element-picker{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:14px 16px;border:1px solid #684049;border-radius:9px;background:linear-gradient(125deg,#2c2025,#191619)}#nexRitualChoices .nex-element-heading{display:flex;flex-direction:column;gap:4px}#nexRitualChoices .nex-element-heading strong{font-size:14px;color:#f9f1f3}#nexRitualChoices .nex-element-heading small{font-size:11px;color:#b8a1a8}#nexRitualChoices .nex-element-actions{display:flex;align-items:flex-end;gap:10px}#nexRitualChoices .nex-element-actions label{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;margin:0}#nexRitualChoices .nex-element-actions label span{font-size:11px;font-weight:600;color:#d8b9c0}#nexRitualChoices .nex-element-actions select{box-sizing:border-box;width:100%;max-width:none;min-height:38px;padding:8px 12px;border:1px solid #78515b;border-radius:6px;background:#151216;color:#f9f1f3}#nexRitualChoices .nex-element-actions button{min-height:38px;padding:8px 18px;border:1px solid #d04a5e;border-radius:6px;background:#a92b40;color:#fff;font-weight:650;flex:none}#nexRitualChoices .nex-element-actions button:disabled{opacity:.48;cursor:not-allowed}#nexRitualChoices .nex-element-actions select:focus-visible{outline:2px solid #d04a5e;outline-offset:2px}@media(max-width:380px){#nexRitualChoices .nex-element-picker{padding:12px}#nexRitualChoices .nex-element-actions{gap:7px}#nexRitualChoices .nex-element-actions button{padding:8px 10px}}`;
 document.head.append(elementPickerStyle);
 document.body.append(dialog);
+elementPickerStyle.textContent+=`
+#nexRitualDialog:has(#nexRitualSelector:not([hidden])){width:min(720px,calc(100vw - 24px))!important;max-height:88dvh!important;box-sizing:border-box;background:#19191c!important;border:1px solid #48434a!important;border-radius:12px!important;padding:16px!important;color:#fafafa}
+#nexRitualDialog::backdrop{background:rgba(0,0,0,.72)}
+#nexRitualDialog #nexRitualDialogTitle{font-size:17px}
+#nexRitualDialog #nexRitualSelector .nex-ritual-filter{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:8px;margin:12px 0}
+#nexRitualDialog #nexRitualSelector :is(input,select){min-width:0;width:100%;box-sizing:border-box;background:#101013;color:#eee;border:1px solid #444149;border-radius:6px;height:38px;padding:0 8px}
+#nexRitualDialog #nexRitualSelector :is(input,select):focus{outline:1px solid #a92837}
+#nexRitualDialog #nexRitualCircleFilter:disabled{opacity:1;color:#ddd}
+#nexRitualDialog #nexRitualChoices{max-height:54dvh!important;overflow:auto;overscroll-behavior:contain}
+#nexRitualDialog #nexRitualChoices .nex-ritual-option{background:#212125!important;border:1px solid #38383f!important;border-radius:8px!important;padding:12px!important;margin:0 0 7px;gap:10px}
+#nexRitualDialog #nexRitualChoices .nex-ritual-option:hover{border-color:#a92837!important}
+#nexRitualDialog #nexRitualChoices .nex-ritual-option strong{font-size:14px;color:#fff}
+#nexRitualDialog #nexRitualChoices .nex-ritual-option small{display:block;line-height:1.45;font-size:12px;color:#c8c5cb;margin-top:3px}
+#nexRitualDialog #nexRitualChoices button:not(:disabled){background:#a92837!important;color:white!important;flex-shrink:0}
+@media(max-width:620px){#nexRitualDialog #nexRitualSelector .nex-ritual-filter{grid-template-columns:repeat(3,minmax(0,1fr))!important}#nexRitualSearch{grid-column:1/-1}#nexRitualDialog #nexRitualSelector select{font-size:12px;padding:0 3px}#nexRitualDialog #nexRitualChoices{max-height:48dvh!important}}
+`;
 function show(){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.open=true;}
 function close(){if(typeof dialog.close==='function')dialog.close();else dialog.open=false;}
 function ritualTypes(r){
@@ -128,24 +144,41 @@ function ritualTypes(r){
  const type=String(r.ritualType||data?.type||'Suporte');
  return type==='Dano + Cura'?['Dano','Cura']:[type==='Buff'?'Suporte':type];
 }
+let selection=null;
+const circleSelect=$('nexRitualCircleFilter'),allCircles=circleSelect.innerHTML;
+function resetSelection(){
+ if(!selection)return;
+ selection=null;circleSelect.innerHTML=allCircles;circleSelect.disabled=false;
+ $('nexRitualSearch').value='';$('nexRitualSource').value='Todos';$('nexRitualTypeFilter').value='';
+}
+dialog.addEventListener('close',()=>{if(!dialog.open)resetSelection();});
+window.D20XChooseRitual=cfg=>{
+ resetSelection();selection=cfg;
+ const cs=cfg.circles;
+ circleSelect.innerHTML=(cs.length>1?'<option value="">1º e 2º círculos</option>':'')+cs.map(n=>'<option value="'+n+'">'+n+'º círculo</option>').join('');
+ circleSelect.disabled=cs.length===1;
+ $('nexRitualSearch').value='';$('nexRitualSource').value='Todos';$('nexRitualTypeFilter').value='';
+ $('nexRitualEditor').hidden=true;$('nexRitualSelector').hidden=false;
+ $('nexRitualDialogTitle').textContent=cfg.title;renderChoices();show();$('nexRitualSearch').focus();
+};
 function renderChoices(){
  const q=canonical($('nexRitualSearch').value.trim()),src=$('nexRitualSource').value,circle=$('nexRitualCircleFilter').value,kind=$('nexRitualTypeFilter').value;
- const options=catalogue().filter(r=>(src==='Todos'||(src==='Arquivos Secretos'?String(r.source||'').startsWith('Arquivos Secretos'):r.source===src))&&(!circle||String(r.circle)===circle)&&(!kind||ritualTypes(r).includes(kind))&&(!q||canonical(r.name+' '+r.element+' '+r.source).includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.circle-b.circle);
+ const options=catalogue().filter(r=>(!selection||selection.eligible(r))&&(src==='Todos'||(src==='Arquivos Secretos'?String(r.source||'').startsWith('Arquivos Secretos'):r.source===src))&&(!circle||String(r.circle)===circle)&&(!kind||ritualTypes(r).includes(kind))&&(!q||canonical(r.name+' '+r.element+' '+r.source).includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.circle-b.circle);
  const isElementChoice=r=>r.source==='Livro básico'&&canonical(r.name)==='amaldicoar arma';
  const variants=options.filter(isElementChoice);
  const grouped=options.filter((r,i)=>!isElementChoice(r)||i===options.findIndex(isElementChoice));
  $('nexRitualChoices').innerHTML=grouped.length?grouped.map(r=>{
   if(isElementChoice(r)){
-   const available=variants.filter(v=>!state.rituals.some(x=>x.catalogKey===v.key||(canonical(x.name)===canonical(v.name)&&x.element===v.element&&Number(x.circle)===Number(v.circle))));
+   const available=selection?variants:variants.filter(v=>!state.rituals.some(x=>x.catalogKey===v.key||(canonical(x.name)===canonical(v.name)&&x.element===v.element&&Number(x.circle)===Number(v.circle))));
    return '<div class="nex-ritual-option nex-element-picker"><div class="nex-element-heading"><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small></div><div class="nex-element-actions"><label><span>Elemento</span><select data-r-element aria-label="Elemento do ritual"><option value="">Selecione o elemento</option>'+available.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.element)+'</option>').join('')+'</select></label><button type="button" data-r-element-add class="btn sm" disabled>'+(available.length?'Adicionar':'Adicionado')+'</button></div></div>';
   }
   const locked=state.class==='Ocultista'&&r.circle>circleAccess();
-  const already=state.rituals.some(x=>x.catalogKey===r.key);
+  const already=!selection&&state.rituals.some(x=>x.catalogKey===r.key);
   return '<div class="nex-ritual-option"><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+esc(r.circle)+'º círculo · '+esc(r.source)+'</small>'+(window.NEX_RITUAL_PUBLICATION?.(r)?'<small>'+esc(window.NEX_COMPACT_ABILITY_TEXT?.(r.description||r.note||'')?.summary||r.description||r.note||'Consulte a publicação oficial.')+'</small>':'')+'</div><button type="button" data-r-key="'+esc(r.key)+'" '+(locked||already?'disabled':'')+' class="btn sm">'+(already?'Adicionado':locked?'Bloqueado':'Adicionar')+'</button></div>';
  }).join(''):'<p class="nex-ritual-hint">Nenhum ritual encontrado.</p>';
 }
-function openSelector(){$('nexRitualEditor').hidden=true;$('nexRitualSelector').hidden=false;$('nexRitualDialogTitle').textContent='Adicionar ritual';renderChoices();show();}
-function openEditor(r=null){
+function openSelector(){resetSelection();$('nexRitualEditor').hidden=true;$('nexRitualSelector').hidden=false;$('nexRitualDialogTitle').textContent='Adicionar ritual';renderChoices();show();}
+function openEditor(r=null){resetSelection();
  const d=r?metadata(r):null;
  $('nexRitualSelector').hidden=true;$('nexRitualEditor').hidden=false;
  $('nexRitualDialogTitle').textContent=r?'Editar ritual':'Novo ritual';
@@ -271,6 +304,12 @@ $('nexRitualChoices').addEventListener('change',e=>{
  const button=e.target.closest('.nex-ritual-option')?.querySelector('[data-r-element-add]');if(button)button.disabled=!e.target.value;
 });
 $('nexRitualChoices').addEventListener('click',e=>{
+ if(selection){
+  const btn=e.target.closest('[data-r-key],[data-r-element-add]');if(!btn||btn.disabled)return;
+  const key=btn.dataset.rKey||btn.closest('.nex-ritual-option')?.querySelector('[data-r-element]')?.value;
+  const r=catalogue().find(x=>x.key===key&&selection.eligible(x));if(!r)return;
+  const cfg=selection;close();resetSelection();cfg.choose(r);return;
+ }
  const pick=e.target.closest('[data-r-element-add]');
  if(pick&&!pick.disabled){const key=pick.closest('.nex-ritual-option')?.querySelector('[data-r-element]')?.value;const r=catalogue().find(x=>x.key===key&&canonical(x.name)==='amaldicoar arma'&&x.source==='Livro básico');if(r&&!state.rituals.some(x=>x.catalogKey===r.key||(canonical(x.name)===canonical(r.name)&&x.element===r.element&&Number(x.circle)===Number(r.circle))))addRecord(r);return;}
  const button=e.target.closest('[data-r-key]');if(!button||button.disabled)return;
