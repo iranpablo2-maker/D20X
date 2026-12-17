@@ -1574,7 +1574,7 @@ html,body{background:#000!important;background-image:none!important}
 .nex-ritual-dt output{display:grid;place-items:center;width:55px;height:40px;color:#fff;border:1px solid #c47b81;font-size:18px;background:#110b0c}
 .nex-ritual-bottom{justify-content:flex-end}
 .nex-ritual-bottom label{font-size:11px;color:#a88b8d}
-#nexRitualDTBonus{width:60px;padding:6px;border:1px solid #85575b;color:white;background:#150e0f}
+#nexRitualDTBonus,#gradSection .nex-ritual-bottom input{width:60px;padding:6px;border:1px solid #85575b;color:white;background:#150e0f}
 .nex-ritual-hint{padding:7px 3px;color:#a9a0ad;font-size:12px}
 .nex-ritual-card{border-bottom:1px solid #A92837;padding:8px 6px;margin-bottom:6px;background:#1d1819}
 .nex-ritual-card summary{display:flex;align-items:center;gap:12px;list-style:none;font-size:14px;color:#fff;cursor:pointer;padding:10px 8px}
@@ -7171,13 +7171,18 @@ function abilityRecords(){
   if(rs.length!==state.rituals.length||rs.some((r,i)=>state.rituals[i].id!==r.id))state.rituals=rs;
  }
  const gradButton=(k,label,v='',off=false)=>'<button type="button" class="btn sm nex-activation-red" data-grad="'+k+'" data-gv="'+escape(String(v))+'" '+(off?'disabled':'')+'>'+escape(label)+'</button>';
+ function gradRoom(g,c){
+  const group=gradGroup(c);
+  return !g.lost&&c>=1&&c<=gradCircles()&&g.book.filter(r=>gradGroup(r.circle)===group).length<gradCapacity(group);
+ }
  function gradPanel(){
   const g=gradData(),b=gradButton;
   if(g.lost)return '<p>Grimório perdido · '+(g.progress||0)+'/2 ações de interlúdio</p>'+b('repair','Reconstruir · 1 ação de interlúdio');
-  return '<div class="actions">'+b('equip',g.held?'Guardar grimório':'Empunhar grimório')+b('lose','Perder grimório')+'</div>'+[2,3,4].filter(c=>c<=gradCircles()).map(c=>{
-   const list=g.book.filter(r=>gradGroup(r.circle)===c),cap=gradCapacity(c);
-   return '<p><b>'+(c===2?'1º e 2º círculos':c+'º círculo')+' · '+list.length+'/'+cap+'</b></p>'+list.map((r,i)=>'<div style="margin:8px 0">'+escape(r.name)+' · '+r.circle+'º<div class="actions">'+b(g.ready===r.id?'cast':'recall',g.ready===r.id?'Conjurar':'Relembrar · Ação completa',r.id,!g.held||i>=cap)+b('delete','Remover',r.id)+'</div></div>').join('')+b('pick','Adicionar ritual',c,list.length>=cap);
-  }).join('');
+  return g.book.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(r=>{
+   const cap=gradCapacity(gradGroup(r.circle)),usable=r.circle<=gradCircles()&&g.book.filter(x=>gradGroup(x.circle)===gradGroup(r.circle)).indexOf(r)<cap;
+   const action=!g.held?b('equip','Empunhar grimório'):b(g.ready===r.id?'cast':'recall',g.ready===r.id?'Conjurar':'Relembrar · Ação completa',r.id,!usable);
+   return window.gradRitualCard?.(r,action+b('delete','Remover',r.id))||'';
+  }).join('')||'<p class="nex-ritual-hint">Nenhum ritual no grimório.</p>';
  }
  function gradControls(a){
   const g=gradData(),b=gradButton;
@@ -7194,7 +7199,14 @@ function abilityRecords(){
   btn.hidden=!enabled;
   modes.classList.toggle('grad-enabled',enabled);
   if(!enabled){delete modes.dataset.book;sec.hidden=true;sec.replaceChildren();}
-  else sec.innerHTML=gradPanel();
+  else if(window.gradRitualHeader){
+   const opened=new Set([...sec.querySelectorAll('details[open][data-book-id]')].map(x=>x.dataset.bookId));
+   const g=gradData();
+   sec.replaceChildren();
+   if(!g.lost)sec.append(window.gradRitualHeader());
+   sec.insertAdjacentHTML('beforeend',gradPanel());
+   sec.querySelectorAll('details[data-book-id]').forEach(x=>{if(opened.has(x.dataset.bookId))x.open=true;});
+  }
   window.d20xSyncRitualModes?.();
  }
  window.D20XGrad={sync:gradSync,section:gradSection,active:grad,refresh:()=>{drawAbilities();gradSection();}};
@@ -7209,21 +7221,23 @@ function abilityRecords(){
   if(!grad(['slot','remove','chooseSlot'].includes(k)?10:k==='fear'?99:40))return;
   const g=gradData(),r=g.book.find(x=>String(x.id)===v);
   if(k==='fear'){gradSync();return window.NEX_RITUAL_TOOLS?.gradFear();}
-  if(k==='open')return gradShow('Grimório Ritualístico',gradPanel());
-  if(k==='slot'||k==='pick'){
+  if(k==='open'){document.querySelector('#sheetScreen .tabs [data-tab="rituals"]')?.click();$id('gradMode').click();return;}
+  if(k==='slot'||k==='pick'||k==='custom'){
    const slot=k==='slot';if(c>gradCircles()||(!slot&&g.lost))return;
    const owner=state;
-   const eligible=x=>x.element!=='Medo'&&(slot?Number(x.circle)===c:gradGroup(x.circle)===c)&&![...g.book,...Object.values(g.slots)].some(y=>y.catalogKey===x.key)&&(state.d20xTestSheet||!state.rituals.some(y=>y.catalogKey===x.key||y.name===x.name&&y.element===x.element));
-   return window.D20XChooseRitual({
-    title:slot?'Saber Ampliado':'Adicionar ao grimório',circles:!slot&&c===2?[1,2]:[c],eligible,
+   const circles=slot?[c]:[1,2,3,4].filter(n=>gradRoom(g,n));
+   if(!circles.length)return toast('Grimório cheio.');
+   const eligible=x=>x.element!=='Medo'&&(slot?Number(x.circle)===c:gradRoom(g,Number(x.circle)))&&![...g.book,...Object.values(g.slots)].some(y=>y.catalogKey===x.key)&&(state.d20xTestSheet||!state.rituals.some(y=>y.catalogKey===x.key||y.name===x.name&&y.element===x.element));
+   const cfg={title:slot?'Saber Ampliado':'Adicionar ao grimório',circles,eligible,
     choose(x){
      if(state!==owner||!grad(slot?10:40)||c>gradCircles()||!eligible(x))return;
      const record={...x,id:'grad-'+Date.now(),catalogKey:x.key,extra:0};
      if(slot)g.slots[c]=record;
-     else{if(g.lost||g.book.filter(y=>gradGroup(y.circle)===c).length>=gradCapacity(c))return;g.book.push(record);}
-     gradRefresh();if(gradDialog.open)gradShow('Grimório Ritualístico',gradPanel());
+     else g.book.push(record);
+     gradRefresh();
     }
-   });
+   };
+   return k==='custom'?window.gradNewRitual(cfg):window.D20XChooseRitual(cfg);
   }
   const reopen=gradDialog.open;
   if(k==='remove')delete g.slots[c];
@@ -9810,7 +9824,7 @@ const PARANORMAL=[
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
-<script src="d20x-rituais-ficha.js?v=20261217picker"></script>
+<script src="d20x-rituais-ficha.js?v=20261217bookcards"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
 <script src="d20x-ritual-tools.js?v=20261217graduado"></script>
 <style>

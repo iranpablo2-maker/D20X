@@ -164,7 +164,7 @@ dialog.addEventListener('close',()=>{if(!dialog.open)resetSelection();});
 window.D20XChooseRitual=cfg=>{
  resetSelection();selection=cfg;
  const cs=cfg.circles;
- circleSelect.innerHTML=(cs.length>1?'<option value="">1º e 2º círculos</option>':'')+cs.map(n=>'<option value="'+n+'">'+n+'º círculo</option>').join('');
+ circleSelect.innerHTML=(cs.length>1?'<option value="">Círculos disponíveis</option>':'')+cs.map(n=>'<option value="'+n+'">'+n+'º círculo</option>').join('');
  circleSelect.disabled=cs.length===1;
  $('nexRitualSearch').value='';$('nexRitualSource').value='Todos';$('nexRitualTypeFilter').value='';
  $('nexRitualEditor').hidden=true;$('nexRitualSelector').hidden=false;
@@ -287,6 +287,27 @@ list.addEventListener('toggle',e=>{
  const tmp=document.createElement('template');tmp.innerHTML=fullRitualCard(r);
  el.append(tmp.content.querySelector('.nex-ritual-detail'));el.removeAttribute('data-test-ritual');
 },true);
+window.gradRitualCard=(r,actions)=>{
+ const tpl=document.createElement('template');tpl.innerHTML=fullRitualCard(r);
+ const card=tpl.content.firstElementChild;
+ card.querySelector('details').dataset.bookId=r.id;
+ card.querySelector('.nex-ritual-actions').innerHTML=actions;
+ return card.outerHTML;
+};
+window.gradRitualHeader=()=>{
+ const copy=controls.cloneNode(true);
+ copy.removeAttribute('id');copy.style.padding='10px 0 20px';
+ copy.querySelector('#nexRitualAddButton').dataset.grad='pick';
+ copy.querySelector('#nexRitualNewButton').dataset.grad='custom';
+ copy.querySelector('output').textContent=ritualDT();
+ const input=copy.querySelector('input');input.value=String(Number(state.ritualDtBonus)||0);
+ input.onchange=()=>{$('nexRitualDTBonus').value=input.value;$('nexRitualDTBonus').dispatchEvent(new Event('change'));};
+ copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+ return copy;
+};
+let bookEditor=null;
+window.gradNewRitual=cfg=>{openEditor();bookEditor=cfg;$('nexRitualCircle').value=String(cfg.circles[0]);$('nexRitualDialogTitle').textContent='Novo ritual no grimório';};
+dialog.addEventListener('close',()=>{if(!dialog.open)bookEditor=null;});
 function render(){
  syncConduitRitual();syncFlageloRitual();window.D20XGrad?.sync();window.D20XGrad?.section();
  // Sincroniza a ficha com Conjurar ao adicionar, editar ou remover um ritual.
@@ -337,6 +358,11 @@ $('nexRitualEditor').addEventListener('submit',e=>{
  const values={name:$('nexRitualName').value.trim().slice(0,90),element:$('nexRitualElement').value,circle:Number($('nexRitualCircle').value),execution:$('nexRitualExecution').value.trim(),range:$('nexRitualRange').value.trim(),target:$('nexRitualTarget').value.trim(),duration:$('nexRitualDuration').value.trim(),resistance:$('nexRitualResistance').value.trim(),note:$('nexRitualDescription').value.trim(),discente:$('nexRitualDiscente').value.trim(),verdadeiro:$('nexRitualVerdadeiro').value.trim(),ritualType:$('nexRitualType').value,ritualDice:$('nexRitualDice').value.trim(),discenteDice:$('nexRitualDiscenteDice').value.trim(),verdadeiroDice:$('nexRitualVerdadeiroDice').value.trim()};
  if(!values.name)return;
  if(state.class==='Ocultista'&&values.circle>circleAccess()){toast('Círculo não liberado para este NEX.');return;}
+ if(bookEditor){
+  const x={...values,source:'Personalizado',key:'custom:'+Date.now(),description:values.note};
+  if(!bookEditor.eligible(x))return toast('Verifique o círculo, o elemento e as vagas no grimório.');
+  const cfg=bookEditor;bookEditor=null;close();cfg.choose(x);return;
+ }
  if(id){const record=state.rituals.find(x=>String(x.id)===id);if(record)Object.assign(record,values);}
  else addRecord({...values,source:'Personalizado',key:'custom:'+Date.now(),description:values.note});
  save();render();close();
