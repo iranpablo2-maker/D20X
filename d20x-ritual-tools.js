@@ -501,14 +501,25 @@ function intuFear(action){
  if(start)applyCastSanity('Medo','Normal',10,null);
  k.intuitivoActive=true;
  const dt=targetRitualDT(r);
- const rows=['Mental','Medo'].map(label=>{
-  const rolls=Array.from({length:5},()=>die(8)),total=rolls.reduce((a,b)=>a+b,0);
-  return '<p><strong>'+label+' · '+total+'</strong> (5d8) · '+rolls.join(' + ')+'</p>'+ritualVisual(label,rolls,8);
- }).join('');
+ const hits=['Dano mental','Dano de Medo'].map(label=>{
+  const rolls=Array.from({length:5},()=>die(8));
+  return {label,rolls,total:rolls.reduce((a,b)=>a+b,0)};
+ });
  addHistory(start?'Conjurar':'Sustentar',{name:r.name,cost});
  update();window.intuRedraw();
  modal.classList.add('tk-conduit-simple');
- modal.innerHTML='<div class="tk-conduit-head"><h3>Presença do Medo</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div><small>−'+cost+' PE'+(start?' · −10 SAN · −1 SAN máxima':'')+'</small>'+rows+'<p>Vontade DT '+dt+' reduz ambos os danos à metade. Em falha, o alvo fica atordoado por 1 rodada, uma vez por cena.</p>';
+ modal.innerHTML=`<div class="tk-conduit-head"><h3>Presença do Medo</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div>
+ <div style="display:grid;gap:12px;font-size:13px;line-height:1.45;color:#eee">
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+ ${hits.map(h=>`<div style="background:#121214;border:1px solid #39393e;border-radius:6px;padding:10px 2px;text-align:center"><span style="color:#ddd">${h.label}</span><strong style="display:block;font-size:27px;line-height:1.2;color:white">${h.total}</strong></div>`).join('')}
+ </div>
+ <div style="border-left:3px solid #a92837;padding-left:10px;display:grid;gap:4px">
+ <strong style="font-size:15px">Vontade · DT ${dt}</strong>
+ <div><b>Sucesso</b> · Metade de cada dano.</div>
+ <div><b>Falha</b> · Dano completo. O alvo fica atordoado por 1 rodada, uma vez por cena.</div></div>
+ <details><summary style="cursor:pointer;color:#eee">Ver dados (5d8 por dano)</summary><div style="padding-top:6px;display:grid;gap:6px">${hits.map(h=>`<div>${h.label}<br>${h.rolls.join(' + ')} = <b>${h.total}</b></div>`).join('')}</div></details>
+ <div style="border-top:1px solid #414145;padding-top:9px;color:#ccc;font-size:12px">${start?'Conjuração · −10 PE · −10 SAN · −1 SAN máxima':'Sustentação · −1 PE'}</div>
+ </div>`;
  modal.showModal();
 }
 function intuCast(id){return window.d20xIntuitivo?.(99)&&learned().some(x=>String(x.id)===String(id)&&x.name==='Presença do Medo'&&x.element==='Medo');}
