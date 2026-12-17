@@ -530,9 +530,11 @@ function conduitEligibility(r){
  return {alcance:/^(curto|m[eé]dio|longo)$/i.test(String(d.range||'').trim()),area:/área|raio|cubo|cone|esfera|quadrado|linha/i.test(String(d.target||''))};
 }
 function openConduit(mode,selectedId='',version='Normal'){
+ const directFear=mode==='medo'&&selectedId==='';
  const flag=['flagelo','medo'].includes(mode);
  const threshold=['canalizar','medo'].includes(mode)?99:mode==='acelerar'?40:10;
  if(!['alcance','area','acelerar','canalizar','flagelo','medo'].includes(mode)||!(flag?flageloUnlocked(threshold):conduitUnlocked(threshold)))return;
+ if(directFear&&(modal.open||kit().active.some(a=>norm(a.name)==='medo tangivel')))return toast('Medo Tangível já está ativo ou há uma janela aberta.');
  if(mode==='acelerar'&&!castPowerAvailable('acelerar'))return toast('Acelerar Ritual já utilizado nesta rodada.');
  const options=learned().filter(r=>mode==='medo'?isFlageloFear(r):mode==='canalizar'?isConduitFear(r):!isConduitFear(r)&&(mode==='flagelo'?(!isFlageloFear(r)||flageloUnlocked(99)):(mode==='acelerar'||conduitEligibility(r)[mode])));
  if(!options.length)return toast('Nenhum ritual conhecido compatível.');
@@ -554,7 +556,11 @@ function openConduit(mode,selectedId='',version='Normal'){
  (flag?'<label>PE substituídos por PV<input id="tkFlageloConvert" type="range" min="0" max="0" step="1" value="0"></label><p id="tkFlageloSplit" class="tk-conduit-info"></p>':'')+
  '<p id="tkCostPreview" hidden></p><p id="tkRulesPreview" class="tk-conduit-info"></p>'+
  '<button class="tk-conduit-primary" type="submit">Conjurar</button></form>';
- syncEffectFields(true);preview();
+ syncEffectFields(true);
+ if(directFear){
+  confirmCast();
+  if(!castCommitted){castingId='';modal.classList.remove('tk-conduit-simple');modal.innerHTML='';return;}
+ }else preview();
  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
 }
 function castPowerFields(r){
