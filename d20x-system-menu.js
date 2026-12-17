@@ -5,7 +5,7 @@ const registry=window.D20XSystems,app=window.NEX17;
 if(!registry||!app)return;
 const q=id=>document.getElementById(id),workspace=q('d20xOrdemWorkspace'),hero=workspace.querySelector('.home-hero'),title=hero.querySelector('h2'),description=hero.querySelector('p'),licence=hero.querySelector('aside'),grid=workspace.querySelector('.home-grid'),roster=q('menuAgents'),rosterHeading=q('agentsHeading');
 const initialDescription=description.textContent,initialNew=grid.querySelector('[data-home="new"] small').textContent;
-const params=new URLSearchParams(location.search),explicitSystem=params.get('system'),explicitArea=params.get('area'),savedContext=!explicitSystem&&!explicitArea&&!params.has('campaignInvite')?history.state?.d20xArgusContext:null,savedSheet=savedContext?history.state?.d20xArgusRoute:null,route=explicitArea||savedSheet?.area||savedContext||null,initial=registry.get(explicitSystem||(savedContext?'Argus D20':null));
+const params=D20XRoutes.initial,explicitSystem=params.get('system'),explicitArea=params.get('area'),savedContext=!explicitSystem&&!explicitArea&&!params.has('campaignInvite')?history.state?.d20xArgusContext:null,savedSheet=savedContext?history.state?.d20xArgusRoute:null,route=explicitArea||savedSheet?.area||savedContext||null,initial=registry.get(explicitSystem||(savedContext?'Argus D20':null));
 let active=initial;
 const areas={agents:'openAgents',campaigns:'openCampaigns',threats:'openThreats',homebrew:'openHomebrew'};
 const roots={agents:'agentsPanel',campaigns:'campaignPanel',threats:'threatsPanel',homebrew:'homebrewScreen'};
@@ -27,10 +27,10 @@ function syncUrl(area){try{
  const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:null};
  if(active?.sheet==='argus'){
   hs.d20xArgusContext=area;
-  history.replaceState(hs,'',new URL('/',location.origin));return;
+  history.replaceState(hs,'',new URL(D20XRoutes.path(active.name,area),location.origin));return;
  }
  if(wasArgus){url.searchParams.delete('id');url.searchParams.delete('new');url.searchParams.delete('v');}
- if(active){url.searchParams.set('system',active.name);url.searchParams.set('area',area);}else{url.searchParams.delete('system');url.searchParams.delete('area');}
+ url.pathname=D20XRoutes.path(active?.name,area);url.searchParams.delete('system');url.searchParams.delete('area');
  history.replaceState(hs,'',url);
  }catch(error){console.warn('D20X: URL indisponível',error);}}
 function menu(entry){if(!entry)return;setActive(entry);originals.openOrdem();syncUrl('menu');window.scrollTo(0,0);}
@@ -57,12 +57,12 @@ document.addEventListener('click',e=>{
 function restoreInitial(){
  if(!initial||document.getElementById('d20xArgusWorkspace'))return;
  setActive(initial);
- if(route==='sheet'||route==='create')return;
- if(route==='menu'||route==='home'){if(document.body.dataset.d20xScreen!=='ordem')menu(initial);else if(initial.sheet==='argus')syncUrl('menu');}
- else if(areas[route]){if(document.body.dataset.d20xScreen!==route)app[areas[route]]();else{selectArea(route);if(initial.sheet==='argus')syncUrl(route);}}
+ if(route==='sheet'||route==='create'||D20XRoutes.reload&&document.body.dataset.d20xScreen==='sheet')return;
+ if(route==='menu'||route==='home'){if(document.body.dataset.d20xScreen!=='ordem')menu(initial);else syncUrl('menu');}
+ else if(areas[route]){if(document.body.dataset.d20xScreen!==route)app[areas[route]]();else{selectArea(route);syncUrl(route);}}
 }
 window.addEventListener('load',restoreInitial,{once:true});
 if(initial?.sheet==='argus')document.addEventListener('nex51-ready',restoreInitial,{once:true});
-window.addEventListener('popstate',()=>{const p=new URLSearchParams(location.search),context=!p.has('system')&&!p.has('area')?history.state?.d20xArgusContext:null,entry=registry.get(p.get('system')||(context?'Argus D20':null)),area=p.get('area')||context;setActive(entry);if(entry&&areas[area])selectArea(area);});
+window.addEventListener('popstate',()=>{const p=D20XRoutes.read(),context=!p.has('system')&&!p.has('area')?history.state?.d20xArgusContext:null,entry=registry.get(p.get('system')||(context?'Argus D20':null)),area=p.get('area')||context;setActive(entry);if(entry&&areas[area])selectArea(area);});
 setActive(initial);
 })();

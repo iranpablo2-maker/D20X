@@ -1,5 +1,25 @@
 <!doctype html>
-<html lang="pt-BR"><head>
+<html lang="pt-BR"><head><base href="/"><script>(()=>{
+ const names={ordem:'Ordem Paranormal',argus:'Argus D20'},areas={menu:'',agents:'personagens',campaigns:'campanhas',threats:'ameacas',homebrew:'homebrews',sheet:'ficha',create:'criar'};
+ function path(system,area){
+  const key=Object.keys(names).find(k=>names[k]===system);
+  if(!key||!Object.hasOwn(areas,area))return '/';
+  if(key==='ordem'&&area==='homebrew')return '/homebrews';
+  return '/'+key+(areas[area]?'/'+areas[area]:'');
+ }
+ function read(){
+  const p=new URLSearchParams(location.search);
+  if(p.has('system')||p.has('area')||p.has('campaignInvite')||location.hash)return p;
+  let route=location.pathname.replace(/\/+$/,'');
+  if(route==='/homebrews')route='/ordem/homebrews';
+  const [,key,slug='',extra]=route.split('/');
+  const area=Object.keys(areas).find(k=>areas[k]===slug);
+  if(!extra&&Object.hasOwn(names,key)&&area){p.set('system',names[key]);p.set('area',area);}
+  return p;
+ }
+ const initial=read(),reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
+ window.D20XRoutes={read,path,initial,reload};
+})();</script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js">
@@ -15,7 +35,7 @@
   const campaign=JSON.parse(sessionStorage.getItem('nex_campaign_navigation_v1')||'null');
   const screen=campaign?.campaignId?'campaigns':nav?.screen;
   if(!['campaigns','sheet','agents','threats','homebrew'].includes(screen))return;
-  window.NEX_F5_RESTORE_CAMPAIGN=screen==='campaigns'&&!!campaign?.campaignId;
+  window.NEX_F5_RESTORE_CAMPAIGN=screen==='campaigns'&&!!campaign?.campaignId&&(!D20XRoutes.initial.has('area')||D20XRoutes.initial.get('area')==='campaigns');
   document.documentElement.dataset.nexRestoring=screen;
   const style=document.createElement('style');
   style.id='nex-f5-restore-style';
@@ -4721,8 +4741,18 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
        previousNavigation=JSON.parse(sessionStorage.getItem('nex_navigation_screen_v1')||'null');
        if(previousNavigation&&['home','ordem','agents','campaigns','threats','sheet','homebrew','wizard'].includes(previousNavigation.screen))
          restoredScreen=previousNavigation.screen;
+       const route=D20XRoutes.initial,area=route.get('area');
+       if(['Ordem Paranormal','Argus D20'].includes(route.get('system'))){
+        if(area==='sheet'){
+         if(route.get('system')==='Argus D20'||!D20XRoutes.reload||previousNavigation?.screen!=='sheet')restoredScreen='agents';
+        }else if(['agents','campaigns','homebrew','threats','menu','create'].includes(area)){
+         const resumeOld=D20XRoutes.reload&&area==='agents'&&previousNavigation?.screen==='sheet'&&route.get('system')==='Ordem Paranormal';
+         if(!resumeOld)restoredScreen=area==='menu'?'ordem':area==='create'?'agents':area;
+        }
+       }
        const savedId=String(previousNavigation?.agentId||'');
        const savedAgent=agents.find(a=>a.id===savedId);
+       if(restoredScreen==='sheet'&&!savedAgent)restoredScreen='agents';
        if(savedAgent&&restoredScreen==='sheet'){
          active=savedAgent.id;
          state=normalize(JSON.parse(JSON.stringify(savedAgent.data)));
@@ -4736,7 +4766,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      // Ao restaurar uma sala após F5, a navegação do iframe tem prioridade.
      try{
        const previousCampaign=JSON.parse(sessionStorage.getItem('nex_campaign_navigation_v1')||'null');
-       if(previousCampaign?.campaignId&&restoredScreen!=='sheet'&&!new URLSearchParams(location.search).has('campaignInvite')){
+       if(previousCampaign?.campaignId&&(!D20XRoutes.initial.has('area')||D20XRoutes.initial.get('area')==='campaigns')&&restoredScreen!=='sheet'&&!new URLSearchParams(location.search).has('campaignInvite')){
          restoredScreen='campaigns';
        }
      }catch(error){}
@@ -4747,7 +4777,28 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
         if(restoredScreen==='sheet'&&document.readyState==='loading')document.addEventListener('DOMContentLoaded',reveal,{once:true});else reveal();
       }
      if(previousNavigation?.screen===restoredScreen&&Number.isFinite(Number(previousNavigation.scrollY))){
-       requestAnimationFrame(()=>window.scrollTo(0,Math.max(0,Math.min(200000,Number(previousNavigation.scrollY)))));
+       const resume=()=>{
+        if(document.body.dataset.d20xScreen!==restoredScreen)return;
+        const view=previousNavigation.view,root=$('sheetScreen');
+        if(view&&restoredScreen==='sheet'&&active===previousNavigation.agentId){
+         const pick=(selector,key,value)=>{if(value)Array.from(document.querySelectorAll(selector)).find(el=>el.dataset[key]===value)?.click();};
+         if(view.section==='content')pick('[data-n17-section]','n17Section',view.section);
+         pick('#sheetScreen .tabs [data-tab]','tab',view.tab);
+         if(view.book&&!$('gradMode')?.hidden)$('gradMode')?.click();
+         if(view.section!=='content')pick('[data-n17-section]','n17Section',view.section);
+         pick('#d20xAbilityFilters [data-d20x-ability-filter]','d20xAbilityFilter',view.filter);
+         root.querySelectorAll('details[data-nex-ability-id]').forEach(el=>{if(view.open?.includes(el.dataset.nexAbilityId))el.open=true;});
+        }
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+         if(document.body.dataset.d20xScreen!==restoredScreen)return;
+         if(restoredScreen==='sheet')for(const [key,y] of view?.scroll||[]){
+          const el=['.left','.middle','.right'].includes(key)?root.querySelector('.col'+key):document.getElementById(key);
+          if(el&&root.contains(el))el.scrollTop=y;
+         }
+         window.scrollTo(0,Math.max(0,Math.min(200000,Number(previousNavigation.scrollY))));
+        }));
+       };
+       if(document.readyState==='complete')requestAnimationFrame(resume);else window.addEventListener('load',()=>requestAnimationFrame(resume),{once:true});
      }
 
      document.dispatchEvent(new Event('nex51-ready'));
@@ -4959,8 +5010,8 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   try{
    if(!d20xHistoryReady){
     d20xHistoryReady=true;
-    if(!current&&which!=='home'){
-     history.replaceState({...history.state,d20xScreen:{screen:'home',agentId:null,campaignSheet:false}},'');
+    if(!current&&which!=='home'&&!D20XRoutes.initial.has('area')){
+     history.replaceState({...history.state,d20xScreen:{screen:'home',agentId:null,campaignSheet:false}},'','/');
      history.pushState({...history.state,d20xScreen:route},'');
     }else history.replaceState({...history.state,d20xScreen:route},'');
    }else if(JSON.stringify(current)!==JSON.stringify(route))history.pushState({...history.state,d20xScreen:route},'');
@@ -4994,6 +5045,15 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
   $('mainMenu').classList.toggle('hide',which!=='home'&&which!=='ordem');
   $('d20xSystemHub').hidden=which!=='home';$('d20xOrdemWorkspace').hidden=which!=='ordem';
   document.body.dataset.d20xScreen=which;
+  if(storageReady&&!sheetOverlay&&!nexCampaignLiveEdit&&!d20xHistoryRestoring&&!location.hash&&!new URLSearchParams(location.search).has('campaignInvite')&&!history.state?.d20xArgusRoute){
+   const area=which==='ordem'?'menu':which;
+   if(['sheet','home','menu','agents','campaigns','homebrew','threats'].includes(area)){
+    const system=area==='sheet'?'Ordem Paranormal':document.body.dataset.d20xActiveSystem||D20XRoutes.initial.get('system')||'Ordem Paranormal';
+    const url=new URL(location.href);url.pathname=D20XRoutes.path(system,area);
+    url.searchParams.delete('system');url.searchParams.delete('area');
+    history.replaceState(history.state,'',url);
+   }
+  }
   $('agentsPanel').classList.toggle('hide',which!=='agents');
   $('campaignPanel').classList.toggle('hide',which!=='campaigns'&&!sheetOverlay);
   $('threatsPanel').classList.toggle('hide',which!=='threats');
@@ -6002,7 +6062,14 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  window.addEventListener('pagehide',()=>{
   try{
    const previous=JSON.parse(sessionStorage.getItem('nex_navigation_screen_v1')||'null');
-   if(previous?.screen)sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({...previous,agentId:previous.screen==='sheet'?active:previous.agentId,scrollY:window.scrollY||0}));
+   if(previous?.screen)sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({...previous,agentId:previous.screen==='sheet'?active:previous.agentId,scrollY:window.scrollY||0,
+    view:previous.screen==='sheet'&&!nexCampaignLiveEdit?{
+     tab:document.querySelector('#sheetScreen .right>.view.active')?.id||document.querySelector('#sheetScreen .tabs .active')?.dataset.tab,
+     section:document.body.dataset.n17Section,book:document.getElementById('d20xRitualModes')?.dataset.book==='1',
+     filter:document.querySelector('#d20xAbilityFilters [aria-pressed="true"],#d20xAbilityFilters .active')?.dataset.d20xAbilityFilter,
+     open:Array.from(document.querySelectorAll('#sheetScreen details[open][data-nex-ability-id]'),el=>el.dataset.nexAbilityId),
+     scroll:Array.from(document.querySelectorAll('#sheetScreen [id],#sheetScreen .col')).filter(el=>el.scrollTop>0).map(el=>[el.id||('.'+(['left','middle','right'].find(k=>el.classList.contains(k))||'')),el.scrollTop])
+    }:null}));
   }catch(error){}
   try{persist();}catch(err){console.error(err);}
  });
@@ -10066,7 +10133,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
   function loadWhenVisible(){
     if(loaded||area.classList.contains('hide'))return;
     loaded=true;
-    const link=new URL(frame.dataset.src,location.href);
+    const link=new URL(frame.dataset.src,document.baseURI);
     const invite=new URLSearchParams(location.search).get('campaignInvite');
     if(invite&&/^[A-Za-z0-9-]{8,40}$/.test(invite))link.searchParams.set('invite',invite);
     // Atualizar a versão do iframe evita manter o código anterior após F5.
@@ -10817,7 +10884,7 @@ function renderLocal(host,system,area){
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-section-system]');if(b)select(Number(b.dataset.sectionSystem))});}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-universal-copy],[data-universal-delete]');if(!b)return;const key='nex_universal_sheets_v1',rows=read(key),id=b.dataset.universalCopy||b.dataset.universalDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.universalCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if(confirm('Excluir esta ficha?')&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-argus-copy],[data-argus-delete]');if(!b)return;const key='d20x_argus_sheets_v1',rows=read(key),id=b.dataset.argusCopy||b.dataset.argusDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.argusCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(cp.argusData){cp.argusData.id=cp.id;cp.argusData.name=cp.name}if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if(confirm('Excluir esta ficha?')&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
- const params=new URLSearchParams(location.search),area=params.get('area'),sys=params.get('system');if(area){window.addEventListener('load',()=>{const app=window.NEX17;if(!app)return;const action={home:'openHome',agents:'openAgents',campaigns:'openCampaigns',threats:'openThreats',homebrew:'openHomebrew'}[area];if(!action)return;app[action]();if(area==='agents'){[...document.querySelectorAll('[data-character-filter]')].find(b=>b.dataset.characterFilter===sys)?.click()}else{const id=Object.keys(sections).find(k=>sections[k]===area);if(id&&names.includes(sys))document.querySelector('#'+id+' [data-section-system="'+names.indexOf(sys)+'"]')?.click()}}, {once:true});}
+ const params=new URLSearchParams(location.search),area=params.get('area'),sys=params.get('system');if(area&&!['Ordem Paranormal','Argus D20'].includes(sys)){window.addEventListener('load',()=>{const app=window.NEX17;if(!app)return;const action={home:'openHome',agents:'openAgents',campaigns:'openCampaigns',threats:'openThreats',homebrew:'openHomebrew'}[area];if(!action)return;app[action]();if(area==='agents'){[...document.querySelectorAll('[data-character-filter]')].find(b=>b.dataset.characterFilter===sys)?.click()}else{const id=Object.keys(sections).find(k=>sections[k]===area);if(id&&names.includes(sys))document.querySelector('#'+id+' [data-section-system="'+names.indexOf(sys)+'"]')?.click()}}, {once:true});}
 })();</script><script id="d20x-browser-save-guard">
 (()=>{document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&String(event.key).toLowerCase()==='s'){event.preventDefault();event.stopPropagation();}},true);document.addEventListener('contextmenu',event=>{const target=event.target;if(target instanceof Element&&target.closest('input,textarea,[contenteditable="true"]'))return;event.preventDefault();},false);})();
 </script>
@@ -11843,7 +11910,7 @@ render(true);
 .d20x-system-context{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;margin:0 0 12px;border-bottom:1px solid #a92837;color:#eee}.d20x-system-context[hidden],#d20xOrdemWorkspace [hidden]{display:none!important}
 body[data-d20x-active-system]:not([data-d20x-active-system=""]) #d20xCharacterFilters,body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen)>.d20x-section-system-tabs[aria-label="Sistema de RPG"],body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen) .d20x-section-system-tabs[aria-label="Sistema de RPG"]{display:none!important}
 @media(max-width:600px){.d20x-system-context{flex-wrap:wrap}.d20x-system-context strong{font-size:13px}}
-</style><script src="./d20x-system-menu.js?v=20261210cleanroute3"></script><style id="d20x-ritual-modes-style">
+</style><script src="./d20x-system-menu.js?v=20261217paths"></script><style id="d20x-ritual-modes-style">
 #sheetScreen .right .tabs button[data-tab="casting"]{display:none!important}
 #sheetScreen #d20xRitualModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 0;padding:4px;border:1px solid #a92837;border-radius:6px;background:#151315}
 #sheetScreen #d20xRitualModes.grad-enabled{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -11926,7 +11993,7 @@ const storageKey='d20x_argus_active_route_v2';
 let frame=null,current=null;
 const readRoute=()=>{try{return JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{return null}};
 function validId(id){return typeof id==='string'&&/^[a-z0-9_-]{1,100}$/i.test(id)}
-function rootUrl(){return new URL('/',location.origin)}
+function rootUrl(area){return new URL(D20XRoutes.path('Argus D20',area),location.origin)}
 function persistRoute(route){try{if(route){sessionStorage.setItem(storageKey,JSON.stringify(route));sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen:'agents',agentId:null,scrollY:0}));}else sessionStorage.removeItem(storageKey);sessionStorage.removeItem('d20x_argus_current_id');}catch{}}
 function show(area,id,push=false){
  if(!['sheet','create'].includes(area))return;
@@ -11939,7 +12006,14 @@ function show(area,id,push=false){
  persistRoute(route);current=route;
  if(frame)frame.remove();
  frame=document.createElement('iframe');frame.id='d20xArgusWorkspace';frame.title=area==='create'?'Criar personagem Argus D20':'Ficha Argus D20';frame.setAttribute('allow','clipboard-write');
- const child=new URL('./argus-d20.html',location.href);child.searchParams.set('embedded','1');child.searchParams.set('id',id);child.searchParams.set('v','20261210cleanroute3');if(area==='create')child.searchParams.set('new','1');
+ const child=new URL('/argus-d20.html',location.origin);child.searchParams.set('embedded','1');child.searchParams.set('id',id);child.searchParams.set('v','20261210cleanroute3');if(area==='create')child.searchParams.set('new','1');
+ const pos=history.state?.argusPosition;
+ if(D20XRoutes.reload&&pos?.id===id&&area==='sheet')frame.addEventListener('load',function(){
+  const d=this.contentDocument;
+  if(!d)return;
+  Array.from(d.querySelectorAll('#sheetScreen .tabs [data-tab]')).find(x=>x.dataset.tab===pos.tab)?.click();
+  requestAnimationFrame(()=>{if(!this.isConnected)return;this.contentWindow.scrollTo(0,pos.y);d.querySelectorAll('#sheetScreen .col').forEach((el,i)=>el.scrollTop=pos.cols?.[i]||0);});
+ },{once:true});
  frame.src=child.href;document.body.classList.add('d20x-argus-embedded-open');document.body.append(frame);
 }
 function close(){if(frame){frame.remove();frame=null;}current=null;document.body.classList.remove('d20x-argus-embedded-open');persistRoute(null)}
@@ -11949,10 +12023,10 @@ function leave(area){
  const screen=screens[area];
  close();
  try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(area!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1');}catch{}
- const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:area==='systems'?null:area,d20xScreen:{screen,agentId:null,campaignSheet:false}};history.replaceState(hs,'',rootUrl());location.reload();
+ const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:area==='systems'?null:area,d20xScreen:{screen,agentId:null,campaignSheet:false}};history.replaceState(hs,'',rootUrl(area));location.reload();
 }
 function fromUrl(){
- const p=new URLSearchParams(location.search),system=p.get('system'),area=p.get('area'),saved=history.state?.d20xArgusRoute;
+ const p=D20XRoutes.read(),system=p.get('system'),area=p.get('area'),saved=history.state?.d20xArgusRoute;
  if(system==='Argus D20'&&['sheet','create'].includes(area)){return {area,id:p.get('id')||(saved?.area===area?saved.id:null)}}
  if(system||area||p.has('campaignInvite'))return null;
  if(saved&&['sheet','create'].includes(saved.area)&&validId(saved.id))return {area:saved.area,id:saved.id};
@@ -11974,14 +12048,22 @@ window.addEventListener('message',event=>{
  const data=event.data||{};
  if(data.type==='d20x-argus-navigate'){leave(data.area);return;}
  if(data.type==='d20x-argus-created'&&data.id===current.id&&current.area==='create'){
-  current={area:'sheet',id:current.id};persistRoute(current);history.replaceState({...history.state,d20xArgusContext:'agents',d20xArgusRoute:current,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}},'',rootUrl());frame.title='Ficha Argus D20';
+  current={area:'sheet',id:current.id};persistRoute(current);history.replaceState({...history.state,d20xArgusContext:'agents',d20xArgusRoute:current,d20xScreen:{screen:'agents',agentId:null,campaignSheet:false}},'',rootUrl('sheet'));frame.title='Ficha Argus D20';
  }
 });
 window.addEventListener('popstate',()=>{
  const r=fromUrl();if(r){show(r.area,r.id,false);return}
- if(frame){close();const p=new URLSearchParams(location.search);const area=p.get('area')||history.state?.d20xArgusContext;const screen=area==='menu'?'ordem':area==='agents'||area==='campaigns'||area==='threats'||area==='homebrew'?area:'home';try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(screen!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1')}catch{}location.reload();}
+ if(frame){close();const p=D20XRoutes.read();const area=p.get('area')||history.state?.d20xArgusContext;const screen=area==='menu'?'ordem':area==='agents'||area==='campaigns'||area==='threats'||area==='homebrew'?area:'home';try{sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({screen,agentId:null,scrollY:0}));if(screen!=='campaigns')sessionStorage.removeItem('nex_campaign_navigation_v1')}catch{}location.reload();}
 });
 const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
+ window.addEventListener('pagehide',()=>{
+  try{
+   if(!frame||current?.area!=='sheet')return;
+   const d=frame.contentDocument;
+   const tab=d.querySelector('#sheetScreen .tabs .active')?.dataset.tab;
+   history.replaceState({...history.state,argusPosition:{id:current.id,tab,y:frame.contentWindow.scrollY,cols:Array.from(d.querySelectorAll('#sheetScreen .col'),col=>col.scrollTop)}},'');
+  }catch{}
+ });
 })();
 </script>
 <script src="/d20x-intention.js?v=20261214intention4"></script><script id="d20x-other-form">
