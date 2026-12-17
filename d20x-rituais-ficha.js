@@ -306,6 +306,40 @@ list.addEventListener('toggle',e=>{
  const tmp=document.createElement('template');tmp.innerHTML=fullRitualCard(r);
  el.append(tmp.content.querySelector('.nex-ritual-detail'));el.removeAttribute('data-test-ritual');
 },true);
+const filterStates=new WeakMap();
+function filterMatch(r,q,type){
+ return (!q||canonical(r.name+' '+r.element).includes(q))&&(type==='Todos'||ritualTypes(r).includes(type));
+}
+headerStyle.textContent+=`
+#sheetScreen .ritual-searchbar input[type=search]{width:100%!important;box-sizing:border-box;height:37px;padding:8px;background:#121019;color:white;border:1px solid #694a4e;border-radius:5px;font-size:13px}
+#sheetScreen .ritual-searchbar nav{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 12px}
+#sheetScreen .ritual-searchbar button{border:1px solid #563a3c;border-radius:6px;background:#281c1d;color:#d2c2c3;padding:7px 13px;font-size:12px;cursor:pointer;width:auto}
+#sheetScreen .ritual-searchbar button[aria-pressed=true]{background:#7a2b32;border-color:#b7545c;color:white}
+#sheetScreen .ritual-searchbar :focus-visible{outline:2px solid #eb7f88;outline-offset:2px}
+#sheetScreen .nex-ritual-card[hidden],#sheetScreen .ritual-searchbar [hidden]{display:none!important}
+`;
+function setupSearch(parent,book){
+ if(!filterStates.has(state))filterStates.set(state,{});
+ const filters=filterStates.get(state),f=filters[book?'book':'known']??={q:'',type:'Todos'};
+ const section=book?$('gradSection'):list;
+ parent.querySelector('.ritual-searchbar')?.remove();
+ const bar=document.createElement('div');bar.className='ritual-searchbar';
+ bar.innerHTML='<input type="search" placeholder="Buscar ritual…" aria-label="Buscar ritual '+(book?'no grimório':'na ficha')+'"><nav aria-label="Filtrar tipos de ritual">'+['Todos','Dano','Cura','Suporte'].map(type=>'<button type="button" data-kind="'+type+'">'+type+'</button>').join('')+'</nav><p hidden role="status" class="nex-ritual-hint">Nenhum ritual encontrado.</p>';
+ parent.append(bar);
+ const input=bar.querySelector('input');input.value=f.q;
+ function apply(){
+  if(!bar.isConnected)return;
+  const records=book?state.graduado.book.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')):state.rituals||[];
+  const q=canonical(f.q.trim());let count=0;
+  bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===f.type)));
+  const cards=section.querySelectorAll('article.nex-ritual-card');
+  cards.forEach((card,i)=>{const r=records[i];card.hidden=!!r&&!filterMatch(r,q,f.type);if(!card.hidden)count++;});
+  bar.querySelector('p').hidden=!cards.length||count>0;
+ }
+ input.oninput=()=>{f.q=input.value;apply();};
+ bar.querySelector('nav').onclick=e=>{const b=e.target.closest('button[data-kind]');if(b){f.type=b.dataset.kind;apply();}};
+ if(book)queueMicrotask(apply);else apply();
+}
 window.gradRitualCard=(r,actions)=>{
  const tpl=document.createElement('template');tpl.innerHTML=fullRitualCard(r);
  const card=tpl.content.firstElementChild;
@@ -318,6 +352,7 @@ window.gradRitualHeader=(used,limit)=>{
  copy.className='ritual-tools-wrap';
  copy.style.padding='10px 0';
  copy.innerHTML='<div class="ritual-toolbar"><div class="ritual-buttons"><button type="button" class="btn primary" data-grad="pick">Adicionar</button><button type="button" class="btn" data-grad="custom">Novo ritual</button></div><div class="ritual-value">Rituais <output style="width:auto!important;min-width:52px!important">'+used+'/'+limit+'</output></div></div>';
+ setupSearch(copy,true);
  return copy;
 };
 let bookEditor=null;
@@ -331,11 +366,12 @@ function render(){
  if(typeof nex12UpdateTabVisibility==='function')nex12UpdateTabVisibility();
  $('nexRitualDT').textContent=ritualDT();
  $('nexRitualDTBonus').value=String(Number(state.ritualDtBonus)||0);
- if(!can){list.innerHTML='<p class="nex-ritual-hint">Acesso a rituais depende de classe ou habilidade específica.</p>';refreshCasting();return;}
+ if(!can){controls.querySelector('.ritual-searchbar')?.remove();list.innerHTML='<p class="nex-ritual-hint">Acesso a rituais depende de classe ou habilidade específica.</p>';refreshCasting();return;}
  list.innerHTML=(state.rituals||[]).length?state.rituals.map(r=>{
   if(state.d20xTestSheet){return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details data-test-ritual="'+esc(r.id)+'"><summary><span class="nex-ritual-arrow">⌃</span><strong>'+esc(r.name)+(canonical(r.name)==='amaldicoar arma'?' · '+esc(r.element):'')+'</strong></summary>'+'</details></article>';}
  return fullRitualCard(r);
  }).join(''):'<p class="nex-ritual-hint">Nenhum ritual aprendido. Clique em Adicionar para escolher um.</p>';
+ setupSearch(controls,false);
  refreshCasting();
 }
 $('nexRitualAddButton').addEventListener('click',openSelector);
