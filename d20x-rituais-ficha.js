@@ -313,15 +313,11 @@ window.gradRitualCard=(r,actions)=>{
  card.querySelector('.nex-ritual-actions').innerHTML=actions;
  return card.outerHTML;
 };
-window.gradRitualHeader=()=>{
- const copy=controls.cloneNode(true);
- copy.removeAttribute('id');copy.style.padding='10px 0 20px';
- copy.querySelector('#nexRitualAddButton').dataset.grad='pick';
- copy.querySelector('#nexRitualNewButton').dataset.grad='custom';
- copy.querySelector('output').textContent=ritualDT();
- const input=copy.querySelector('input');input.value=String(Number(state.ritualDtBonus)||0);
- input.onchange=()=>{$('nexRitualDTBonus').value=input.value;$('nexRitualDTBonus').dispatchEvent(new Event('change'));};
- copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+window.gradRitualHeader=(used,limit)=>{
+ const copy=document.createElement('div');
+ copy.className='ritual-tools-wrap';
+ copy.style.padding='10px 0';
+ copy.innerHTML='<div class="ritual-toolbar"><div class="ritual-buttons"><button type="button" class="btn primary" data-grad="pick">Adicionar</button><button type="button" class="btn" data-grad="custom">Novo ritual</button></div><div class="ritual-value">Rituais <output style="width:auto!important;min-width:52px!important">'+used+'/'+limit+'</output></div></div>';
  return copy;
 };
 let bookEditor=null;

@@ -7203,13 +7203,17 @@ function abilityRecords(){
    const opened=new Set([...sec.querySelectorAll('details[open][data-book-id]')].map(x=>x.dataset.bookId));
    const g=gradData();
    sec.replaceChildren();
-   if(!g.lost)sec.append(window.gradRitualHeader());
+   if(!g.lost)sec.append(window.gradRitualHeader(gradData().book.length,gradCapacity(2)+Math.max(0,gradCircles()-2)));
    sec.insertAdjacentHTML('beforeend',gradPanel());
    sec.querySelectorAll('details[data-book-id]').forEach(x=>{if(opened.has(x.dataset.bookId))x.open=true;});
   }
   window.d20xSyncRitualModes?.();
  }
- window.D20XGrad={sync:gradSync,section:gradSection,active:grad,refresh:()=>{drawAbilities();gradSection();}};
+ window.D20XGrad={bookAction(r){
+   const g=gradData(),group=gradGroup(r.circle);
+   const ok=!g.lost&&r.circle<=gradCircles()&&g.book.filter(x=>gradGroup(x.circle)===group).indexOf(r)<gradCapacity(group);
+   return !ok?gradButton('blocked','Indisponível','',true):!g.held?gradButton('equip','Empunhar grimório'):g.ready===r.id?gradButton('cast','Conjurar',r.id):gradButton('recall','Relembrar · Ação completa',r.id);
+  },sync:gradSync,section:gradSection,active:grad,refresh:()=>{drawAbilities();gradSection();}};
  document.addEventListener('change',event=>{if(event.target.matches('[data-field="class"],[data-field="nex"],#n19TrailSelect'))queueMicrotask(()=>{if(state.graduado||grad(10)){gradDialog.close();gradRefresh();}});});
  const gradDialog=document.createElement('dialog');gradDialog.style.cssText='background:#1c1b1e;color:white;width:min(430px,92vw);max-height:82dvh;overflow:auto;border:1px solid #494148;border-radius:8px;padding:16px;box-sizing:border-box';document.body.append(gradDialog);
  function gradShow(title,body){gradDialog.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between"><strong>'+title+'</strong>'+gradButton('close','×')+'</div>'+body;if(!gradDialog.open)gradDialog.showModal();}
@@ -9824,9 +9828,9 @@ const PARANORMAL=[
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
-<script src="d20x-rituais-ficha.js?v=20261217bookcards"></script>
+<script src="d20x-rituais-ficha.js?v=bookcast17"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261217graduado"></script>
+<script src="d20x-ritual-tools.js?v=bookcast17"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}

@@ -440,22 +440,24 @@ host.addEventListener('toggle',e=>{
 },true);
 function drawLearned(){
  const container=document.getElementById('tkLearnedCards');if(!container)return;
- const list=learned().filter(r=>{
+ const book=state.graduado&&!state.graduado.lost&&window.D20XGrad?.active(40)?state.graduado.book:[];
+ const matches=r=>{
   if(!norm(r.name+' '+r.element).includes(norm(query)))return false;
   if(typeFilter==='Todos')return true;
   const preset=window.NEX_RITUAL_EFFECTS?.[signature(r)];
   const effective=effectSettings(r,'Normal').type;
   const labels=preset?.categories|| (effective==='Dano + Cura'?['Dano','Cura']:[effective==='Buff'?'Suporte':effective]);
   return labels.includes(typeFilter);
- });
-
- container.innerHTML=list.length?list.map(r=>{
+ };
+ const cards=book.filter(matches).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(r=>'<div class="tk-dmg-card" data-ritual-element="'+esc(r.element)+'" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;flex-wrap:wrap"><div><strong>'+esc(r.name)+'</strong><div class="tk-sub">Grimório · '+esc(r.element)+' · '+esc(r.circle)+'º círculo</div></div>'+window.D20XGrad.bookAction(r)+'</div>').join('');
+ const list=(state.rituals||[]).filter(matches);
+ container.innerHTML=cards+(list.length?list.map(r=>{
   if(!state.d20xTestSheet)return fullCastCard(r);
   const type=effectSettings(r,'Normal').type;
   const categories=window.NEX_RITUAL_EFFECTS?.[signature(r)]?.categories;
   const category=categories?.length>1?categories.join(' + '):type==='Cura'?'Cura':type==='Buff'?'Suporte':type==='Dano + Cura'?'Dano + Cura':'Dano';
   return '<details class="tk-dmg-card" data-test-cast="'+esc(r.id)+'" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+'</details>';
- }).join(''):'<p class="tk-sub">Nenhum ritual aprendido encontrado. Adicione rituais na aba Rituais.</p>';
+ }).join(''):cards?'':'<p class="tk-sub">Nenhum ritual aprendido encontrado. Adicione rituais na aba Rituais.</p>');
 }
 function drawGrimoire(){
  const dst=document.getElementById('tkResults');if(!dst)return;
