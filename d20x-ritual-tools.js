@@ -391,7 +391,11 @@ function renderBody(){
   }).join('')+'</div>':'<p class="tk-sub">Nenhuma combinação salva.</p>');
  }
 }
-function fullCastCard(r){
+let bookFocus=null;
+function fullCastCard(r,book=false){
+ const action=book?window.D20XGrad.bookAction(r):'';
+ const ready=book&&action.includes('data-grad="cast"');
+ const opened=book&&(bookFocus===r.id||ready);
  const diceIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.7 20.7 6.8v10.4L12 22.3l-8.7-5.1V6.8z"/><path d="m12 1.7-4.2 8.4 4.2 12.2 4.2-12.2L12 1.7ZM3.3 6.8l4.5 3.3h8.4l4.5-3.3m-17.4 10.4 4.5-7.1m12.9 7.1-4.5-7.1"/></svg>';
   const d=info(r),allowedCircle=permittedCircle();
   const columns=['Normal','Discente','Verdadeiro'].map(version=>{
@@ -410,7 +414,7 @@ function fullCastCard(r){
     isHeal&&config.healDice&&!rollSimpleDicePattern(config.healDice)?'Dados não cadastrados':
     price>availableTurnPE()?'Limite de PE neste turno':
     price>pe()?'PE insuficiente':'';
-   const disabled=Boolean(blockReason)||needsCost;
+   const disabled=Boolean(blockReason)||needsCost||(book&&!ready);
    return '<div class="tk-dmg-version '+(disabled?'tk-dmg-disabled':'')+'">'+
     '<span class="tk-dmg-label">'+version.toUpperCase()+'</span>'+
     '<div class="tk-dmg-roll"><span class="tk-dmg-formula">'+esc(formula||'—')+'</span>'+
@@ -423,7 +427,8 @@ function fullCastCard(r){
   const category=categories?.length>1?categories.join(' + '):type==='Cura'?'Cura':type==='Buff'?'Suporte':type==='Dano + Cura'?'Dano + Cura':'Dano';
   const summary=conciseRitualEffect(d.description||d.note);
   const parameters=ritualCastingParams(d);
-  return '<details class="tk-dmg-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+
+  return '<details class="tk-dmg-card" '+(book?'data-book-cast="'+esc(r.id)+'" '+(opened?'open ':''):'')+'data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+(book?'Grimório · ':'')+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+
+  (book&&!ready?'<div style="padding:6px 12px 10px">'+action+'</div>':'')+
   '<div class="tk-dmg-grid">'+columns+'</div>'+
   '<details class="tk-dmg-about"><summary>Ver efeito e dados do ritual</summary><div class="tk-dmg-about-content"><p>'+esc(summary)+'</p>'+
   (parameters?'<p class="tk-ritual-parameters">'+parameters+'</p>':'')+
@@ -438,6 +443,7 @@ host.addEventListener('toggle',e=>{
  const card=tmp.content.querySelector('.tk-dmg-card');card.querySelector('summary').remove();
  el.append(...Array.from(card.childNodes));el.removeAttribute('data-test-cast');
 },true);
+host.addEventListener('click',e=>{const b=e.target.closest('[data-book-cast] [data-grad]');if(b)bookFocus=b.closest('[data-book-cast]').dataset.bookCast;},true);
 function drawLearned(){
  const container=document.getElementById('tkLearnedCards');if(!container)return;
  const book=state.graduado&&!state.graduado.lost&&window.D20XGrad?.active(40)?state.graduado.book:[];
@@ -449,7 +455,8 @@ function drawLearned(){
   const labels=preset?.categories|| (effective==='Dano + Cura'?['Dano','Cura']:[effective==='Buff'?'Suporte':effective]);
   return labels.includes(typeFilter);
  };
- const cards=book.filter(matches).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(r=>'<div class="tk-dmg-card" data-ritual-element="'+esc(r.element)+'" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;flex-wrap:wrap"><div><strong>'+esc(r.name)+'</strong><div class="tk-sub">Grimório · '+esc(r.element)+' · '+esc(r.circle)+'º círculo</div></div>'+window.D20XGrad.bookAction(r)+'</div>').join('');
+ const cards=book.filter(matches).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(r=>fullCastCard(r,true)).join('');
+ bookFocus=null;
  const list=(state.rituals||[]).filter(matches);
  container.innerHTML=cards+(list.length?list.map(r=>{
   if(!state.d20xTestSheet)return fullCastCard(r);
@@ -512,6 +519,7 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  const sanity=applyCastSanity(r.element,version,cost,check);
  const result={r,d,v:version,total:cost};
  spendCastPE(cost);
+ if(gradCasting===String(r.id)){state.graduado.ready=null;gradCasting=null;}
  kit().turnSpent+=cost;
  addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version,cost,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r)});
  update();
@@ -817,7 +825,7 @@ function confirmCast(){
  if(powerOptions?.macula)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),maculaCast:true};
  if(powerOptions?.barrier)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),barreiraDefense:powerOptions.barrier*2};
  if(castPowerAvailable('placas')&&norm(r.element)==='sangue'){const b=Number(r.circle)+(typeof nexPowerAffinity==='function'&&nexPowerAffinity('Placas Sanguinolentas')?2:0);state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),placasDefense:b};powerOptions.notes.push('Placas: +'+b+' Defesa até o próximo turno');}
- if(mode==='book'){state.graduado.ready=null;gradCasting=null;}
+ if(mode==='book'||gradCasting===String(r.id)){state.graduado.ready=null;gradCasting=null;}
  kit().turnSpent+=split.paidPE;
  if(!mode)kit().effectConfigs[signature(r)+'|'+v]=fields;
  addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version:v,cost:split.paidPE,pvCost:split.paidPV,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r),note:powerOptions?.notes.join(' · ')||''});
@@ -865,7 +873,13 @@ host.addEventListener('click',e=>{
  if(btn.dataset.tkType){typeFilter=btn.dataset.tkType;top();return;}
  
  if(btn.dataset.tkLearn){if(canCast())handleLearn(btn.dataset.tkLearn);return;}
- if(btn.dataset.tkCast){quickDamageRoll(btn.dataset.tkCast,btn.dataset.tkVersion||'Normal');return;}
+ if(btn.dataset.tkCast){
+  const card=btn.closest('[data-book-cast]');
+  gradCasting=card?btn.dataset.tkCast:null;
+  if(card){const r=gradRecord();if(!r||!window.D20XGrad.bookAction(r).includes('data-grad="cast"')){gradCasting=null;return;}}
+  try{quickDamageRoll(btn.dataset.tkCast,btn.dataset.tkVersion||'Normal');}finally{if(!modal.open)gradCasting=null;}
+  return;
+ }
  if(btn.dataset.tkFluxo){
   if(typeof nexHasSheetPower!=='function'||!nexHasSheetPower('Fluxo de Poder'))return;
   const ids=[host.querySelector('#tkFluxo1')?.value,host.querySelector('#tkFluxo2')?.value],k=kit();if(!ids[0]||ids[0]===ids[1])return toast('Escolha dois rituais distintos.');
@@ -936,7 +950,7 @@ modal.addEventListener('close',()=>{gradCasting=null;});
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
 nex12RenderRitualList=function(...args){const result=previous.apply(this,args);if(!state.d20xTestSheet)top();return result;};
-window.NEX_RITUAL_TOOLS={refresh:top,openConduit,gradBook(id){gradCasting=id;if(gradRecord())openConduit('book',id);},gradFear(){
+window.NEX_RITUAL_TOOLS={refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
  if(!window.D20XGrad?.active(99)||modal.open)return;
  const r=learned().find(x=>x.name==='Conhecendo o Medo'&&x.element==='Medo');
  if(!r)return toast('Ritual indisponível.');
