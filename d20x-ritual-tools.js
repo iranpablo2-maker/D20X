@@ -29,7 +29,13 @@ function kit(){
  if(!k.effectConfigs||typeof k.effectConfigs!=='object'||Array.isArray(k.effectConfigs))k.effectConfigs={};
  return k;
 }
-function learned(){return Array.isArray(state.rituals)?state.rituals:[];}
+let gradCasting=null;
+function gradRecord(){
+ const g=state.graduado;
+ if(!gradCasting||!g?.held||g.lost||g.ready!==gradCasting||!window.D20XGrad?.active(40))return null;
+ return g.book.find(r=>r.id===gradCasting&&r.circle<=permittedCircle());
+}
+function learned(){const rs=Array.isArray(state.rituals)?state.rituals:[];const r=gradRecord();return r?[...rs,r]:rs;}
 function conduitUnlocked(n){return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Conduíte',n);}
 function isFlageloFear(r){return norm(r?.name)==='medo tangivel'&&norm(r?.element)==='medo'&&Number(r?.circle)===4;}
 function flageloUnlocked(n){return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Flagelador',n);}
@@ -474,10 +480,10 @@ function drawGrimoire(){
    '<button type="button" class="tk-button" data-tk-learn="'+esc(signature(r))+'" '+(blocked?'disabled':'')+'>'+(blocked?'Círculo indisponível':'Adicionar à ficha')+'</button>')+'</div></article>';
  }).join(''):'<p class="tk-sub">Nenhum ritual encontrado.</p>';
 }
-function quickDamageRoll(rid,version='Normal'){
+function quickDamageRoll(rid,version='Normal',directGrad=false){
  if(flageloUnlocked(99)&&isFlageloFear(learned().find(x=>String(x.id)===String(rid))))return openConduit('medo',rid,version);
  if(conduitUnlocked(99)&&isConduitFear(learned().find(x=>String(x.id)===String(rid)))){openConduit('canalizar',rid);return;}
- if((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable)){openCast(rid,version);return;}
+ if(!directGrad&&((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable))){openCast(rid,version);return;}
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado.');return;}
@@ -530,19 +536,20 @@ function conduitEligibility(r){
  return {alcance:/^(curto|m[eé]dio|longo)$/i.test(String(d.range||'').trim()),area:/área|raio|cubo|cone|esfera|quadrado|linha/i.test(String(d.target||''))};
 }
 function openConduit(mode,selectedId='',version='Normal'){
+ if(mode!=='book')gradCasting=null;
  const directFear=mode==='medo'&&selectedId==='';
  const flag=['flagelo','medo'].includes(mode);
  const threshold=['canalizar','medo'].includes(mode)?99:mode==='acelerar'?40:10;
- if(!['alcance','area','acelerar','canalizar','flagelo','medo'].includes(mode)||!(flag?flageloUnlocked(threshold):conduitUnlocked(threshold)))return;
+ if(mode!=='book'&&(!['alcance','area','acelerar','canalizar','flagelo','medo'].includes(mode)||!(flag?flageloUnlocked(threshold):conduitUnlocked(threshold))))return;
  if(directFear&&(modal.open||kit().active.some(a=>norm(a.name)==='medo tangivel')))return toast('Medo Tangível já está ativo ou há uma janela aberta.');
  if(mode==='acelerar'&&!castPowerAvailable('acelerar'))return toast('Acelerar Ritual já utilizado nesta rodada.');
- const options=learned().filter(r=>mode==='medo'?isFlageloFear(r):mode==='canalizar'?isConduitFear(r):!isConduitFear(r)&&(mode==='flagelo'?(!isFlageloFear(r)||flageloUnlocked(99)):(mode==='acelerar'||conduitEligibility(r)[mode])));
+ const options=mode==='book'?[gradRecord()].filter(Boolean):learned().filter(r=>mode==='medo'?isFlageloFear(r):mode==='canalizar'?isConduitFear(r):!isConduitFear(r)&&(mode==='flagelo'?(!isFlageloFear(r)||flageloUnlocked(99)):(mode==='acelerar'||conduitEligibility(r)[mode])));
  if(!options.length)return toast('Nenhum ritual conhecido compatível.');
  const r=options.find(x=>String(x.id)===String(selectedId))||options[0],d=info(r);
  const versions=['Normal'].concat(hasEnhance(d.discente)||Boolean(d.discenteDice)?['Discente']:[],hasEnhance(d.verdadeiro)||Boolean(d.verdadeiroDice)?['Verdadeiro']:[]);
  if(!versions.includes(version))version='Normal';
  castingId=String(r.id);castCommitted=false;
- const label={alcance:'Ampliar alcance',area:'Ampliar área',acelerar:'Acelerar Ritual',canalizar:'Canalizar o Medo',flagelo:'Poder do Flagelo',medo:'Medo Tangível'}[mode];
+ const label={book:'Grimório Ritualístico',alcance:'Ampliar alcance',area:'Ampliar área',acelerar:'Acelerar Ritual',canalizar:'Canalizar o Medo',flagelo:'Poder do Flagelo',medo:'Medo Tangível'}[mode];
  modal.classList.remove('nex-tk-result-compact');modal.classList.add('tk-conduit-simple');
  modal.innerHTML='<div class="tk-conduit-head"><h3>'+label+'</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div>'+
  '<form id="tkCastForm" data-conduit-mode="'+mode+'">'+
@@ -808,6 +815,7 @@ function confirmCast(){
  if(powerOptions?.macula)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),maculaCast:true};
  if(powerOptions?.barrier)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),barreiraDefense:powerOptions.barrier*2};
  if(castPowerAvailable('placas')&&norm(r.element)==='sangue'){const b=Number(r.circle)+(typeof nexPowerAffinity==='function'&&nexPowerAffinity('Placas Sanguinolentas')?2:0);state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),placasDefense:b};powerOptions.notes.push('Placas: +'+b+' Defesa até o próximo turno');}
+ if(mode==='book'){state.graduado.ready=null;gradCasting=null;}
  kit().turnSpent+=split.paidPE;
  if(!mode)kit().effectConfigs[signature(r)+'|'+v]=fields;
  addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version:v,cost:split.paidPE,pvCost:split.paidPV,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r),note:powerOptions?.notes.join(' · ')||''});
@@ -816,6 +824,7 @@ function confirmCast(){
   if(kit().active.length>60)kit().active.length=60;
  }
  update();
+ if(mode==='book')window.D20XGrad?.refresh();
  if(transfer)save();
  modal.classList.remove('tk-conduit-simple');modal.classList.toggle('nex-tk-result-compact',Boolean(effect.damage));
  modal.innerHTML=castingResultHTML(m,check,sanity,effect);
@@ -839,7 +848,7 @@ function handleLearn(key){
  if(typeof nex12CanShowRituals==='function'&&!nex12CanShowRituals()){toast('Este personagem ainda não tem acesso a rituais.');return;}
  if(state.class==='Ocultista'&&typeof nex12RitualAllowed==='function'&&Number(r.circle)>nex12RitualAllowed()){toast('Círculo bloqueado por NEX.');return;}
  if(learned().some(x=>signature(x)===key)){toast('Ritual já aprendido.');return;}
- if(learned().length>=100){toast('Limite de 100 rituais na ficha.');return;}
+ if(learned().filter(x=>!x.gradGrant).length>=100){toast('Limite de 100 rituais na ficha.');return;}
  const entry={id:id(),name:r.name,element:r.element,circle:Number(r.circle),extra:0,source:r.source,catalogKey:r.source==='Homebrew'?'hb:'+r.id:undefined,
   execution:r.execution||'',range:r.range||'',target:r.target||'',duration:r.duration||'',resistance:r.resistance||'',
   discente:r.discente||'',verdadeiro:r.verdadeiro||'',note:r.description||''};
@@ -921,9 +930,15 @@ modal.addEventListener('click',e=>{
 });
 modal.addEventListener('input',e=>{if(['tkCastExtra','tkTOBonus','tkDamageDice','tkHealDice','tkBuffText','tkCatalisador','tkBarreira','tkCatalisadoresNota','tkConduitTarget','tkFlageloConvert'].includes(e.target.id))preview();});
 modal.addEventListener('change',e=>{if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
+modal.addEventListener('close',()=>{gradCasting=null;});
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
 nex12RenderRitualList=function(...args){const result=previous.apply(this,args);if(!state.d20xTestSheet)top();return result;};
-window.NEX_RITUAL_TOOLS={refresh:top,openConduit};
+window.NEX_RITUAL_TOOLS={refresh:top,openConduit,gradBook(id){gradCasting=id;if(gradRecord())openConduit('book',id);},gradFear(){
+ if(!window.D20XGrad?.active(99)||modal.open)return;
+ const r=learned().find(x=>x.name==='Conhecendo o Medo'&&x.element==='Medo');
+ if(!r)return toast('Ritual indisponível.');
+ modal.classList.remove('tk-conduit-simple');quickDamageRoll(r.id,'Normal',true);
+}};
 top();
 })();

@@ -158,7 +158,7 @@ function openEditor(r=null){
 }
 function addRecord(template){
  if(state.class==='Ocultista'&&template.circle>circleAccess())return;
- if(state.rituals.length>=100){toast('Limite de 100 rituais na ficha.');return;}
+ if(state.rituals.filter(x=>!x.gradGrant).length>=100){toast('Limite de 100 rituais na ficha.');return;}
  state.rituals.push({id:'nr'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:template.name,circle:template.circle,element:template.element,extra:0,note:template.description||'',catalogKey:template.key,source:template.source,execution:template.execution||'',range:template.range||'',target:template.target||'',duration:template.duration||'',resistance:template.resistance||'',discente:template.discente||'',verdadeiro:template.verdadeiro||'',ritualType:template.ritualType||'',ritualDice:template.ritualDice||'',discenteDice:template.discenteDice||'',verdadeiroDice:template.verdadeiroDice||''});
  save();render();close();
 }
@@ -245,7 +245,7 @@ list.addEventListener('toggle',e=>{
  el.append(tmp.content.querySelector('.nex-ritual-detail'));el.removeAttribute('data-test-ritual');
 },true);
 function render(){
- syncConduitRitual();syncFlageloRitual();
+ syncConduitRitual();syncFlageloRitual();window.D20XGrad?.sync();window.D20XGrad?.section();
  // Sincroniza a ficha com Conjurar ao adicionar, editar ou remover um ritual.
  const refreshCasting=()=>window.NEX_RITUAL_TOOLS?.refresh?.();
  const can=typeof nex12CanShowRituals==='function'?nex12CanShowRituals():true;
@@ -280,7 +280,7 @@ $('nexRitualDTBonus').addEventListener('change',e=>{state.ritualDtBonus=Math.max
 list.addEventListener('click',e=>{
  const edit=e.target.closest('[data-ritual-edit]'),del=e.target.closest('[data-ritual-remove]');
  if(edit){const r=state.rituals.find(x=>String(x.id)===edit.dataset.ritualEdit);if(r)openEditor(r);}
- if(del){state.rituals=state.rituals.filter(x=>String(x.id)!==del.dataset.ritualRemove);save();render();}
+ if(del){if(state.rituals.some(r=>r.gradGrant&&String(r.id)===del.dataset.ritualRemove))return toast('Gerencie este ritual na trilha Graduado.');state.rituals=state.rituals.filter(x=>String(x.id)!==del.dataset.ritualRemove);save();render();}
 });
 $('nexRitualEditor').addEventListener('submit',e=>{
  e.preventDefault();
@@ -298,14 +298,14 @@ window.NEX_RITUAL_CATALOG=()=>catalogue();
 window.NEX_LEARN_POWER_RITUAL=(key,maxCircle)=>{
  const cap=Math.max(1,Math.min(3,Number(maxCircle)||1));
  const template=catalogue().find(r=>r.key===key&&Number(r.circle)<=cap&&r.source!=='Homebrew');
- if(!template||state.rituals.length>=100||state.rituals.some(x=>x.catalogKey===key||(x.name===template.name&&x.element===template.element&&Number(x.circle)===Number(template.circle))))return false;
+ if(!template||state.rituals.filter(x=>!x.gradGrant).length>=100||state.rituals.some(x=>x.catalogKey===key||(x.name===template.name&&x.element===template.element&&Number(x.circle)===Number(template.circle))))return false;
  // Aquisição concedida por poder, independente do acesso de círculo da classe.
  state.rituals.push({id:'nr'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:template.name,circle:template.circle,element:template.element,extra:0,note:template.description||'',catalogKey:template.key,source:template.source,execution:template.execution||'',range:template.range||'',target:template.target||'',duration:template.duration||'',resistance:template.resistance||'',discente:template.discente||'',verdadeiro:template.verdadeiro||'',ritualType:template.ritualType||'',ritualDice:template.ritualDice||'',discenteDice:template.discenteDice||'',verdadeiroDice:template.verdadeiroDice||''});
  save();render();return true;
 };
 window.NEX_LEARN_TRAIL_RITUAL=name=>{
  const trail={'Canalizar o Medo':'Conduíte','Conhecendo o Medo':'Graduado','Presença do Medo':'Intuitivo','Medo Tangível':'Flagelador','Lâmina do Medo':'Lâmina Paranormal'}[name];
- if(!trail||typeof nexTrailIs!=='function'||!nexTrailIs('Ocultista',trail,99)||state.rituals.length>=100||state.rituals.some(x=>x.name===name))return false;
+ if(!trail||typeof nexTrailIs!=='function'||!nexTrailIs('Ocultista',trail,99)||state.rituals.filter(x=>!x.gradGrant).length>=100||state.rituals.some(x=>x.name===name))return false;
  const template=catalogue().find(r=>r.name===name&&r.element==='Medo'&&Number(r.circle)===4);
  if(!template)return false;
  const before=state.rituals.length;addRecord(template);
