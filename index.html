@@ -6150,10 +6150,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    const pending=state.nexAutoPending;
    const preparedAttr=pending?.kind==='skill'&&pending.skill===name&&Object.prototype.hasOwnProperty.call(n16SkillAttr,pending.attributeOverride)?pending.attributeOverride:'';
    const effectiveAttr=preparedAttr||(nexHasSheetPower('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[name])||(nexTrailIs('Especialista','Bibliotecário',99)&&state.nexAutoChoices?.forcaSaberSkill===name?'int':name==='Intimidação'&&nexHasSheetPower('Valentão')&&state.nexAutoChoices?.valentaoForce?'for':name==='Ocultismo'&&nexHasSheetPower('Olhar Sinistro')?'pre':name==='Vontade'&&official.rational?'int':(skill.attr||attr));
-   const intu=button.dataset.intu;
-   if(intu&&!d20xIntuitivo(intu==='save'?65:10))return;
-   if(intu==='save'&&!(Number(button.previousElementSibling.value)>0))return toast('Informe a DT de Vontade.');
-   const resistance=intu?5:0; // Reflexos Defensivos já está em nexOfficialSkillBonus.
+   const resistance=0; // Reflexos Defensivos já está em nexOfficialSkillBonus.
    const total=training+other+(nexItemBonuses().skills[name]||0)+(nexHomebrewBonuses().pericia||0)+(nexHomebrewBonuses()[({Iniciativa:'iniciativa',Fortitude:'fortitude',Reflexos:'reflexos',Vontade:'vontade'})[name]]||0)+resistance+(name==='Iniciativa'?official.initiative:0)+nexOfficialSkillBonus(name)+nexOfficialGrantedSkillBonus(name,training);
    return `<div class="nexv16-skill-row ${training>0||nexOfficialGrantedSkillBonus(name,training)>=5?'trained':''}">
      <div class="nexv16-skill-name">
@@ -8863,7 +8860,10 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    const hb=nexHomebrewBonuses();
    const specific=({Iniciativa:'iniciativa',Fortitude:'fortitude',Reflexos:'reflexos',Vontade:'vontade'})[calculationName];
    const official=nexOfficialPassiveBonuses();
-   const resistance=0; // Reflexos Defensivos já está em nexOfficialSkillBonus.
+   const intu=button.dataset.intu;
+   if(intu&&!d20xIntuitivo(intu==='save'?65:10))return;
+   if(intu==='save'&&!(Number(button.previousElementSibling.value)>0))return toast('Informe a DT de Vontade.');
+   const resistance=intu?5:0; // Reflexos Defensivos já está em nexOfficialSkillBonus.
    let training=int(skill.training),namedModifiers=nexSkillNamedModifiers(calculationName,training),others=int(skill.other)+(nexItemBonuses().skills[calculationName]||0)+(hb.pericia||0)+(specific?(hb[specific]||0):0)+resistance+nexSkillRowsTotal(namedModifiers)+Number(pending?.bonus||0);
    const attr=pending?.attributeOverride||(nexHasSheetPower('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[calculationName])|| (nexTrailIs('Especialista','Bibliotecário',99)&&state.nexAutoChoices?.forcaSaberSkill===calculationName?'int':calculationName==='Intimidação'&&nexHasSheetPower('Valentão')&&state.nexAutoChoices?.valentaoForce?'for':calculationName==='Ocultismo'&&nexHasSheetPower('Olhar Sinistro')?'pre':calculationName==='Vontade'&&official.rational?'int':(skill.attr in state.attributes?skill.attr:definition[1]));
    let count=clamp(nexB150Attribute(attr)+(attr==='pre'?nexItemBonuses().presence:0),0,9);
