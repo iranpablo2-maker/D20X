@@ -507,7 +507,9 @@ function intuFear(action){
  });
  addHistory(start?'Conjurar':'Sustentar',{name:r.name,cost});
  update();window.intuRedraw();
+ modal.classList.remove('nex-tk-result-compact');
  modal.classList.add('tk-conduit-simple');
+ modal.dataset.intuResult='1';
  modal.innerHTML=`<div class="tk-conduit-head"><h3>Presença do Medo</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div>
  <div style="display:grid;gap:12px;font-size:13px;line-height:1.45;color:#eee">
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -982,7 +984,15 @@ modal.addEventListener('click',e=>{
 });
 modal.addEventListener('input',e=>{if(['tkCastExtra','tkTOBonus','tkDamageDice','tkHealDice','tkBuffText','tkCatalisador','tkBarreira','tkCatalisadoresNota','tkConduitTarget','tkFlageloConvert'].includes(e.target.id))preview();});
 modal.addEventListener('change',e=>{if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
-modal.addEventListener('close',()=>{gradCasting=null;});
+modal.addEventListener('close',()=>{
+ if(modal.open)return;
+ gradCasting=null;
+ if(modal.dataset.intuResult){
+  delete modal.dataset.intuResult;
+  modal.classList.remove('tk-conduit-simple');
+  modal.innerHTML='';
+ }
+});
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
 nex12RenderRitualList=function(...args){const result=previous.apply(this,args);if(!state.d20xTestSheet)top();return result;};
