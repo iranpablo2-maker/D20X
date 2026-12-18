@@ -660,6 +660,11 @@ weaponRollPanel.setAttribute('role','dialog');
 weaponRollPanel.setAttribute('aria-label','Resultado da rolagem de arma');
 document.body.appendChild(weaponRollPanel);
 const weaponD20=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return n[0]%20+1};
+function preparedLaminaRoll(buff){
+ const formula=/^(1|2|4)d6$/.exec(String(buff?.dice||'')),values=buff?.pendingRoll;
+ if(!formula||!Array.isArray(values)||values.length!==Number(formula[1])||!values.every(n=>Number.isInteger(n)&&n>=1&&n<=6))return null;
+ return {total:values.reduce((sum,n)=>sum+n,0),detail:'['+values.join(', ')+']',expression:buff.dice,values:values.slice(),faces:values.map(()=>6)};
+}
 function weaponDice(expression,criticalMultiplier=1,maximize=false){
  const expr=String(expression||'').replace(/\s+/g,'').toLowerCase().split('/')[0];
  if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(expr)||expr.length>75)return null;
@@ -924,11 +929,13 @@ document.addEventListener('click',e=>{
  if(!damage){toast('Configure um dano principal válido para esta arma no inventário.');return;}
  const secondary=hasSecondary?weaponDice(secondaryExpression,1):null;
  const extra=String(w.extraDamage||'').trim()?weaponDice(w.extraDamage,1):null;
- const laminaExtra=w.effects.laminaBuff?weaponDice(w.effects.laminaBuff.dice,1):null;
+ const laminaPrepared=preparedLaminaRoll(w.effects.laminaBuff);
+ const laminaExtra=laminaPrepared||(w.effects.laminaBuff?weaponDice(w.effects.laminaBuff.dice,1):null);
  const curseExtra=String(w.d.criticalExtraDamage||'').trim()?weaponDice(w.d.criticalExtraDamage,critical?w.multiplier:1):null;
  if(w.extraDamage&&!extra){toast('Dano extra do item inválido. Confira a melhoria da munição.');return;}
  if(w.d.criticalExtraDamage&&!curseExtra){toast('Dano de maldição inválido. Confira a configuração do item.');return;}
  if(hasSecondary&&!secondary){toast('Dano secundário inválido. Use, por exemplo, 1d6 ou 2d4+2.');return;}
+ if(laminaPrepared){delete w.effects.laminaBuff.pendingRoll;save();}
  const longAmmo=/longa/i.test(String(w.d.ammo||w.d.ammunition||''));
  const eliteActive=nexTrailIs('Especialista','Atirador de Elite',10),eliteEligible=longAmmo&&/fogo/i.test(String(w.d.kind||''));
  const eliteBonus=eliteActive&&eliteEligible?Math.max(0,Number(state.attributes?.int)||0):0;
