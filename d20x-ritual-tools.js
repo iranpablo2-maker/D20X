@@ -576,19 +576,33 @@ function laminaOpen(rid=''){
  document.querySelector('[data-tab="rituals"]')?.click();document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();view='conjurar';query='';typeFilter='Todos';top();
  Array.from(host.querySelectorAll('.tk-dmg-card')).find(el=>el.querySelector('[data-lamina-controls]')||el.querySelector('summary')?.textContent.includes('Amaldiçoar Arma'))?.setAttribute('open','');
 }
+function laminaRenderPanel(panel){
+ panel.innerHTML=laminaPanelHTML(panel.dataset.fixed,panel.dataset.ability==='1');
+ const card=panel.closest('.tk-dmg-card');
+ if(card&&!panel.dataset.fixed){
+  const selected=laminaOptions().find(x=>String(x.id??x.key)===panel.querySelector('[data-lamina-rid]')?.value);
+  if(selected){card.dataset.ritualElement=selected.element;const tag=card.querySelector('.tk-dmg-element');if(tag)tag.textContent=selected.element+' · 1º';}
+ }
+}
+function laminaSyncPanels(){
+ for(const panel of document.querySelectorAll('[data-lamina-controls]'))laminaRenderPanel(panel);
+}
 document.addEventListener('change',e=>{
  const field=e.target.closest('[data-lamina-field]'),panel=field?.closest('[data-lamina-controls]');if(!panel||!window.d20xLamina?.(10))return;
- const C=laminaChoice(),name=field.dataset.laminaField;
+ const C=laminaChoice(),name=field.dataset.laminaField,focused=document.activeElement===field;
  if(name==='ritual')C.laminaCastRitual=field.value;
- if(name==='movement')C.laminaCastMovement=field.checked;
- panel.innerHTML=laminaPanelHTML(panel.dataset.fixed,panel.dataset.ability==='1');const card=panel.closest('.tk-dmg-card');if(card&&!panel.dataset.fixed){const selected=laminaOptions().find(x=>String(x.id??x.key)===panel.querySelector('[data-lamina-rid]')?.value);if(selected){card.dataset.ritualElement=selected.element;const tag=card.querySelector('.tk-dmg-element');if(tag)tag.textContent=selected.element+' · 1º';}}
+ else if(name==='movement')C.laminaCastMovement=field.checked;
+ else return;
+ // Both the ability card and the casting tab read the same saved choice.
+ laminaSyncPanels();
+ if(focused)panel.querySelector('[data-lamina-field="'+name+'"]')?.focus({preventScroll:true});
  save();
 });
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-lamina-learn],[data-lamina-ritual-version]'),panel=button?.closest('[data-lamina-controls]');if(!panel||!window.d20xLamina?.(10)||modal.open)return;
  const r=laminaOptions().find(x=>String(x.id??x.key)===panel.querySelector('[data-lamina-rid]')?.value);
  if(button.hasAttribute('data-lamina-learn')){if(r&&!r.id&&window.NEX_LAMINA_LEARN?.(r.element)){laminaRefresh();window.NEX_RITUAL_TOOLS?.refresh();toast('Amaldiçoar Arma aprendido.');}return;}
- laminaCastWeapon(r,button.dataset.laminaRitualVersion,!!panel.querySelector('[data-lamina-field="movement"]')?.checked);
+ laminaCastWeapon(r,button.dataset.laminaRitualVersion,!!r?.id&&!r.laminaGranted&&laminaChoice().laminaCastMovement===true);
 });
 function laminaCastWeapon(r,version,movement){
  if(!window.d20xLamina?.(10)||modal.open||!laminaVersionAllowed(r,version))return;
