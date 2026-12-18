@@ -613,7 +613,7 @@ function laminaConfirm(r,weapon,version,requestedMovement=false){
  update();laminaRefresh();
  const effectText=weapon.name+': +'+formula+' de dano de '+r.element+' nos ataques. Enquanto estiver sob o efeito, a arma pode ser usada com Ocultismo em vez da perícia habitual.';
  modal.classList.remove('tk-conduit-simple');modal.classList.add('nex-tk-result-compact');modal.dataset.laminaDialog='result';
- modal.innerHTML=castingResultHTML({r,v:version,total:cost,paidPE:cost,executionOverride:movement?'Movimento':null,skipTargetResistance:true},check,sanity,{type:'Buff',buffText:effectText,publicSummary:effectText});
+ modal.innerHTML=castingResultHTML({r,v:version,total:cost,paidPE:cost,executionOverride:movement?'Movimento':null,skipTargetResistance:true},check,sanity,{type:'Buff',buffText:effectText,publicSummary:effectText,damageBonusFormula:'+'+formula});
  modal.showModal();
 }
 function laminaFear(){
@@ -950,8 +950,8 @@ function castingResultHTML(m,check,sanity,effect){
   '</div>';
  if(effect.damage||effect.healing||effect.type==='Buff'){
   const toValue=check?check.total:'—',toLabel=check?'TESTE DE OCULTISMO':'SEM TESTE DE OCULTISMO';
-  const secondValue=effect.damage?effect.damage.total:effect.healing?effect.healing.total:effect.buff?'+'+effect.buff.total:'✓';
-  const secondLabel=effect.damage?'DANO':effect.healing?'CURA':effect.buff?'BÔNUS':'EFEITO';
+  const secondValue=effect.damage?effect.damage.total:effect.healing?effect.healing.total:effect.buff?'+'+effect.buff.total:effect.damageBonusFormula||'✓';
+  const secondLabel=effect.damage?'DANO':effect.healing?'CURA':effect.buff?'BÔNUS':effect.damageBonusFormula?'BÔNUS DE DANO':'EFEITO';
   return '<div class="tk-roll-result">'+
    '<header class="tk-roll-header"><strong>'+esc(m.r.name)+'</strong><button type="button" data-tk-modal-close="1" aria-label="Fechar resultado">×</button></header>'+
    '<div class="tk-roll-content"><div class="tk-roll-symbol" aria-hidden="true"><svg viewBox="0 0 36 36" width="38" height="38"><path fill="#c6101f" d="M18 0 35.5 9v18L18 36 .5 27V9Z"/></svg></div>'+
