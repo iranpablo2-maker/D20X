@@ -3578,7 +3578,7 @@ function laminaControls(name){
  const btn=(key,label,off=false)=>'<button type="button" class="btn sm nex-activation-red" data-lamina="'+key+'" '+(off?'disabled':'')+' style="flex:1;min-width:0">'+label+'</button>';
  const reset=(key,label)=>'<button type="button" data-lamina="'+key+'" title="'+label+'" aria-label="'+label+'" class="btn sm" style="color:#ed5461">↻</button>';
  let content='';
- if(name==='Lâmina Maldita'){const known=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1);const active=laminaWeapons().find(i=>String(i.id)===S.laminaMalditaItem);content=btn('curse',known?'Conjurar Amaldiçoar Arma':'Escolher elemento · Amaldiçoar Arma')+(active?'<small>Arma: '+escapeHtml(active.name)+' · Ocultismo'+(S.laminaBuff?' · +'+escapeHtml(S.laminaBuff.dice)+' '+escapeHtml(S.laminaBuff.element):'')+'</small>'+btn('end','Encerrar efeito'):'');}
+ if(name==='Lâmina Maldita'){const known=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1);const active=laminaWeapons().find(i=>String(i.id)===S.laminaMalditaItem);content=(window.NEX_RITUAL_TOOLS?.laminaCard?'<div data-lamina-inline>'+window.NEX_RITUAL_TOOLS.laminaCard()+'</div>':btn('curse',known?'Conjurar Amaldiçoar Arma':'Escolher elemento · Amaldiçoar Arma'))+(active?'<small>Arma: '+escapeHtml(active.name)+' · Ocultismo'+(S.laminaBuff?' · +'+escapeHtml(S.laminaBuff.dice)+' '+escapeHtml(S.laminaBuff.element):'')+'</small>'+btn('end','Encerrar efeito'):'');}
  if(name==='Gladiador Paranormal'&&d20xLamina(40))content='<div style="display:flex;align-items:center;justify-content:space-between;color:#ed5461;font-size:12px">PE obtidos na cena: '+gained+'/'+lim+'<button type="button" data-nex-auto-new-scene class="btn sm" title="Nova cena" aria-label="Nova cena" style="color:#ed5461">↻</button>'+'</div>'+btn('hit','Registrar acerto · +2 PE',gained>=lim);
  if(name==='Conjuração Marcial'&&d20xLamina(65))content='<div style="display:flex;align-items:center;justify-content:space-between;color:#ed5461;font-size:12px">Usos por rodada: '+(R.laminaUsed?1:0)+'/1'+reset('round','Nova rodada')+'</div><select aria-label="Arma corpo a corpo" style="width:100%;min-width:0"><option value="">Selecione a arma</option>'+nexGuerreiroItems().map(i=>'<option value="'+escapeHtml(String(i.id))+'">'+escapeHtml(i.name)+'</option>').join('')+'</select>'+btn('marcial','Realizar ataque · 2 PE',!R.laminaReady||R.laminaUsed||!nexGuerreiroItems().length)+'<small>'+(R.laminaUsed?'Usada nesta rodada.':R.laminaReady?'Ataque livre disponível.':'Conjure um ritual de ação padrão.')+'</small>';
  if(name==='Lâmina do Medo'&&d20xLamina(99))content=btn('fear','Conjurar Lâmina do Medo · 10 PE');
@@ -9906,7 +9906,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=lamina21"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=lamina21"></script>
+<script src="d20x-ritual-tools.js?v=lamina22"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
