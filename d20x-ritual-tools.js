@@ -332,6 +332,7 @@ style.textContent+=`
 #nexTkCastDialog.tk-conduit-simple .tk-sub{margin:0;font-size:11px;line-height:1.4}
 #nexTkCastDialog.tk-conduit-simple .tk-conduit-effect{padding:9px 10px;background:#111;border:1px solid #484048;border-radius:5px;color:#eee;font-size:12px;line-height:1.5}
 `;
+style.textContent+="\n#nexTkCastDialog[data-intu-result=\"1\"]{width:min(440px,calc(100vw - 24px))}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hit{background:#121214;border:1px solid #39393e;border-radius:6px;padding:10px 6px;text-align:center;min-width:0}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-roll{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px;margin:6px 0 0;padding:0;max-height:none;overflow:visible}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die,#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die.is-solid{width:100%;height:auto;max-width:36px;aspect-ratio:1;flex:none}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die svg{width:100%;height:100%}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice-fallback{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:8px}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice-fallback span{border:1px solid #666873;border-radius:4px;padding:3px 0;color:#fff;background:#222328;font-weight:700}\n@media(max-width:375px){#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hits{grid-template-columns:1fr}}\n";
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -512,14 +513,13 @@ function intuFear(action){
  modal.dataset.intuResult='1';
  modal.innerHTML=`<div class="tk-conduit-head"><h3>Presença do Medo</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div>
  <div style="display:grid;gap:12px;font-size:13px;line-height:1.45;color:#eee">
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
- ${hits.map(h=>`<div style="background:#121214;border:1px solid #39393e;border-radius:6px;padding:10px 2px;text-align:center"><span style="color:#ddd">${h.label}</span><strong style="display:block;font-size:27px;line-height:1.2;color:white">${h.total}</strong></div>`).join('')}
+ <div class="tk-intu-hits">
+ ${hits.map(h=>`<div class="tk-intu-hit"><span style="color:#ddd">${h.label}</span><strong style="display:block;font-size:27px;line-height:1.2;color:white">${h.total}</strong><small style="color:#bbb">5d8</small><div class="tk-intu-dice" aria-label="${h.label}: ${h.rolls.join(', ')}">${typeof d20xGraphicRollDice==='function'?d20xGraphicRollDice(h.rolls,null,8):'<div class="tk-intu-dice-fallback">'+h.rolls.map(v=>'<span>'+v+'</span>').join('')+'</div>'}</div></div>`).join('')}
  </div>
  <div style="border-left:3px solid #a92837;padding-left:10px;display:grid;gap:4px">
  <strong style="font-size:15px">Vontade · DT ${dt}</strong>
  <div><b>Sucesso</b> · Metade de cada dano.</div>
  <div><b>Falha</b> · Dano completo. O alvo fica atordoado por 1 rodada, uma vez por cena.</div></div>
- <details><summary style="cursor:pointer;color:#eee">Ver dados (5d8 por dano)</summary><div style="padding-top:6px;display:grid;gap:6px">${hits.map(h=>`<div>${h.label}<br>${h.rolls.join(' + ')} = <b>${h.total}</b></div>`).join('')}</div></details>
  <div style="border-top:1px solid #414145;padding-top:9px;color:#ccc;font-size:12px">${start?'Conjuração · −10 PE · −10 SAN · −1 SAN máxima':'Sustentação · −1 PE'}</div>
  </div>`;
  modal.showModal();
