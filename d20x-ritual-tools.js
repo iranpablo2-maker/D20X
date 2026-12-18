@@ -533,19 +533,18 @@ function laminaVersionAllowed(r,version){
 function laminaPanelHTML(fixed=''){
  const C=laminaChoice(),opts=laminaOptions(),r=opts.find(x=>String(x.id??x.key)===String(fixed||C.laminaCastRitual))||opts[0],weapons=laminaWeapons();
  if(!r)return '<p class="tk-sub">Amaldiçoar Arma indisponível.</p>';
- const rid=String(r.id??r.key),selected=weapons.some(x=>String(x.id)===String(C.laminaCastWeapon))?String(C.laminaCastWeapon):weapons.length===1?String(weapons[0].id):'',movement=!!r.id&&!r.laminaGranted&&C.laminaCastMovement===true;
+ const rid=String(r.id??r.key),movement=!!r.id&&!r.laminaGranted&&C.laminaCastMovement===true;
  const diceIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.7 20.7 6.8v10.4L12 22.3l-8.7-5.1V6.8z"/><path d="m12 1.7-4.2 6.8 4.2 12.2 4.2-12.2L12 1.7ZM3.3 6.8l4.5 3.3h8.4l4.5-3.3m-17.4 10.4 4.5-7.1m12.9 7.1-4.5-7.1"/></svg>';
  const cols=['Normal','Discente','Verdadeiro'].map(version=>{
-  const available=laminaVersionAllowed(r,version),price=available?finalPrice(r,version,movement?1:0):0,formula=({Normal:'1d6',Discente:'2d6',Verdadeiro:'4d6'})[version],off=!available||!selected||price>pe();
+  const available=laminaVersionAllowed(r,version),price=available?finalPrice(r,version,movement?1:0):0,formula=({Normal:'1d6',Discente:'2d6',Verdadeiro:'4d6'})[version],off=!available||!weapons.length||price>pe();
   return '<div class="tk-dmg-version '+(off?'tk-dmg-disabled':'')+'"><span class="tk-dmg-label">'+version.toUpperCase()+'</span><div class="tk-dmg-roll"><span class="tk-dmg-formula">+'+formula+'</span>'+(available?'<button type="button" class="tk-dmg-die" data-lamina-ritual-version="'+version+'" title="Conjurar '+version+' · '+price+' PE" aria-label="Conjurar '+version+' · '+price+' PE" '+(off?'disabled':'')+'>'+diceIcon+'</button>':'')+'</div><small class="'+(available?'tk-dmg-cost':'tk-dmg-lock')+'">'+(available?price+' PE':'Indisponível')+'</small></div>';
  }).join('');
  return '<div class="tk-lamina-controls" style="padding:8px 12px 0;display:grid;gap:8px">'+
  (!fixed&&opts.length>1?'<label>Elemento<select data-lamina-field="ritual" aria-label="Elemento">'+opts.map(x=>'<option value="'+esc(x.id??x.key)+'" '+(String(x.id??x.key)===rid?'selected':'')+'>'+esc(x.element)+'</option>').join('')+'</select></label>':'')+
  '<input type="hidden" data-lamina-rid value="'+esc(rid)+'">'+
  (!r.id?'<button type="button" class="tk-button" data-lamina-learn style="background:#a92837;color:#fff">Aprender Amaldiçoar Arma · '+esc(r.element)+'</button>':'')+
- '<label>Arma equipada<select data-lamina-field="weapon" aria-label="Arma equipada"><option value="">Selecione a arma</option>'+weapons.map(x=>'<option value="'+esc(x.id)+'" '+(String(x.id)===selected?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+
  (!!r.id&&!r.laminaGranted?'<label class="tk-lamina-movement"><input type="checkbox" data-lamina-field="movement" '+(movement?'checked':'')+'>Ação de movimento · +1 PE</label>':'')+
- '</div><div class="tk-dmg-grid">'+cols+'</div><small style="display:block;padding:0 12px 10px;color:#c9b8b9">'+(selected?'Dano adicional de '+esc(r.element)+' · Ataque com Ocultismo.':'Selecione a arma equipada para conjurar.')+'</small>';
+ '</div><div class="tk-dmg-grid">'+cols+'</div><small style="display:block;padding:0 12px 10px;color:#c9b8b9">'+(weapons.length?'Dano adicional de '+esc(r.element)+' · Ataque com Ocultismo.':'Equipe uma arma para conjurar.')+'</small>';
 }
 function laminaCard(r=null){
  const ability=!r,chosen=r||laminaSelected();
@@ -567,7 +566,6 @@ document.addEventListener('change',e=>{
  const field=e.target.closest('[data-lamina-field]'),panel=field?.closest('[data-lamina-controls]');if(!panel||!window.d20xLamina?.(10))return;
  const C=laminaChoice(),name=field.dataset.laminaField;
  if(name==='ritual')C.laminaCastRitual=field.value;
- if(name==='weapon')C.laminaCastWeapon=field.value;
  if(name==='movement')C.laminaCastMovement=field.checked;
  panel.innerHTML=laminaPanelHTML(panel.dataset.fixed);const card=panel.closest('.tk-dmg-card');if(card&&!panel.dataset.fixed){const selected=laminaOptions().find(x=>String(x.id??x.key)===panel.querySelector('[data-lamina-rid]')?.value);if(selected){card.dataset.ritualElement=selected.element;const tag=card.querySelector('.tk-dmg-element');if(tag)tag.textContent=selected.element+' · 1º';}}
  save();
@@ -576,9 +574,29 @@ document.addEventListener('click',e=>{
  const button=e.target.closest('[data-lamina-learn],[data-lamina-ritual-version]'),panel=button?.closest('[data-lamina-controls]');if(!panel||!window.d20xLamina?.(10)||modal.open)return;
  const r=laminaOptions().find(x=>String(x.id??x.key)===panel.querySelector('[data-lamina-rid]')?.value);
  if(button.hasAttribute('data-lamina-learn')){if(r&&!r.id&&window.NEX_LAMINA_LEARN?.(r.element)){laminaRefresh();window.NEX_RITUAL_TOOLS?.refresh();toast('Amaldiçoar Arma aprendido.');}return;}
- const weapon=laminaWeapons().find(x=>String(x.id)===panel.querySelector('[data-lamina-field="weapon"]')?.value);
- laminaConfirm(r,weapon,button.dataset.laminaRitualVersion,!!panel.querySelector('[data-lamina-field="movement"]')?.checked);
+ laminaCastWeapon(r,button.dataset.laminaRitualVersion,!!panel.querySelector('[data-lamina-field="movement"]')?.checked);
 });
+function laminaCastWeapon(r,version,movement){
+ if(!window.d20xLamina?.(10)||modal.open||!laminaVersionAllowed(r,version))return;
+ const weapons=laminaWeapons();
+ if(!weapons.length)return toast('Equipe uma arma para conjurar.');
+ if(weapons.length===1)return laminaConfirm(r,weapons[0],version,movement);
+ // Se houver mais de uma arma, a decisão continua sendo do jogador.
+ const owner=state,rid=String(r.id??r.key),cost=finalPrice(r,version,r.id&&!r.laminaGranted&&movement?1:0);
+ if(cost>pe())return toast('PE insuficientes.');
+ modal.classList.remove('tk-conduit-simple');modal.classList.add('nex-tk-result-compact');modal.dataset.laminaDialog='weapon';
+ modal.innerHTML='<div class="tk-roll-result"><header class="tk-roll-header"><strong>Escolher arma</strong><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></header><div style="padding:12px;display:grid;gap:8px"><small>Amaldiçoar Arma · '+esc(version)+' · '+cost+' PE</small>'+weapons.map(w=>'<button type="button" class="btn sm nex-activation-red" data-lamina-weapon-pick="'+esc(w.id)+'" style="width:100%;padding:10px;background:#a92837;color:#fff">'+esc(w.name)+'</button>').join('')+'</div></div>';
+ modal.querySelectorAll('[data-lamina-weapon-pick]').forEach(btn=>btn.addEventListener('click',()=>{
+  if(state!==owner||!window.d20xLamina?.(10)||modal.dataset.laminaDialog!=='weapon'){modal.close();return;}
+  const weapon=laminaWeapons().find(w=>String(w.id)===btn.dataset.laminaWeaponPick);
+  const ritual=laminaOptions().find(x=>String(x.id??x.key)===rid);
+  modal.close();
+  if(!weapon)return toast('A arma não está mais equipada.');
+  if(!ritual)return toast('Ritual indisponível.');
+  laminaConfirm(ritual,weapon,version,movement);
+ }));
+ modal.showModal();
+}
 function laminaConfirm(r,weapon,version,requestedMovement=false){
  if(!window.d20xLamina?.(10)||modal.open||!weapon||!laminaVersionAllowed(r,version))return;
  const movement=!!r.id&&!r.laminaGranted&&requestedMovement;
