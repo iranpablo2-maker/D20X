@@ -433,7 +433,7 @@ function fullCastCard(r,book=false){
   const category=categories?.length>1?categories.join(' + '):type==='Cura'?'Cura':type==='Buff'?'Suporte':type==='Dano + Cura'?'Dano + Cura':'Dano';
   const summary=conciseRitualEffect(d.description||d.note);
   const parameters=ritualCastingParams(d);
-  return '<details class="tk-dmg-card" '+(book?'data-book-cast="'+esc(r.id)+'" '+(opened?'open ':''):'')+'data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+(book?'Grimório · ':'')+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+
+  return '<details class="tk-dmg-card" '+(book?'data-book-cast="'+esc(r.id)+'" '+(opened?'open ':''):'')+'data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+(laminaIs(r,'amaldicoar arma')?' · '+esc(r.element):'')+'</strong><span class="tk-dmg-element">'+(book?'Grimório · ':'')+esc(category)+' · '+(laminaIs(r,'amaldicoar arma')?'':esc(r.element)+' · ')+esc(r.circle)+'º</span></summary>'+
   (book&&!ready?'<div style="padding:6px 12px 10px">'+action+'</div>':'')+
   '<div class="tk-dmg-grid">'+columns+'</div>'+
   '<details class="tk-dmg-about"><summary>Ver efeito e dados do ritual</summary><div class="tk-dmg-about-content"><p>'+esc(summary)+'</p>'+
@@ -469,7 +469,7 @@ function drawLearned(){
   const type=effectSettings(r,'Normal').type;
   const categories=window.NEX_RITUAL_EFFECTS?.[signature(r)]?.categories;
   const category=categories?.length>1?categories.join(' + '):type==='Cura'?'Cura':type==='Buff'?'Suporte':type==='Dano + Cura'?'Dano + Cura':'Dano';
-  return '<details class="tk-dmg-card" data-test-cast="'+esc(r.id)+'" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+'</strong><span class="tk-dmg-element">'+esc(category)+' · '+esc(r.element)+' · '+esc(r.circle)+'º</span></summary>'+'</details>';
+  return '<details class="tk-dmg-card" data-test-cast="'+esc(r.id)+'" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>'+esc(r.name)+(laminaIs(r,'amaldicoar arma')?' · '+esc(r.element):'')+'</strong><span class="tk-dmg-element">'+esc(category)+' · '+(laminaIs(r,'amaldicoar arma')?'':esc(r.element)+' · ')+esc(r.circle)+'º</span></summary>'+'</details>';
  }).join(''):cards?'':'<p class="tk-sub">Nenhum ritual aprendido encontrado. Adicione rituais na aba Rituais.</p>');
 }
 function drawGrimoire(){
@@ -565,7 +565,7 @@ function laminaCard(r=null){
  const ability=!r,chosen=r||laminaSelected();
  if(!chosen)return '<div class="tk-lamina-shell" style="padding:10px 12px">'+laminaPickButton(null)+laminaActiveHTML(null,true)+'</div>';
  const fixed=String(chosen.id??chosen.key);
- return '<div class="tk-lamina-shell"><details class="tk-dmg-card" '+(ability?'open ':'')+'data-ritual-element="'+esc(chosen.element)+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>Amaldiçoar Arma</strong><span class="tk-dmg-element">'+esc(chosen.element)+' · 1º</span></summary><div data-lamina-controls data-ability="'+(ability?'1':'0')+'" data-fixed="'+esc(fixed)+'">'+laminaPanelHTML(fixed,ability)+'</div></details>'+laminaActiveHTML(chosen,ability)+'</div>';
+ return '<div class="tk-lamina-shell"><details class="tk-dmg-card" '+(ability?'open ':'')+'data-ritual-element="'+esc(chosen.element)+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>Amaldiçoar Arma · '+esc(chosen.element)+'</strong><span class="tk-dmg-element">1º</span></summary><div data-lamina-controls data-ability="'+(ability?'1':'0')+'" data-fixed="'+esc(fixed)+'">'+laminaPanelHTML(fixed,ability)+'</div></details>'+laminaActiveHTML(chosen,ability)+'</div>';
 }
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-lamina-pick]'))laminaPick();
@@ -581,7 +581,7 @@ function laminaRenderPanel(panel){
  const card=panel.closest('.tk-dmg-card');
  if(card&&!panel.dataset.fixed){
   const selected=laminaOptions().find(x=>String(x.id??x.key)===panel.querySelector('[data-lamina-rid]')?.value);
-  if(selected){card.dataset.ritualElement=selected.element;const tag=card.querySelector('.tk-dmg-element');if(tag)tag.textContent=selected.element+' · 1º';}
+  if(selected){card.dataset.ritualElement=selected.element;const tag=card.querySelector('.tk-dmg-element'),title=card.querySelector('summary strong');if(tag)tag.textContent='1º';if(title)title.textContent='Amaldiçoar Arma · '+selected.element;}
  }
 }
 function laminaSyncPanels(){
