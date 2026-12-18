@@ -3162,7 +3162,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 @media(max-width:600px){#sheetScreen #d20xSheetHeaderActions{gap:6px;padding:6px 0}#sheetScreen #d20xRoundSceneActions .btn{min-height:32px;padding:6px 8px;font-size:11px}}
 </style></head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
-<script src="d20x-sobrevivendo-ao-horror.js?v=poderFeExplicado1"></script>
+<script src="d20x-sobrevivendo-ao-horror.js?v=poderFeManual1"></script>
 <script src="d20x-arquivos-secretos.js?v=20261208blaster1"></script>
 <header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div></header>
 <nav class="nex-ref-nav" aria-label="Navegação principal">
@@ -3980,8 +3980,7 @@ function nexExorcistaChagasAvailable(m=maxValues()){
  return nexTrailIs('Ocultista','Exorcista',99)&&!state.d20xNoSanity&&Number(m.san)>=1&&Number(state.sanCurrent)===0&&!(Number(state.temporaryResources?.san)||0)&&Number(state.pvCurrent)>=10;
 }
 function nexExorcistaFaithAvailable(){
- const last=state.nexLastSkillRoll;
- return nexTrailIs('Ocultista','Exorcista',40)&&['Fortitude','Reflexos','Vontade'].includes(last?.name)&&Array.isArray(last.rolls)&&last.rolls.length>0&&!last.used?.poderFe&&!state.nexAutoPending&&((Number(state.peCurrent)||0)+(Number(state.temporaryResources?.pe)||0)>=2);
+ return nexTrailIs('Ocultista','Exorcista',40)&&((Number(state.peCurrent)||0)+(Number(state.temporaryResources?.pe)||0)>=2);
 }
 function nexOfficialGrantedSkillBonus(name,rawTraining){return nexSkillRowsTotal(nexOfficialGrantedSkillRows(name,rawTraining));}
 /* Efeitos oficiais passivos aplicados sem gravar bonus permanentes em campos editaveis. */
@@ -7470,10 +7469,10 @@ function abilityRecords(){
          return wrap('<small class="d20x-exorc-note">Rolar usando Religião</small><div class="d20x-exorc-grid d20x-exorc-three">'+skills.map(skill=>action(escape(skill),'data-exorc-revelacao="1" data-nex-skill-roll="'+escape(skill)+'"',blocked)).join('')+'</div>'+(blocked?'<small>Conclua primeiro o teste preparado.</small>':''),'d20x-exorc-revelacao');
        }
        if(a.name==='Poder da Fé'&&nexTrailIs('Ocultista','Exorcista',40)){
-         const last=state.nexLastSkillRoll,eligible=['Fortitude','Reflexos','Vontade'].includes(last?.name)&&last?.rolls?.length;
+         const last=state.nexLastSkillRoll,eligible=['Fortitude','Reflexos','Vontade'].includes(last?.name)&&last?.rolls?.length&&!last.used?.poderFe;
          const value=eligible?(last.lower?Math.min(...last.rolls):Math.max(...last.rolls))+Number(last.bonus||0):null;
-         const status=eligible?(last.used?.poderFe?'Novo resultado: '+escape(last.name)+' · '+value+' · Aceite este resultado.':'Última resistência: '+escape(last.name)+' · '+value+' · '+(state.nexAutoPending?'Conclua o teste preparado.':(Number(state.peCurrent)||0)+(Number(state.temporaryResources?.pe)||0)<2?'PE insuficientes.':'Compare com a DT do mestre.')):'Role Fortitude, Reflexos ou Vontade.';
-         return wrap('<div class="d20x-exorc-status"><small>'+status+'</small></div>'+action('Repetir com Religião · 2 PE','data-exorc-faith="1" data-nex-skill-roll="'+escape(eligible?last.name:'Religião')+'" title="Use após falhar na resistência"',!nexExorcistaFaithAvailable()),'d20x-exorc-fe');
+         const status=eligible?'Última resistência: '+escape(last.name)+' · '+value+' · Compare com a DT do mestre.':'Use após falhar em um teste de resistência.';
+         return wrap('<div class="d20x-exorc-status"><small>'+status+'</small></div>'+action('Repetir com Religião · 2 PE','data-exorc-faith="1" data-nex-skill-roll="'+escape(eligible?last.name:'Religião')+'" title="Use após falhar na resistência, mesmo quando o teste foi rolado fora da ficha"'),'d20x-exorc-fe');
        }
        if(a.name==='Parareligiosidade'&&nexTrailIs('Ocultista','Exorcista',65)){
          const disabled=(Number(state.peCurrent)||0)+(Number(state.temporaryResources?.pe)||0)<2;
@@ -9002,7 +9001,10 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    if(review&&state.nexAutoPending?.kind==='skill'){toast('Resolva o efeito de perícia preparado antes da revisão.');return;}
    const exorcRevelacao=button.dataset.exorcRevelacao==='1',exorcFaith=button.dataset.exorcFaith==='1';
    if(exorcRevelacao&&(!nexTrailIs('Ocultista','Exorcista',10)||!['Ocultismo','Investigação','Percepção'].includes(name)||state.nexAutoPending&&state.nexAutoPending.id!=='revelacaoMal'))return toast('Conclua o teste preparado antes de usar Revelação do Mal.');
-   if(exorcFaith&&(!nexExorcistaFaithAvailable()||state.nexLastSkillRoll?.name!==name))return;
+   if(exorcFaith){
+    if(!nexTrailIs('Ocultista','Exorcista',40)||!['Fortitude','Reflexos','Vontade','Religião'].includes(name))return;
+    if(!nexExorcistaFaithAvailable())return toast('Poder da Fé: são necessários 2 PE.');
+   }
    const directExorc=exorcFaith||exorcRevelacao?{id:exorcFaith?'poderFe':'revelacaoMal',name:exorcFaith?'Poder da Fé':'Revelação do Mal',skill:name,kind:'skill',replaceWith:'Religião',bonus:0,cost:0}:null;
    const forcaPending=name==='Luta'&&nexTrailIs('Combatente','Guerreiro',65)?state.nexTrailForcaPending:null;
    const pending=directExorc||forcaPending||(state.nexAutoPending?.kind==='skill'&&state.nexAutoPending.skill===name?state.nexAutoPending:null);
@@ -9056,7 +9058,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
     const pendingBonus=Number(pending?.bonus||0),namedText=[exorcFaith?'2 PE · aceita o novo resultado':'',nexSkillRowsText(namedModifiers),nexSkillRowsText(namedDice,'d20'),pending?pending.name+(pendingBonus||bonusRoll?': '+(pendingBonus+bonusRoll>=0?'+':'−')+Math.abs(pendingBonus+bonusRoll):'')+(pending.extraDice?' · '+(pending.extraDice>0?'+':'−')+Math.abs(pending.extraDice)+'d20':''):'',specialAttack?'Ataque Especial: +'+specialAttack.attack:''].filter(Boolean).join(' · ');
     const remainder=others-nexSkillRowsTotal(namedModifiers)-pendingBonus;
     const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+(remainder?' · Outros '+(remainder>=0?'+':'')+remainder:'')+(namedText?' · '+namedText:'');
-   const label=exorcFaith?'Poder da Fé · '+name+' (Religião)':forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
+   const label=exorcFaith?'Poder da Fé · '+(name==='Religião'?'Religião':name+' (Religião)'):forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
    const rollAnchor=button.getBoundingClientRect();
    const ageCost=d20xAgeTestCost(attr);
    const rollDetail=detail;
@@ -9071,7 +9073,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
      if(pending.id==='b50SussurrosTeste'&&Number.isInteger(pending.b50DT)&&result<pending.b50DT){state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-1);logResult('Deixe os Sussurros Guiarem','SAN','Custo da falha de RPG',1);}
      if(pending.id==='psicologoResistir')state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),psicologoResistir:true};
      if(pending.id==='anteciparVitalidade')state.nexAutoChoices={...(state.nexAutoChoices||{}),vitalityCharges:Number(state.nexAutoChoices?.vitalityCharges||0)+1};
-     if(forcaPending)state.nexTrailForcaPending=null;else state.nexAutoPending=null;
+     if(forcaPending)state.nexTrailForcaPending=null;else if(!directExorc||state.nexAutoPending?.id===directExorc.id)state.nexAutoPending=null;
      if(pending.onceScene){state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),[pending.id]:true};}
      if(pending.onceSession){state.nexAutoSessionUses={...(state.nexAutoSessionUses||{}),[pending.id]:true};}
      save();renderStats();
