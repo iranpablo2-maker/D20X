@@ -497,17 +497,17 @@ function drawGrimoire(){
 }
 function laminaIs(r,name){return norm(r?.name)===name&&Number(r.circle)===(name==='lamina do medo'?4:1);}
 function laminaOptions(){
- const known=learned().filter(r=>laminaIs(r,'amaldicoar arma')&&r.source!=='Homebrew');
+ const known=laminaKnown();
  return known.length?known:catalog().filter(r=>laminaIs(r,'amaldicoar arma')&&r.source==='Livro básico');
 }
 function laminaChoice(){
  return state.nexAutoChoices||(state.nexAutoChoices={});
 }
 function laminaKnown(){
- return (Array.isArray(state.rituals)?state.rituals:[]).filter(r=>r.id&&laminaIs(r,'amaldicoar arma')&&r.source!=='Homebrew'&&r.source!=='Personalizado');
+ return window.NEX_LAMINA_RECORDS?.()||(Array.isArray(state.rituals)?state.rituals:[]).filter(r=>r.id&&laminaIs(r,'amaldicoar arma')&&r.source!=='Homebrew'&&r.source!=='Personalizado');
 }
 function laminaSelected(){
- return laminaKnown().find(r=>String(r.id)===String(laminaChoice().laminaLinkedRitual));
+ const known=laminaKnown(),C=laminaChoice();return known.find(r=>String(r.id)===String(C.laminaLinkedRitual))||known.find(r=>String(r.id)===String(C.laminaCastRitual))||known[0];
 }
 function laminaPick(){
  if(!window.d20xLamina?.(10)||!window.D20XChooseRitual)return;
@@ -545,7 +545,7 @@ function laminaPanelHTML(fixed='',ability=false){
  (!fixed&&opts.length>1?'<label>Elemento<select data-lamina-field="ritual" aria-label="Elemento">'+opts.map(x=>'<option value="'+esc(x.id??x.key)+'" '+(String(x.id??x.key)===rid?'selected':'')+'>'+esc(x.element)+'</option>').join('')+'</select></label>':'')+
  '<input type="hidden" data-lamina-rid value="'+esc(rid)+'">'+
  (!r.id?'<button type="button" class="tk-button" data-lamina-learn style="background:#a92837;color:#fff">Aprender Amaldiçoar Arma · '+esc(r.element)+'</button>':'')+
- '<div class="tk-lamina-toolbar">'+(!!r.id&&!r.laminaGranted?'<label class="tk-lamina-movement"><input type="checkbox" data-lamina-field="movement" '+(movement?'checked':'')+'>Ação de movimento · +1 PE</label>':'')+(ability?laminaPickButton(r):'')+'</div>'+
+ '<div class="tk-lamina-toolbar">'+(!!r.id&&!r.laminaGranted?'<label class="tk-lamina-movement"><input type="checkbox" data-lamina-field="movement" '+(movement?'checked':'')+'>Ação de movimento · +1 PE</label>':'')+(ability&&laminaKnown().length>1?laminaPickButton(r):'')+'</div>'+
  '</div><div class="tk-dmg-grid">'+cols+'</div><small class="tk-lamina-hint">'+(weapons.length?'Bônus de dano de '+esc(r.element)+' · Ataque com Ocultismo.':'Equipe uma arma para conjurar.')+'</small>';
 }
 function laminaPickButton(chosen){

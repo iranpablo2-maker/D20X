@@ -198,9 +198,10 @@ function renderChoices(){
  const grouped=options.filter((r,i)=>!isElementChoice(r)||i===options.findIndex(isElementChoice));
  $('nexRitualChoices').innerHTML=grouped.length?grouped.map(r=>{
   if(isElementChoice(r)){
-   const available=selection?variants:variants.filter(v=>!state.rituals.some(x=>x.catalogKey===v.key||(canonical(x.name)===canonical(v.name)&&x.element===v.element&&Number(x.circle)===Number(v.circle))));
+   const knownElements=laminaRitualRecords().map(x=>canonical(x.element));
+   const available=selection?variants:variants.filter(v=>!knownElements.includes(canonical(v.element)));
    if(!available.length)return '<div class="nex-ritual-option"><div><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small></div><button disabled class="btn sm">Adicionado</button></div>';
-   return '<div class="nex-ritual-option nex-element-picker"><div class="nex-element-heading"><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small></div><div class="nex-element-actions"><select data-r-element aria-label="Elemento do ritual"><option value="">Selecione o elemento</option>'+available.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.element)+'</option>').join('')+'</select><button type="button" aria-label="'+esc(selection?.elementAction||'Adicionar')+' Amaldiçoar Arma" data-r-element-add class="btn sm" disabled>'+(available.length?esc(selection?.elementAction||'Adicionar'):'Adicionado')+'</button></div></div>';
+   return '<div class="nex-ritual-option nex-element-picker"><div class="nex-element-heading"><strong>Amaldiçoar Arma</strong><small>1º círculo · Livro básico</small>'+(!selection&&knownElements.length?'<small>Aprendido: '+esc([...new Set(laminaRitualRecords().map(x=>x.element))].join(', '))+'</small>':'')+'</div><div class="nex-element-actions"><select data-r-element aria-label="Elemento do ritual"><option value="">Selecione o elemento</option>'+available.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.element)+'</option>').join('')+'</select><button type="button" aria-label="'+esc(selection?.elementAction||'Adicionar')+' Amaldiçoar Arma" data-r-element-add class="btn sm" disabled>'+(available.length?esc(selection?.elementAction||'Adicionar'):'Adicionado')+'</button></div></div>';
   }
   const locked=state.class==='Ocultista'&&r.circle>circleAccess();
   const already=!selection&&state.rituals.some(x=>x.catalogKey===r.key);
@@ -221,9 +222,10 @@ function openEditor(r=null){resetSelection();
 }
 function addRecord(template){
  if(state.class==='Ocultista'&&template.circle>circleAccess())return;
+ if(template.source==='Livro básico'&&canonical(template.name)==='amaldicoar arma'&&laminaRitualRecords().some(x=>canonical(x.element)===canonical(template.element))){toast('Amaldiçoar Arma desse elemento já foi aprendido.');return;}
  if(state.rituals.filter(x=>!x.gradGrant).length>=100){toast('Limite de 100 rituais na ficha.');return;}
  state.rituals.push({id:'nr'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:template.name,circle:template.circle,element:template.element,extra:0,note:template.description||'',catalogKey:template.key,source:template.source,execution:template.execution||'',range:template.range||'',target:template.target||'',duration:template.duration||'',resistance:template.resistance||'',discente:template.discente||'',verdadeiro:template.verdadeiro||'',ritualType:template.ritualType||'',ritualDice:template.ritualDice||'',discenteDice:template.discenteDice||'',verdadeiroDice:template.verdadeiroDice||''});
- save();render();close();
+ save();render();if(window.d20xLamina?.(10)&&canonical(template.name)==='amaldicoar arma'&&typeof renderStats==='function')renderStats();close();
 }
 function lines(label,value){return value?'<p><span>'+esc(label)+':</span> '+esc(value)+'</p>':'';}
 function shortRitualEffect(value){
@@ -270,15 +272,33 @@ function syncConduitRitual(){
  save();
 }
 function laminaGrant(t){if(!t)return false;state.rituals.push({id:'nr-lamina-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:t.name,circle:t.circle,element:t.element,extra:0,note:t.description||'',catalogKey:t.key,source:t.source,execution:t.execution||'',range:t.range||'',target:t.target||'',duration:t.duration||'',resistance:t.resistance||'',discente:t.discente||'',verdadeiro:t.verdadeiro||'',ritualType:t.ritualType||'',laminaGranted:true});save();return true;}
+function laminaRitualRecords(){
+ return (Array.isArray(state.rituals)?state.rituals:[]).filter(r=>r.id&&canonical(r.name)==='amaldicoar arma'&&Number(r.circle)===1&&!/^(?:homebrew|personalizado)$/i.test(String(r.source||''))&&['sangue','morte','energia','conhecimento'].includes(canonical(r.element)));
+}
+window.NEX_LAMINA_RECORDS=laminaRitualRecords;
+function syncLaminaLink(){
+ if(!window.d20xLamina?.(10))return false;
+ const known=laminaRitualRecords(),C=state.nexAutoChoices||(state.nexAutoChoices={});
+ const record=known.find(r=>String(r.id)===String(C.laminaLinkedRitual))||known.find(r=>String(r.id)===String(C.laminaCastRitual))||known[0];
+ if(!record){
+  if(C.laminaLinkedRitual==null&&C.laminaCastRitual==null&&!C.laminaCastMovement)return false;
+  delete C.laminaLinkedRitual;delete C.laminaCastRitual;C.laminaCastMovement=false;return true;
+ }
+ const id=String(record.id);
+ if(String(C.laminaLinkedRitual)===id&&known.some(r=>String(r.id)===String(C.laminaCastRitual)))return false;
+ C.laminaLinkedRitual=id;C.laminaCastRitual=id;C.laminaCastMovement=false;return true;
+}
 window.NEX_LAMINA_LEARN=element=>{
- if(!window.d20xLamina?.(10)||!Array.isArray(state.rituals))return false;
- if(state.rituals.some(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1))return false;
- return laminaGrant(catalogue().find(r=>r.name==='Amaldiçoar Arma'&&r.element===element&&Number(r.circle)===1&&r.source==='Livro básico'));
+ if(!window.d20xLamina?.(10)||!Array.isArray(state.rituals)||laminaRitualRecords().length)return false;
+ const ok=laminaGrant(catalogue().find(r=>canonical(r.name)==='amaldicoar arma'&&canonical(r.element)===canonical(element)&&Number(r.circle)===1&&r.source==='Livro básico'));
+ if(ok&&syncLaminaLink())save();
+ return ok;
 };
 function syncLaminaRitual(){
  if(!Array.isArray(state.rituals))return;
  const active=window.d20xLamina?.(10),fear=window.d20xLamina?.(99),remaining=state.rituals.filter(r=>!r.laminaGranted||(active&&r.name==='Amaldiçoar Arma')||(fear&&r.name==='Lâmina do Medo'));
  if(remaining.length!==state.rituals.length){state.rituals=remaining;save();}
+ if(active&&syncLaminaLink()){save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();});}
  if(!active){const S=state.nexAutoSceneUses,R=state.nexAutoRoundUses;if(S&&(S.laminaMalditaItem||S.laminaBuff)){delete S.laminaMalditaItem;delete S.laminaBuff;save();}if(R&&(R.laminaReady||R.laminaUsed)){delete R.laminaReady;delete R.laminaUsed;save();}}
  if(fear&&!state.rituals.some(r=>r.name==='Lâmina do Medo'&&r.element==='Medo'&&Number(r.circle)===4))laminaGrant(catalogue().find(r=>r.name==='Lâmina do Medo'&&r.element==='Medo'&&Number(r.circle)===4));
 }
@@ -430,7 +450,7 @@ $('nexRitualDTBonus').addEventListener('change',e=>{state.ritualDtBonus=Math.max
 list.addEventListener('click',e=>{
  const edit=e.target.closest('[data-ritual-edit]'),del=e.target.closest('[data-ritual-remove]');
  if(edit){const r=state.rituals.find(x=>String(x.id)===edit.dataset.ritualEdit);if(r)openEditor(r);}
- if(del){if(state.rituals.some(r=>r.gradGrant&&String(r.id)===del.dataset.ritualRemove))return toast('Gerencie este ritual na trilha Graduado.');state.rituals=state.rituals.filter(x=>String(x.id)!==del.dataset.ritualRemove);save();render();}
+ if(del){if(state.rituals.some(r=>r.gradGrant&&String(r.id)===del.dataset.ritualRemove))return toast('Gerencie este ritual na trilha Graduado.');const refreshLamina=window.d20xLamina?.(10)&&laminaRitualRecords().some(r=>String(r.id)===del.dataset.ritualRemove);state.rituals=state.rituals.filter(x=>String(x.id)!==del.dataset.ritualRemove);save();render();if(refreshLamina&&typeof renderStats==='function')renderStats();}
 });
 $('nexRitualEditor').addEventListener('submit',e=>{
  e.preventDefault();
