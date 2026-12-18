@@ -1353,10 +1353,10 @@ html,body{background:#000!important;background-image:none!important}
 #sheetScreen #overview .nex-sheet-ability-action-row{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
 #sheetScreen #overview .nex-sheet-ability-action-row .btn{min-height:37px;font-size:12px;font-weight:700;border-radius:2px;padding:8px 12px}
 #sheetScreen #overview #n215AddAbility{background:#e93847;border:1px solid #e93847;color:#fff}
-#sheetScreen #overview :is(#d20xNewScene,#d20xNewRound){background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
-#sheetScreen #overview :is(#d20xNewScene,#d20xNewRound)>span{font-size:16px;line-height:1}
-#sheetScreen #overview :is(#d20xNewScene,#d20xNewRound):hover{background:rgba(169,40,55,.12)!important}
-#sheetScreen #overview :is(#d20xNewScene,#d20xNewRound):focus-visible{outline:2px solid #e45c6a;outline-offset:2px}
+#sheetScreen #d20xRoundSceneActions :is(#d20xNewScene,#d20xNewRound){background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+#sheetScreen #d20xRoundSceneActions :is(#d20xNewScene,#d20xNewRound)>span{font-size:16px;line-height:1}
+#sheetScreen #d20xRoundSceneActions :is(#d20xNewScene,#d20xNewRound):hover{background:rgba(169,40,55,.12)!important}
+#sheetScreen #d20xRoundSceneActions :is(#d20xNewScene,#d20xNewRound):focus-visible{outline:2px solid #e45c6a;outline-offset:2px}
 #sheetScreen #overview #n16ShowAbility{background:transparent;color:#c1b9c7;border:1px solid #e93847}
 #sheetScreen #overview #n16AbilityList{display:grid;gap:5px}
 #sheetScreen #overview #d20xAbilityFilters{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:4px;margin:0 0 10px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#a92837 transparent}
@@ -3141,7 +3141,15 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #d20xAttrArtDialog #d20xSettingsRules>.d20x-age-panel{padding-top:0;margin-top:-5px}
 #d20xAttrArtDialog #d20xSettingsRules>section:first-child{border-bottom:0;margin-bottom:0;padding-bottom:10px}
 </style>
-<style>#d20xOtherFormBar[hidden],#d20xOtherFormBar [hidden]{display:none!important}#d20xOtherFormBar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 0;margin:4px 0 10px;border-bottom:1px solid #393139}#d20xOtherFormBar strong{font-size:12px;color:#ddd;margin-right:auto}#d20xOtherFormBar button{background:#a92837!important;color:white!important;border:1px solid #a92837!important;font-size:11px;padding:6px 9px;border-radius:4px}</style></head><body>
+<style id="d20x-sheet-header-actions">
+#sheetScreen #d20xSheetHeaderActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;padding:8px 0;margin:4px 0 10px;border-bottom:1px solid #393139;box-sizing:border-box;width:100%}
+#d20xOtherFormBar[hidden],#d20xOtherFormBar [hidden]{display:none!important}
+#sheetScreen #d20xOtherFormBar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+#d20xOtherFormBar button{background:#a92837!important;color:white!important;border:1px solid #a92837!important;font-size:11px;padding:6px 9px;border-radius:4px}
+#sheetScreen #d20xRoundSceneActions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;margin-left:auto;max-width:100%}
+#sheetScreen #d20xRoundSceneActions .btn{min-height:32px;font-size:12px;font-weight:700;border-radius:2px;padding:6px 10px}
+@media(max-width:600px){#sheetScreen #d20xSheetHeaderActions{gap:6px;padding:6px 0}#sheetScreen #d20xRoundSceneActions .btn{min-height:32px;padding:6px 8px;font-size:11px}}
+</style></head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=20261206perseverante"></script>
 <script src="d20x-arquivos-secretos.js?v=20261208blaster1"></script>
@@ -3418,6 +3426,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
     </div>
   </div>
 </section>
+<div id="d20xSheetHeaderActions"><div id="d20xOtherFormBar" hidden></div><div id="d20xRoundSceneActions" aria-label="Rodadas e cenas"><button type="button" class="btn sm" id="d20xNewRound" data-nex-auto-new-round title="Avançar uma rodada, atualizar durações e sustentar rituais"><span aria-hidden="true">↻</span> Nova rodada</button><button type="button" class="btn sm" id="d20xNewScene" data-nex-auto-new-scene title="Encerrar os efeitos da cena atual e reiniciar os usos por cena"><span aria-hidden="true">↻</span> Nova cena</button></div></div>
 <div class="layout">
 <aside class="col left"><div class="panel">
 <div id="attributes" class="attributes" aria-label="Atributos do agente"></div><p id="attributeBudget" class="hint" style="text-align:center">Pontos distribuídos: 4 / 4 (NEX inicial)</p><p class="hint" id="attributeEffectsNote" style="text-align:center;margin:7px 0 12px;line-height:1.55">Limite: 9 por atributo. Vigor aumenta PV; Presença aumenta PE. Sanidade depende da classe e do NEX (livro 1.3).</p>
@@ -3492,7 +3501,7 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 <section class="col middle nexv16-skills"><div class="panel-head"><h2>✧ Perícias</h2><span class="hint">DADOS · BÔNUS · TREINO · OUTROS</span></div><div class="nexv16-table-scroll"><div id="nexSkillRollResult" class="nex-skill-roll-result" role="status" aria-live="polite" hidden></div><div id="skillsList" class="skills-list"></div></div><p class="hint nexv16-footnote">Treino: +5 Treinado · +10 Veterano · +15 Expert<br>* Requer treinamento · + Pode sofrer penalidade de carga</p></section>
 <main class="col right"><nav class="tabs" aria-label="Abas da ficha"><button class="tab" data-tab="attacks">Combate</button><button class="tab active" data-tab="overview">Habilidades</button><button class="tab ritual-tab" data-tab="rituals">Rituais</button><button class="tab" data-tab="casting" hidden style="display:none">Conjurar</button><button class="tab" data-tab="inventory">Inventário</button><button type="button" class="tab" data-tab="d20x-rest-and-conditions">Extras</button><button class="tab" data-tab="notes">Descrição</button></nav>
 <section class="view active" id="overview">
-<div class="nex-sheet-ability-actions" aria-label="Ações de habilidades"><div class="nex-sheet-ability-action-row"><button type="button" class="btn sm" id="d20xNewRound" data-nex-auto-new-round title="Avançar uma rodada, atualizar durações e sustentar rituais"><span aria-hidden="true">↻</span> Nova rodada</button><button type="button" class="btn sm" id="d20xNewScene" data-nex-auto-new-scene title="Encerrar os efeitos da cena atual e reiniciar os usos por cena"><span aria-hidden="true">↻</span> Nova cena</button></div><div class="nex-sheet-ability-action-row"><button type="button" class="btn primary sm" id="n215AddAbility">Adicionar</button></div><div class="nex-sheet-ability-action-row"><button type="button" class="btn sm" id="n16ShowAbility" hidden aria-hidden="true" tabindex="-1">Nova Habilidade</button></div></div>
+<div class="nex-sheet-ability-actions" aria-label="Ações de habilidades"><div class="nex-sheet-ability-action-row"><button type="button" class="btn primary sm" id="n215AddAbility">Adicionar</button></div><div class="nex-sheet-ability-action-row"><button type="button" class="btn sm" id="n16ShowAbility" hidden aria-hidden="true" tabindex="-1">Nova Habilidade</button></div></div>
 
 <form id="n16AbilityForm" class="nexv16-edit hide"><label>Nome<input id="n16AbilityName" maxlength="90" required></label><label>Descrição<textarea id="n16AbilityDesc" maxlength="1800" rows="3"></textarea></label><div class="actions"><button class="btn primary sm" type="submit">Salvar habilidade</button><button class="btn sm" type="button" id="n16CancelAbility">Cancelar</button></div></form>
 <section id="n19TrailPanel" class="n19-trail-panel hide" aria-label="Seleção de trilha">
@@ -12199,8 +12208,8 @@ const initial=fromUrl();if(initial)show(initial.area,initial.id,false);
 (()=>{
  const rule=document.getElementById('d20xIntentionRule'),identity=document.querySelector('#sheetScreen .nex216-identity');if(!rule||!identity)return;
  const label=document.createElement('label');label.className='d20x-rest-check';const checkbox=document.createElement('input');checkbox.type='checkbox';const title=document.createElement('span');title.textContent='Forma Alternativa';label.append(checkbox,title);rule.append(label);
- const bar=document.createElement('div');bar.id='d20xOtherFormBar';bar.hidden=true;
- const switcher=document.createElement('button');switcher.type='button';switcher.className='btn sm';bar.append(switcher);identity.after(bar);
+ const bar=document.getElementById('d20xOtherFormBar');if(!bar)return;
+ const switcher=document.createElement('button');switcher.type='button';switcher.className='btn sm';bar.append(switcher);
  function refresh(){const info=window.NEX17?.otherFormInfo?.();const blocked=!info||!!window.NEX_SHARED_PREVIEW_RENDERING||!!window.NEX_CAMPAIGN_EDIT_SESSION;label.hidden=blocked||!!info?.parent;checkbox.checked=!!info?.enabled;bar.hidden=blocked||(!info?.parent&&!info?.enabled);switcher.textContent=info?.parent?'Voltar à ficha original':info?.linked?'Forma Alternativa':'Criar Forma Alternativa';}
  checkbox.onchange=()=>{window.NEX17?.setOtherFormEnabled?.(checkbox.checked);refresh();};
  switcher.onclick=()=>{window.NEX17?.openOtherForm?.();refresh();};
