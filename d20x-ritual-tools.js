@@ -611,7 +611,9 @@ function laminaConfirm(r,weapon,version,requestedMovement=false){
  kit().turnSpent+=cost;laminaMarkRitual({execution:'padrão'},movement?['lamina']:[]);
  addHistory('Conjuração',{name:r.name,version,cost,to:check,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,note:'Arma: '+weapon.name+' · '+formula+' '+r.element});
  update();laminaRefresh();
- modal.classList.remove('tk-conduit-simple');modal.classList.add('nex-tk-result-compact');modal.dataset.laminaDialog='result';modal.innerHTML='<div class="tk-roll-result"><header class="tk-roll-header"><strong>Amaldiçoar Arma</strong><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></header><div class="tk-roll-effect-show"><strong>'+esc(weapon.name)+'</strong></div><div class="tk-roll-content"><span class="tk-roll-symbol" aria-hidden="true">⬢</span><div class="tk-roll-stat"><strong>'+check.total+'</strong><span>OCULTISMO · DT '+check.dt+'</span></div><div class="tk-roll-divider"></div><div class="tk-roll-stat"><strong>+'+formula+'</strong><span>'+esc(r.element)+'</span></div></div>'+ritualVisual('Ocultismo',check.rolls,20,check.chosen)+'<div class="tk-roll-effect-show">Ataques com Ocultismo · '+(check.passed?'Sucesso':'Falha')+'<br>−'+cost+' PE'+(sanity.lost?' · −'+sanity.lost+' SAN':'')+(sanity.permanent?' · −'+sanity.permanent+' SAN máxima':'')+'</div></div>';
+ const effectText=weapon.name+': +'+formula+' de dano de '+r.element+' nos ataques. Enquanto estiver sob o efeito, a arma pode ser usada com Ocultismo em vez da perícia habitual.';
+ modal.classList.remove('tk-conduit-simple');modal.classList.add('nex-tk-result-compact');modal.dataset.laminaDialog='result';
+ modal.innerHTML=castingResultHTML({r,v:version,total:cost,paidPE:cost,executionOverride:movement?'Movimento':null,skipTargetResistance:true},check,sanity,{type:'Buff',buffText:effectText,publicSummary:effectText});
  modal.showModal();
 }
 function laminaFear(){
@@ -933,14 +935,14 @@ function castingResultHTML(m,check,sanity,effect){
  if(effect.damage)rows.push('<p><strong>Dano:</strong> '+esc(effect.damage.expression)+' → ['+esc(effect.damage.rolls.join(', '))+'] = '+effect.damage.total+'</p>');
  if(effect.healing)rows.push('<p><strong>Cura:</strong> '+esc(effect.healing.expression)+' = '+effect.healing.total+' (não aplicada automaticamente ao alvo)</p>');
  if(effect.type==='Buff')rows.push('<p><strong>Suporte/Buff:</strong> '+(effect.buff?'Bônus rolado: +'+esc(effect.buff.total)+' ('+esc(effect.buff.expression)+' → ['+esc(effect.buff.rolls.join(', '))+']). ':'')+esc(effect.buffText||'Consultar ritual')+'</p>');
- rows.push('<p><strong>DT de resistência do alvo:</strong> '+targetRitualDT(m.r)+' (quando aplicável).</p>');
+ if(!m.skipTargetResistance)rows.push('<p><strong>DT de resistência do alvo:</strong> '+targetRitualDT(m.r)+' (quando aplicável).</p>');
  rows.push('<p class="tk-sub">Falhar no Teste de Ocultismo não impede a conjuração básica, mas pode causar perda de Sanidade. Confira os efeitos e resistências com o mestre.</p>');
  if(m.powerOptions?.notes?.length)rows.push('<p><strong>Poderes de conjuração:</strong> '+esc(m.powerOptions.notes.join(' · '))+'</p>');
- const infoRows=rows.join('')+renderResistanceRoll(m.r);
+ const infoRows=rows.join('')+(m.skipTargetResistance?'':renderResistanceRoll(m.r));
  const graphics=ritualVisual('Teste de Ocultismo',check?.rolls,20,check?.chosen)+ritualVisual('Dano',effect.damage?.rolls,effect.damage?.faces)+ritualVisual('Cura',effect.healing?.rolls,effect.healing?.faces)+ritualVisual('Bônus',effect.buff?.rolls,effect.buff?.faces);
  const details=info(m.r);
- const effectSummary=conciseRitualEffect(details.description||details.note||effect.buffText);
- const castingParameters=ritualCastingParams(details);
+ const effectSummary=effect.publicSummary||conciseRitualEffect(details.description||details.note||effect.buffText);
+ const castingParameters=ritualCastingParams(m.executionOverride?{...details,execution:m.executionOverride}:details);
  const publicEffect='<div class="tk-roll-effect-show">'+
   (effect.buff?'<p><strong>Bônus: +'+esc(effect.buff.total)+'</strong></p>':'')+
   '<p>'+esc(effectSummary)+'</p>'+
