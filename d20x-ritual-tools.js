@@ -178,25 +178,26 @@ function rollSimpleDice(expression){
  if(state.nexAutoChoices?.luckEnabled&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Afortunado')&&(faces!==20||nexPowerAffinity('Afortunado'))){const i=rolls.indexOf(1);if(i>=0)rolls[i]=die(faces);}
  return {expression:value,rolls,faces,bonus,multiplier,total:rolls.reduce((a,b)=>a+b,bonus)*multiplier};
 }
-function occultismRoll(cost,bonus){
- const sk=state.skills?.Ocultismo||{};
- const attr=sk.attr||'int';
+function occultismRoll(cost,bonus,skillName='Ocultismo'){
+ const skill=skillName==='Religião'&&castPowerAvailable('revelacaoMal')?'Religião':'Ocultismo';
+ const sk=state.skills?.[skill]||{};
+ const attr=sk.attr||(skill==='Religião'?'pre':'int');
  const base=typeof nexB150Attribute==='function'?nexB150Attribute(attr):Math.floor(Number(state.attributes?.[attr])||0);
- const pool=Math.max(-10,Math.min(20,base+(typeof nexOfficialExtraSkillDie==='function'?nexOfficialExtraSkillDie('Ocultismo'):0)));
+ const pool=Math.max(-10,Math.min(20,base+(attr==='pre'&&typeof nexItemBonuses==='function'?Number(nexItemBonuses().presence||0):0)+(typeof nexOfficialExtraSkillDie==='function'?nexOfficialExtraSkillDie(skill):0)));
  const rolls=Array.from({length:pool<=0?2-pool:pool},()=>die(20));
  const chosen=pool<=0?Math.min(...rolls):Math.max(...rolls);
- const training=Math.floor(Number(sk.training)||0)+(typeof nexOfficialGrantedSkillBonus==='function'?nexOfficialGrantedSkillBonus('Ocultismo',sk.training):0);
- bonus+=Number(sk.other||0)+(typeof nexOfficialSkillBonus==='function'?nexOfficialSkillBonus('Ocultismo'):0)+(typeof nexItemBonuses==='function'?Number(nexItemBonuses().skills?.Ocultismo||0):0);
+ const training=Math.floor(Number(sk.training)||0)+(typeof nexOfficialGrantedSkillBonus==='function'?nexOfficialGrantedSkillBonus(skill,sk.training):0);
+ bonus+=Number(sk.other||0)+(typeof nexOfficialSkillBonus==='function'?nexOfficialSkillBonus(skill):0)+(typeof nexItemBonuses==='function'?Number(nexItemBonuses().skills?.[skill]||0):0);
  const total=chosen+training+bonus,dt=20+cost;
- return {rolls,chosen,training,bonus,total,dt,passed:total>=dt,shortfall:Math.max(0,dt-total),attr};
+ return {rolls,chosen,training,bonus,total,dt,passed:total>=dt,shortfall:Math.max(0,dt-total),attr,skill};
 }
-function targetRitualDT(r){
+function targetRitualDT(r,extra=0){
  if(!r&&castingId)r=learned().find(x=>String(x.id)===String(castingId));
  const p=typeof nexB150Profile==='function'?nexB150Profile():null,avatar=p?.cls==='Ocultista'&&p.active;
  const attr=avatar?p.attr:'pre',value=typeof nexB150Attribute==='function'?nexB150Attribute(attr):Number(state.attributes?.[attr])||0;
  const graduation=typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Graduado',65)?5:0;
  const elemental=avatar&&p.stage>=3&&r&&norm(r.element)===norm(p.element)?2:0;
- return 10+(Number(maxValues().peLimit)||0)+value+(Number(state.ritualDtBonus)||0)+graduation+elemental+(typeof nexRitualElementDT==='function'?nexRitualElementDT(r):0);
+ return 10+(Number(maxValues().peLimit)||0)+value+(Number(state.ritualDtBonus)||0)+graduation+elemental+(typeof nexRitualElementDT==='function'?nexRitualElementDT(r):0)+Math.max(0,Number(extra)||0);
 }
 function applyCastSanity(element,version,cost,check){
  const fear=norm(element)==='medo';
@@ -376,7 +377,7 @@ function renderBody(){
   const arr=kit().history;
   el.innerHTML='<div class="tk-row"><span class="tk-sub">Últimas 200 ações desta ficha.</span><button type="button" class="tk-button" data-tk-clear="1" '+(!arr.length?'disabled':'')+'>Limpar histórico</button></div>'+
    (arr.length?'<div class="tk-cards">'+arr.map(h=>'<article class="tk-card"><div class="tk-row"><strong>'+esc(h.type)+'</strong><small>'+esc(new Date(h.at).toLocaleString('pt-BR'))+'</small></div><p>'+esc(h.name||h.note||'')+(h.version?' · '+esc(h.version):'')+'</p><p class="tk-sub">'+(Number(h.cost)>0?'-'+esc(h.cost)+' PE'+(h.peAfter!==undefined?' · Restantes: '+esc(h.peAfter)+' PE':''):'Sem gasto de PE')+'</p>'+
-   (h.to?'<p>Teste de Ocultismo: '+esc(h.to.total)+' / DT '+esc(h.to.dt)+' · '+(h.to.passed?'Sucesso':'Falha')+'</p>':h.type==='Conjuração'?'<p>Teste de Ocultismo: dispensado (Medo)</p>':'')+
+   (h.to?'<p>Teste de '+esc(h.to.skill||'Ocultismo')+': '+esc(h.to.total)+' / DT '+esc(h.to.dt)+' · '+(h.to.passed?'Sucesso':'Falha')+'</p>':h.type==='Conjuração'?'<p>Teste de Ocultismo: dispensado (Medo)</p>':'')+
    (h.effect?.damage?'<p>Dano: '+esc(h.effect.damage.total)+' ('+esc(h.effect.damage.expression)+')</p>':'')+
    (h.effect?.healing?'<p>Cura: '+esc(h.effect.healing.total)+' ('+esc(h.effect.healing.expression)+')</p>':'')+
    (h.effect?.type==='Buff'?'<p>Buff/Suporte: '+esc(h.effect.buffText||'Efeito registrado')+'</p>':'')+
@@ -695,6 +696,8 @@ function intuCast(id){return window.d20xIntuitivo?.(99)&&learned().some(x=>Strin
 
 /* Duração dos rituais: rodadas e cenas da ficha, sem relançar danos/bônus. */
 const durationOverrides={
+ 'Polarização Caótica':{Discente:'Instantânea',Verdadeiro:'Instantânea'},
+ 'Localização':{Discente:'1 hora'},
  'Ouvir os Sussurros':{Verdadeiro:'5 rodadas'},
  'Tecer Ilusão':{Discente:'Sustentada'},
  'Terceiro Olho':{Discente:'1 dia'},
@@ -718,16 +721,18 @@ function durationSpec(value){
  const rounds=d.match(/^(\d+)\s*rodadas?$/);
  if(rounds)return {kind:'round',rounds:Math.max(1,Number(rounds[1]))};
  if(/^sustentad[ao]$/.test(d))return {kind:'sustain'};
- if(d==='cena'||/^at[eé] chegar ao solo ou cena/.test(d))return {kind:'scene'};
+ const scenes=d.match(/^(\d+)\s*cenas?$/);
+ if(scenes)return {kind:'scene',scenes:Math.max(1,Number(scenes[1]))};
+ if(d==='cena'||/^at[eé] chegar ao solo ou cena/.test(d))return {kind:'scene',scenes:1};
  if(/^instant[aâ]nea$/.test(d))return {kind:'instant'};
- if(/^\d+\s*dias?$/.test(d)||/^permanente/.test(d))return {kind:'long'};
+ if(/^\d+\s*(?:dias?|horas?)$/.test(d)||/^permanente/.test(d))return {kind:'long'};
  return {kind:'manual'};
 }
 function castDuration(r,d,v){
  return r.name==='Medo Tangível'&&flageloUnlocked(99)?'Cena':durationOverrides[r.name]?.[v]||d.duration||'';
 }
-function trackDuration(r,d,v,manual=false,upkeep=0){
- const duration=castDuration(r,d,v),spec=durationSpec(duration);
+function trackDuration(r,d,v,manual=false,upkeep=0,durationOverride=''){
+ const duration=durationOverride||castDuration(r,d,v),spec=durationSpec(duration);
  if(spec.kind==='instant'||spec.kind==='manual'&&!manual)return;
  const k=kit();
  k.active.unshift({id:id(),ritualId:String(r.id),name:r.name,element:r.element,version:v,duration,upkeep:spec.kind==='sustain'?Math.max(1,Math.floor(Number(upkeep)||1)):0,rounds:0,at:new Date().toISOString()});
@@ -776,7 +781,12 @@ function endLaminaEffect(){
  update();laminaRefresh();top();return true;
 }
 function endScene(){
- const k=kit(),ended=k.active.filter(a=>['round','scene','sustain'].includes(durationSpec(a.duration).kind)||a.name==='Medo Tangível');
+ const k=kit(),ended=k.active.filter(a=>{
+  const spec=durationSpec(a.duration);
+  if(a.name==='Medo Tangível'||['round','sustain'].includes(spec.kind))return true;
+  if(spec.kind==='scene'){a.scenesElapsed=(Number(a.scenesElapsed)||0)+1;return a.scenesElapsed>=(spec.scenes||1);}
+  return false;
+ });
  const count=ended.length+(k.intuitivoActive?1:0)+(clearLaminaEffect()?1:0);
  k.active=k.active.filter(a=>!ended.includes(a));delete k.intuitivoActive;
  k.turnNumber=1;k.turnSpent=0;
@@ -788,7 +798,7 @@ function activeDurationCards(){
  if(!active.length)return '';
  return '<details class="tk-duration-active"><summary>Efeitos ativos ('+active.length+')</summary>'+active.map(a=>{
   const spec=durationSpec(a.duration);
-  const label=spec.kind==='round'?Math.max(0,spec.rounds-(Number(a.rounds)||0))+' rodada(s) restante(s)':spec.kind==='sustain'?'Sustentado · '+Math.max(1,Math.floor(Number(a.upkeep)||1))+' PE/rodada':spec.kind==='scene'&&String(a.duration).toLowerCase()==='cena'?'Até o fim da cena':a.duration||'Duração manual';
+  const label=spec.kind==='round'?Math.max(0,spec.rounds-(Number(a.rounds)||0))+' rodada(s) restante(s)':spec.kind==='sustain'?'Sustentado · '+Math.max(1,Math.floor(Number(a.upkeep)||1))+' PE/rodada':spec.kind==='scene'&&(spec.scenes||1)>1?Math.max(0,spec.scenes-(Number(a.scenesElapsed)||0))+' cena(s) restante(s)':spec.kind==='scene'&&String(a.duration).toLowerCase()==='cena'?'Até o fim da cena':a.duration||'Duração manual';
   return '<div class="tk-duration-row"><div><strong>'+esc(a.name)+(a.element?' · '+esc(a.element):'')+'</strong><small>'+esc(a.version||'Normal')+' · '+esc(label)+'</small></div><button type="button" class="btn sm" data-tk-end="'+esc(a.id)+'">Encerrar efeito</button></div>';
  }).join('')+'</details>';
 }
@@ -802,7 +812,7 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  if(intuCast(rid))return intuFear('cast');
  if(flageloUnlocked(99)&&isFlageloFear(learned().find(x=>String(x.id)===String(rid))))return openConduit('medo',rid,version);
  if(conduitUnlocked(99)&&isConduitFear(learned().find(x=>String(x.id)===String(rid)))){openConduit('canalizar',rid);return;}
- if(!directGrad&&((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable))){openCast(rid,version);return;}
+ if(!directGrad&&((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','revelacaoMal','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable))){openCast(rid,version);return;}
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado.');return;}
@@ -847,6 +857,7 @@ function castPowerAvailable(name){
  if(name==='acelerar')return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Conduíte',40)&&!state.nexAutoRoundUses?.acelerarRitual;
  if(name==='lamina')return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Lâmina Paranormal',10);
  if(name==='camuflar')return typeof nexHasSheetPower==='function'&&nexHasSheetPower('Camuflar Ocultismo');
+ if(name==='revelacaoMal')return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Exorcista',10);
  if(name==='parareligiosidade')return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Exorcista',65);
  if(['barreira','graoMestre','placas','catalisadores'].includes(name)&&typeof nexHasSheetPower==='function')return name==='barreira'?nexHasSheetPower('Barreira do Oculto'):name==='graoMestre'?nexHasSheetPower('Grão-Mestre em Elemento'):name==='placas'?nexHasSheetPower('Placas Sanguinolentas'):nexHasSheetPower('Domínio Esotérico')||nexHasSheetPower('Especialista Esotérico');
  if(name==='macula')return state.origin==='Ferido por Ritual'&&!state.nexAutoSceneUses?.maculaCast;
@@ -908,11 +919,39 @@ function castPowerFields(r){
  if(!conduitMainTrail()&&conduitUnlocked(40))out.push('<div class="tk-conduit-card"><strong>Acelerar Ritual</strong><div class="tk-conduit-counter"><span>Usos por rodada: '+(state.nexAutoRoundUses?.acelerarRitual?1:0)+'/1</span><button type="button" data-tk-conduit-reset title="Nova rodada" aria-label="Nova rodada">↻</button></div><input type="checkbox" id="tkAcelerar" hidden '+(castPowerAvailable('acelerar')?'':'disabled')+'><button type="button" class="tk-conduit-primary" data-tk-conduit-accelerate aria-pressed="false" '+(castPowerAvailable('acelerar')?'':'disabled')+'>Acelerar ritual · 4 PE</button></div>');
  if(castPowerAvailable('lamina')&&norm(r.name)==='amaldicoar arma')out.push('<label><input type="checkbox" id="tkLamina"> Lâmina Maldita: conjurar como ação de movimento · +1 PE</label>');
  if(castPowerAvailable('camuflar'))out.push('<label><input type="checkbox" id="tkCamuflar">Camuflar Ocultismo · +2 PE</label>');
- if(castPowerAvailable('parareligiosidade'))out.push('<label><input type="checkbox" id="tkParareligiosidade">Parareligiosidade · +2 PE</label><label>Catalisador escolhido<input id="tkCatalisador" maxlength="80" placeholder="Nome do efeito de RPG"></label>');
+ if(castPowerAvailable('revelacaoMal')&&norm(r.element)!=='medo')out.push('<label><input type="checkbox" id="tkExorcReligion"> Revelação do Mal · testar Religião</label>');
+ if(castPowerAvailable('parareligiosidade'))out.push('<label>Parareligiosidade · +2 PE<select id="tkParareligiosidade"><option value="">Sem catalisador</option><option value="range">Ampliador · alcance</option><option value="area">Ampliador · área</option><option value="dt">Perturbador · +2 DT</option><option value="damage">Potencializador · +1 dado de dano</option><option value="duration">Prolongador · duração dobrada</option></select></label>');
  return out.length?'<div class="tk-modal-fields">'+out.join('')+'</div>':'';
 }
+function exorcProlong(duration){
+ const d=String(duration||'').trim();
+ if(/^cena$/i.test(d))return '2 cenas';
+ const m=d.match(/^(\d+)\s*(rodadas?|cenas?|horas?|dias?)$/i);
+ if(!m)return '';
+ const unit=m[2].toLowerCase().replace(/s$/,'');
+ return (Number(m[1])*2)+' '+unit+'s';
+}
+function exorcCatalyst(r,d,v,fields,choice){
+ if(!choice)return null;
+ const base={choice,valid:false,dt:0};
+ if(choice==='range'){
+  const steps=['curto','médio','longo','extremo'],at=steps.indexOf(String(d.range||'').trim().toLowerCase());
+  if(at>=0&&at<3)return {...base,valid:true,range:steps[at+1],text:'Ampliador · alcance '+steps[at+1]};
+ }
+ if(choice==='area'&&/área|raio|cubo|cone|esfera|quadrado|linha/i.test(String(d.target||'')))return {...base,valid:true,target:d.target+' · área dobrada',text:'Ampliador · área dobrada'};
+ if(choice==='dt'&&resistanceTestType(r))return {...base,valid:true,dt:2,text:'Perturbador · +2 na DT de resistência'};
+ if(choice==='damage'&&['Dano','Dano + Cura'].includes(fields.type)){
+  const m=String(fields.damageDice||'').replace(/\s+/g,'').match(/^(\d+)d(\d+)([+-]\d+)?(x\d+)?$/i);
+  if(m&&Number(m[1])<50&&rollSimpleDicePattern(fields.damageDice))return {...base,valid:true,damageDice:(Number(m[1])+1)+'d'+m[2]+(m[3]||'')+(m[4]||''),text:'Potencializador · +1d'+m[2]+' de dano'};
+ }
+ if(choice==='duration'){
+  const duration=exorcProlong(castDuration(r,d,v));
+  if(duration)return {...base,valid:true,duration,text:'Prolongador · '+duration};
+ }
+ return {...base,text:'Catalisador incompatível com esta versão ou efeito'};
+}
 function castPowerOptions(r,d){
- const flags=[],notes=[];let cost=0;
+ const flags=[],notes=[];let cost=0,para=null;
  const amplify=modal.querySelector('#tkAmpliar')?.value;
  if(castPowerAvailable('ampliar')&&(amplify==='alcance'&&/^(curto|m[eé]dio|longo)$/i.test(String(d.range||'').trim())||amplify==='area'&&/área|raio|cubo|cone|esfera|quadrado|linha/i.test(String(d.target||'')))){
   cost+=2;flags.push('ampliar');
@@ -922,7 +961,10 @@ function castPowerOptions(r,d){
  if(castPowerAvailable('acelerar')&&modal.querySelector('#tkAcelerar')?.checked){cost+=4;flags.push('acelerar');notes.push('Acelerar: ação livre');}
  if(castPowerAvailable('lamina')&&norm(r.name)==='amaldicoar arma'&&modal.querySelector('#tkLamina')?.checked){cost++;flags.push('lamina');notes.push('Lâmina Maldita: ação de movimento');}
  if(castPowerAvailable('camuflar')&&modal.querySelector('#tkCamuflar')?.checked){cost+=2;flags.push('camuflar');notes.push('Camuflar: conjuração por concentração, percepção DT 25');}
- if(castPowerAvailable('parareligiosidade')&&modal.querySelector('#tkParareligiosidade')?.checked){const catalyst=String(modal.querySelector('#tkCatalisador')?.value||'').trim();cost+=2;flags.push('parareligiosidade');notes.push('Parareligiosidade: '+(catalyst||'Selecione um efeito de catalisador'));if(!catalyst)flags.push('missingCatalyst');}
+ if(castPowerAvailable('parareligiosidade')){
+  para=exorcCatalyst(r,d,modal.querySelector('#tkCastVersion')?.value||'Normal',formEffect(),modal.querySelector('#tkParareligiosidade')?.value);
+  if(para){notes.push(para.text);if(para.valid){cost+=2;flags.push('parareligiosidade');}else flags.push('missingCatalyst');}
+ }
  if(castPowerAvailable('avatarReaction')&&norm(r.element)===norm(nexB150Profile().element)&&modal.querySelector('#tkAvatarReaction')?.checked){flags.push('avatarReaction');notes.push('Reação da trilha: uso único nesta cena');}
  const matching=norm(r?.element)===norm(state.nexAutoChoices?.ritualElement)&&Boolean(state.nexAutoChoices?.ritualElement);
  let barrier=0,macula=false;
@@ -930,7 +972,7 @@ function castPowerOptions(r,d){
  if(castPowerAvailable('graoMestre')&&matching&&modal.querySelector('#tkGraoMestre')?.checked){cost++;flags.push('graoMestre');notes.push('Grão-Mestre: efeito adicional do elemento; aplicação ao alvo confirmada pelo mestre');}
  if(castPowerAvailable('catalisadores')){const max=nexHasSheetPower('Especialista Esotérico')?3:2,n=Math.min(max,Math.max(0,Math.floor(Number(modal.querySelector('#tkCatalisadores')?.value)||0)));if(n){flags.push('catalisadores');notes.push(n+' catalisadores: '+String(modal.querySelector('#tkCatalisadoresNota')?.value||'').trim().slice(0,180));}}
  if(castPowerAvailable('macula')&&String(state.nexAutoChoices?.maculaRitual||'')===String(r?.id)&&Number(r.circle)===1&&norm(r.element)===norm(state.nexAutoChoices?.maculaElement)&&modal.querySelector('#tkMacula')?.checked){macula=true;flags.push('macula');notes.push('Mácula: dispensa 1 PE do custo básico nesta cena');}
- return {cost,flags,notes,barrier,macula};
+ return {cost,flags,notes,barrier,macula,para};
 }
 function openCast(rid,requestedVersion='Normal',conduitMode=''){
  if(window.d20xLamina?.(10)){
@@ -956,10 +998,10 @@ function openCast(rid,requestedVersion='Normal',conduitMode=''){
  '<form id="tkCastForm"><div class="tk-modal-fields">'+
  '<label>Versão<select id="tkCastVersion">'+options.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>'+
  '<label>PE adicional por ajustes<input id="tkCastExtra" type="number" min="0" max="99" step="1" value="0"></label>'+
- '<label>Bônus extra no Teste de Ocultismo<input id="tkTOBonus" type="number" min="-99" max="99" step="1" value="0"></label>'+
+ '<label>Bônus extra no teste de conjuração<input id="tkTOBonus" type="number" min="-99" max="99" step="1" value="0"></label>'+
  '<label>Custo de sustentação (PE/rodada)<input id="tkCastUpkeep" type="number" min="0" max="99" step="1" value="'+(/sustentad/i.test(d.duration||'')?'1':'0')+'"></label>'+
  '</div>'+castPowerFields(r)+conduitTransferFields(r)+'<label><input id="tkCastActive" type="checkbox" '+(isActive?'checked':'')+'>Manter ativo e acompanhar rodadas</label>'+
- '<h3>Teste de Ocultismo + efeito do ritual</h3>'+
+ '<h3>Teste de conjuração + efeito do ritual</h3>'+
  '<div class="tk-modal-fields"><label>Tipo de efeito<select id="tkEffectType"><option>Dano</option><option>Cura</option><option>Buff</option><option>Dano + Cura</option></select></label>'+
  '<label id="tkDamageLine">Dados de dano<input id="tkDamageDice" placeholder="Ex.: 3d6, 2d8+2" maxlength="24"></label>'+
  '<label id="tkHealLine">Dados de cura<input id="tkHealDice" placeholder="Ex.: 3d8+3" maxlength="24"></label></div>'+
@@ -968,7 +1010,7 @@ function openCast(rid,requestedVersion='Normal',conduitMode=''){
  '<label id="tkBuffLine">Buff / suporte (efeito para aplicar)<textarea id="tkBuffText" rows="3" maxlength="500" style="width:100%;background:#120f18;color:#fff;border:1px solid #6a4649"></textarea></label>'+
  '<p id="tkToPreview" class="tk-sub"></p>'+
  '<p id="tkCostPreview" class="tk-warning"></p><p id="tkRulesPreview" class="tk-sub"></p>'+
- '<div class="tk-foot"><button type="button" data-tk-modal-close="1">Cancelar</button><button type="submit">Rolar Teste de Ocultismo e conjurar</button></div></form>';
+ '<div class="tk-foot"><button type="button" data-tk-modal-close="1">Cancelar</button><button type="submit">Rolar e conjurar</button></div></form>';
  const versionField=modal.querySelector('#tkCastVersion');if(versionField)versionField.value=requestedVersion;
  modal.classList.remove('nex-tk-result-compact');
  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
@@ -994,8 +1036,8 @@ function preview(){
  const hasDamage=['Dano','Dano + Cura'].includes(effect.type);
  const hasHeal=['Cura','Dano + Cura'].includes(effect.type);
  const missingDice=(hasDamage&&!rollSimpleDicePattern(effect.damageDice))||(hasHeal&&!(effect.type==='Dano + Cura'&&effect.healFromDamage)&&!rollSimpleDicePattern(effect.healDice))||(effect.type==='Buff'&&Boolean(effect.buffDice)&&!rollSimpleDicePattern(effect.buffDice));
- const toDt=20+v.total;
- if(toNode)toNode.textContent=norm(v.r.element)==='medo'?'Medo: sem Teste de Ocultismo. Sanidade reduzida conforme a versão.':'Teste de Ocultismo: '+(Number(state.attributes?.[state.skills?.Ocultismo?.attr||'int'])||0)+'d20 (atributo) + '+(Number(state.skills?.Ocultismo?.training)||0)+' de treino + bônus extra. DT '+toDt+'.';
+ const toDt=20+v.total,skillName=castPowerAvailable('revelacaoMal')&&modal.querySelector('#tkExorcReligion')?.checked?'Religião':'Ocultismo',skill=state.skills?.[skillName]||{},training=Number(skill.training||0)+(typeof nexOfficialGrantedSkillBonus==='function'?nexOfficialGrantedSkillBonus(skillName,skill.training):0);
+ if(toNode)toNode.textContent=norm(v.r.element)==='medo'?'Medo: teste dispensado; confira a Sanidade.':'Teste de '+skillName+': '+training+' de treino · DT '+toDt+'.';
  if(costNode)costNode.textContent='Custo total: '+v.total+' PE · PE atuais: '+pe()+' · Gasto livre conforme saldo disponível.';
  let note=v.enhance||'Versão básica.';if(v.powerOptions?.notes.length)note+=' · '+v.powerOptions.notes.join(' · ');
  const required=Math.max(requirement(v.enhance),v.v==='Discente'?Number(v.d.discenteCircle)||0:v.v==='Verdadeiro'?Number(v.d.verdadeiroCircle)||0:0);
@@ -1034,10 +1076,10 @@ function resistanceTestType(r){
  const name=value.match(/\b(Fortitude|Reflexos|Vontade)\b/i);
  return name?name[1]:'';
 }
-function renderResistanceRoll(ritual){
+function renderResistanceRoll(ritual,overrideDT=null){
  const type=resistanceTestType(ritual);
  if(!type)return '';
- const dt=targetRitualDT(ritual);
+ const dt=overrideDT??targetRitualDT(ritual);
  return '<section class="tk-resistance-panel"><strong>Teste de resistência do alvo: '+esc(type)+'</strong>'+
  '<p class="tk-sub">Informe os dados do alvo; este teste não desconta PE.</p>'+
  '<div class="tk-resistance-controls"><label>Dados d20<input id="tkTargetPool" type="number" min="0" max="20" value="1"></label>'+
@@ -1060,28 +1102,32 @@ function resolveResistanceRoll(){
 function ritualVisual(label,values,faces,chosen){if(!values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return '';return '<div class="d20x-roll-group"><small>'+esc(label)+'</small>'+d20xGraphicRollDice(values,chosen,faces)+'</div>';}
 function castingResultHTML(m,check,sanity,effect){
  const rows=[];
- if(check)rows.push('<p><strong>Teste de Ocultismo:</strong> ['+esc(check.rolls.join(', '))+'] → '+check.chosen+' + '+check.training+' treino + '+check.bonus+' bônus = <strong>'+check.total+'</strong> · DT '+check.dt+' ('+(check.passed?'Sucesso':'Falha')+')</p>');
+ if(check)rows.push('<p><strong>Teste de '+esc(check.skill||'Ocultismo')+':</strong> ['+esc(check.rolls.join(', '))+'] → '+check.chosen+' + '+check.training+' treino + '+check.bonus+' bônus = <strong>'+check.total+'</strong> · DT '+check.dt+' ('+(check.passed?'Sucesso':'Falha')+')</p>');
  else rows.push('<p><strong>Ritual de Medo:</strong> sem teste de Ocultismo.</p>');
  rows.push('<p><strong>PE:</strong> '+(m.paidPE??m.total)+' gastos'+(m.paidPV?' + '+m.paidPV+' PV':'')+' · '+pe()+' restantes.</p>');
  rows.push('<p><strong>Sanidade:</strong> -'+sanity.lost+' atual'+(sanity.permanent?' · -'+sanity.permanent+' permanente':'')+'</p>');
  if(effect.damage)rows.push('<p><strong>Dano:</strong> '+esc(effect.damage.expression)+' → ['+esc(effect.damage.rolls.join(', '))+'] = '+effect.damage.total+'</p>');
  if(effect.healing)rows.push('<p><strong>Cura:</strong> '+esc(effect.healing.expression)+' = '+effect.healing.total+' (não aplicada automaticamente ao alvo)</p>');
  if(effect.type==='Buff')rows.push('<p><strong>Suporte/Buff:</strong> '+(effect.buff?'Bônus rolado: +'+esc(effect.buff.total)+' ('+esc(effect.buff.expression)+' → ['+esc(effect.buff.rolls.join(', '))+']). ':'')+esc(effect.buffText||'Consultar ritual')+'</p>');
- if(!m.skipTargetResistance)rows.push('<p><strong>DT de resistência do alvo:</strong> '+targetRitualDT(m.r)+' (quando aplicável).</p>');
- rows.push('<p class="tk-sub">Falhar no Teste de Ocultismo não impede a conjuração básica, mas pode causar perda de Sanidade. Confira os efeitos e resistências com o mestre.</p>');
+ if(!m.skipTargetResistance)rows.push('<p><strong>DT de resistência do alvo:</strong> '+(m.targetDT??targetRitualDT(m.r))+' (quando aplicável).</p>');
+ rows.push('<p class="tk-sub">Falhar no teste de conjuração não impede a conjuração básica, mas pode causar perda de Sanidade. Confira os efeitos e resistências com o mestre.</p>');
  if(m.powerOptions?.notes?.length)rows.push('<p><strong>Poderes de conjuração:</strong> '+esc(m.powerOptions.notes.join(' · '))+'</p>');
- const infoRows=rows.join('')+(m.skipTargetResistance?'':renderResistanceRoll(m.r));
- const graphics=ritualVisual('Teste de Ocultismo',check?.rolls,20,check?.chosen)+ritualVisual('Dano',effect.damage?.rolls,effect.damage?.faces)+ritualVisual('Cura',effect.healing?.rolls,effect.healing?.faces)+ritualVisual('Bônus',effect.buff?.rolls,effect.buff?.faces);
+ const infoRows=rows.join('')+(m.skipTargetResistance?'':renderResistanceRoll(m.r,m.targetDT));
+ const graphics=ritualVisual('Teste de '+(check?.skill||'Ocultismo'),check?.rolls,20,check?.chosen)+ritualVisual('Dano',effect.damage?.rolls,effect.damage?.faces)+ritualVisual('Cura',effect.healing?.rolls,effect.healing?.faces)+ritualVisual('Bônus',effect.buff?.rolls,effect.buff?.faces);
  const details=info(m.r);
  const effectSummary=effect.publicSummary||conciseRitualEffect(details.description||details.note||effect.buffText);
- const castingParameters=ritualCastingParams(m.executionOverride?{...details,execution:m.executionOverride}:details);
+ const params={...details,duration:m.powerOptions?.para?.duration||castDuration(m.r,details,m.v)};
+ if(m.executionOverride)params.execution=m.executionOverride;
+ if(m.powerOptions?.para?.range)params.range=m.powerOptions.para.range;
+ if(m.powerOptions?.para?.target)params.target=m.powerOptions.para.target;
+ const castingParameters=ritualCastingParams(params);
  const publicEffect='<div class="tk-roll-effect-show">'+
   (effect.buff?'<p><strong>Bônus: +'+esc(effect.buff.total)+'</strong></p>':'')+
   '<p>'+esc(effectSummary)+'</p>'+
   (castingParameters?'<p class="tk-roll-casting-params">'+castingParameters+'</p>':'')+
   '</div>';
  if(effect.damage||effect.healing||effect.type==='Buff'){
-  const toValue=check?check.total:'—',toLabel=check?'TESTE DE OCULTISMO':'SEM TESTE DE OCULTISMO';
+  const toValue=check?check.total:'—',toLabel=check?'TESTE DE '+(check.skill||'Ocultismo').toUpperCase():'SEM TESTE DE OCULTISMO';
   const secondValue=effect.damage?effect.damage.total:effect.healing?effect.healing.total:effect.buff?'+'+effect.buff.total:effect.damageBonusFormula||'✓';
   const secondLabel=effect.damage?'DANO':effect.healing?'CURA':effect.damageBonusFormula?'BÔNUS DE DANO':effect.buff?'BÔNUS':'EFEITO';
   return '<div class="tk-roll-result">'+
@@ -1121,15 +1167,16 @@ function confirmCast(){
  if((needsDamage&&!rollSimpleDicePattern(fields.damageDice))||(needsHeal&&!rollSimpleDicePattern(fields.healDice))||(needsBuff&&!rollSimpleDicePattern(fields.buffDice))){
   toast('Dados inválidos: informe uma expressão como 2d6+2.');return;
  }
- if(powerOptions?.flags.includes('missingCatalyst'))return toast('Informe o catalisador escolhido.');
+ if(powerOptions?.flags.includes('missingCatalyst'))return toast(powerOptions.para?.text||'Informe o catalisador escolhido.');
  
  // As verificações acontecem antes do gasto e das rolagens.
  castCommitted=true;
- const effect=computeEffect(fields);
+ const effect=computeEffect(powerOptions.para?.damageDice?{...fields,damageDice:powerOptions.para.damageDice}:fields);
  if(!effect){castCommitted=false;toast('Dados do bônus inválidos.');return;}
  const isFear=norm(r.element)==='medo';
  const toBonus=Math.max(-99,Math.min(99,Math.floor(Number(modal.querySelector('#tkTOBonus')?.value)||0)));
- const check=isFear?null:occultismRoll(total,toBonus);
+ const check=isFear?null:occultismRoll(total,toBonus,modal.querySelector('#tkExorcReligion')?.checked?'Religião':'Ocultismo');
+ m.targetDT=targetRitualDT(r,powerOptions.para?.dt||0);
  const sanity=applyCastSanity(r.element,v,total,check);
  const activeInput=modal.querySelector('#tkCastActive');
  const active=!transfer&&((flageloUnlocked(99)&&isFlageloFear(r))||Boolean(activeInput?.checked&&!activeInput.hidden));
@@ -1148,8 +1195,8 @@ function confirmCast(){
  kit().turnSpent+=split.paidPE;
  if(!mode)kit().effectConfigs[signature(r)+'|'+v]=fields;
  if(window.d20xLamina?.(65))laminaMarkRitual(d,powerOptions.flags);
- addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version:v,cost:split.paidPE,pvCost:split.paidPV,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r),note:powerOptions?.notes.join(' · ')||''});
- if(!transfer)trackDuration(r,d,v,active,upkeep);
+ addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version:v,cost:split.paidPE,pvCost:split.paidPV,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:m.targetDT,note:powerOptions?.notes.join(' · ')||''});
+ if(!transfer)trackDuration(r,d,v,active,upkeep,powerOptions.para?.duration);
  update();
  if(mode==='book')window.D20XGrad?.refresh();
  if(transfer)save();
@@ -1261,8 +1308,8 @@ modal.addEventListener('click',e=>{
  if(e.target.closest('[data-tk-roll-resistance]')){resolveResistanceRoll();return;}
  if(e.target.closest('[data-tk-modal-close]')){if(typeof modal.close==='function')modal.close();else modal.open=false;castingId='';}
 });
-modal.addEventListener('input',e=>{if(['tkCastExtra','tkTOBonus','tkDamageDice','tkHealDice','tkBuffText','tkCatalisador','tkBarreira','tkCatalisadoresNota','tkConduitTarget','tkFlageloConvert'].includes(e.target.id))preview();});
-modal.addEventListener('change',e=>{if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
+modal.addEventListener('input',e=>{if(['tkCastExtra','tkTOBonus','tkDamageDice','tkHealDice','tkBuffText','tkBarreira','tkCatalisadoresNota','tkConduitTarget','tkFlageloConvert'].includes(e.target.id))preview();});
+modal.addEventListener('change',e=>{if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkExorcReligion','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
 modal.addEventListener('close',()=>{
  if(modal.open)return;
  gradCasting=null;
