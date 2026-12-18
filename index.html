@@ -1923,6 +1923,7 @@ body > #nexOriginPopup[hidden]{display:none!important;}
 /* Um arquivo recortado por elemento: nenhuma imagem vizinha pode aparecer. */
 #sheetScreen .nex-ritual-card[data-ritual-element],
 #sheetScreen #nexTkPanel .tk-dmg-card[data-ritual-element],
+#sheetScreen [data-lamina-inline] .tk-dmg-card[data-ritual-element],
 #sheetScreen #nexTkPanel .tk-card[data-ritual-element]{
  --nex-element-image:none;
  background-color:#161218!important;
@@ -1946,13 +1947,15 @@ body > #nexOriginPopup[hidden]{display:none!important;}
 
 #sheetScreen .nex-ritual-card[data-ritual-element] summary,
 #sheetScreen #nexTkPanel .tk-dmg-card[data-ritual-element]>summary,
+#sheetScreen [data-lamina-inline] .tk-dmg-card[data-ritual-element]>summary,
 #sheetScreen #nexTkPanel .tk-card[data-ritual-element] .tk-row{
  background:rgba(9,8,12,.28);
  color:#fff;
  text-shadow:0 1px 3px rgba(0,0,0,.82);
 }
 #sheetScreen .nex-ritual-card[data-ritual-element] :is(p,strong,small),
-#sheetScreen #nexTkPanel [data-ritual-element] :is(p,strong,small,.tk-dmg-element,.tk-dmg-label){
+#sheetScreen #nexTkPanel [data-ritual-element] :is(p,strong,small,.tk-dmg-element,.tk-dmg-label),
+#sheetScreen [data-lamina-inline] [data-ritual-element] :is(p,strong,small,.tk-dmg-element,.tk-dmg-label){
  text-shadow:0 1px 3px rgba(0,0,0,.85);
 }
 #sheetScreen #nexTkPanel .tk-dmg-card[data-ritual-element] .tk-dmg-about-content{
@@ -3578,7 +3581,7 @@ function laminaControls(name){
  const btn=(key,label,off=false)=>'<button type="button" class="btn sm nex-activation-red" data-lamina="'+key+'" '+(off?'disabled':'')+' style="flex:1;min-width:0">'+label+'</button>';
  const reset=(key,label)=>'<button type="button" data-lamina="'+key+'" title="'+label+'" aria-label="'+label+'" class="btn sm" style="color:#ed5461">↻</button>';
  let content='';
- if(name==='Lâmina Maldita'){const known=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1);const active=laminaWeapons().find(i=>String(i.id)===S.laminaMalditaItem);content=(window.NEX_RITUAL_TOOLS?.laminaCard?'<div data-lamina-inline>'+window.NEX_RITUAL_TOOLS.laminaCard()+'</div>':btn('curse',known?'Conjurar Amaldiçoar Arma':'Escolher elemento · Amaldiçoar Arma'))+(active?'<small>Arma: '+escapeHtml(active.name)+' · Ocultismo'+(S.laminaBuff?' · +'+escapeHtml(S.laminaBuff.dice)+' '+escapeHtml(S.laminaBuff.element):'')+'</small>'+btn('end','Encerrar efeito'):'');}
+ if(name==='Lâmina Maldita'){const known=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1);const active=laminaWeapons().find(i=>String(i.id)===S.laminaMalditaItem);content=(window.NEX_RITUAL_TOOLS?.laminaCard?'<div data-lamina-inline>'+window.NEX_RITUAL_TOOLS.laminaCard()+'</div>':btn('curse',known?'Conjurar Amaldiçoar Arma':'Escolher elemento · Amaldiçoar Arma')+(active?'<small>Arma: '+escapeHtml(active.name)+' · Ocultismo'+(S.laminaBuff?' · +'+escapeHtml(S.laminaBuff.dice)+' '+escapeHtml(S.laminaBuff.element):'')+'</small>'+btn('end','Encerrar efeito'):''));}
  if(name==='Gladiador Paranormal'&&d20xLamina(40))content='<div style="display:flex;align-items:center;justify-content:space-between;color:#ed5461;font-size:12px">PE obtidos na cena: '+gained+'/'+lim+'<button type="button" data-nex-auto-new-scene class="btn sm" title="Nova cena" aria-label="Nova cena" style="color:#ed5461">↻</button>'+'</div>'+btn('hit','Registrar acerto · +2 PE',gained>=lim);
  if(name==='Conjuração Marcial'&&d20xLamina(65))content='<div style="display:flex;align-items:center;justify-content:space-between;color:#ed5461;font-size:12px">Usos por rodada: '+(R.laminaUsed?1:0)+'/1'+reset('round','Nova rodada')+'</div><select aria-label="Arma corpo a corpo" style="width:100%;min-width:0"><option value="">Selecione a arma</option>'+nexGuerreiroItems().map(i=>'<option value="'+escapeHtml(String(i.id))+'">'+escapeHtml(i.name)+'</option>').join('')+'</select>'+btn('marcial','Realizar ataque · 2 PE',!R.laminaReady||R.laminaUsed||!nexGuerreiroItems().length)+'<small>'+(R.laminaUsed?'Usada nesta rodada.':R.laminaReady?'Ataque livre disponível.':'Conjure um ritual de ação padrão.')+'</small>';
  if(name==='Lâmina do Medo'&&d20xLamina(99))content=btn('fear','Conjurar Lâmina do Medo · 10 PE');
@@ -9906,7 +9909,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=lamina23"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=lamina27"></script>
+<script src="d20x-ritual-tools.js?v=lamina28"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
@@ -9939,7 +9942,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261210accessory3"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=lamina27"></script>
+<script src="d20x-item-editor.js?v=lamina28"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">

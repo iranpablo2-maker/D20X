@@ -969,7 +969,7 @@ document.addEventListener('click',e=>{
   if(w.effects.intuitive)delete r['b189:Tiro Intuitivo'];
   state.nexAutoRoundUses=r;
  }
- if(packRoll||pendingMatches||pendingSkillMatches||w.effects.aimed||w.effects.favoriteChoice||w.effects.sneak||w.effects.intuitive){save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(packRoll&&typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();});}
+ if(laminaPrepared||packRoll||pendingMatches||pendingSkillMatches||w.effects.aimed||w.effects.favoriteChoice||w.effects.sneak||w.effects.intuitive){save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(packRoll&&typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();});}
  if(hasEnergy){
   state.peCurrent=Math.max(0,Number(state.peCurrent||0)-2);
   const energyCheckbox=button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]');
