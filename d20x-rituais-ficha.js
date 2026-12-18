@@ -139,9 +139,10 @@ elementPickerStyle.textContent=`
 #nexRitualDialog #nexRitualChoices .nex-element-picker{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(230px,46%);align-items:center!important}
 #nexRitualChoices .nex-element-heading{display:flex;flex-direction:column;min-width:0}
 #nexRitualDialog #nexRitualChoices .nex-element-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
-#nexRitualDialog #nexRitualChoices .nex-element-actions select[data-r-element]{margin:0!important;width:100%!important;height:32px!important;min-height:32px!important;max-width:none!important;padding:0 8px!important;border-radius:5px;font-size:13px;color:#eee;cursor:pointer}
+#nexRitualDialog #nexRitualChoices .nex-element-actions select[data-r-element]{margin:0!important;width:100%!important;min-width:0!important;box-sizing:border-box;height:32px!important;min-height:32px!important;max-width:none!important;padding:0 8px!important;border-radius:5px;font-size:13px;color:#eee;cursor:pointer}
 #nexRitualDialog #nexRitualChoices .nex-element-actions select:focus-visible{outline:2px solid #a92837;outline-offset:2px}
-#nexRitualDialog #nexRitualChoices .nex-element-actions button[data-r-element-add]{margin:0!important;width:32px!important;height:32px!important;min-height:32px!important;min-width:32px!important;padding:0!important;display:grid!important;place-items:center;border-radius:5px!important}
+#nexRitualDialog #nexRitualChoices .nex-element-actions button[data-r-element-add]{margin:0!important;box-sizing:border-box;width:max-content!important;max-width:100%!important;height:32px!important;min-height:32px!important;min-width:92px!important;padding:0 12px!important;display:inline-flex!important;align-items:center;justify-content:center;border-radius:5px!important;white-space:nowrap;font-size:12px;font-weight:700}
+@media(max-width:350px){#nexRitualDialog #nexRitualChoices .nex-element-actions{grid-template-columns:minmax(0,1fr)}#nexRitualDialog #nexRitualChoices .nex-element-actions button[data-r-element-add]{width:100%!important}}
 #nexRitualChoices .nex-element-actions button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:570px){#nexRitualDialog #nexRitualChoices .nex-element-picker{grid-template-columns:minmax(0,1fr)}}
 `;
