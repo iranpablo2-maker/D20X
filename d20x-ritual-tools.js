@@ -558,7 +558,7 @@ function laminaActiveHTML(chosen,ability){
  const prepared=formula&&Array.isArray(values)&&values.length===Number(formula[1])&&values.every(n=>Number.isInteger(n)&&n>=1&&n<=6)?values.reduce((a,b)=>a+b,0):null;
  return '<div class="tk-lamina-active" role="status"><div><span class="tk-lamina-active-label">Efeito ativo</span><strong>'+esc(active.name)+'</strong>'+
   (buff?'<span class="tk-lamina-bonus">+'+esc(buff.dice)+' de dano de '+esc(buff.element)+'</span>':'')+
-  '<small>Perícia: Ocultismo'+(prepared!==null?' · Próximo ataque: +'+prepared:'')+'</small></div><button type="button" class="btn sm tk-lamina-end" data-lamina="end">Encerrar efeito</button></div>';
+  '<small>Perícia: Ocultismo'+(prepared!==null?' · Próximo ataque: +'+prepared:'')+'</small><small>Duração: até o fim da cena</small></div><button type="button" class="btn sm tk-lamina-end" data-lamina="end">Encerrar efeito</button></div>';
 }
 function laminaCard(r=null){
  const ability=!r,chosen=r||laminaSelected();
