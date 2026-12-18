@@ -335,6 +335,7 @@ style.textContent+=`
 style.textContent+="\n#nexTkCastDialog[data-intu-result=\"1\"]{width:min(440px,calc(100vw - 24px))}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hit{background:#121214;border:1px solid #39393e;border-radius:6px;padding:10px 6px;text-align:center;min-width:0}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-roll{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px;margin:6px 0 0;padding:0;max-height:none;overflow:visible}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die,#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die.is-solid{width:100%;height:auto;max-width:36px;aspect-ratio:1;flex:none}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die svg{width:100%;height:100%}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice-fallback{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:8px}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice-fallback span{border:1px solid #666873;border-radius:4px;padding:3px 0;color:#fff;background:#222328;font-weight:700}\n@media(max-width:375px){#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hits{grid-template-columns:1fr}}\n";
 style.textContent+='\n#nexTkCastDialog .tk-lamina-dice .d20x-graphic-roll{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px;max-height:none;overflow:visible;margin:4px 0;padding:0}#nexTkCastDialog .tk-lamina-dice .d20x-graphic-die{width:100%;height:auto;max-width:40px;aspect-ratio:1}';
 style.textContent+='\n[data-lamina-inline] select{width:100%;min-width:0;background:#111;color:#fff;border:1px solid #444;border-radius:4px;padding:6px} [data-lamina-inline] .tk-lamina-controls label{font-size:12px;color:#ddd;display:block} [data-lamina-inline] .tk-dmg-die{background:transparent;border:0!important;padding:0!important;color:#fff;cursor:pointer} [data-lamina-inline] .tk-dmg-die:disabled{opacity:.4;cursor:not-allowed}';
+style.textContent+='\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-controls .tk-lamina-movement{display:flex!important;align-items:center;justify-content:flex-start;gap:8px;line-height:1.4} :is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-controls input[type=checkbox]{width:16px!important;min-width:16px!important;max-width:16px!important;height:16px!important;flex:0 0 16px;margin:0!important;accent-color:#a92837}';
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -501,6 +502,28 @@ function laminaOptions(){
 function laminaChoice(){
  return state.nexAutoChoices||(state.nexAutoChoices={});
 }
+function laminaKnown(){
+ return (Array.isArray(state.rituals)?state.rituals:[]).filter(r=>r.id&&laminaIs(r,'amaldicoar arma')&&r.source!=='Homebrew'&&r.source!=='Personalizado');
+}
+function laminaSelected(){
+ return laminaKnown().find(r=>String(r.id)===String(laminaChoice().laminaLinkedRitual));
+}
+function laminaPick(){
+ if(!window.d20xLamina?.(10)||!window.D20XChooseRitual)return;
+ const owner=state,known=laminaKnown();
+ const eligible=r=>laminaIs(r,'amaldicoar arma')&&r.source==='Livro básico'&&(!known.length||known.some(x=>norm(x.element)===norm(r.element)));
+ window.D20XChooseRitual({title:known.length?'Vincular Amaldiçoar Arma':'Escolher ritual · Lâmina Maldita',circles:[1],elementAction:known.length?'Vincular':'Aprender',eligible,choose(r){
+  if(state!==owner||!window.d20xLamina?.(10)||!eligible(r))return;
+  let record=laminaKnown().find(x=>norm(x.element)===norm(r.element));
+  if(!record){
+   if(laminaKnown().length||!window.NEX_LAMINA_LEARN?.(r.element))return toast('Não foi possível aprender o ritual.');
+   record=laminaKnown().find(x=>norm(x.element)===norm(r.element));
+  }
+  if(!record)return;
+  const C=laminaChoice();C.laminaLinkedRitual=String(record.id);C.laminaCastRitual=String(record.id);C.laminaCastMovement=false;
+  laminaRefresh();nex12RenderRitualList();window.NEX_RITUAL_TOOLS?.refresh();
+ }});
+}
 function laminaVersionAllowed(r,version){
  if(!r||!['Normal','Discente','Verdadeiro'].includes(version))return false;
  if(version==='Normal')return true;
@@ -521,14 +544,19 @@ function laminaPanelHTML(fixed=''){
  '<input type="hidden" data-lamina-rid value="'+esc(rid)+'">'+
  (!r.id?'<button type="button" class="tk-button" data-lamina-learn style="background:#a92837;color:#fff">Aprender Amaldiçoar Arma · '+esc(r.element)+'</button>':'')+
  '<label>Arma equipada<select data-lamina-field="weapon" aria-label="Arma equipada"><option value="">Selecione a arma</option>'+weapons.map(x=>'<option value="'+esc(x.id)+'" '+(String(x.id)===selected?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+
- (!!r.id&&!r.laminaGranted?'<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-lamina-field="movement" '+(movement?'checked':'')+'>Ação de movimento · +1 PE</label>':'')+
+ (!!r.id&&!r.laminaGranted?'<label class="tk-lamina-movement"><input type="checkbox" data-lamina-field="movement" '+(movement?'checked':'')+'>Ação de movimento · +1 PE</label>':'')+
  '</div><div class="tk-dmg-grid">'+cols+'</div><small style="display:block;padding:0 12px 10px;color:#c9b8b9">'+(selected?'Dano adicional de '+esc(r.element)+' · Ataque com Ocultismo.':'Selecione a arma equipada para conjurar.')+'</small>';
 }
 function laminaCard(r=null){
- const fixed=r?String(r.id??r.key):'',chosen=r||laminaOptions().find(x=>String(x.id??x.key)===String(laminaChoice().laminaCastRitual))||laminaOptions()[0];
- if(!chosen)return '';
- return '<details class="tk-dmg-card" '+(!r?'open ':'')+'data-ritual-element="'+esc(chosen.element)+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>Amaldiçoar Arma</strong><span class="tk-dmg-element">'+esc(chosen.element)+' · 1º</span></summary><div data-lamina-controls data-fixed="'+esc(fixed)+'">'+laminaPanelHTML(fixed)+'</div></details>';
+ const ability=!r,chosen=r||laminaSelected();
+ const pick='<button type="button" class="btn sm nex-activation-red" data-lamina-pick style="width:100%;background:#a92837;color:#fff">'+(chosen?'Trocar ritual':laminaKnown().length?'Vincular ritual conhecido':'Escolher ritual')+'</button>';
+ if(!chosen)return pick;
+ const fixed=String(chosen.id??chosen.key);
+ return '<details class="tk-dmg-card" '+(ability?'open ':'')+'data-ritual-element="'+esc(chosen.element)+'"><summary><span class="tk-dmg-chevron">⌄</span><strong>Amaldiçoar Arma</strong><span class="tk-dmg-element">'+esc(chosen.element)+' · 1º</span></summary><div data-lamina-controls data-fixed="'+esc(fixed)+'">'+laminaPanelHTML(fixed)+'</div></details>'+(ability?'<div style="margin-top:7px">'+pick+'</div>':'');
 }
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-lamina-pick]'))laminaPick();
+});
 function laminaOpen(rid=''){
  if(!window.d20xLamina?.(10))return;
  if(rid)laminaChoice().laminaCastRitual=String(rid);
