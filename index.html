@@ -3475,7 +3475,10 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
         <button type="button" data-resource-change="san" data-resource-delta="5" aria-label="Recuperar 5 SAN">»</button>
       </div>
       <div class="bar hide"><div id="sanBar"></div></div><span id="sanNowText" class="hide"></span><button type="button" class="btn sm nex-activation-red" id="d20xChagasQuick" data-nex-auto-resource="exorcChagas" hidden style="width:100%;margin-top:5px;font-size:11px;background:#a92837;color:white">Manter 1 SAN · 10 PV</button>
-      <details id="d20xSanLossDetails" hidden style="margin-top:5px;color:#c0a9ab;font-size:11px;line-height:1.4"><summary id="d20xSanLossSummary" style="cursor:pointer;color:#e49aa3"></summary><div style="display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap"><label for="d20xSanLossValue">Perdas permanentes</label><input id="d20xSanLossValue" type="number" min="0" step="1" inputmode="numeric" style="width:65px;text-align:center"><button type="button" id="d20xSanLossApply" class="btn sm" style="background:#a92837;color:white">Aplicar</button></div><small>Corrija apenas perdas registradas incorretamente.</small></details>
+      <div id="d20xSanLossPanel" hidden style="margin-top:5px;color:#c0a9ab;font-size:11px;line-height:1.4">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="d20xSanLossSummary" style="color:#e49aa3"></span><button type="button" id="d20xSanLossReset" class="btn sm" style="background:#a92837;color:white;padding:4px 8px;min-height:25px;font-size:11px">Zerar perdas</button></div>
+        <details id="d20xSanLossDetails" style="margin-top:3px"><summary style="cursor:pointer;color:#c0a9ab">Ajustar valor</summary><div style="display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap"><label for="d20xSanLossValue">Perdas permanentes</label><input id="d20xSanLossValue" type="number" min="0" step="1" inputmode="numeric" style="width:65px;text-align:center"><button type="button" id="d20xSanLossApply" class="btn sm" style="background:#a92837;color:white">Aplicar</button></div><small>Use apenas para corrigir perdas registradas incorretamente.</small></details>
+      </div>
     </div>
     <div class="n193-resource">
       <label class="n193-resource-label" for="peCurrent">ESFORÇO</label>
@@ -4249,13 +4252,37 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 function nexItemBonuses(){return window.NEX_ITEM_MODS?.equippedBonuses?.(state.items)||{defense:0,presence:0,damageReduction:0,skills:{}};}
 function nexTotalSheetDefense(maxPv){return Math.max(0,d20xDroneDefense()+d20xAllyBonusRows('defense').reduce((sum,e)=>sum+e[1],0)+d20xConditionDefense()+10+(d20xAgeActive()&&d20xAgeProfile().child?2:0)+nexB150Attribute('agi')+int(state.defenseBonus)+nexItemBonuses().defense+(nexHomebrewBonuses().defesa||0)+nexOfficialPassiveBonuses().defensiveReflexes+nexOfficialPassiveBonuses().precognition+nexOfficialPassiveBonuses().originDefense+nexLightProtectionBonus()+nexSceneTacticalBonus()+nexRitualDefenseBonus()+nexB100Defense()+(nexHasSheetPower('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaDefense?5:0)+(nexOfficialInquebravelActive(maxPv)?5:0)+Math.max(0,int(state.protectionDefense)));}
 function nexRenderSanLoss(m){
- const box=$('d20xSanLossDetails'),label=$('d20xSanLossSummary'),input=$('d20xSanLossValue'),max=$('sanMaxText');
- if(!box||!label||!input)return;
+ const panel=$('d20xSanLossPanel'),box=$('d20xSanLossDetails'),label=$('d20xSanLossSummary'),input=$('d20xSanLossValue'),max=$('sanMaxText');
+ if(!panel||!box||!label||!input)return;
  const lost=nexSanityPermanentLoss(),before=m.sanBeforeRitualLoss;
  if(max)max.title='SAN máxima calculada: '+before+' antes de perdas permanentes; −'+lost+' SAN permanente.';
- box.hidden=lost===0||state.d20xNoSanity===true;
- if(!box.hidden){label.textContent='Perdas permanentes: −'+lost+' SAN · Ajustar';if(document.activeElement!==input)input.value=String(lost);}
- else box.open=false;
+ const hide=lost===0||state.d20xNoSanity===true;
+ if(panel.hidden!==hide)panel.hidden=hide;
+ if(!hide){
+  const message='Perdas permanentes: −'+lost+' SAN';
+  if(label.textContent!==message)label.textContent=message;
+  // Renderizações automáticas não podem sobrescrever a edição após o campo perder o foco.
+  if(box.d20xSanOwner!==state||box.dataset.renderedLoss!==String(lost)){
+   input.value=String(lost);box.d20xSanOwner=state;box.dataset.renderedLoss=String(lost);
+  }
+ }else box.open=false;
+}
+function nexApplySanLoss(value){
+ if(!Number.isSafeInteger(value)||value<0){toast('Informe uma perda permanente válida (0 ou mais).');return false;}
+ const base=()=>window.NEX_RESOURCE_BASE_MAX?.()||maxValues();
+ const old=base().san,missing=Math.max(0,old-int(state.sanCurrent));
+ if(!state.ritualToolkit||typeof state.ritualToolkit!=='object'||Array.isArray(state.ritualToolkit))state.ritualToolkit={};
+ state.ritualToolkit.permanentSanLoss=value;
+ // Sincroniza o preservador de recursos e aplica a nova SAN atual explicitamente.
+ const next=base().san;
+ renderStats();
+ state.sanCurrent=Math.max(0,next-missing);
+ renderStats();
+ const saved=save();
+ const box=$('d20xSanLossDetails');if(box)box.open=false;
+ if(saved===false)toast('SAN recalculada, mas não foi possível salvar a ficha.');
+ else toast('SAN recalculada: '+state.sanCurrent+'/'+next+'.');
+ return true;
 }
 function renderStats(){d20xResetAbandonedDrone();const m=maxValues();nexRenderSanLoss(m);for(const key of ['pv','pe','san']){let field=key==='san'?'sanCurrent':key+'Current';const v=clamp(int(state[field]),0,key==='pv'?d20xFlageloPVCap(m[key]):m[key]);state[field]=v;$(key+'NowText').textContent=v;$(key+'MaxText').textContent=m[key];$(key+'Bar').style.width=(m[key]?100*v/m[key]:0)+'%';const resourceBox=$(field)?.closest('.n193-resource-bar');if(resourceBox)resourceBox.style.setProperty('--nex-resource-fill',(m[key]?100*v/m[key]:0)+'%');const inp=$(field);if(document.activeElement!==inp)inp.value=v;inp.max=key==='pv'?d20xFlageloPVCap(m[key]):m[key];} const chagas=$('d20xChagasQuick');if(chagas)chagas.hidden=!nexExorcistaChagasAvailable(m); const peLimit=$('peLimit'); if(peLimit) peLimit.textContent=m.peLimit; const peNotice=$('peTurnNoticeValue');if(peNotice){const base=m.peLimit;const universitario=state.origin==='Universitário';const actionBonus=nexOfficialActionPeBonus();const displayed=base+(universitario?1:0)+actionBonus;peNotice.textContent=String(displayed);const detail=$('peTurnNoticeDetail');if(detail)detail.textContent='NEX '+state.nex+'%: '+base+' PE base'+(universitario?' + 1 PE da origem Universitário':'')+(actionBonus?' + '+actionBonus+' PE de Encarar a Morte em cena de ação':'')+'.';} $('defense').value=nexTotalSheetDefense(m.pv); $('defense').title='Inclui +'+nexItemBonuses().defense+' de itens equipados'; $('attributeBudget').textContent='Pontos distribuídos: '+(Object.values(state.attributes).reduce((a,b)=>a+int(b),0)-5)+' / 4 (NEX inicial)'; const rulesStatus=$('rulesStatus'); if(rulesStatus) rulesStatus.textContent=int(state.nex)===0?'Regra opcional: Mundano (NEX 0%)':state.autoRules===false?'Regras personalizadas':'Regras do livro v1.3'; const od=$('originDescription'); if(od) od.innerHTML=state.origin==='Ex-Militar'?'<strong>Veterano de Combate.</strong> Você recebe +1 ponto de vida (PV) para cada 5% de NEX. Além disso, seus ataques causam +2 pontos de dano.<br><br><span class="muted">Bônus atual: +'+m.bonus+' PV máximos e +2 de dano.</span>':'<strong>Origem personalizada.</strong> Nenhum bônus automático configurado para esta origem. Use os campos de regras para ajustar sua ficha.';}
 
@@ -4504,12 +4531,16 @@ function nexRollAttackDamage(a,extra=0,onlySecondary=false){
 function attributeRoll(key,label,bonus=0){if(key==='pre'&&d20xAgeHas('rabugento'))bonus-=5;const value=nexB150Attribute(key)+(key==='pre'?nexItemBonuses().presence:0)+nexSkillRowsTotal(d20xConditionDiceRows(null,key));const num=value<=0?2-value:Math.max(1,Math.min(20,value));let rolls=[];for(let i=0;i<num;i++){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls.push(buf[0]%20+1);}if(state.nexAutoChoices?.luckEnabled&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0){const buf=new Uint32Array(1);crypto.getRandomValues(buf);rolls[i]=buf[0]%20+1;}}const die=value<=0?Math.min(...rolls):Math.max(...rolls);const ageCost=d20xAgeTestCost(key);logResult(label,(value<=0?num+'d20 (pior)':num+'d20 (melhor)')+(bonus?' + '+bonus:''),'['+rolls.join(', ')+'] → '+die+(ageCost?' · −'+ageCost+' PV':''),die+bonus,{values:rolls,faces:20,chosen:die,inline:true});}
 function applyClass(){const m=maxValues();state.pvCurrent=Math.min(Math.max(0,int(state.pvCurrent)),m.pv);state.peCurrent=Math.min(Math.max(0,int(state.peCurrent)),m.pe);state.sanCurrent=Math.min(Math.max(0,int(state.sanCurrent)),m.san);renderStats();save();}
 function bind(){
- $('d20xSanLossApply')?.addEventListener('click',()=>{
-  const input=$('d20xSanLossValue'),value=Number(input.value);
-  if(!input.value.trim()||!Number.isSafeInteger(value)||value<0){toast('Informe uma perda permanente válida (0 ou mais).');return;}
-  if(!state.ritualToolkit||typeof state.ritualToolkit!=='object')state.ritualToolkit={};
-  state.ritualToolkit.permanentSanLoss=value;renderStats();save();$('d20xSanLossDetails').open=false;toast('Perdas permanentes de SAN atualizadas.');
- });
+ // Delegação: permanece válida caso a interface da ficha seja recriada.
+ document.addEventListener('click',event=>{
+  const button=event.target.closest?.('#d20xSanLossReset,#d20xSanLossApply');
+  if(!button)return;
+  event.preventDefault();event.stopPropagation();
+  if(button.id==='d20xSanLossReset'){nexApplySanLoss(0);return;}
+  const input=$('d20xSanLossValue');
+  if(!input||!input.value.trim()){toast('Informe uma perda permanente válida (0 ou mais).');return;}
+  nexApplySanLoss(Number(input.value));
+ },true);
  for(const n of LEVELS){let opt=document.createElement('option');opt.value=n;opt.textContent=n+'%';$('nex').append(opt);}
  document.addEventListener('input',e=>{const el=e.target;if(el.matches('[data-field]')){const k=el.dataset.field;state[k]=k==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(k==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}renderStats();save();}if(el.matches('[data-attr]')){state.attributes[el.dataset.attr]=clamp(int(el.value),0,9);el.classList.toggle("nex-digit-12",[1,2].includes(state.attributes[el.dataset.attr]));const d=document.querySelector('[data-attr-display="'+el.dataset.attr+'"]');if(d)d.textContent=state.attributes[el.dataset.attr];renderStats();save();}if(el.matches('[data-attack-field]')){const a=state.attacks.find(x=>String(x.id)===el.closest('[data-attack-id]').dataset.attackId);if(a){a[el.dataset.attackField]=el.value;if(el.dataset.attackField==='secondary'){const button=el.closest('[data-attack-id]')?.querySelector('[data-roll-secondary]');if(button)button.hidden=!String(el.value||'').trim();}save();}}if(el.matches('[data-item-field]')){const i=state.items.find(x=>String(x.id)===el.closest('[data-item-id]').dataset.itemId);if(i){i[el.dataset.itemField]=el.type==='number'?int(el.value):el.value;save();}}});
  document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-field]')){state[el.dataset.field]=el.dataset.field==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(el.dataset.field==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}if(el.dataset.field==='origin'){const advanced=nex55AdvancedOrigins().find(o=>o.name===state.origin);if(advanced&&advanced.skills.length===2){nex55ApplyOriginToData(state,advanced);renderSkills();}}renderStats();if(el.dataset.field==='origin')renderAttacks();if(el.dataset.field==='class'||el.dataset.field==='nex'||el.dataset.field==='origin')applyClass();save();}if(el.matches('[data-skill]')){state.skills[el.dataset.skill].training=int(el.value);save();}});
