@@ -3570,6 +3570,38 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 
 'use strict';
 function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Apavorado','Asfixiado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Esmorecido','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Petrificado','Sangrando','Surdo','Surpreendido','Vulnerável'];}
+function d20xLamina(n){return state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Lâmina Paranormal'&&nexTrailIs('Ocultista','Lâmina Paranormal',n);}
+function laminaWeapons(){return (state.items||[]).filter(i=>i.category==='Arma'&&i.equipped&&Number(i.quantity??1)>0);}
+function laminaMarkRitual(d,flags=[]){if(d20xLamina(65)&&/padr[aã]o/i.test(String(d?.execution||''))&&!flags.includes('lamina')&&!flags.includes('acelerar')){const R=state.nexAutoRoundUses||(state.nexAutoRoundUses={});R.laminaReady=true;}}
+function laminaControls(name){
+ const S=state.nexAutoSceneUses||{},R=state.nexAutoRoundUses||{},lim=Number(maxValues().peLimit)||0,gained=Number(S.b100Gladiador)||0;
+ const btn=(key,label,off=false)=>'<button type="button" class="btn sm nex-activation-red" data-lamina="'+key+'" '+(off?'disabled':'')+' style="flex:1;min-width:0">'+label+'</button>';
+ const reset=(key,label)=>'<button type="button" data-lamina="'+key+'" title="'+label+'" aria-label="'+label+'" class="btn sm" style="color:#ed5461">↻</button>';
+ let content='';
+ if(name==='Lâmina Maldita'){const known=(state.rituals||[]).some(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1);const active=laminaWeapons().find(i=>String(i.id)===S.laminaMalditaItem);content=btn('curse',known?'Conjurar Amaldiçoar Arma':'Escolher elemento · Amaldiçoar Arma')+(active?'<small>Arma: '+escapeHtml(active.name)+' · Ocultismo'+(S.laminaBuff?' · +'+escapeHtml(S.laminaBuff.dice)+' '+escapeHtml(S.laminaBuff.element):'')+'</small>'+btn('end','Encerrar efeito'):'');}
+ if(name==='Gladiador Paranormal'&&d20xLamina(40))content='<div style="display:flex;align-items:center;justify-content:space-between;color:#ed5461;font-size:12px">PE obtidos na cena: '+gained+'/'+lim+'<button type="button" data-nex-auto-new-scene class="btn sm" title="Nova cena" aria-label="Nova cena" style="color:#ed5461">↻</button>'+'</div>'+btn('hit','Registrar acerto · +2 PE',gained>=lim);
+ if(name==='Conjuração Marcial'&&d20xLamina(65))content='<div style="display:flex;align-items:center;justify-content:space-between;color:#ed5461;font-size:12px">Usos por rodada: '+(R.laminaUsed?1:0)+'/1'+reset('round','Nova rodada')+'</div><select aria-label="Arma corpo a corpo" style="width:100%;min-width:0"><option value="">Selecione a arma</option>'+nexGuerreiroItems().map(i=>'<option value="'+escapeHtml(String(i.id))+'">'+escapeHtml(i.name)+'</option>').join('')+'</select>'+btn('marcial','Realizar ataque · 2 PE',!R.laminaReady||R.laminaUsed||!nexGuerreiroItems().length)+'<small>'+(R.laminaUsed?'Usada nesta rodada.':R.laminaReady?'Ataque livre disponível.':'Conjure um ritual de ação padrão.')+'</small>';
+ if(name==='Lâmina do Medo'&&d20xLamina(99))content=btn('fear','Conjurar Lâmina do Medo · 10 PE');
+ return '<div data-lamina-panel style="display:grid;gap:7px;margin:10px 0">'+content+'</div>';
+}
+function laminaRefresh(){save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.intuRedraw?.();}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-lamina]');if(!b||!d20xLamina(10))return;
+ const key=b.dataset.lamina,S=state.nexAutoSceneUses||(state.nexAutoSceneUses={}),R=state.nexAutoRoundUses||(state.nexAutoRoundUses={});
+ if(key==='curse')return window.NEX_RITUAL_TOOLS?.laminaOpen();
+ if(key==='fear'&&d20xLamina(99))return window.NEX_RITUAL_TOOLS?.laminaFear();
+ if(key==='end'){delete S.laminaMalditaItem;delete S.laminaBuff;}
+ else if(key==='hit'&&d20xLamina(40)){const gain=Math.min(2,Math.max(0,Number(maxValues().peLimit)-(Number(S.b100Gladiador)||0)));if(!gain)return;nexAbilityTempGrant('pe',gain,true);S.b100Gladiador=(Number(S.b100Gladiador)||0)+gain;}
+ else if(key==='round'&&d20xLamina(65)){delete R.laminaReady;delete R.laminaUsed;}
+ else if(key==='marcial'&&d20xLamina(65)){
+  if(!R.laminaReady||R.laminaUsed)return;
+  if((Number(state.peCurrent)||0)+(Number(state.temporaryResources?.pe)||0)<2)return toast('PE insuficientes.');
+  const id=b.closest('[data-lamina-panel]').querySelector('select').value;
+  if(!nexGuerreiroRollItem(id,0))return;
+  window.NEX_TEMP_RESOURCE_CHANGE('pe',-2);R.laminaUsed=true;state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),laminaUsed:true,laminaReady:false};
+ }else return;
+ laminaRefresh();
+});
 function d20xIntuitivo(n){return state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Intuitivo'&&nexTrailIs('Ocultista','Intuitivo',n);}
 function intuLimit(){const base=Number(maxValues().peLimit),pre=nexB150Attribute('pre');return 'Conjuração · '+(base+pre)+' PE por turno ('+base+' + '+pre+' PRE)';}
 function intuDamage(n,roll,dt){return dt>0&&roll>=dt?0:Math.max(0,n-10);}
@@ -3822,7 +3854,7 @@ function nexB100WeaponEffects(item,d){
  if(intuitive)margin+=2;
  const extraDice=(improvised?1:0)+(melee&&nexHasSheetPower('Golpe Pesado')?1:0)+(favorite&&nexTrailIs('Combatente','Aniquilador',99)?1:0);
  const flatDamage=(unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?10:5):0)+(item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?nexB150Attribute('pre'):0)+(firearm&&nexHasSheetPower('Balística Avançada')?2:0)+(!firearm&&tactical&&(melee||ranged)&&nexHasSheetPower('Ninja Urbano')?2:0)+(ranged&&nexHasSheetPower('Tiro Certeiro')?Math.max(0,Number(state.attributes?.agi)||0):0)+(firearm&&nexTrailIs('Combatente','Incursor',10)?Number(skill.training||0)+Number(skill.other||0)+nexOfficialGrantedSkillBonus('Tática',skill.training)+nexOfficialSkillBonus('Tática')-nexSkillRowsTotal(d20xCustomInterludeSkillRows('Tática')):0);
- return {margin,multiplier,extraDice,flatDamage,attackBonus:unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?4:2):0,intuitive,skillOverride:nexTrailIs('Ocultista','Lâmina Paranormal',10)&&S.laminaMalditaItem===String(item.id)?'Ocultismo':item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?'Artes':'',penalty:(nexHasSheetPower('Combate Defensivo')&&R.b100Defensive?1:0)+nexB189PairPenalty(),unarmedDice:unarmed&&nexHasSheetPower('Artista Marcial')?(nex>=70?'1d10':nex>=35?'1d8':'1d6'):'',maxCritical:firearm&&nexTrailIs('Especialista','Atirador de Elite',99),sneakDice:sneak?(nex>=99?4:nex>=65?3:nex>=40?2:1)*(S.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0,ignoreRD:(selected?.perfurantes?selected.perfurantes*5:0)+(intuitiveEnhanced?10:0),wide:selected?.amplo||0,aimed:Boolean(aimed),favoriteChoice:Boolean(selected),sneak:Boolean(sneak),melee};
+ return {margin,multiplier,extraDice,flatDamage,attackBonus:unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?4:2):0,intuitive,laminaBuff:d20xLamina(10)&&S.laminaMalditaItem===String(item.id)?S.laminaBuff:null,skillOverride:nexTrailIs('Ocultista','Lâmina Paranormal',10)&&S.laminaMalditaItem===String(item.id)?'Ocultismo':item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?'Artes':'',penalty:(nexHasSheetPower('Combate Defensivo')&&R.b100Defensive?1:0)+nexB189PairPenalty(),unarmedDice:unarmed&&nexHasSheetPower('Artista Marcial')?(nex>=70?'1d10':nex>=35?'1d8':'1d6'):'',maxCritical:firearm&&nexTrailIs('Especialista','Atirador de Elite',99),sneakDice:sneak?(nex>=99?4:nex>=65?3:nex>=40?2:1)*(S.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0,ignoreRD:(selected?.perfurantes?selected.perfurantes*5:0)+(intuitiveEnhanced?10:0),wide:selected?.amplo||0,aimed:Boolean(aimed),favoriteChoice:Boolean(selected),sneak:Boolean(sneak),melee};
 }
 window.NEX_B100_WEAPON=nexB100WeaponEffects;
 // Efeitos numéricos de avatares sobrenaturais do RPG, sem alterar os campos-base.
@@ -7296,6 +7328,7 @@ function abilityRecords(){
  });
  window.intuRedraw=drawAbilities;
  function nexOfficialAbilityControls(a){
+ if(!a.homebrew&&/^Trilha: Lâmina Paranormal/.test(a.source)&&d20xLamina(10))return laminaControls(a.name);
  if(!a.homebrew&&/^Trilha: Intuitivo/.test(a.source)&&d20xIntuitivo(10))return intuControls(a.name);
    if(!a.homebrew&&/^Trilha: Graduado/.test(a.source)&&grad(10))return '<div class="nex-auto-effect d20x-conduit-controls">'+gradControls(a)+'</div>';
    if(a.ageDrawback){
@@ -9871,9 +9904,9 @@ const PARANORMAL=[
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
-<script src="d20x-rituais-ficha.js?v=intuitivo17"></script>
+<script src="d20x-rituais-ficha.js?v=lamina21"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=medo20"></script>
+<script src="d20x-ritual-tools.js?v=lamina21"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
@@ -9906,7 +9939,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261210accessory3"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=20261212itemforms"></script>
+<script src="d20x-item-editor.js?v=lamina21"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">

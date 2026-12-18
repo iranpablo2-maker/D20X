@@ -333,6 +333,7 @@ style.textContent+=`
 #nexTkCastDialog.tk-conduit-simple .tk-conduit-effect{padding:9px 10px;background:#111;border:1px solid #484048;border-radius:5px;color:#eee;font-size:12px;line-height:1.5}
 `;
 style.textContent+="\n#nexTkCastDialog[data-intu-result=\"1\"]{width:min(440px,calc(100vw - 24px))}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hit{background:#121214;border:1px solid #39393e;border-radius:6px;padding:10px 6px;text-align:center;min-width:0}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-roll{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px;margin:6px 0 0;padding:0;max-height:none;overflow:visible}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die,#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die.is-solid{width:100%;height:auto;max-width:36px;aspect-ratio:1;flex:none}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice .d20x-graphic-die svg{width:100%;height:100%}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice-fallback{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:8px}\n#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-dice-fallback span{border:1px solid #666873;border-radius:4px;padding:3px 0;color:#fff;background:#222328;font-weight:700}\n@media(max-width:375px){#nexTkCastDialog[data-intu-result=\"1\"] .tk-intu-hits{grid-template-columns:1fr}}\n";
+style.textContent+='\n#nexTkCastDialog .tk-lamina-dice .d20x-graphic-roll{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px;max-height:none;overflow:visible;margin:4px 0;padding:0}#nexTkCastDialog .tk-lamina-dice .d20x-graphic-die{width:100%;height:auto;max-width:40px;aspect-ratio:1}';
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -405,7 +406,7 @@ function fullCastCard(r,book=false){
    const config=effectSettings(r,version);
    const isDamage=['Dano','Dano + Cura'].includes(config.type);
    const isHeal=config.type==='Cura';
-   const formula=!optionAvailable?'':config.buffDice?'+'+config.buffDice+' bônus':isDamage?(config.damageDice||'VARIÁVEL'):isHeal?(config.healDice||'CURA'):'EFEITO';
+   const formula=!optionAvailable?'':window.d20xLamina?.(99)&&laminaIs(r,'lamina do medo')?'10d8 / 0 PV':config.buffDice?'+'+config.buffDice+' bônus':isDamage?(config.damageDice||'VARIÁVEL'):isHeal?(config.healDice||'CURA'):'EFEITO';
    const effectDetails=(config.buffDice?'Bônus de dano: +'+config.buffDice+' do elemento '+r.element+'. Aplica-se nos ataques enquanto o efeito durar.\n':'')+String(config.buffText||d.note||d.description||'Efeito não cadastrado.').trim();
    const shortEffect=effectDetails.length>190?effectDetails.slice(0,187)+'…':effectDetails;
    const required=version==='Discente'?Number(d.discenteCircle)||requirement(d.discente):version==='Verdadeiro'?Number(d.verdadeiroCircle)||requirement(d.verdadeiro):0;
@@ -490,6 +491,65 @@ function drawGrimoire(){
    '<button type="button" class="tk-button" data-tk-learn="'+esc(signature(r))+'" '+(blocked?'disabled':'')+'>'+(blocked?'Círculo indisponível':'Adicionar à ficha')+'</button>')+'</div></article>';
  }).join(''):'<p class="tk-sub">Nenhum ritual encontrado.</p>';
 }
+function laminaIs(r,name){return norm(r?.name)===name&&Number(r.circle)===(name==='lamina do medo'?4:1);}
+function laminaOptions(){
+ const known=learned().filter(r=>laminaIs(r,'amaldicoar arma')&&r.source!=='Homebrew');
+ return known.length?known:catalog().filter(r=>laminaIs(r,'amaldicoar arma')&&r.source==='Livro básico');
+}
+function laminaOpen(rid='',version='Normal'){
+ if(!window.d20xLamina?.(10)||modal.open)return;
+ const opts=laminaOptions(),weapons=laminaWeapons();
+ if(!opts.length)return toast('Amaldiçoar Arma indisponível.');
+ const item=opts.find(x=>String(x.id??x.key)===String(rid))||opts[0];
+ modal.classList.remove('nex-tk-result-compact');modal.classList.add('tk-conduit-simple');modal.dataset.laminaDialog='1';
+ modal.innerHTML='<div class="tk-conduit-head"><h3>Lâmina Maldita</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div><div style="display:grid;gap:10px">'+
+ '<label>Elemento<select id="tkLaminaElement">'+opts.map(x=>'<option value="'+esc(x.id??x.key)+'">'+esc(x.element)+'</option>').join('')+'</select></label>'+
+ '<label>Arma equipada<select id="tkLaminaWeapon"><option value="">Selecione a arma</option>'+weapons.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></label>'+
+ '<label>Versão<select id="tkLaminaVersion"></select></label><label id="tkLaminaMovementLine" style="display:flex;flex-direction:row;align-items:center"><input type="checkbox" id="tkLaminaMovement">Ação de movimento · +1 PE</label>'+
+ '<button type="button" data-tk-lamina-learn style="background:#a92837;color:#fff;width:100%">Aprender ritual</button><div id="tkLaminaPreview" style="padding:10px;border:1px solid #444;border-radius:5px"></div><button type="button" data-tk-lamina-confirm style="background:#a92837;color:#fff;width:100%"></button></div>';
+ modal.querySelector('#tkLaminaElement').value=String(item.id??item.key);
+ laminaPreview(version);modal.showModal();
+}
+function laminaPreview(requested){
+ const opts=laminaOptions(),r=opts.find(x=>String(x.id??x.key)===modal.querySelector('#tkLaminaElement')?.value);if(!r)return;
+ const d=info(r),v=modal.querySelector('#tkLaminaVersion'),versions=['Normal',...['Discente','Verdadeiro'].filter(x=>{const text=x==='Discente'?d.discente:d.verdadeiro;return hasEnhance(text)&&enhancePrice(text)!==null&&Math.max(requirement(text),Number(x==='Discente'?d.discenteCircle:d.verdadeiroCircle)||0)<=permittedCircle();})];
+ modal.querySelector('[data-tk-lamina-learn]').hidden=!!r.id;
+ const selected=requested||v.value;v.innerHTML=versions.map(x=>'<option>'+esc(x)+'</option>').join('');v.value=versions.includes(selected)?selected:'Normal';
+ const movement=modal.querySelector('#tkLaminaMovement'),already=!!r.id&&!r.laminaGranted;
+ modal.querySelector('#tkLaminaMovementLine').hidden=!already;if(!already)movement.checked=false;
+ const cost=finalPrice(r,v.value,movement.checked?1:0),formula=({Normal:'1d6',Discente:'2d6',Verdadeiro:'4d6'})[v.value];
+ const btn=modal.querySelector('[data-tk-lamina-confirm]');btn.textContent='Conjurar · '+cost+' PE';btn.disabled=cost>pe()||!modal.querySelector('#tkLaminaWeapon').value;
+ modal.querySelector('#tkLaminaPreview').textContent='Dano adicional: +'+formula+' de '+r.element+' · Ataque com Ocultismo.';
+}
+function laminaConfirm(){
+ if(!window.d20xLamina?.(10)||!modal.open||modal.dataset.laminaDialog!=='1')return;
+ const r=laminaOptions().find(x=>String(x.id??x.key)===modal.querySelector('#tkLaminaElement').value),weapon=laminaWeapons().find(x=>String(x.id)===modal.querySelector('#tkLaminaWeapon').value);
+ const version=modal.querySelector('#tkLaminaVersion').value,movement=!!r?.id&&!r.laminaGranted&&modal.querySelector('#tkLaminaMovement').checked;
+ if(!r||!weapon||!['Normal','Discente','Verdadeiro'].includes(version))return;
+ const d=info(r),enhance=version==='Discente'?d.discente:version==='Verdadeiro'?d.verdadeiro:'';
+ if(version!=='Normal'&&(!hasEnhance(enhance)||enhancePrice(enhance)===null||Math.max(requirement(enhance),Number(version==='Discente'?d.discenteCircle:d.verdadeiroCircle)||0)>permittedCircle()))return toast('Versão indisponível.');
+ const cost=finalPrice(r,version,movement?1:0);
+ if(cost>pe())return toast('PE insuficientes.');
+ if(!r.id){if(!window.NEX_LAMINA_LEARN?.(r.element))return toast('Não foi possível aprender o ritual.');}
+ if(!spendCastPE(cost))return;
+ const check=occultismRoll(cost,0),sanity=applyCastSanity(r.element,version,cost,check),formula=({Normal:'1d6',Discente:'2d6',Verdadeiro:'4d6'})[version];
+ const S=state.nexAutoSceneUses||(state.nexAutoSceneUses={});S.laminaMalditaItem=String(weapon.id);S.laminaBuff={dice:formula,element:r.element};
+ kit().turnSpent+=cost;laminaMarkRitual({execution:'padrão'},movement?['lamina']:[]);
+ addHistory('Conjuração',{name:r.name,version,cost,to:check,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,note:'Arma: '+weapon.name+' · '+formula+' '+r.element});
+ update();laminaRefresh();
+ modal.dataset.laminaDialog='result';modal.innerHTML='<div class="tk-conduit-head"><h3>Amaldiçoar Arma</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div><div style="display:grid;gap:10px"><strong>'+esc(weapon.name)+'</strong><div>+ '+formula+' de '+esc(r.element)+' · Ocultismo</div><div>Ocultismo: '+check.total+' / DT '+check.dt+' · '+(check.passed?'Sucesso':'Falha')+'</div>'+ritualVisual('',check.rolls,20,check.chosen)+'<small>−'+cost+' PE'+(sanity.lost?' · −'+sanity.lost+' SAN':'')+(sanity.permanent?' · −'+sanity.permanent+' SAN máxima':'')+'</small></div>';
+}
+function laminaFear(){
+ if(!window.d20xLamina?.(99)||modal.open)return;
+ const r=learned().find(x=>laminaIs(x,'lamina do medo'));if(!r)return toast('Ritual indisponível.');
+ const cost=10;if(!spendCastPE(cost))return toast('PE insuficientes.');
+ kit().turnSpent+=cost;const sanity=applyCastSanity('Medo','Normal',cost,null),rolls=Array.from({length:10},()=>die(8)),total=rolls.reduce((a,b)=>a+b,0),dt=targetRitualDT(r);
+ laminaMarkRitual({execution:'padrão'});addHistory('Conjuração',{name:r.name,cost,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:dt,note:'Sucesso: '+total+' dano de Medo; falha: 0 PV',effect:{damage:{rolls,total,expression:'10d8',faces:8}}});
+ update();laminaRefresh();
+ modal.classList.remove('nex-tk-result-compact');modal.classList.add('tk-conduit-simple');modal.dataset.laminaDialog='result';
+ modal.innerHTML='<div class="tk-conduit-head"><h3>Lâmina do Medo</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">×</button></div><div style="display:grid;gap:10px"><strong style="text-align:center">Fortitude · DT '+dt+'</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="text-align:center;padding:9px;background:#30191c;border-radius:5px">Falha<strong style="display:block;font-size:26px">0 PV</strong>Morrendo</div><div style="text-align:center;padding:9px;background:#121214;border-radius:5px">Sucesso<strong style="display:block;font-size:26px">'+total+'</strong>Dano de Medo</div></div><div class="tk-lamina-dice">10d8'+(typeof d20xGraphicRollDice==='function'?d20xGraphicRollDice(rolls,null,8):rolls.join(' + '))+'</div><div>Sucesso: apavorado por 1 rodada. Dano ignora resistências.</div><small>−10 PE · −'+sanity.lost+' SAN · −'+sanity.permanent+' SAN máxima</small></div>';
+ modal.showModal();
+}
 function intuFear(action){
  if(!window.d20xIntuitivo?.(99))return;
  const k=kit(),r=learned().find(x=>x.name==='Presença do Medo'&&x.element==='Medo');
@@ -526,6 +586,11 @@ function intuFear(action){
 }
 function intuCast(id){return window.d20xIntuitivo?.(99)&&learned().some(x=>String(x.id)===String(id)&&x.name==='Presença do Medo'&&x.element==='Medo');}
 function quickDamageRoll(rid,version='Normal',directGrad=false){
+ if(window.d20xLamina?.(10)){
+  const blade=learned().find(x=>String(x.id)===String(rid));
+  if(laminaIs(blade,'amaldicoar arma'))return laminaOpen(rid,version);
+  if(window.d20xLamina(99)&&laminaIs(blade,'lamina do medo'))return laminaFear();
+ }
  if(intuCast(rid))return intuFear('cast');
  if(flageloUnlocked(99)&&isFlageloFear(learned().find(x=>String(x.id)===String(rid))))return openConduit('medo',rid,version);
  if(conduitUnlocked(99)&&isConduitFear(learned().find(x=>String(x.id)===String(rid)))){openConduit('canalizar',rid);return;}
@@ -558,6 +623,7 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  spendCastPE(cost);
  if(gradCasting===String(r.id)){state.graduado.ready=null;gradCasting=null;}
  kit().turnSpent+=cost;
+ if(window.d20xLamina?.(65))laminaMarkRitual(d);
  addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version,cost,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r)});
  update();
  castingId='';
@@ -658,6 +724,11 @@ function castPowerOptions(r,d){
  return {cost,flags,notes,barrier,macula};
 }
 function openCast(rid,requestedVersion='Normal',conduitMode=''){
+ if(window.d20xLamina?.(10)){
+  const blade=learned().find(x=>String(x.id)===String(rid));
+  if(laminaIs(blade,'amaldicoar arma'))return laminaOpen(rid,requestedVersion);
+  if(window.d20xLamina(99)&&laminaIs(blade,'lamina do medo'))return laminaFear();
+ }
  if(intuCast(rid))return intuFear('cast');
  if(conduitMode)return openConduit(conduitMode,rid,requestedVersion);
  modal.classList.remove('tk-conduit-simple');
@@ -866,6 +937,7 @@ function confirmCast(){
  if(mode==='book'||gradCasting===String(r.id)){state.graduado.ready=null;gradCasting=null;}
  kit().turnSpent+=split.paidPE;
  if(!mode)kit().effectConfigs[signature(r)+'|'+v]=fields;
+ if(window.d20xLamina?.(65))laminaMarkRitual(d,powerOptions.flags);
  addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version:v,cost:split.paidPE,pvCost:split.paidPV,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r),note:powerOptions?.notes.join(' · ')||''});
  if(active){
   kit().active.unshift({id:id(),ritualId:String(r.id),name:r.name,version:v,duration:d.duration||'',upkeep,rounds:0,at:new Date().toISOString()});
@@ -975,6 +1047,8 @@ host.addEventListener('submit',e=>{
  update();toast('Combinação salva nesta ficha.');
 });
 modal.addEventListener('click',e=>{
+ if(e.target.closest('[data-tk-lamina-learn]')){if(!window.d20xLamina?.(10)||modal.dataset.laminaDialog!=='1')return;const r=laminaOptions().find(x=>String(x.id??x.key)===modal.querySelector('#tkLaminaElement').value);if(r&&!r.id&&window.NEX_LAMINA_LEARN?.(r.element)){modal.close();laminaRefresh();toast('Amaldiçoar Arma aprendido.');}return;}
+ if(e.target.closest('[data-tk-lamina-confirm]'))return laminaConfirm();
  const pick=e.target.closest('[data-tk-conduit-pick]');if(pick){const rid=modal.querySelector('#tkConduitPick')?.value;if(rid)openCast(rid,'Normal',pick.dataset.tkConduitPick);return;}
  const reset=e.target.closest('[data-tk-conduit-reset]');if(reset){if(!conduitUnlocked(40))return;delete (state.nexAutoRoundUses||{}).acelerarRitual;save();const field=modal.querySelector('#tkAcelerar'),btn=modal.querySelector('[data-tk-conduit-accelerate]');if(field&&btn){field.disabled=false;field.checked=false;btn.disabled=false;btn.setAttribute('aria-pressed','false');reset.parentElement.querySelector('span').textContent='Usos por rodada: 0/1';}if(typeof renderStats==='function')renderStats();preview();return;}
  const accel=e.target.closest('[data-tk-conduit-accelerate]');if(accel){const field=modal.querySelector('#tkAcelerar');if(field&&!field.disabled){field.checked=!field.checked;accel.setAttribute('aria-pressed',String(field.checked));accel.textContent=field.checked?'Acelerar ritual · 4 PE ✓':'Acelerar ritual · 4 PE';preview();}return;}
@@ -983,10 +1057,11 @@ modal.addEventListener('click',e=>{
  if(e.target.closest('[data-tk-modal-close]')){if(typeof modal.close==='function')modal.close();else modal.open=false;castingId='';}
 });
 modal.addEventListener('input',e=>{if(['tkCastExtra','tkTOBonus','tkDamageDice','tkHealDice','tkBuffText','tkCatalisador','tkBarreira','tkCatalisadoresNota','tkConduitTarget','tkFlageloConvert'].includes(e.target.id))preview();});
-modal.addEventListener('change',e=>{if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
+modal.addEventListener('change',e=>{if(modal.dataset.laminaDialog==='1'&&['tkLaminaElement','tkLaminaWeapon','tkLaminaVersion','tkLaminaMovement'].includes(e.target.id)){laminaPreview();return;}if(e.target.id==='tkConduitPick'&&modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,e.target.value);return;}if(e.target.id==='tkCastVersion'){if(modal.classList.contains('tk-conduit-simple')){openConduit(modal.querySelector('#tkCastForm')?.dataset.conduitMode,castingId,e.target.value);return;}syncEffectFields(true);preview();}if(['tkEffectType','tkHealHalf'].includes(e.target.id)){syncEffectFields(false);preview();}if(['tkAmpliar','tkAcelerar','tkCamuflar','tkParareligiosidade','tkGraoMestre','tkCatalisadores','tkMacula','tkLamina','tkAvatarReaction','tkConduitRitual'].includes(e.target.id))preview();});
 modal.addEventListener('close',()=>{
  if(modal.open)return;
  gradCasting=null;
+ if(modal.dataset.laminaDialog){delete modal.dataset.laminaDialog;modal.classList.remove('tk-conduit-simple');modal.innerHTML='';}
  if(modal.dataset.intuResult){
   delete modal.dataset.intuResult;
   modal.classList.remove('tk-conduit-simple');
@@ -996,7 +1071,7 @@ modal.addEventListener('close',()=>{
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
 nex12RenderRitualList=function(...args){const result=previous.apply(this,args);if(!state.d20xTestSheet)top();return result;};
-window.NEX_RITUAL_TOOLS={intuFear,refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
+window.NEX_RITUAL_TOOLS={laminaOpen,laminaFear,intuFear,refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
  if(!window.D20XGrad?.active(99)||modal.open)return;
  const r=learned().find(x=>x.name==='Conhecendo o Medo'&&x.element==='Medo');
  if(!r)return toast('Ritual indisponível.');

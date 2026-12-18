@@ -268,6 +268,19 @@ function syncConduitRitual(){
  state.rituals.push({id:'nr-conduit-'+Date.now().toString(36),name:t.name,circle:4,element:'Medo',extra:0,note:t.description||'',catalogKey:t.key,source:t.source,execution:t.execution||'',range:t.range||'',target:t.target||'',duration:t.duration||'',resistance:t.resistance||'',discente:t.discente||'',verdadeiro:t.verdadeiro||'',ritualType:t.ritualType||'',conduitGranted:true});
  save();
 }
+function laminaGrant(t){if(!t)return false;state.rituals.push({id:'nr-lamina-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:t.name,circle:t.circle,element:t.element,extra:0,note:t.description||'',catalogKey:t.key,source:t.source,execution:t.execution||'',range:t.range||'',target:t.target||'',duration:t.duration||'',resistance:t.resistance||'',discente:t.discente||'',verdadeiro:t.verdadeiro||'',ritualType:t.ritualType||'',laminaGranted:true});save();return true;}
+window.NEX_LAMINA_LEARN=element=>{
+ if(!window.d20xLamina?.(10)||!Array.isArray(state.rituals))return false;
+ if(state.rituals.some(r=>r.name==='Amaldiçoar Arma'&&Number(r.circle)===1))return false;
+ return laminaGrant(catalogue().find(r=>r.name==='Amaldiçoar Arma'&&r.element===element&&Number(r.circle)===1&&r.source==='Livro básico'));
+};
+function syncLaminaRitual(){
+ if(!Array.isArray(state.rituals))return;
+ const active=window.d20xLamina?.(10),fear=window.d20xLamina?.(99),remaining=state.rituals.filter(r=>!r.laminaGranted||(active&&r.name==='Amaldiçoar Arma')||(fear&&r.name==='Lâmina do Medo'));
+ if(remaining.length!==state.rituals.length){state.rituals=remaining;save();}
+ if(!active){const S=state.nexAutoSceneUses,R=state.nexAutoRoundUses;if(S&&(S.laminaMalditaItem||S.laminaBuff)){delete S.laminaMalditaItem;delete S.laminaBuff;save();}if(R&&(R.laminaReady||R.laminaUsed)){delete R.laminaReady;delete R.laminaUsed;save();}}
+ if(fear&&!state.rituals.some(r=>r.name==='Lâmina do Medo'&&r.element==='Medo'&&Number(r.circle)===4))laminaGrant(catalogue().find(r=>r.name==='Lâmina do Medo'&&r.element==='Medo'&&Number(r.circle)===4));
+}
 function syncIntuRitual(){
  const eligible=window.d20xIntuitivo?.(99);
  if(!Array.isArray(state.rituals))return;
@@ -374,7 +387,7 @@ let bookEditor=null;
 window.gradNewRitual=cfg=>{openEditor();bookEditor=cfg;$('nexRitualCircle').value=String(cfg.circles[0]);$('nexRitualDialogTitle').textContent='Novo ritual no grimório';};
 dialog.addEventListener('close',()=>{if(!dialog.open)bookEditor=null;});
 function render(){
- syncConduitRitual();syncFlageloRitual();syncIntuRitual();window.D20XGrad?.sync();window.D20XGrad?.section();
+ syncConduitRitual();syncFlageloRitual();syncIntuRitual();syncLaminaRitual();window.D20XGrad?.sync();window.D20XGrad?.section();
  // Sincroniza a ficha com Conjurar ao adicionar, editar ou remover um ritual.
  const refreshCasting=()=>window.NEX_RITUAL_TOOLS?.refresh?.();
  const can=typeof nex12CanShowRituals==='function'?nex12CanShowRituals():true;
@@ -453,6 +466,6 @@ window.NEX_LEARN_TRAIL_RITUAL=name=>{
  return state.rituals.length>before;
 };
 nex12RenderRitualList=render;
-document.addEventListener('change',e=>{if(e.target.matches('#n19TrailSelect,#trailSelect,[data-field="nex"],[data-field="class"]'))queueMicrotask(()=>{syncConduitRitual();syncFlageloRitual();syncIntuRitual();});});
+document.addEventListener('change',e=>{if(e.target.matches('#n19TrailSelect,#trailSelect,[data-field="nex"],[data-field="class"]'))queueMicrotask(()=>{syncConduitRitual();syncFlageloRitual();syncIntuRitual();syncLaminaRitual();});});
 render();
 })();
