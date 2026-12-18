@@ -3606,7 +3606,7 @@ document.addEventListener('click',e=>{
  const key=b.dataset.lamina,S=state.nexAutoSceneUses||(state.nexAutoSceneUses={}),R=state.nexAutoRoundUses||(state.nexAutoRoundUses={});
  if(key==='curse')return window.NEX_RITUAL_TOOLS?.laminaOpen();
  if(key==='fear'&&d20xLamina(99))return window.NEX_RITUAL_TOOLS?.laminaFear();
- if(key==='end'){delete S.laminaMalditaItem;delete S.laminaBuff;}
+ if(key==='end'){if(window.NEX_RITUAL_TOOLS?.endLaminaEffect)return window.NEX_RITUAL_TOOLS.endLaminaEffect();delete S.laminaMalditaItem;delete S.laminaBuff;}
  else if(key==='hit'&&d20xLamina(40)){const gain=Math.min(2,Math.max(0,Number(maxValues().peLimit)-(Number(S.b100Gladiador)||0)));if(!gain)return;nexAbilityTempGrant('pe',gain,true);S.b100Gladiador=(Number(S.b100Gladiador)||0)+gain;}
  else if(key==='round'&&d20xLamina(65)){delete R.laminaReady;delete R.laminaUsed;}
  else if(key==='marcial'&&d20xLamina(65)){
@@ -9924,7 +9924,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=lamina25"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=duration1"></script>
+<script src="d20x-ritual-tools.js?v=duration2"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
