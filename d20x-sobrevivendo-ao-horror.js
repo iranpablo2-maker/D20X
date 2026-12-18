@@ -806,7 +806,7 @@ window.NEX_SAH={
         ],
         [
           "Poder da Fé",
-          "NEX 40% — Religião passa a veterano, ou recebe +1d20 se já veterano. Após falhar em resistência, 2 PE permitem repetir usando Religião; aceite o novo resultado."
+          "NEX 40% — Religião passa a veterano, ou recebe +1d20 se já veterano. Role Fortitude, Reflexos ou Vontade e compare o resultado com a DT informada pelo mestre. Se o resultado for menor que a DT, gaste 2 PE para repetir usando Religião e aceite o novo resultado. A ficha registra a última resistência; você verifica se houve falha."
         ],
         [
           "Parareligiosidade",
