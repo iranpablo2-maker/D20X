@@ -20,6 +20,8 @@ let view='conjurar',query='',element='',circle='',source='',typeFilter='Todos';
 let castingId='';
 let castCommitted=false;
 let exorcPrepared=null;
+let exorcReligionOwner=null;
+function exorcUseReligion(){return exorcReligionOwner===state&&castPowerAvailable('revelacaoMal');}
 const exorcLabels={ampliador:'Ampliador',range:'Ampliador · alcance',area:'Ampliador · área',dt:'Perturbador',damage:'Potencializador',duration:'Prolongador'};
 function kit(){
  if(!state.ritualToolkit||typeof state.ritualToolkit!=='object'||Array.isArray(state.ritualToolkit))state.ritualToolkit={};
@@ -342,6 +344,7 @@ style.textContent+='\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-controls 
 style.textContent+="\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell{background:#202022;border:1px solid #38383c;border-radius:6px;overflow:hidden}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell>.tk-dmg-card{background:transparent;border:0;border-radius:0}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-card>summary{gap:8px;padding:12px;min-width:0}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell summary strong{min-width:0;overflow-wrap:anywhere}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-toolbar .tk-lamina-movement{flex:1 1 150px;font-size:12px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-pick{width:auto!important;min-width:0!important;flex:0 0 auto!important;padding:6px 10px!important;min-height:30px!important;background:#a92837!important;border:1px solid #a92837!important;color:#fff!important;font-size:11px;white-space:nowrap}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-grid{padding:10px 12px;gap:6px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-version{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%!important;min-width:0!important;min-height:62px!important;padding:5px 3px!important;border:0!important;border-radius:4px;background:transparent!important;color:#fff;text-align:center;cursor:pointer;box-shadow:none;text-shadow:0 1px 4px #000}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-version:hover:not(:disabled){background:rgba(169,40,55,.16)!important;color:#fff}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-version:focus-visible{outline:2px solid #ef6b76;outline-offset:1px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-version:disabled{opacity:.45;cursor:not-allowed}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-label{margin:0;color:#c9c9ce;font-size:10px;letter-spacing:0}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-roll{min-height:22px;justify-content:center;gap:4px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-formula{font-size:15px;color:#fff}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-cost{font-size:12px;color:#ddd}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-hint{display:block;padding:0 12px 10px;font-size:11px;color:#bfbfc5;line-height:1.4}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active{display:flex;flex-direction:column;gap:8px;background:#19191c;border-top:1px solid #3e3e42;border-left:3px solid #a92837;padding:10px 12px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active>div{min-width:0}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;flex:1 1 130px;min-width:0}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;border-top:1px solid #3a3a40;padding-top:8px}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active-stats:not(.has-prepared){grid-template-columns:minmax(0,1fr)}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-stat{min-width:0;display:grid;gap:3px;align-content:start}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active .tk-lamina-stat strong{font-size:16px;line-height:1.3}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-stat strong span{font-size:12px;font-weight:500;color:#d4d4da}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding-top:7px;border-top:1px solid #333339}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active-meta small{line-height:1.3}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active-label{font-size:11px;font-weight:700;color:#ec6b78}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active strong{font-size:14px;color:#fff;overflow-wrap:anywhere}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-bonus{font-size:12px;color:#eee;line-height:1.4;overflow-wrap:anywhere}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-active small{font-size:11px;color:#c6c6cb;white-space:normal}\n:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-end{flex:0 0 auto!important;min-width:0!important;width:auto!important;min-height:30px!important;padding:6px 9px!important;margin-left:auto!important;border:1px solid #a92837!important;background:transparent!important;color:#ff8791!important;font-size:11px;white-space:nowrap;cursor:pointer}\n@media(max-width:360px){:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-grid{padding:8px;gap:4px}:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-version{padding:6px 2px!important}:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-label{font-size:9px}:is(#nexTkPanel,[data-lamina-inline]) .tk-lamina-shell .tk-dmg-formula{font-size:13px}}\n";
 style.textContent+=".tk-duration-active{border:1px solid #71313a;border-radius:5px;margin:7px 0 10px;background:rgba(169,40,55,.07)}.tk-duration-active>summary{padding:9px 11px;color:#ed6b78;font-size:12px;font-weight:700;cursor:pointer}.tk-duration-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-top:1px solid #71313a}.tk-duration-row strong,.tk-duration-row small{display:block;font-size:12px}.tk-duration-row small{color:var(--muted,#aaa);margin-top:4px}.tk-duration-row button{flex-shrink:0;color:#ed6b78;border:1px solid #a92837;background:transparent;font-size:11px}";
 style.textContent+="#nexTkCastDialog .tk-exorc-panel{grid-column:1/-1;display:flex!important;flex-direction:column;gap:7px;padding:0!important;margin:2px 0 4px;background:transparent;border:0;min-width:0}\n#nexTkCastDialog .tk-exorc-panel>strong{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#eee}\n#nexTkCastDialog .tk-exorc-panel>strong small{font-size:11px;color:#ed6b78}\n#nexTkCastDialog .tk-exorc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}\n#nexTkCastDialog .tk-exorc-panel button{min-width:0!important;width:100%!important;min-height:34px!important;padding:7px 8px!important;font-size:12px!important;font-weight:700!important;text-align:center;line-height:1.2!important;border-radius:3px!important;border:1px solid #a92837!important;color:#ed6b78!important;background:transparent!important;white-space:normal!important;overflow-wrap:anywhere;cursor:pointer}\n#nexTkCastDialog .tk-exorc-panel button[aria-pressed=\"true\"]{background:#a92837!important;color:white!important}\n#nexTkCastDialog .tk-exorc-panel button:not(:disabled):not([aria-pressed=\"true\"]):hover{background:rgba(169,40,55,.14)!important}\n#nexTkCastDialog .tk-exorc-panel button:disabled{opacity:.4!important;cursor:not-allowed}\n#nexTkPanel .tk-exorc-prepared{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin:7px 0 10px;border:1px solid #a92837;border-radius:4px;background:rgba(169,40,55,.08);font-size:12px}\n#nexTkPanel .tk-exorc-prepared small{display:block;color:#bdb3b6;margin-top:4px}\n#nexTkPanel .tk-exorc-prepared button{background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;font-size:11px;padding:6px 8px;white-space:nowrap}\n";
+style.textContent+="\n#nexTkPanel .tk-exorc-quick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 9px;color:#bdb3b6;font-size:11px}#nexTkPanel .tk-exorc-quick button{background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;padding:5px 9px;font-size:12px}#nexTkPanel .tk-exorc-quick button[aria-pressed='true']{background:#a92837!important;color:#fff!important}#nexTkPanel .tk-exorc-prepared{flex-wrap:wrap}#nexTkPanel .tk-exorc-prepared span{flex:1;min-width:100px}";
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -354,7 +357,7 @@ function renderBody(){
  if(view==='conjurar'){
   el.innerHTML=(window.d20xIntuitivo?.(40)?'<p>'+intuLimit()+'</p>':'')+'<div class="tk-fields"><input id="tkLearnedSearch" type="search" placeholder="Buscar ritual…" aria-label="Buscar ritual" value="'+esc(query)+'"></div>'+
   '<nav class="tk-type-filters" aria-label="Filtrar tipos de ritual">'+['Todos','Dano','Cura','Suporte'].map(x=>'<button type="button" class="tk-type-filter" data-tk-type="'+x+'" aria-pressed="'+String(typeFilter===x)+'">'+x+'</button>').join('')+'</nav>'+
-  exorcPreparedHTML()+activeDurationCards()+conduitTransferCards()+'<div id="tkLearnedCards" class="tk-dmg-list"></div>';
+  exorcQuickOptions()+exorcPreparedHTML()+activeDurationCards()+conduitTransferCards()+'<div id="tkLearnedCards" class="tk-dmg-list"></div>';
   drawLearned();return;
  }
  if(view==='grimorio'){
@@ -815,7 +818,7 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  if(intuCast(rid))return intuFear('cast');
  if(flageloUnlocked(99)&&isFlageloFear(learned().find(x=>String(x.id)===String(rid))))return openConduit('medo',rid,version);
  if(conduitUnlocked(99)&&isConduitFear(learned().find(x=>String(x.id)===String(rid)))){openConduit('canalizar',rid);return;}
- if(!directGrad&&((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','revelacaoMal','parareligiosidade','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable))){openCast(rid,version);return;}
+ if(!directGrad&&((!conduitMainTrail()&&['ampliar','acelerar'].some(castPowerAvailable))||['camuflar','barreira','graoMestre','placas','catalisadores','macula','avatarReaction'].some(castPowerAvailable))){openCast(rid,version);return;}
  if(!canCast()){toast('Este personagem não tem acesso à conjuração.');return;}
  const r=learned().find(x=>String(x.id)===String(rid));
  if(!r){toast('Ritual não encontrado.');return;}
@@ -824,10 +827,7 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  const validVersion=version==='Normal'||(version==='Discente'&&hasEnhance(d.discente))||(version==='Verdadeiro'&&hasEnhance(d.verdadeiro));
  if(!validVersion){toast('Versão indisponível.');return;}
  const required=version==='Discente'?Number(d.discenteCircle)||requirement(enhance):version==='Verdadeiro'?Number(d.verdadeiroCircle)||requirement(enhance):0;
- const cost=finalPrice(r,version,0);
  if(version!=='Normal'&&enhancePrice(enhance)===null){toast('Custo da versão não cadastrado.');return;}
- if(cost>pe()){toast('PE insuficiente.');return;}
- if(cost>availableTurnPE()){toast('Limite de PE por turno excedido.');return;}
  const fields=effectSettings(r,version);
  if(['Dano','Dano + Cura'].includes(fields.type)&&!rollSimpleDicePattern(fields.damageDice)){
   fields.type='Buff';
@@ -835,21 +835,28 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  }
  if(fields.type==='Cura'&&fields.healDice&&!rollSimpleDicePattern(fields.healDice)){toast('Dados de cura inválidos.');return;}
  if(fields.type==='Buff'&&fields.buffDice&&!rollSimpleDicePattern(fields.buffDice)){toast('Dados de bônus inválidos.');return;}
+ const choice=exorcPreparedChoice(),para=choice?exorcCatalyst(r,d,version,fields,choice):null;
+ if(para&&!para.valid){toast(para.text||'Catalisador incompatível com este ritual.');return;}
+ const cost=finalPrice(r,version,para?.valid?2:0),religion=exorcUseReligion();
+ if(cost>pe()){toast('PE insuficiente.');return;}
+ if(cost>availableTurnPE()){toast('Limite de PE por turno excedido.');return;}
  if(/Afinidade necessária/i.test(enhance)&&!confirm('Esta versão exige afinidade. Confirma que o personagem possui?'))return;
- const effect=computeEffect(fields);
+ const effect=computeEffect(para?.damageDice?{...fields,damageDice:para.damageDice}:fields);
  if(!effect){toast('Fórmula de efeito inválida.');return;}
- const check=norm(r.element)==='medo'?null:occultismRoll(cost,0);
+ const check=norm(r.element)==='medo'?null:occultismRoll(cost,0,religion?'Religião':'Ocultismo');
  const sanity=applyCastSanity(r.element,version,cost,check);
- const result={r,d,v:version,total:cost};
+ const notes=[religion&&check?'Revelação do Mal · Religião':null,para?.text].filter(Boolean);
+ const result={r,d,v:version,total:cost,targetDT:targetRitualDT(r,para?.dt||0),powerOptions:{notes,para}};
  spendCastPE(cost);
  if(gradCasting===String(r.id)){state.graduado.ready=null;gradCasting=null;}
  kit().turnSpent+=cost;
  if(window.d20xLamina?.(65))laminaMarkRitual(d);
- addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version,cost,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:targetRitualDT(r)});
- trackDuration(r,d,version);
+ addHistory('Conjuração',{name:r.name,ritualId:String(r.id),version,cost,peAfter:pe(),to:check,effect,sanLoss:sanity.lost,permanentSanLoss:sanity.permanent,targetDT:result.targetDT,note:notes.join(' · ')});
+ trackDuration(r,d,version,false,0,para?.duration);
+ if(para)exorcPrepared=null;
  update();
  castingId='';
- modal.classList.add('nex-tk-result-compact');
+ modal.classList.remove('tk-conduit-simple');modal.classList.add('nex-tk-result-compact');
  modal.innerHTML=castingResultHTML(result,check,sanity,effect);
  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
  toast('Conjuração concluída: '+cost+' PE gastos.');
@@ -916,10 +923,17 @@ function prepareExorcCatalyst(choice){
  document.querySelector('#sheetScreen .tabs [data-tab="casting"]')?.click();
  top();host.scrollIntoView({block:'nearest'});
 }
+function exorcQuickOptions(){
+ if(!castPowerAvailable('revelacaoMal'))return '';
+ const religion=exorcUseReligion();
+ return '<div class="tk-exorc-quick"><span>Teste de conjuração</span><button type="button" class="btn sm" data-tk-exorc-quick-religion aria-pressed="'+String(religion)+'" title="Revelação do Mal: alternar a perícia">'+(religion?'Religião':'Ocultismo')+' <span aria-hidden="true">↔</span></button></div>';
+}
 function exorcPreparedHTML(){
  const choice=exorcPreparedChoice();
  if(!choice)return '';
- return '<div class="tk-exorc-prepared"><span><strong>'+esc(exorcLabels[choice])+'</strong> · +2 PE <small>Escolha o ritual</small></span><button type="button" class="btn sm" data-tk-exorc-clear>Cancelar</button></div>';
+ return '<div class="tk-exorc-prepared"><span><strong>'+esc(exorcLabels[choice])+'</strong> · +2 PE <small>'+(choice==='ampliador'?'Escolha alcance ou área':'Escolha o ritual')+'</small></span>'+
+ (choice==='ampliador'?'<button type="button" class="btn sm" data-tk-exorc-quick-catalyst="range">Alcance</button><button type="button" class="btn sm" data-tk-exorc-quick-catalyst="area">Área</button>':'')+
+ '<button type="button" class="btn sm" data-tk-exorc-clear>Cancelar</button></div>';
 }
 function exorcCatalystFields(){
  const options=[['range','Ampliador · alcance'],['area','Ampliador · área'],['dt','Perturbador · +2 DT'],['damage','Potencializador · +1 dado'],['duration','Prolongador · 2× duração'],['','Sem catalisador']];
@@ -942,7 +956,7 @@ function castPowerFields(r){
  if(!conduitMainTrail()&&conduitUnlocked(40))out.push('<div class="tk-conduit-card"><strong>Acelerar Ritual</strong><div class="tk-conduit-counter"><span>Usos por rodada: '+(state.nexAutoRoundUses?.acelerarRitual?1:0)+'/1</span><button type="button" data-tk-conduit-reset title="Nova rodada" aria-label="Nova rodada">↻</button></div><input type="checkbox" id="tkAcelerar" hidden '+(castPowerAvailable('acelerar')?'':'disabled')+'><button type="button" class="tk-conduit-primary" data-tk-conduit-accelerate aria-pressed="false" '+(castPowerAvailable('acelerar')?'':'disabled')+'>Acelerar ritual · 4 PE</button></div>');
  if(castPowerAvailable('lamina')&&norm(r.name)==='amaldicoar arma')out.push('<label><input type="checkbox" id="tkLamina"> Lâmina Maldita: conjurar como ação de movimento · +1 PE</label>');
  if(castPowerAvailable('camuflar'))out.push('<label><input type="checkbox" id="tkCamuflar">Camuflar Ocultismo · +2 PE</label>');
- if(castPowerAvailable('revelacaoMal')&&norm(r.element)!=='medo')out.push('<div class="tk-exorc-panel"><input type="checkbox" id="tkExorcReligion" hidden style="display:none"><button type="button" data-tk-exorc-religion aria-pressed="false">Usar Religião · Revelação do Mal</button></div>');
+ if(castPowerAvailable('revelacaoMal')&&norm(r.element)!=='medo')out.push('<div class="tk-exorc-panel"><input type="checkbox" id="tkExorcReligion" hidden style="display:none" '+(exorcUseReligion()?'checked':'')+'><button type="button" data-tk-exorc-religion aria-pressed="'+String(exorcUseReligion())+'">Usar Religião · Revelação do Mal</button></div>');
  if(castPowerAvailable('parareligiosidade'))out.push(exorcCatalystFields());
  return out.length?'<div class="tk-modal-fields">'+out.join('')+'</div>':'';
 }
@@ -1265,6 +1279,8 @@ function handleLearn(key){
 }
 host.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
+ if(btn.hasAttribute('data-tk-exorc-quick-religion')){if(castPowerAvailable('revelacaoMal')){exorcReligionOwner=exorcUseReligion()?null:state;top();}return;}
+ if(btn.dataset.tkExorcQuickCatalyst){if(exorcPreparedChoice()==='ampliador'&&['range','area'].includes(btn.dataset.tkExorcQuickCatalyst)){exorcPrepared={owner:state,choice:btn.dataset.tkExorcQuickCatalyst};top();}return;}
  if(btn.hasAttribute('data-tk-exorc-clear')){exorcPrepared=null;top();return;}
  if(btn.dataset.tkConduitRelease){const rows=conduitTransfers(),i=rows.findIndex(t=>t.id===btn.dataset.tkConduitRelease);if(i<0)return;const [t]=rows.splice(i,1);addHistory('Canalização descarregada',{name:t.name,note:t.target+' · limite restaurado em '+t.cost+' PE',cost:0});update();save();toast('PE máximos restaurados.');return;}
  if(btn.dataset.tkTab){view=btn.dataset.tkTab;top();return;}
