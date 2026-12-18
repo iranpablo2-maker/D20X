@@ -5595,7 +5595,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  function makeOrdemTest(){
   const d=defaults();
   for(const skill of Object.values(d.skills))skill.training=15;
-  const rituals=(window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>r.source!=='Homebrew'&&Number(r.circle)>=1&&Number(r.circle)<=4&&!['Canalizar o Medo','Medo Tangível'].includes(r.name)).map(r=>({...r,id:createId(),catalogKey:r.key,note:r.description||'',extra:0}));
+  const rituals=(window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>r.source!=='Homebrew'&&Number(r.circle)>=1&&Number(r.circle)<=4&&!window.NEX_TRAIL_RITUAL_REQUIREMENT?.(r)).map(r=>({...r,id:createId(),catalogKey:r.key,note:r.description||'',extra:0}));
   return normalize({...d,d20xTestSheet:true,name:'Ficha de teste',class:'Ocultista',origin:'Acadêmico',nex:99,attributes:{agi:5,for:5,int:5,pre:5,vig:5},trailByClass:{Ocultista:'Flagelador',Combatente:'Aniquilador',Especialista:'Atirador de Elite'},n16:{prestige:200,rank:'Agente de Elite',credit:'Ilimitado',abilities:[]},rituals,homebrew:globalHomebrew()});
  }
  $('ordemTestOpen').onclick=()=>{
@@ -10030,9 +10030,9 @@ const PARANORMAL=[
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
-<script src="d20x-rituais-ficha.js?v=lamina25"></script>
+<script src="d20x-rituais-ficha.js?v=rituaisExclusivos1"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=exorcista3"></script>
+<script src="d20x-ritual-tools.js?v=rituaisExclusivos1"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}

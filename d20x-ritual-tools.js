@@ -39,7 +39,14 @@ function gradRecord(){
  if(!gradCasting||!g?.held||g.lost||g.ready!==gradCasting||!window.D20XGrad?.active(40))return null;
  return g.book.find(r=>r.id===gradCasting&&r.circle<=permittedCircle());
 }
-function learned(){const rs=Array.isArray(state.rituals)?state.rituals:[];const r=gradRecord();return r?[...rs,r]:rs;}
+function exclusiveRequirement(r){return window.NEX_TRAIL_RITUAL_REQUIREMENT?.(r)||'';}
+function ritualAvailable(r){return window.NEX_TRAIL_RITUAL_AVAILABLE?.(r)!==false;}
+function learned(){const rs=Array.isArray(state.rituals)?state.rituals:[];const r=gradRecord();return (r?[...rs,r]:rs).filter(ritualAvailable);}
+function rejectExclusiveCast(rid){
+ const r=(state.rituals||[]).find(x=>String(x.id)===String(rid))||gradRecord();
+ if(r&&!ritualAvailable(r)){toast('Ritual exclusivo de '+exclusiveRequirement(r)+' · NEX 99%.');return true;}
+ return false;
+}
 function conduitUnlocked(n){return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Conduíte',n);}
 function isFlageloFear(r){return norm(r?.name)==='medo tangivel'&&norm(r?.element)==='medo'&&Number(r?.circle)===4;}
 function flageloUnlocked(n){return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Flagelador',n);}
@@ -462,6 +469,7 @@ function drawLearned(){
  const container=document.getElementById('tkLearnedCards');if(!container)return;
  const book=state.graduado&&!state.graduado.lost&&window.D20XGrad?.active(40)?state.graduado.book:[];
  const matches=r=>{
+  if(!ritualAvailable(r))return false;
   if(!norm(r.name+' '+r.element).includes(norm(query)))return false;
   if(typeFilter==='Todos')return true;
   const preset=window.NEX_RITUAL_EFFECTS?.[signature(r)];
@@ -489,7 +497,8 @@ function drawGrimoire(){
  const unlocked=typeof nex12RitualAllowed==='function'?nex12RitualAllowed():1;
  dst.innerHTML=opts.length?opts.slice(0,150).map((r,i)=>{
   const learnedItem=learned().find(x=>signature(x)===signature(r));
-  const blocked=!accessible||(state.class==='Ocultista'&&Number(r.circle)>unlocked);
+  const exclusive=exclusiveRequirement(r);
+  const blocked=!accessible||!!exclusive||(state.class==='Ocultista'&&Number(r.circle)>unlocked);
   const data=info(r);
   return '<article class="tk-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><div class="tk-row"><strong>'+esc(r.name)+'</strong><small>'+esc(r.element)+' · '+esc(r.circle)+'º círculo · '+esc(r.source)+'</small></div>'+
    '<details><summary style="color:#f04455;font-weight:700">Mais informações</summary>'+
@@ -500,7 +509,7 @@ function drawGrimoire(){
    (data.verdadeiro?'<p>Verdadeiro: '+esc(data.verdadeiro)+'</p>':'')+
    '<p class="tk-sub">'+esc(window.NEX_RITUAL_PUBLICATION?.(data)?(window.NEX_COMPACT_ABILITY_TEXT?.(data.description||'Consulte o livro para o efeito integral e suas condições.')?.summary||(data.description||'Consulte o livro para o efeito integral e suas condições.')):(data.description||'Consulte o livro para o efeito integral e suas condições.'))+'</p>'+(window.NEX_RITUAL_PUBLICATION?.(data)?'<p class="tk-sub">Fonte: '+esc(window.NEX_RITUAL_PUBLICATION(data))+' · resumo de consulta</p><p class="tk-sub">Consulte a publicação oficial para as regras completas e limitações.</p>':'')+'</details>'+
    '<div class="tk-actions">'+(learnedItem?'<button type="button" class="tk-button" data-tk-cast="'+esc(learnedItem.id)+'">Conjurar</button>':
-   '<button type="button" class="tk-button" data-tk-learn="'+esc(signature(r))+'" '+(blocked?'disabled':'')+'>'+(blocked?'Círculo indisponível':'Adicionar à ficha')+'</button>')+'</div></article>';
+   '<button type="button" class="tk-button" data-tk-learn="'+esc(signature(r))+'" '+(blocked?'disabled':'')+'>'+(exclusive?'Exclusivo: '+esc(exclusive)+' · NEX 99%':blocked?'Círculo indisponível':'Adicionar à ficha')+'</button>')+'</div></article>';
  }).join(''):'<p class="tk-sub">Nenhum ritual encontrado.</p>';
 }
 function laminaIs(r,name){return norm(r?.name)===name&&Number(r.circle)===(name==='lamina do medo'?4:1);}
@@ -810,6 +819,7 @@ function activeDurationCards(){
 }
 
 function quickDamageRoll(rid,version='Normal',directGrad=false){
+ if(rejectExclusiveCast(rid))return;
  if(window.d20xLamina?.(10)){
   const blade=learned().find(x=>String(x.id)===String(rid));
   if(laminaIs(blade,'amaldicoar arma'))return laminaOpen(rid,version);
@@ -1013,6 +1023,7 @@ function castPowerOptions(r,d){
  return {cost,flags,notes,barrier,macula,para};
 }
 function openCast(rid,requestedVersion='Normal',conduitMode=''){
+ if(rejectExclusiveCast(rid))return;
  if(window.d20xLamina?.(10)){
   const blade=learned().find(x=>String(x.id)===String(rid));
   if(laminaIs(blade,'amaldicoar arma'))return laminaOpen(rid,requestedVersion);
@@ -1266,6 +1277,7 @@ function handleRound(aid){
 }
 function handleLearn(key){
  const r=catalog().find(x=>signature(x)===key);if(!r)return;
+ const exclusive=exclusiveRequirement(r);if(exclusive)return toast('Ritual exclusivo de '+exclusive+' · NEX 99%. Aprenda pela trilha.');
  if(typeof nex12CanShowRituals==='function'&&!nex12CanShowRituals()){toast('Este personagem ainda não tem acesso a rituais.');return;}
  if(state.class==='Ocultista'&&typeof nex12RitualAllowed==='function'&&Number(r.circle)>nex12RitualAllowed()){toast('Círculo bloqueado por NEX.');return;}
  if(learned().some(x=>signature(x)===key)){toast('Ritual já aprendido.');return;}

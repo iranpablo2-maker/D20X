@@ -46,6 +46,19 @@ const costByCircle={1:1,2:3,3:6,4:10};
 
 const circleAccess=()=>typeof nex12RitualAllowed==='function'?nex12RitualAllowed():1;
 const canonical=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Os cinco rituais de Medo do livro base são recompensas exclusivas de trilha (NEX 99%).
+const exclusiveTrailRituals=Object.freeze({'canalizar o medo':'Conduíte','conhecendo o medo':'Graduado','presenca do medo':'Intuitivo','medo tangivel':'Flagelador','lamina do medo':'Lâmina Paranormal'});
+function trailRitualRequirement(r){
+ if(canonical(r?.element).trim()!=='medo'||Number(r?.circle)!==4)return '';
+ const name=canonical(r?.name).trim();
+ return Object.prototype.hasOwnProperty.call(exclusiveTrailRituals,name)?exclusiveTrailRituals[name]:'';
+}
+function trailRitualAvailable(r){
+ const trail=trailRitualRequirement(r);
+ return !trail||(typeof nexTrailIs==='function'&&nexTrailIs('Ocultista',trail,99));
+}
+window.NEX_TRAIL_RITUAL_REQUIREMENT=trailRitualRequirement;
+window.NEX_TRAIL_RITUAL_AVAILABLE=trailRitualAvailable;
 const ritualMetaKey=r=>[canonical(r.name),canonical(r.element),Number(r.circle)||1].join('|');
 const RITUAL_METADATA=new Map((window.NEX_RITUAL_META||[]).map(r=>[ritualMetaKey(r),r]));
 const ritualMetaFor=r=>RITUAL_METADATA.get(ritualMetaKey(r))||{};
@@ -192,7 +205,7 @@ window.D20XChooseRitual=cfg=>{
 };
 function renderChoices(){
  const q=canonical($('nexRitualSearch').value.trim()),src=$('nexRitualSource').value,circle=$('nexRitualCircleFilter').value,kind=$('nexRitualTypeFilter').value;
- const options=catalogue().filter(r=>(!selection||selection.eligible(r))&&(src==='Todos'||(src==='Arquivos Secretos'?String(r.source||'').startsWith('Arquivos Secretos'):r.source===src))&&(!circle||String(r.circle)===circle)&&(!kind||ritualTypes(r).includes(kind))&&(!q||canonical(r.name+' '+r.element+' '+r.source).includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.circle-b.circle);
+ const options=catalogue().filter(r=>!trailRitualRequirement(r)&&(!selection||selection.eligible(r))&&(src==='Todos'||(src==='Arquivos Secretos'?String(r.source||'').startsWith('Arquivos Secretos'):r.source===src))&&(!circle||String(r.circle)===circle)&&(!kind||ritualTypes(r).includes(kind))&&(!q||canonical(r.name+' '+r.element+' '+r.source).includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.circle-b.circle);
  const isElementChoice=r=>r.source==='Livro básico'&&canonical(r.name)==='amaldicoar arma';
  const variants=options.filter(isElementChoice);
  const grouped=options.filter((r,i)=>!isElementChoice(r)||i===options.findIndex(isElementChoice));
@@ -221,6 +234,7 @@ function openEditor(r=null){resetSelection();
  show();
 }
 function addRecord(template){
+ if(!trailRitualAvailable(template)){toast('Ritual exclusivo de '+trailRitualRequirement(template)+' · NEX 99%.');return;}
  if(state.class==='Ocultista'&&template.circle>circleAccess())return;
  if(template.source==='Livro básico'&&canonical(template.name)==='amaldicoar arma'&&laminaRitualRecords().some(x=>canonical(x.element)===canonical(template.element))){toast('Amaldiçoar Arma desse elemento já foi aprendido.');return;}
  if(state.rituals.filter(x=>!x.gradGrant).length>=100){toast('Limite de 100 rituais na ficha.');return;}
@@ -416,7 +430,8 @@ function render(){
  $('nexRitualDT').textContent=ritualDT();
  $('nexRitualDTBonus').value=String(Number(state.ritualDtBonus)||0);
  if(!can){controls.querySelector('.ritual-searchbar')?.remove();list.innerHTML='<p class="nex-ritual-hint">Acesso a rituais depende de classe ou habilidade específica.</p>';refreshCasting();return;}
- list.innerHTML=(state.rituals||[]).length?state.rituals.map(r=>{
+ const visibleRituals=(state.rituals||[]).filter(trailRitualAvailable);
+ list.innerHTML=visibleRituals.length?visibleRituals.map(r=>{
   if(state.d20xTestSheet){return '<article class="nex-ritual-card" data-ritual-element="'+esc(String(r.element||'Conhecimento').trim())+'"><details data-test-ritual="'+esc(r.id)+'"><summary><span class="nex-ritual-arrow">⌃</span><strong>'+esc(r.name)+(canonical(r.name)==='amaldicoar arma'?' · '+esc(r.element):'')+'</strong></summary>'+'</details></article>';}
  return fullRitualCard(r);
  }).join(''):'<p class="nex-ritual-hint">Nenhum ritual aprendido. Clique em Adicionar para escolher um.</p>';
@@ -438,7 +453,7 @@ $('nexRitualChoices').addEventListener('click',e=>{
  if(selection){
   const btn=e.target.closest('[data-r-key],[data-r-element-add]');if(!btn||btn.disabled)return;
   const key=btn.dataset.rKey||btn.closest('.nex-ritual-option')?.querySelector('[data-r-element]')?.value;
-  const r=catalogue().find(x=>x.key===key&&selection.eligible(x));if(!r)return;
+  const r=catalogue().find(x=>x.key===key&&!trailRitualRequirement(x)&&selection.eligible(x));if(!r)return;
   const cfg=selection;close();resetSelection();cfg.choose(r);return;
  }
  const pick=e.target.closest('[data-r-element-add]');
@@ -457,6 +472,7 @@ $('nexRitualEditor').addEventListener('submit',e=>{
  const id=$('nexRitualEditId').value;
  const values={name:$('nexRitualName').value.trim().slice(0,90),element:$('nexRitualElement').value,circle:Number($('nexRitualCircle').value),execution:$('nexRitualExecution').value.trim(),range:$('nexRitualRange').value.trim(),target:$('nexRitualTarget').value.trim(),duration:$('nexRitualDuration').value.trim(),resistance:$('nexRitualResistance').value.trim(),note:$('nexRitualDescription').value.trim(),discente:$('nexRitualDiscente').value.trim(),verdadeiro:$('nexRitualVerdadeiro').value.trim(),ritualType:$('nexRitualType').value,ritualDice:$('nexRitualDice').value.trim(),discenteDice:$('nexRitualDiscenteDice').value.trim(),verdadeiroDice:$('nexRitualVerdadeiroDice').value.trim()};
  if(!values.name)return;
+ if(!trailRitualAvailable(values))return toast('Ritual exclusivo de '+trailRitualRequirement(values)+' · NEX 99%.');
  if(state.class==='Ocultista'&&values.circle>circleAccess()){toast('Círculo não liberado para este NEX.');return;}
  if(bookEditor){
   const x={...values,source:'Personalizado',key:'custom:'+Date.now(),description:values.note};
@@ -479,7 +495,7 @@ window.NEX_LEARN_POWER_RITUAL=(key,maxCircle)=>{
  save();render();return true;
 };
 window.NEX_LEARN_TRAIL_RITUAL=name=>{
- const trail={'Canalizar o Medo':'Conduíte','Conhecendo o Medo':'Graduado','Presença do Medo':'Intuitivo','Medo Tangível':'Flagelador','Lâmina do Medo':'Lâmina Paranormal'}[name];
+ const trail=trailRitualRequirement({name,element:'Medo',circle:4});
  if(!trail||typeof nexTrailIs!=='function'||!nexTrailIs('Ocultista',trail,99)||state.rituals.filter(x=>!x.gradGrant).length>=100||state.rituals.some(x=>x.name===name))return false;
  const template=catalogue().find(r=>r.name===name&&r.element==='Medo'&&Number(r.circle)===4);
  if(!template)return false;
