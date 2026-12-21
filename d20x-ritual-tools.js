@@ -381,6 +381,23 @@ style.textContent+=".tk-duration-active{border:1px solid #71313a;border-radius:5
 style.textContent+="#nexTkCastDialog .tk-exorc-panel{grid-column:1/-1;display:flex!important;flex-direction:column;gap:7px;padding:0!important;margin:2px 0 4px;background:transparent;border:0;min-width:0}\n#nexTkCastDialog .tk-exorc-panel>strong{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#eee}\n#nexTkCastDialog .tk-exorc-panel>strong small{font-size:11px;color:#ed6b78}\n#nexTkCastDialog .tk-exorc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}\n#nexTkCastDialog .tk-exorc-panel button{min-width:0!important;width:100%!important;min-height:34px!important;padding:7px 8px!important;font-size:12px!important;font-weight:700!important;text-align:center;line-height:1.2!important;border-radius:3px!important;border:1px solid #a92837!important;color:#ed6b78!important;background:transparent!important;white-space:normal!important;overflow-wrap:anywhere;cursor:pointer}\n#nexTkCastDialog .tk-exorc-panel button[aria-pressed=\"true\"]{background:#a92837!important;color:white!important}\n#nexTkCastDialog .tk-exorc-panel button:not(:disabled):not([aria-pressed=\"true\"]):hover{background:rgba(169,40,55,.14)!important}\n#nexTkCastDialog .tk-exorc-panel button:disabled{opacity:.4!important;cursor:not-allowed}\n#nexTkPanel .tk-exorc-prepared{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin:7px 0 10px;border:1px solid #a92837;border-radius:4px;background:rgba(169,40,55,.08);font-size:12px}\n#nexTkPanel .tk-exorc-prepared small{display:block;color:#bdb3b6;margin-top:4px}\n#nexTkPanel .tk-exorc-prepared button{background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;font-size:11px;padding:6px 8px;white-space:nowrap}\n";
 style.textContent+="\n#nexTkPanel .tk-exorc-quick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 9px;color:#bdb3b6;font-size:11px}#nexTkPanel .tk-exorc-quick button{background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;padding:5px 9px;font-size:12px}#nexTkPanel .tk-exorc-quick button[aria-pressed='true']{background:#a92837!important;color:#fff!important}#nexTkPanel .tk-exorc-prepared{flex-wrap:wrap}#nexTkPanel .tk-exorc-prepared span{flex:1;min-width:100px}";
 style.textContent+=`#nexTkPanel .tk-exorc-version-note{display:block;margin-top:5px;font-size:10px;line-height:1.35;color:#f0b6bc;overflow-wrap:anywhere}#nexTkPanel .tk-exorc-version-note.incompatible{color:#c1b9bf}#nexTkPanel .tk-exorc-prepared{align-items:center}#nexTkPanel .tk-exorc-prepared span{min-width:130px}#nexTkPanel .tk-exorc-prepared button{min-height:32px;white-space:normal;flex:0 0 auto;max-width:100%}`;
+style.textContent+=`
+#nexTkPanel .tk-exorc-quick{background:#18181b;border:1px solid #38343a;border-radius:5px;padding:8px 10px;margin:6px 0;box-sizing:border-box;min-width:0;color:#e1dce0;gap:8px}
+#nexTkPanel .tk-exorc-quick>span{font-size:12px;line-height:1.3;min-width:0}
+#nexTkPanel .tk-exorc-quick button{flex:0 0 auto;width:auto!important;min-height:30px!important;padding:5px 9px!important;margin:0!important;font-weight:700;border-radius:4px!important;white-space:nowrap}
+#nexTkPanel .tk-exorc-prepared{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;margin:6px 0 10px;padding:9px 10px;background:#18181b;border:1px solid #79323c;border-radius:5px;min-width:0;box-sizing:border-box}
+#nexTkPanel .tk-exorc-prepared-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#nexTkPanel .tk-exorc-prepared-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0;line-height:1.3}
+#nexTkPanel .tk-exorc-prepared-title strong{color:#fff;font-size:13px;overflow-wrap:anywhere}
+#nexTkPanel .tk-exorc-prepared-title small{color:#ec8792;font-size:11px;font-weight:700;margin:0;white-space:nowrap}
+#nexTkPanel .tk-exorc-prepared .tk-exorc-clear{width:auto!important;flex:none;min-width:0!important;min-height:28px!important;padding:4px 8px!important;margin:0!important;border-color:#4e4449!important;color:#d9cbd0!important}
+#nexTkPanel .tk-exorc-prepared-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+#nexTkPanel .tk-exorc-prepared-options button{width:100%!important;min-width:0!important;min-height:34px!important;padding:6px!important;margin:0!important;white-space:normal!important;border-radius:4px!important;font-weight:700}
+#nexTkPanel .tk-exorc-prepared-options button[aria-pressed="true"]{background:#a92837!important;color:#fff!important}
+#nexTkPanel .tk-exorc-prepared-options button:hover:not([aria-pressed="true"]){background:rgba(169,40,55,.17)!important}
+#nexTkPanel .tk-exorc-prepared-effect{margin:0!important;color:#c5bdc3}
+#nexTkPanel .tk-exorc-prepared button:focus-visible,#nexTkPanel .tk-exorc-quick button:focus-visible{outline:2px solid #ef8591;outline-offset:1px}
+`;
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -972,9 +989,11 @@ function exorcQuickOptions(){
 function exorcPreparedHTML(){
  const choice=exorcPreparedChoice();
  if(!choice)return '';
- return '<div class="tk-exorc-prepared"><span><strong>'+esc(exorcLabels[choice])+'</strong> · +2 PE <small>'+esc(exorcBenefits[choice]||'')+'</small></span>'+
- (choice==='ampliador'?'<button type="button" class="btn sm" data-tk-exorc-quick-catalyst="range">Alcance</button><button type="button" class="btn sm" data-tk-exorc-quick-catalyst="area">Área</button>':'')+
- '<button type="button" class="btn sm" data-tk-exorc-clear>Cancelar</button></div>';
+ const ampliador=['ampliador','range','area'].includes(choice);
+ const title=ampliador?'Ampliador':exorcLabels[choice];
+ const buttons=ampliador?'<div class="tk-exorc-prepared-options" role="group" aria-label="Efeito do Ampliador">'+[['range','Alcance'],['area','Área']].map(([key,label])=>'<button type="button" class="btn sm" data-tk-exorc-quick-catalyst="'+key+'" aria-pressed="'+String(choice===key)+'">'+label+'</button>').join('')+'</div>':'';
+ return '<div class="tk-exorc-prepared"><div class="tk-exorc-prepared-head"><div class="tk-exorc-prepared-title"><strong>'+esc(title)+'</strong><small>+2 PE</small></div><button type="button" class="btn sm tk-exorc-clear" data-tk-exorc-clear>Cancelar</button></div>'+
+ (ampliador?buttons:'<small class="tk-exorc-prepared-effect">'+esc(exorcBenefits[choice]||'')+'</small>')+'</div>';
 }
 function exorcCatalystFields(){
  const options=[['range','Ampliador · alcance'],['area','Ampliador · área'],['dt','Perturbador · +2 DT'],['damage','Potencializador · +1 dado'],['duration','Prolongador · 2× duração'],['','Sem catalisador']];
@@ -1323,7 +1342,7 @@ function handleLearn(key){
 host.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
  if(btn.hasAttribute('data-tk-exorc-quick-religion')){if(castPowerAvailable('revelacaoMal')){exorcReligionOwner=exorcUseReligion()?null:state;top();}return;}
- if(btn.dataset.tkExorcQuickCatalyst){if(exorcPreparedChoice()==='ampliador'&&['range','area'].includes(btn.dataset.tkExorcQuickCatalyst)){exorcPrepared={owner:state,choice:btn.dataset.tkExorcQuickCatalyst};top();}return;}
+ if(btn.dataset.tkExorcQuickCatalyst){if(['ampliador','range','area'].includes(exorcPreparedChoice())&&['range','area'].includes(btn.dataset.tkExorcQuickCatalyst)){exorcPrepared={owner:state,choice:btn.dataset.tkExorcQuickCatalyst};top();}return;}
  if(btn.hasAttribute('data-tk-exorc-clear')){exorcPrepared=null;top();return;}
  if(btn.dataset.tkConduitRelease){const rows=conduitTransfers(),i=rows.findIndex(t=>t.id===btn.dataset.tkConduitRelease);if(i<0)return;const [t]=rows.splice(i,1);addHistory('Canalização descarregada',{name:t.name,note:t.target+' · limite restaurado em '+t.cost+' PE',cost:0});update();save();toast('PE máximos restaurados.');return;}
  if(btn.dataset.tkTab){view=btn.dataset.tkTab;top();return;}
