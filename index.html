@@ -3150,6 +3150,19 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #sheetScreen #n16AbilityList .d20x-exorc-controls .btn:not(:disabled):hover{background:#bd3546!important}
 #sheetScreen #n16AbilityList .d20x-exorc-controls .btn:disabled{opacity:.45!important;cursor:not-allowed!important}
 #sheetScreen #n16AbilityList .d20x-exorc-controls .btn:focus-visible{outline:2px solid #ed6b78!important;outline-offset:2px}
+#sheetScreen #n16AbilityList .d20x-exorc-cost-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#ddd}
+#sheetScreen #n16AbilityList .d20x-exorc-cost-head strong{color:#ed6b78;font-size:12px;white-space:nowrap}
+#sheetScreen #n16AbilityList .d20x-exorc-catalysts .btn{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:5px;height:auto!important;min-height:58px!important;padding:8px 5px!important;border-radius:5px!important}
+#sheetScreen #n16AbilityList .d20x-exorc-catalysts .btn strong{font-size:12px;color:#fff;line-height:1.2}
+#sheetScreen #n16AbilityList .d20x-exorc-catalysts .btn small{font-size:10px;color:#f4dce0;line-height:1.3;font-weight:500}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-stats>div{background:#19191b;border:1px solid #3a3639;border-radius:5px;padding:8px;display:grid;gap:4px;text-align:center}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-stats small{font-size:11px;color:#c6bfc4}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-stats strong{font-size:20px;color:#fff}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-effect{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-effect span{font-size:11px;color:#c8c4c7;flex:1 1 125px}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-effect span strong{color:#fff}
+#sheetScreen #n16AbilityList .d20x-exorc-chagas-effect .btn{width:auto!important;min-width:0!important;flex:0 0 auto;max-width:100%!important}
 @media(max-width:540px){#sheetScreen #n16AbilityList .d20x-exorc-grid.d20x-exorc-three{grid-template-columns:repeat(2,minmax(0,1fr))}#sheetScreen #n16AbilityList .d20x-exorc-three .btn:last-child{grid-column:1/-1}}
 </style><style id="d20x-sheet-header-actions">
 #d20xChagasQuick[hidden]{display:none!important}
@@ -7476,12 +7489,13 @@ function abilityRecords(){
        }
        if(a.name==='Parareligiosidade'&&nexTrailIs('Ocultista','Exorcista',65)){
          const disabled=(Number(state.peCurrent)||0)+(Number(state.temporaryResources?.pe)||0)<2;
-         const options=[['ampliador','Ampliador'],['dt','Perturbador'],['damage','Potencializador'],['duration','Prolongador']];
-         return wrap('<small class="d20x-exorc-note">Catalisador · +2 PE na conjuração</small><div class="d20x-exorc-grid">'+options.map(([key,label])=>action(label,'data-exorc-catalyst="'+key+'"',disabled)).join('')+'</div>','d20x-exorc-para');
+         const options=[['ampliador','Ampliador','Alcance ou área'],['dt','Perturbador','+2 na DT'],['damage','Potencializador','+1 dado de dano'],['duration','Prolongador','2× duração']];
+         return wrap('<div class="d20x-exorc-cost-head"><span>Escolha o catalisador</span><strong>+2 PE</strong></div><div class="d20x-exorc-grid d20x-exorc-catalysts">'+options.map(([key,label,effect])=>action('<strong>'+escape(label)+'</strong><small>'+escape(effect)+'</small>','data-exorc-catalyst="'+key+'" aria-label="'+escape(label+' · '+effect+' · +2 PE')+'"',disabled)).join('')+'</div>'+(disabled?'<small class="d20x-exorc-note">PE insuficientes.</small>':'<small class="d20x-exorc-note">O custo será acrescentado ao ritual selecionado.</small>'),'d20x-exorc-para');
        }
        if(a.name==='Chagas da Resistência'&&nexTrailIs('Ocultista','Exorcista',99)){
-         const ready=nexExorcistaChagasAvailable(),message=Number(state.sanCurrent)>0?'Disponível quando a SAN chegar a 0.':ready?'SAN 0 · '+Number(state.pvCurrent)+' PV disponíveis':Number(state.pvCurrent)<10?'PV insuficientes.':'Efeito indisponível.';
-         return wrap('<div class="d20x-exorc-status"><small>'+message+'</small></div>'+action('Manter 1 SAN · 10 PV','data-nex-auto-resource="exorcChagas"',!ready),'d20x-exorc-chagas');
+         const ready=nexExorcistaChagasAvailable(),san=Math.max(0,Number(state.sanCurrent)||0),pv=Math.max(0,Number(state.pvCurrent)||0);
+         const message=state.d20xNoSanity?'Sanidade desativada nesta ficha.':san>0?'Disponível quando a SAN chegar a 0.':Number(state.temporaryResources?.san)>0?'Ainda há SAN temporária.':Number(maxValues().san)<1?'SAN máxima insuficiente.':pv<10?'PV insuficientes (necessários 10 PV).':ready?'Disponível para ativar.':'Efeito indisponível.';
+         return wrap('<div class="d20x-exorc-chagas-stats"><div><small>PV atuais</small><strong>'+pv+'</strong></div><div><small>SAN atual</small><strong>'+san+'</strong></div></div><div class="d20x-exorc-chagas-effect"><span><strong>−10 PV</strong> · restaura a SAN para <strong>1</strong></span>'+action('Ativar · 10 PV','data-nex-auto-resource="exorcChagas" title="'+escape(message)+'"',!ready)+'</div><small class="d20x-exorc-status" role="status">'+escape(message)+'</small>','d20x-exorc-chagas');
        }
      }
      if(a.name==='Ampliar Ritual'&&/^Trilha: Conduíte/.test(a.source))return '<div class="nex-auto-effect d20x-conduit-controls"><div class="d20x-conduit-pair"><button type="button" class="btn sm d20x-conduit-option" data-conduit-open="alcance">Ampliar alcance · 2 PE</button><button type="button" class="btn sm d20x-conduit-option" data-conduit-open="area">Ampliar área · 2 PE</button></div><small>O custo adicional será incorporado à conjuração.</small></div>';
@@ -10034,7 +10048,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=rituaisExclusivos1"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261221laminaLayout2"></script>
+<script src="d20x-ritual-tools.js?v=20261221exorcista2"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}

@@ -23,6 +23,7 @@ let exorcPrepared=null;
 let exorcReligionOwner=null;
 function exorcUseReligion(){return exorcReligionOwner===state&&castPowerAvailable('revelacaoMal');}
 const exorcLabels={ampliador:'Ampliador',range:'Ampliador · alcance',area:'Ampliador · área',dt:'Perturbador',damage:'Potencializador',duration:'Prolongador'};
+const exorcBenefits={ampliador:'Escolha alcance ou área',range:'Aumenta o alcance',area:'Dobra a área',dt:'+2 na DT de resistência',damage:'+1 dado de dano',duration:'Dobra a duração'};
 function kit(){
  if(!state.ritualToolkit||typeof state.ritualToolkit!=='object'||Array.isArray(state.ritualToolkit))state.ritualToolkit={};
  const k=state.ritualToolkit;
@@ -379,6 +380,7 @@ style.textContent+=`
 style.textContent+=".tk-duration-active{border:1px solid #71313a;border-radius:5px;margin:7px 0 10px;background:rgba(169,40,55,.07)}.tk-duration-active>summary{padding:9px 11px;color:#ed6b78;font-size:12px;font-weight:700;cursor:pointer}.tk-duration-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-top:1px solid #71313a}.tk-duration-row strong,.tk-duration-row small{display:block;font-size:12px}.tk-duration-row small{color:var(--muted,#aaa);margin-top:4px}.tk-duration-row button{flex-shrink:0;color:#ed6b78;border:1px solid #a92837;background:transparent;font-size:11px}";
 style.textContent+="#nexTkCastDialog .tk-exorc-panel{grid-column:1/-1;display:flex!important;flex-direction:column;gap:7px;padding:0!important;margin:2px 0 4px;background:transparent;border:0;min-width:0}\n#nexTkCastDialog .tk-exorc-panel>strong{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#eee}\n#nexTkCastDialog .tk-exorc-panel>strong small{font-size:11px;color:#ed6b78}\n#nexTkCastDialog .tk-exorc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}\n#nexTkCastDialog .tk-exorc-panel button{min-width:0!important;width:100%!important;min-height:34px!important;padding:7px 8px!important;font-size:12px!important;font-weight:700!important;text-align:center;line-height:1.2!important;border-radius:3px!important;border:1px solid #a92837!important;color:#ed6b78!important;background:transparent!important;white-space:normal!important;overflow-wrap:anywhere;cursor:pointer}\n#nexTkCastDialog .tk-exorc-panel button[aria-pressed=\"true\"]{background:#a92837!important;color:white!important}\n#nexTkCastDialog .tk-exorc-panel button:not(:disabled):not([aria-pressed=\"true\"]):hover{background:rgba(169,40,55,.14)!important}\n#nexTkCastDialog .tk-exorc-panel button:disabled{opacity:.4!important;cursor:not-allowed}\n#nexTkPanel .tk-exorc-prepared{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin:7px 0 10px;border:1px solid #a92837;border-radius:4px;background:rgba(169,40,55,.08);font-size:12px}\n#nexTkPanel .tk-exorc-prepared small{display:block;color:#bdb3b6;margin-top:4px}\n#nexTkPanel .tk-exorc-prepared button{background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;font-size:11px;padding:6px 8px;white-space:nowrap}\n";
 style.textContent+="\n#nexTkPanel .tk-exorc-quick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 9px;color:#bdb3b6;font-size:11px}#nexTkPanel .tk-exorc-quick button{background:transparent!important;border:1px solid #a92837!important;color:#ed6b78!important;padding:5px 9px;font-size:12px}#nexTkPanel .tk-exorc-quick button[aria-pressed='true']{background:#a92837!important;color:#fff!important}#nexTkPanel .tk-exorc-prepared{flex-wrap:wrap}#nexTkPanel .tk-exorc-prepared span{flex:1;min-width:100px}";
+style.textContent+=`#nexTkPanel .tk-exorc-version-note{display:block;margin-top:5px;font-size:10px;line-height:1.35;color:#f0b6bc;overflow-wrap:anywhere}#nexTkPanel .tk-exorc-version-note.incompatible{color:#c1b9bf}#nexTkPanel .tk-exorc-prepared{align-items:center}#nexTkPanel .tk-exorc-prepared span{min-width:130px}#nexTkPanel .tk-exorc-prepared button{min-height:32px;white-space:normal;flex:0 0 auto;max-width:100%}`;
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -449,14 +451,14 @@ function fullCastCard(r,book=false){
   const columns=['Normal','Discente','Verdadeiro'].map(version=>{
    const enhanced=version==='Discente'?d.discente:d.verdadeiro;
    const optionAvailable=version==='Normal'||hasEnhance(enhanced)||Boolean(version==='Discente'?d.discenteDice:d.verdadeiroDice);
-   const config=effectSettings(r,version);
+   const config=effectSettings(r,version),choice=exorcPreparedChoice(),para=choice?exorcCatalyst(r,d,version,config,choice):null;
    const isDamage=['Dano','Dano + Cura'].includes(config.type);
    const isHeal=config.type==='Cura';
-   const formula=!optionAvailable?'':window.d20xLamina?.(99)&&laminaIs(r,'lamina do medo')?'10d8 / 0 PV':config.buffDice?'+'+config.buffDice+' bônus':isDamage?(config.damageDice||'VARIÁVEL'):isHeal?(config.healDice||'CURA'):'EFEITO';
+   const formula=!optionAvailable?'':window.d20xLamina?.(99)&&laminaIs(r,'lamina do medo')?'10d8 / 0 PV':config.buffDice?'+'+config.buffDice+' bônus':isDamage?(para?.damageDice||config.damageDice||'VARIÁVEL'):isHeal?(config.healDice||'CURA'):'EFEITO';
    const effectDetails=(config.buffDice?'Bônus de dano: +'+config.buffDice+' do elemento '+r.element+'. Aplica-se nos ataques enquanto o efeito durar.\n':'')+String(config.buffText||d.note||d.description||'Efeito não cadastrado.').trim();
    const shortEffect=effectDetails.length>190?effectDetails.slice(0,187)+'…':effectDetails;
    const required=version==='Discente'?Number(d.discenteCircle)||requirement(d.discente):version==='Verdadeiro'?Number(d.verdadeiroCircle)||requirement(d.verdadeiro):0;
-   const price=finalPrice(r,version,0),needsCost=version!=='Normal'&&enhancePrice(enhanced)===null;
+   const price=finalPrice(r,version,para?.valid?2:0),needsCost=version!=='Normal'&&enhancePrice(enhanced)===null;
    const blockReason=!optionAvailable?'Versão não disponível':
     false?'Dados não cadastrados':
     isHeal&&config.healDice&&!rollSimpleDicePattern(config.healDice)?'Dados não cadastrados':
@@ -468,7 +470,8 @@ function fullCastCard(r,book=false){
     '<div class="tk-dmg-roll"><span class="tk-dmg-formula">'+esc(formula||'—')+'</span>'+
     (optionAvailable?'<button type="button" class="tk-dmg-die" data-tk-cast="'+esc(r.id)+'" data-tk-version="'+version+'" aria-label="Conjurar '+esc(r.name)+' '+version+': '+esc(formula)+'" title="'+esc(blockReason||('Conjurar '+version+' · '+price+' PE'))+'" '+(disabled?'disabled':'')+'>'+diceIcon+'</button>':'')+'</div>'+
     (blockReason?'<small class="tk-dmg-lock">'+esc(blockReason)+'</small>':needsCost?'<small class="tk-dmg-lock">Custo não cadastrado</small>':'<small class="tk-dmg-cost">'+price+' PE</small>')+
-   (optionAvailable&&!isDamage?'<span class="tk-dmg-effect" title="'+esc(effectDetails)+'">'+esc(shortEffect)+'</span>':'')+'</div>';
+   (optionAvailable&&para?'<small class="tk-exorc-version-note'+(para.valid?'':' incompatible')+'">'+esc(para.valid?para.text:choice==='ampliador'?'Escolha alcance ou área':'Incompatível com o catalisador')+'</small>':'')+
+    (optionAvailable&&!isDamage?'<span class="tk-dmg-effect" title="'+esc(effectDetails)+'">'+esc(shortEffect)+'</span>':'')+'</div>';
   }).join('');
   const type=effectSettings(r,'Normal').type;
   const categories=window.NEX_RITUAL_EFFECTS?.[signature(r)]?.categories;
@@ -969,7 +972,7 @@ function exorcQuickOptions(){
 function exorcPreparedHTML(){
  const choice=exorcPreparedChoice();
  if(!choice)return '';
- return '<div class="tk-exorc-prepared"><span><strong>'+esc(exorcLabels[choice])+'</strong> · +2 PE <small>'+(choice==='ampliador'?'Escolha alcance ou área':'Escolha o ritual')+'</small></span>'+
+ return '<div class="tk-exorc-prepared"><span><strong>'+esc(exorcLabels[choice])+'</strong> · +2 PE <small>'+esc(exorcBenefits[choice]||'')+'</small></span>'+
  (choice==='ampliador'?'<button type="button" class="btn sm" data-tk-exorc-quick-catalyst="range">Alcance</button><button type="button" class="btn sm" data-tk-exorc-quick-catalyst="area">Área</button>':'')+
  '<button type="button" class="btn sm" data-tk-exorc-clear>Cancelar</button></div>';
 }
