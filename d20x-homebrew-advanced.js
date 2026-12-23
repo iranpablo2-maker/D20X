@@ -121,7 +121,7 @@
  }
  const normalize=x=>({
    ...(x.argusData?{argusData:normalizeArgusData(x.argusData)}:{}),
-   id:x.id,type:x.type,name:cut(x.name,90),description:cut(x.description,2000),ally:x.type==='aliado'?normalizeAlly(x.ally):undefined,nativeFields:Object.fromEntries(Object.entries(x.nativeFields&&typeof x.nativeFields==='object'?x.nativeFields:{}).filter(([k])=>['kind','cost','requirement','rank','dor','vida','defesa','acoes','teste','pool','objective','activations','skills','notes'].includes(k)).map(([k,v])=>[k,cut(v,4000)])),
+   id:x.id,type:x.type,name:cut(x.name,90),description:cut(x.description,['origem','poder_paranormal','poder_geral','poder','habilidade','intencao'].includes(x.type)?4000:2000),ally:x.type==='aliado'?normalizeAlly(x.ally):undefined,nativeFields:Object.fromEntries(Object.entries(x.nativeFields&&typeof x.nativeFields==='object'?x.nativeFields:{}).filter(([k])=>['kind','cost','requirement','rank','dor','vida','defesa','acoes','teste','pool','objective','activations','skills','notes'].includes(k)).map(([k,v])=>[k,cut(v,4000)])),
    originShareId:cut(x.originShareId||'',100),originItemId:cut(x.originItemId||'',100),originalCreatorUid:cut(x.originalCreatorUid||'',150),
    intention:x.type==='intencao'?{trigger:cut(x.intention?.trigger,500),count:num(x.intention?.count,1,99,1),duration:cut(x.intention?.duration,150),sustain:num(x.intention?.sustain,0,99,0)}:undefined,
    requirements:cut(x.requirements,650),minNex:num(x.minNex,0,99,5),
@@ -193,7 +193,7 @@
    trailAbilities:x.type==='trilha'?TRAIL_NEX.map((n,i)=>{
      const list=Array.isArray(x.trailAbilities)?x.trailAbilities:[];
      const saved=list.find(item=>item&&Number(item.nex)===n)||list[i]||{};
-     return {nex:n,name:cut(saved.name,90),description:cut(saved.description,1600),bonusType:'',bonusValue:0,bonuses:parseEffects(saved.bonuses,saved.bonusType,saved.bonusValue,saved.bonusSkill)};
+     return {nex:n,name:cut(saved.name,90),description:cut(saved.description,3600),bonusType:'',bonusValue:0,bonuses:parseEffects(saved.bonuses,saved.bonusType,saved.bonusValue,saved.bonusSkill)};
    }):[]
  });
  const deletedKey=(system=librarySystem)=>libraryKey(system)+'_deleted_ids_v1';
@@ -687,11 +687,11 @@
  '<div id="nex53TrailFields" class="nex53-trail-fields nex52-full" hidden><p>Configure o nome e o efeito de cada marco de NEX.</p>'+
  TRAIL_NEX.map((n,i)=>'<fieldset class="nex53-trail-step"><legend>NEX '+n+'% · Habilidade '+(i+1)+'</legend>'+
  '<label>Nome da habilidade<input type="text" id="nex53TrailName'+n+'" maxlength="90" placeholder="Nome da habilidade de '+n+'%"></label>'+
- '<label>Descrição e efeitos<textarea id="nex53TrailDescription'+n+'" maxlength="1600" rows="3"></textarea></label><div id="nexHbTrailDescriptionBonuses'+n+'" class="nex-hb-description-bonuses" aria-live="polite" hidden></div><button type="button" class="btn" data-effect-add="'+n+'">+ Adicionar bônus</button><div id="nex53TrailBonusList'+n+'"></div></fieldset>').join('')+'</div>'+
+ '<label>Descrição e efeitos<textarea id="nex53TrailDescription'+n+'" maxlength="1600" rows="3"></textarea></label><button type="button" class="btn" data-effect-add="'+n+'">+ Adicionar bônus</button><div id="nex53TrailBonusList'+n+'"></div></fieldset>').join('')+'</div>'+
  '<div class="nex55-origin-skills nex52-full" id="nex55OriginSkills" hidden><label>Primeira perícia<select id="nex55Skill1"><option value="">Escolha a primeira perícia</option></select></label>'+
  '<label>Segunda perícia<select id="nex55Skill2"><option value="">Escolha a segunda perícia</option></select></label>'+
  '<p>Ao aplicar esta origem, as duas perícias ficam treinadas (+5) automaticamente na ficha, sem reduzir treinamentos existentes.</p></div>'+
- '<div id="nexHbDescHome" hidden></div><div class="nex52-full" id="nex55DescriptionField"><label for="nex51Description" id="nex55DescriptionLabel">Descrição e efeitos</label><div id="nexHbDescriptionToolbar" class="nex-hb-text-toolbar" hidden><button type="button" data-hb-format="**" aria-label="Negrito"><b>B</b></button><button type="button" data-hb-format="*" aria-label="Itálico"><i>I</i></button><button type="button" data-hb-format="__" aria-label="Sublinhado"><u>U</u></button></div><textarea id="nex51Description" maxlength="2000" rows="4" placeholder="Descreva seu homebrew"></textarea><div id="nexHbDescriptionBonuses" class="nex-hb-description-bonuses" aria-live="polite" hidden></div></div>'+
+ '<div id="nexHbDescHome" hidden></div><div class="nex52-full" id="nex55DescriptionField"><label for="nex51Description" id="nex55DescriptionLabel">Descrição e efeitos</label><div id="nexHbDescriptionToolbar" class="nex-hb-text-toolbar" hidden><button type="button" data-hb-format="**" aria-label="Negrito"><b>B</b></button><button type="button" data-hb-format="*" aria-label="Itálico"><i>I</i></button><button type="button" data-hb-format="__" aria-label="Sublinhado"><u>U</u></button></div><textarea id="nex51Description" maxlength="2000" rows="4" placeholder="Descreva seu homebrew"></textarea></div>'+
  '<label class="nex52-full" id="nex55RequirementsField">Pré-requisitos ou observações<textarea id="nex51Requirements" maxlength="650" rows="2"></textarea></label>'+
  '<div class="nex52-form-actions"><button type="submit" class="btn primary" id="nex52Save">Salvar</button><button type="button" class="btn" id="nex52Cancel">Cancelar</button></div></form></section>'+
  '<div id="nex51List" class="nex52-list" role="tabpanel" aria-label="Lista de homebrews"></div>'+
@@ -1022,12 +1022,20 @@
   return (Number(b.value)>=0?'+':'')+Number(b.value||0)+' '+name+(b.scaling==='nex'?' a cada '+(b.nexInterval||5)+'% de NEX':'');
  }
  const describeBonuses=items=>(Array.isArray(items)?items:[]).filter(b=>b&&b.type&&(b.type!=='pericia'||b.skill)).map(compactEffectLabel).join(' · ');
+ const bonusLine=items=>{const summary=describeBonuses(items);return summary?'Bônus: '+summary:'';};
+ const hasBonusLine=(description,items)=>{const line=bonusLine(items);return !!line&&String(description||'').split(/\r?\n/).some(s=>s===line);};
  function updateBonusDescription(scope){
-  const target=scope==='main'?$('nexHbDescriptionBonuses'):scope==='improvement'?null:$('nexHbTrailDescriptionBonuses'+scope);
+  const target=scope==='main'?$('nex51Description'):scope==='improvement'?null:$('nex53TrailDescription'+scope);
   if(!target)return;
-  const description=isAbilityBonusScope(scope)?describeBonuses(getEffects(scope)):'';
-  target.textContent=description?'Bônus: '+description:'';
-  target.hidden=!description;
+  const previous=target.dataset.d20xBonusLine||'',line=isAbilityBonusScope(scope)?bonusLine(getEffects(scope)):'';
+  const current=target.value,lines=current.split('\n'),index=previous?lines.lastIndexOf(previous):-1;
+  if(index>=0){lines.splice(index,1);if(index>0&&lines[index-1]==='')lines.splice(index-1,1);}
+  let body=lines.join('\n').trimEnd();
+  if(line&&!body.split('\n').includes(line))body+=(body?'\n\n':'')+line;
+  const start=target.selectionStart,end=target.selectionEnd;
+  if(target.value!==body){target.value=body;if(document.activeElement===target&&start!==null)target.setSelectionRange(Math.min(start,body.length),Math.min(end,body.length));}
+  target.dataset.d20xBonusLine=line;
+  target.maxLength=(scope==='main'?2000:1600)+(line?line.length+2:0);
  }
  function isAbilityBonusScope(scope){
   return scope!=='improvement'&&(scope!=='main'||['origem','habilidade','poder','poder_geral','poder_paranormal','intencao'].includes($('nex51Type').value));
@@ -1856,6 +1864,7 @@
   root.querySelectorAll('[data-threat-preview-panel]').forEach(panel=>{panel.hidden=panel.dataset.threatPreviewPanel!==tab;});
  });
  function resetForm(){
+   delete $('nex51Description').dataset.d20xBonusLine;TRAIL_NEX.forEach(n=>delete $('nex53TrailDescription'+n).dataset.d20xBonusLine);
    argusActiveGroup='Combate';
    if($('argusCustomItemFields')){$('argusCustomItemFields').replaceChildren();$('argusCustomItemFields').dataset.category='';}
    $('d20xNativeHbFields')?.replaceChildren();$('d20xNativeHbCombat')?.replaceChildren();$('nex51Form').reset();$('nex51Edit').value='';
@@ -2147,7 +2156,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      '<p class="nex52-detail-meta">'+esc(info.join(' · '))+'</p>')+
      (isThreatType(item.type)?threatDetails(item):'')+
      (isThreatType(item.type)?'':item.description?'<h4>Descrição</h4><p>'+(item.type==='item'?formattedDescription(item.description):esc(item.description))+'</p>':'<p>Sem descrição.</p>')+
-     (['origem','poder_paranormal','poder_geral','poder','habilidade','intencao'].includes(item.type)&&describeBonuses(item.effectBonuses)?'<p><strong>Bônus:</strong> '+esc(describeBonuses(item.effectBonuses))+'</p>':'')+
+     (['origem','poder_paranormal','poder_geral','poder','habilidade','intencao'] .includes(item.type)&&describeBonuses(item.effectBonuses)&&!hasBonusLine(item.description,item.effectBonuses)?'<p><strong>Bônus:</strong> '+esc(describeBonuses(item.effectBonuses))+'</p>':'')+
      (item.requirements?'<h4>Pré-requisitos</h4><p>'+esc(item.requirements)+'</p>':'')+
      (effectApplicable(item)&&!['trilha','origem','poder_paranormal','poder_geral','poder','habilidade','intencao'].includes(item.type)&&item.effectBonuses?.length?'<h4>Bônus configurados</h4><p>'+effectsLabel(item.effectBonuses)+'</p>':'')+
      (item.type==='trilha'?'<h4>Bônus por NEX</h4>'+item.trailAbilities.map(a=>'<p>NEX '+esc(a.nex)+'% · '+esc(a.name)+': '+(a.bonuses?.length?effectsLabel(a.bonuses):'Sem bônus')+'</p>').join(''):'')+
@@ -2378,6 +2387,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    e.preventDefault();
    try{const type=$('nex51Type').value,name=cut($('nex51Name').value,90);
    if(!Object.hasOwn(LABEL,type)||!name){message('Informe um nome e um tipo.');return;}
+   if(isAbilityBonusScope('main'))updateBonusDescription('main');if(type==='trilha')TRAIL_NEX.forEach(n=>updateBonusDescription(String(n)));
    const all=read(),editing=$('nex51Edit').value,old=meusBebesContext?.original||all.find(x=>x.id===editing);
    if(editing&&!old){message('O conteúdo original não foi encontrado.');return;}
    const count=all.filter(x=>currentTypes().includes(x.type)&&(tab!=='paranormal'||paranormalSection==='maldicoes'||x.category==='Itens Amaldiçoados')).length;
@@ -2628,7 +2638,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
   renderLibrary();message(warning);
  }
 
- window.NEX51={renderLibrary,renderSheet,setLibrarySystem,describeBonuses,
+ window.NEX51={renderLibrary,renderSheet,setLibrarySystem,describeBonuses,hasBonusLine,
   saveIntention:(record)=>{
    const system='Ordem Paranormal',items=read(system),old=items.find(x=>x.id===record.id);
    if(old&&old.type!=='intencao')throw Error('Registro inválido.');
