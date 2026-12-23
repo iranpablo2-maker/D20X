@@ -1,6 +1,6 @@
 // Temporary one-time shares. The payload is removed after confirmation or expires in 10 minutes.
 import {verifyFirebase} from './d20x-data.js';
-const MAX=120000, LIMIT=100, TTL=10*60*1000;
+const MAX=1500000, LIMIT=100, TTL=10*60*1000;
 const validCode=code=>typeof code==='string'&&/^[A-Za-z0-9_-]{8}$/.test(code);
 const validPayload=payload=>typeof payload==='string'&&payload.length<=MAX&&/^[gz]\.[A-Za-z0-9_-]+$/.test(payload);
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
