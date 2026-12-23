@@ -1022,13 +1022,14 @@
   return (Number(b.value)>=0?'+':'')+Number(b.value||0)+' '+name+(b.scaling==='nex'?' a cada '+(b.nexInterval||5)+'% de NEX':'');
  }
  const describeBonuses=items=>(Array.isArray(items)?items:[]).filter(b=>b&&b.type&&(b.type!=='pericia'||b.skill)).map(compactEffectLabel).join(' · ');
- const bonusLine=items=>{const summary=describeBonuses(items);return summary?'Bônus: '+summary:'';};
- const hasBonusLine=(description,items)=>{const line=bonusLine(items);return !!line&&String(description||'').split(/\r?\n/).some(s=>s===line);};
+ const bonusLine=items=>describeBonuses(items);
+ const cleanBonusDescription=(description,items)=>{const line=bonusLine(items),value=String(description||'');return line?value.split(/\r?\n/).map(s=>s==='Bônus: '+line?line:s).join('\n'):value;};
+ const hasBonusLine=(description,items)=>{const line=bonusLine(items);return !!line&&cleanBonusDescription(description,items).split(/\r?\n/).some(s=>s===line);};
  function updateBonusDescription(scope){
   const target=scope==='main'?$('nex51Description'):scope==='improvement'?null:$('nex53TrailDescription'+scope);
   if(!target)return;
   const previous=target.dataset.d20xBonusLine||'',line=isAbilityBonusScope(scope)?bonusLine(getEffects(scope)):'';
-  const current=target.value,lines=current.split('\n'),index=previous?lines.lastIndexOf(previous):-1;
+  const current=line?cleanBonusDescription(target.value,getEffects(scope)):target.value,lines=current.split('\n'),index=previous?lines.lastIndexOf(previous):-1;
   if(index>=0){lines.splice(index,1);if(index>0&&lines[index-1]==='')lines.splice(index-1,1);}
   let body=lines.join('\n').trimEnd();
   if(line&&!body.split('\n').includes(line))body+=(body?'\n\n':'')+line;
@@ -2155,8 +2156,8 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    $('nex52DetailBody').innerHTML=(isThreatType(item.type)?'':'<div class="nex52-detail-top"><span>'+esc(LABEL[item.type])+'</span><h3>'+esc(item.name)+'</h3></div>'+
      '<p class="nex52-detail-meta">'+esc(info.join(' · '))+'</p>')+
      (isThreatType(item.type)?threatDetails(item):'')+
-     (isThreatType(item.type)?'':item.description?'<h4>Descrição</h4><p>'+(item.type==='item'?formattedDescription(item.description):esc(item.description))+'</p>':'<p>Sem descrição.</p>')+
-     (['origem','poder_paranormal','poder_geral','poder','habilidade','intencao'] .includes(item.type)&&describeBonuses(item.effectBonuses)&&!hasBonusLine(item.description,item.effectBonuses)?'<p><strong>Bônus:</strong> '+esc(describeBonuses(item.effectBonuses))+'</p>':'')+
+     (isThreatType(item.type)?'':item.description?'<h4>Descrição</h4><p>'+(item.type==='item'?formattedDescription(item.description):esc(cleanBonusDescription(item.description,item.effectBonuses)))+'</p>':'<p>Sem descrição.</p>')+
+     (['origem','poder_paranormal','poder_geral','poder','habilidade','intencao'] .includes(item.type)&&describeBonuses(item.effectBonuses)&&!hasBonusLine(item.description,item.effectBonuses)?'<p>'+esc(describeBonuses(item.effectBonuses))+'</p>':'')+
      (item.requirements?'<h4>Pré-requisitos</h4><p>'+esc(item.requirements)+'</p>':'')+
      (effectApplicable(item)&&!['trilha','origem','poder_paranormal','poder_geral','poder','habilidade','intencao'].includes(item.type)&&item.effectBonuses?.length?'<h4>Bônus configurados</h4><p>'+effectsLabel(item.effectBonuses)+'</p>':'')+
      (item.type==='trilha'?'<h4>Bônus por NEX</h4>'+item.trailAbilities.map(a=>'<p>NEX '+esc(a.nex)+'% · '+esc(a.name)+': '+(a.bonuses?.length?effectsLabel(a.bonuses):'Sem bônus')+'</p>').join(''):'')+
@@ -2638,7 +2639,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
   renderLibrary();message(warning);
  }
 
- window.NEX51={renderLibrary,renderSheet,setLibrarySystem,describeBonuses,hasBonusLine,
+ window.NEX51={renderLibrary,renderSheet,setLibrarySystem,describeBonuses,hasBonusLine,cleanBonusDescription,
   saveIntention:(record)=>{
    const system='Ordem Paranormal',items=read(system),old=items.find(x=>x.id===record.id);
    if(old&&old.type!=='intencao')throw Error('Registro inválido.');
