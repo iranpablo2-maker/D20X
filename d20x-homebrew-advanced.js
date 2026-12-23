@@ -582,9 +582,9 @@
  '<div id="nexHbParanormalNav" class="nex-hb-paranormal-nav" hidden><div class="nex-hb-paranormal-sections"><button type="button" data-nex-psection="itens">Itens Amaldiçoados</button><button type="button" data-nex-psection="maldicoes">Maldições</button><button type="button" data-nex-psection="rituais">Rituais</button></div><div id="nexHbCursedKinds" class="nex-hb-paranormal-kinds">'+CURSED_KINDS.map(k=>'<button type="button" data-nex-ckind="'+esc(k)+'">'+esc(k)+'</button>').join('')+'</div></div>'+ 
  '<div class="nex53-ritual-filter" id="nex53RitualFilter" hidden aria-label="Tipos de ritual"></div>'+ 
 
- '<div class="nex52-toolbar"><strong id="nex52Count">Homebrew 0/50</strong><button type="button" id="nex52Add">Adicionar</button></div>'+
+ '<div class="nex52-toolbar"><strong id="nex52Count">Homebrew 0/50</strong><button type="button" id="nex52Add">Criar +</button></div>'+
  '<label class="nex52-search" for="nex51Search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.2"/><path d="m16 16 5 5"/></svg><input type="search" id="nex51Search" placeholder="Buscar" autocomplete="off" aria-label="Buscar homebrew"></label>'+
- '<section id="nex52Editor" class="nex52-editor" hidden><div class="nex52-editor-head"><strong id="nex52EditorTitle">Adicionar homebrew</strong><button type="button" id="nex52CloseEditor" aria-label="Fechar editor">×</button></div>'+
+ '<section id="nex52Editor" class="nex52-editor" hidden><div class="nex52-editor-head"><strong id="nex52EditorTitle">Criar homebrew</strong><button type="button" id="nex52CloseEditor" aria-label="Fechar editor">×</button></div>'+
  '<form id="nex51Form" class="nex52-form"><input id="nex51Edit" type="hidden">'+
  '<label id="nex55TypeField">Categoria<select id="nex51Type"><option value="ameaca">Ameaça</option></select></label>'+
  '<label id="nex53NameField">Nome<input id="nex51Name" maxlength="90" placeholder="Nome do homebrew" required></label>'+
@@ -668,7 +668,7 @@
  '<label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label>'+
  '<label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbOtherForm" hidden><div class="nex-hb-general-fields"><div class="d20x-item-section-title">Inventário</div><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label></div></section>'+
- '<section id="nexHbSharedImprovements" class="nex52-full nex-hb-item-improvements" hidden><div class="nex-hb-improvement-heading"><strong>Melhorias</strong><button type="button" id="nex52ImprovementAdd">Adicionar</button></div><input type="text" id="nex52ImprovementName" maxlength="80" placeholder="Nome da melhoria" aria-label="Nome da melhoria"><div id="nex52ImprovementList" class="nex-hb-improvement-list" aria-live="polite"></div></section>'+
+ '<section id="nexHbSharedImprovements" class="nex52-full nex-hb-item-improvements" hidden><div class="nex-hb-improvement-heading"><strong>Melhorias</strong><button type="button" id="nex52ImprovementAdd">Criar +</button></div><input type="text" id="nex52ImprovementName" maxlength="80" placeholder="Nome da melhoria" aria-label="Nome da melhoria"><div id="nex52ImprovementList" class="nex-hb-improvement-list" aria-live="polite"></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbParanormalExtras" hidden><strong id="nexHbParanormalKindLabel">Itens Paranormais</strong>'+
  '<div id="nexHbAmmoExtras" class="nex-hb-paranormal-extra-fields" hidden><label>Tipo de munição<select id="nexHbCursedAmmoType"><option>Balas curtas</option><option>Balas longas</option><option>Cartuchos</option><option>Flechas</option><option>Foguete</option><option>Combustível</option></select></label><label>Dano ou efeito adicional<input id="nexHbCursedAmmoBonus" maxlength="60" placeholder="Ex.: 1d6 de Energia"></label></div>'+
  '<div id="nexHbAccessoryExtras" class="nex-hb-paranormal-extra-fields" hidden><label>Tipo de acessório<input id="nexHbCursedAccessoryType" maxlength="80" placeholder="Ex.: Anel"></label><label>Benefício passivo<input id="nexHbCursedAccessoryBenefit" maxlength="100" placeholder="Descreva o benefício"></label><label>Bônus de perícia (opcional)<input id="nexHbAccessoryBonus" type="text" maxlength="3" inputmode="numeric" placeholder="+1 até +10"></label><label>Perícia beneficiada<select id="nexHbAccessorySkill"><option value="">Selecione a perícia</option></select></label></div>'+
@@ -1849,7 +1849,7 @@
    customItemImprovements=[];renderItemImprovements();
    loadSkillChoices();
    $('nex51Type').innerHTML=currentTypes().map(type=>'<option value="'+type+'">'+LABEL[type]+'</option>').join('');
-   $('nex51Type').value=defaultType();$('nex52EditorTitle').textContent=(tab==='habilidades'?'Criar ':'Adicionar ')+LABEL[defaultType()].toLocaleLowerCase('pt-BR');
+   $('nex51Type').value=defaultType();$('nex52EditorTitle').textContent='Criar '+LABEL[defaultType()].toLocaleLowerCase('pt-BR');
    $('nex53ParanormalElement').value='Sangue';
    $('nex53RitualType').value='Suporte';
    $('nex53DiscenteCircle').value='2';$('nex53VerdadeiroCircle').value='3';
@@ -2069,14 +2069,14 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    const query=$('nex51Search').value.trim().toLocaleLowerCase('pt-BR');
    const filtered=visible.filter(x=>(tab!=='rituais'||ritualFilter==='Todas'||x.ritualType===ritualFilter)&&(!query||[x.name,x.description,x.intention?.trigger,x.requirements,x.className,x.creatureType,x.category,x.element,x.ritualType,x.improvementTarget].join(' ').toLocaleLowerCase('pt-BR').includes(query)));
    $('nex52Count').textContent='Homebrew '+visible.length+'/50';
-   $('nex52Add').textContent=tab==='habilidades'?'Cria+':'Adicionar';
-   $('nex52Add').setAttribute('aria-label',tab==='habilidades'?'Criar '+LABEL[defaultType()].toLocaleLowerCase('pt-BR'):'Adicionar homebrew');
+   $('nex52Add').textContent='Criar +';
+   $('nex52Add').setAttribute('aria-label','Criar '+LABEL[defaultType()].toLocaleLowerCase('pt-BR'));
    mount.querySelectorAll('[data-nex52-tab]').forEach(button=>{
      const selected=button.dataset.nex52Tab===(tab==='melhorias'?'itens':tab==='rituais'?'paranormal':tab);
      button.setAttribute('aria-selected',String(selected));button.classList.toggle('active',selected);
    });
    $('nex51List').innerHTML=filtered.length?filtered.map(card).join(''):
-    '<div class="nex52-empty">Nenhum '+(tab==='habilidades'?({origens:'origem',paranormais:'poder paranormal',gerais:'poder geral',trilhas:'trilha',intencao:'poder de intenção'})[skillTab]:titleFor(tab).toLocaleLowerCase('pt-BR'))+' cadastrado'+(query?' para esta busca':'')+'. Use <strong>'+(tab==='habilidades'?'Cria+':'Adicionar')+'</strong> para criar um.</div>';
+    '<div class="nex52-empty">Nenhum '+(tab==='habilidades'?({origens:'origem',paranormais:'poder paranormal',gerais:'poder geral',trilhas:'trilha',intencao:'poder de intenção'})[skillTab]:titleFor(tab).toLocaleLowerCase('pt-BR'))+' cadastrado'+(query?' para esta busca':'')+'. Use <strong>Criar +</strong> para criar um.</div>';
    renderSheet();
  }
  // NEX por círculo do Ocultista: 1º=5%, 2º=25%, 3º=55%, 4º=85%.
