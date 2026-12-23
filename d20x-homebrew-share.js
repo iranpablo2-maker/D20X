@@ -7,7 +7,6 @@
  const activeSystem=()=>systems.includes(mount.dataset.homebrewSystem)?mount.dataset.homebrewSystem:systems[0];
  let shareSystem=systems[0];
  const getItems=()=>window.NEX51?.readSystemLibrary?.(shareSystem)||[];
- const link=payload=>{const url=new URL('/index.html',location.origin);url.hash='hb='+payload;return url.href;};
  const encode=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
  const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  async function unpack(payload){
@@ -22,9 +21,10 @@
  }
  const style=document.createElement('style');style.textContent='#nexHbShareAll{margin:8px 0 14px;padding:10px 13px;background:#69232e;color:#fff;border:1px solid #a94855;border-radius:7px;cursor:pointer}#nexHbShareDialog{width:min(94vw,650px);max-height:90vh;overflow:auto;background:#151116;color:#fff;border:1px solid #b34d5a;border-radius:11px;padding:18px}#nexHbShareDialog::backdrop{background:#000b}#nexHbShareDialog .hb-option{display:flex;gap:12px;padding:10px;border-bottom:1px solid #432c33}#nexHbShareDialog .hb-option small{display:block;color:#aaa}#nexHbShareDialog .hb-items{max-height:42vh;overflow:auto;border:1px solid #63414b;margin:10px 0;border-radius:5px}#nexHbShareDialog button{padding:9px 12px;border:1px solid #c55d6a;border-radius:6px;color:white;background:#862d3a;cursor:pointer}#nexHbShareDialog .hb-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}#nexHbShareDialog input[type=text]{width:100%;box-sizing:border-box;padding:10px;background:#0e0d10;color:white;border:1px solid #66414a}#nexHbShareDialog [hidden]{display:none!important}#nexHbShareStatus{color:#ffbfc7;min-height:20px}';
  style.textContent+='#nexHbShareDialog .hb-option{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important}#nexHbShareDialog .hb-option input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;display:inline-block!important;flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;margin:0!important;padding:0!important;accent-color:#b23848;transform:none!important;position:static!important}#nexHbShareDialog .hb-option div{flex:1;min-width:0}';
+ style.textContent+='#nexHbShareDialog{width:min(92vw,560px);background:#121013;border-color:#a92837;border-radius:8px}#nexHbShareDialog h2{margin:0 0 8px}#nexHbShareDialog .hb-items{margin:12px 0;border-color:#44353a}#nexHbShareDialog .hb-option:last-child{border-bottom:0}#nexHbShareDialog .hb-actions{gap:8px;margin:12px 0 0}#nexHbShareDialog button{background:#24191c;border-color:#a92837;border-radius:5px}#nexHbShareDialog #nexHbShareGenerate,#nexHbShareDialog #nexHbShareImport,#nexHbShareDialog #nexHbShareCopy{background:#a92837}#nexHbShareDialog input[type=text]{margin:0;padding:10px 12px;background:#181519;border:1px solid #514449;border-radius:6px}#nexHbShareStatus{color:#e5d9db;margin:10px 0 0;min-height:0}#nexHbShareStatus:empty{display:none}#nexHbShareCountdown{margin:8px 0 0;color:#f3a8b1;font-weight:700}';
  document.head.append(style);
  const modal=document.createElement('dialog');modal.id='nexHbShareDialog';
- modal.innerHTML='<h2 id="nexHbShareHeading">Compartilhar Homebrews</h2><p id="nexHbShareExplain">Escolha o que deseja compartilhar.</p><div class="hb-items" id="nexHbShareItems"></div><div class="hb-actions"><button id="nexHbShareGenerate" type="button">Gerar link</button><button id="nexHbShareImport" type="button" hidden>Confirmar compartilhamento</button><button id="nexHbShareClose" type="button">Fechar</button></div><div id="nexHbShareLinkBox" hidden><input type="text" id="nexHbShareLink" readonly aria-label="Link de compartilhamento"><div class="hb-actions"><button id="nexHbShareCopy" type="button">Copiar link</button></div></div><p id="nexHbShareCountdown" role="timer" hidden></p><p id="nexHbShareStatus" role="status"></p>';
+ modal.innerHTML='<h2 id="nexHbShareHeading">Compartilhar Homebrews</h2><p id="nexHbShareExplain">Escolha o que deseja compartilhar.</p><div class="hb-items" id="nexHbShareItems"></div><div id="nexHbShareLinkBox" hidden><input type="text" id="nexHbShareLink" readonly aria-label="Link temporário de compartilhamento"></div><p id="nexHbShareCountdown" role="timer" hidden></p><p id="nexHbShareStatus" role="status"></p><div class="hb-actions"><button id="nexHbShareGenerate" type="button">Gerar link</button><button id="nexHbShareImport" type="button" hidden>Confirmar compartilhamento</button><button id="nexHbShareCopy" type="button" hidden>Copiar link</button><button id="nexHbShareClose" type="button">Fechar</button></div>';
  document.body.append(modal);
  const $=id=>document.getElementById(id);
  let mode='create',packet=null,currentShareId=null,currentRemoteCode='',expiresAt=0,countdownTimer=0;
@@ -38,7 +38,7 @@
   const tick=()=>{
    const left=Math.max(0,expiresAt-Date.now()),minutes=Math.floor(left/60000),seconds=Math.floor(left%60000/1000);
    label.textContent=left?'Este compartilhamento expira em '+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'):'Este compartilhamento expirou.';
-   if(!left){clearInterval(countdownTimer);$('nexHbShareImport').disabled=true;tell('Este compartilhamento expirou.');}
+   if(!left){clearInterval(countdownTimer);$('nexHbShareImport').disabled=true;$('nexHbShareCopy').disabled=true;tell('Este compartilhamento expirou.');}
   };
   tick();countdownTimer=setInterval(tick,1000);
  }
@@ -55,9 +55,9 @@
   mode='create';packet=null;currentShareId=null;currentRemoteCode='';expiresAt=0;clearInterval(countdownTimer);$('nexHbShareCountdown').hidden=true;shareSystem=activeSystem();
   $('nexHbShareHeading').textContent=ids?'Compartilhar Homebrew':'Compartilhar vários Homebrews';
   $('nexHbShareExplain').hidden=false;
-  $('nexHbShareExplain').textContent='Compartilhe apenas material próprio ou autorizado. Não inclua dados pessoais. Quem receber o link poderá copiar o conteúdo. O link não expira e não pode ser desativado. Para gerar um link curto, entre na conta D20X; o conteúdo compartilhado será armazenado no Cloudflare D1. Sem login, o link completo continua disponível.';
+  $('nexHbShareExplain').textContent='Selecione os homebrews que deseja compartilhar. O link será válido por 10 minutos e apagado após a confirmação. Compartilhe apenas conteúdo próprio ou autorizado.';
   const items=getItems().filter(item=>!ids||ids.includes(item.id));present(items,!!ids);
-  $('nexHbShareGenerate').hidden=false;$('nexHbShareImport').hidden=true;$('nexHbShareLinkBox').hidden=true;
+  $('nexHbShareGenerate').hidden=false;$('nexHbShareImport').hidden=true;$('nexHbShareLinkBox').hidden=true;$('nexHbShareCopy').hidden=true;$('nexHbShareCopy').disabled=false;$('nexHbShareLink').value='';
   tell(items.length?'':'Não há Homebrews disponíveis.');modal.showModal();
  }
  function beginImport(id,data,remoteCode='',remoteExpiresAt=0){
@@ -67,7 +67,7 @@
   $('nexHbShareExplain').textContent='Selecione quais cópias deseja adicionar à biblioteca de '+shareSystem+'. Elas serão independentes do original.';
   present(data.items,false);
   if(data.format==='nex-hb-share-v1')tell('Link antigo: gere um novo compartilhamento para preservar a privacidade.');
-  $('nexHbShareGenerate').hidden=true;$('nexHbShareImport').hidden=false;$('nexHbShareImport').disabled=false;$('nexHbShareLinkBox').hidden=true;
+  $('nexHbShareGenerate').hidden=true;$('nexHbShareImport').hidden=false;$('nexHbShareImport').disabled=false;$('nexHbShareLinkBox').hidden=true;$('nexHbShareCopy').hidden=true;
   tell(data.format==='nex-hb-share-v1'?'Link antigo: somente o titular pode acessá-lo com as novas regras. Gere um novo link a partir da biblioteca.':'Confira o conteúdo e confirme o compartilhamento.');startCountdown();if(!modal.open)modal.showModal();
  }
  async function openIncoming(payload,remoteCode='',remoteExpiresAt=0){
@@ -89,21 +89,16 @@
    let payload='z.'+encode(bytes);
    if(typeof CompressionStream==='function'){const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());const packed='g.'+encode(compressed);if(packed.length<payload.length)payload=packed;}
    if(payload.length>120000)throw Error('Pacote grande demais. Selecione menos itens ou use imagens menores.');
-   let url=link(payload),notice='Entre na conta D20X para criar links curtos. Link completo criado.';
    const user=window.NEX_ACCOUNT_USER;
-   if(user&&typeof user.getIdToken==='function'){
-    try{
-     const token=await user.getIdToken();
-     const res=await fetch('/api/d20x-share',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'text/plain;charset=UTF-8'},body:payload});
-     if(!res.ok)throw Error('HTTP '+res.status);
-     const result=await res.json();
-     if(!/^[A-Za-z0-9_-]{8}$/.test(result.code))throw Error('Código inválido.');
-     url=new URL('/s/'+result.code,location.origin).href;
-     notice='Link temporário criado. Ele expira em 10 minutos e será apagado após a confirmação.';
-    }catch{notice='O serviço de links curtos está indisponível. Link completo criado como alternativa.';}
-   }
-   if(url.length>120000)throw Error('Link completo grande demais. Selecione menos itens ou use imagens menores.');
-   $('nexHbShareLink').value=url;$('nexHbShareLinkBox').hidden=false;tell(notice);
+   if(!user||typeof user.getIdToken!=='function')throw Error('Entre na conta D20X para gerar o link temporário.');
+   const token=await user.getIdToken(),res=await fetch('/api/d20x-share',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'text/plain;charset=UTF-8'},body:payload});
+   const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||'Não foi possível gerar o link temporário.');
+   if(!/^[A-Za-z0-9_-]{8}$/.test(result.code||'')||!Number.isFinite(Number(result.expiresAt)))throw Error('Link inválido.');
+   currentRemoteCode=result.code;expiresAt=Number(result.expiresAt);
+   $('nexHbShareLink').value=new URL('/s/'+result.code,location.origin).href;$('nexHbShareLinkBox').hidden=false;$('nexHbShareGenerate').hidden=true;$('nexHbShareCopy').hidden=false;$('nexHbShareCopy').disabled=false;
+   $('nexHbShareItems').querySelectorAll('input').forEach(input=>input.disabled=true);
+   $('nexHbShareExplain').textContent='O link expira em 10 minutos e será apagado depois que o destinatário confirmar.';
+   tell('Link temporário criado.');startCountdown();
   }catch(e){tell(e.message);}finally{$('nexHbShareGenerate').disabled=false;}
  }
  async function importItems(){
@@ -119,8 +114,9 @@
  const shareAll=document.createElement('button');shareAll.id='d20xNormalShareAll';shareAll.type='button';shareAll.textContent='Compartilhar Homebrews';shareAll.style.cssText='margin:8px 0;padding:8px 12px;background:#a92837;color:white;border:0;border-radius:4px;cursor:pointer';mount.before(shareAll);shareAll.onclick=()=>beginCreate();
  document.addEventListener('click',e=>{const btn=e.target.closest('button[data-nex52-share]');if(btn){e.preventDefault();beginCreate([btn.dataset.nex52Share]);}});
  $('nexHbShareGenerate').onclick=generate;$('nexHbShareImport').onclick=importItems;$('nexHbShareClose').onclick=()=>modal.close();
+ $('nexHbShareLink').onclick=()=>$('nexHbShareLink').select();
  $('nexHbShareCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('nexHbShareLink').value);tell('Link copiado.');}catch{tell('Copie o link do campo acima.');}};
- const shortCode=location.pathname.match(/^\/s\/([A-Za-z0-9_-]{8})\/?$/)?.[1];
+ const shortCode=window.D20XRoutes?.homebrewShareCode||location.pathname.match(/^\/s\/([A-Za-z0-9_-]{8})\/?$/)?.[1];
  const incoming=location.hash.startsWith('#hb=')?location.hash.slice(4):'';
  if(shortCode){
   $('nexHbShareHeading').textContent='Homebrews compartilhados';
