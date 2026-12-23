@@ -25,7 +25,19 @@ document.head.append(style);
 const dialog=document.createElement('dialog');dialog.id='d20xSheetShare';
 dialog.innerHTML='<h2 id="d20xSheetShareTitle">Compartilhar ficha</h2><p id="d20xSheetShareText"></p><div id="d20xSheetShareSummary" class="summary" hidden></div><input id="d20xSheetShareLink" type="text" readonly aria-label="Link temporário da ficha" hidden><p id="d20xSheetShareCountdown" role="timer" hidden></p><p id="d20xSheetShareStatus" role="status"></p><div class="actions"><button type="button" id="d20xSheetShareLogin" hidden>Entrar na conta</button><button type="button" id="d20xSheetSharePreview" hidden>Visualizar ficha</button><button type="button" class="primary" id="d20xSheetShareConfirm" hidden>Confirmar compartilhamento</button><button type="button" id="d20xSheetShareCopy" hidden>Copiar link</button><button type="button" id="d20xSheetShareClose">Fechar</button></div>';
 document.body.append(dialog);
-const $=id=>document.getElementById(id);let packet=null,code='',expiresAt=0,timer=0,receiving=false,reopenAfterLogin=false;
+const $=id=>document.getElementById(id);let packet=null,code='',expiresAt=0,timer=0,receiving=false,reopenAfterLogin=false,senderCode='',statusTimer=0,statusGeneration=0;
+function stopStatusWatch(){clearTimeout(statusTimer);statusTimer=0;statusGeneration++;}
+function watchConfirmation(shareCode,deadline){
+ stopStatusWatch();const generation=statusGeneration;
+ const current=()=>generation===statusGeneration&&dialog.open&&senderCode===shareCode;
+ const poll=async()=>{
+  if(!current())return;
+  try{const res=await fetch('/api/d20x-share?status=1&code='+encodeURIComponent(shareCode),{cache:'no-store'});if(res.ok){const data=await res.json();if(current()&&data.active===false&&Number.isFinite(data.now)&&data.now<deadline){stopStatusWatch();clearInterval(timer);senderCode='';expiresAt=0;dialog.close();if(typeof window.toast==='function')window.toast('Compartilhamento confirmado.');return;}}}catch{}
+  if(current()&&Date.now()<deadline)statusTimer=setTimeout(poll,3000);
+ };
+ statusTimer=setTimeout(poll,3000);
+}
+dialog.addEventListener('close',()=>{stopStatusWatch();if(senderCode){clearInterval(timer);senderCode='';}});
 const accountReady=()=>!!window.NEX_ACCOUNT_USER&&window.NEX_ACCOUNT_SYNC_READY===true&&!!window.NEX_DUPLICATES_BRIDGE?.ready?.();
 const ARGUS_KEY='d20x_argus_sheets_v1',UNIVERSAL_KEY='nex_universal_sheets_v1';
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -73,7 +85,7 @@ function previewPacket(info){
 
 function updateReceive(){if(!packet||!code||receiving)return;const expired=Date.now()>=expiresAt,ready=accountReady();$('d20xSheetShareLogin').hidden=expired||!!window.NEX_ACCOUNT_USER;$('d20xSheetShareConfirm').disabled=expired||!ready;$('d20xSheetShareText').textContent=ready?'Confira a ficha antes de confirmar. Ela será salva somente neste dispositivo.':window.NEX_ACCOUNT_USER?'Aguarde o carregamento das fichas da sua conta.':'Entre na conta D20X que receberá a ficha para confirmar o compartilhamento.';}
 const status=t=>$('d20xSheetShareStatus').textContent=t;
-function countdown(){clearInterval(timer);const el=$('d20xSheetShareCountdown');el.hidden=false;const tick=()=>{const left=Math.max(0,expiresAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000);el.textContent=left?'Este compartilhamento expira em '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):'Este compartilhamento expirou.';updateReceive();if(!left){clearInterval(timer);$('d20xSheetShareConfirm').disabled=true;status('Este compartilhamento expirou.');}};tick();timer=setInterval(tick,1000);}
+function countdown(){clearInterval(timer);const el=$('d20xSheetShareCountdown');el.hidden=false;const tick=()=>{const left=Math.max(0,expiresAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000);el.textContent=left?'Este compartilhamento expira em '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):'Este compartilhamento expirou.';updateReceive();if(!left){clearInterval(timer);$('d20xSheetShareConfirm').disabled=true;$('d20xSheetShareCopy').disabled=true;status('Este compartilhamento expirou.');}};tick();timer=setInterval(tick,1000);}
 function showPacket(data,remoteCode,remoteExpires){
  const info=packetInfo(data);
  packet=data;code=remoteCode;expiresAt=Number(remoteExpires)||0;
@@ -83,7 +95,7 @@ function showPacket(data,remoteCode,remoteExpires){
  $('d20xSheetSharePreview').hidden=false;$('d20xSheetShareConfirm').hidden=false;$('d20xSheetShareConfirm').disabled=false;$('d20xSheetShareCopy').hidden=true;status('');countdown();updateReceive();if(!dialog.open)dialog.showModal();
 }
 async function createShare(id,kind='ordem'){
- packet=null;code='';$('d20xSheetShareLogin').hidden=true;
+ stopStatusWatch();senderCode='';packet=null;code='';$('d20xSheetShareLogin').hidden=true;$('d20xSheetShareCopy').disabled=false;
  $('d20xSheetShareLink').hidden=true;$('d20xSheetShareLink').value='';$('d20xSheetShareCopy').hidden=true;$('d20xSheetShareCopy').dataset.url='';$('d20xSheetShareSummary').hidden=true;$('d20xSheetSharePreview').hidden=true;$('d20xSheetShareConfirm').hidden=true;$('d20xSheetShareCountdown').hidden=true;clearInterval(timer);$('d20xSheetShareTitle').textContent='Compartilhar ficha';$('d20xSheetShareText').textContent='Criando link temporário…';status('');if(!dialog.open)dialog.showModal();
  try{
   const bridge=window.NEX_DUPLICATES_BRIDGE;if(!accountReady()||!bridge?.ready?.())throw Error('Aguarde o carregamento da sua conta D20X.');
@@ -91,8 +103,8 @@ async function createShare(id,kind='ordem'){
   const user=window.NEX_ACCOUNT_USER;if(!user||typeof user.getIdToken!=='function')throw Error('Entre na conta D20X para criar o link temporário.');
   $('d20xSheetShareTitle').textContent='Compartilhar ficha';$('d20xSheetShareText').textContent='Criando link temporário…';$('d20xSheetShareSummary').hidden=true;$('d20xSheetSharePreview').hidden=true;$('d20xSheetShareConfirm').hidden=true;$('d20xSheetShareCopy').hidden=true;status('');if(!dialog.open)dialog.showModal();
   const token=await user.getIdToken(),res=await fetch('/api/d20x-share',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'text/plain;charset=UTF-8'},body:payload});
-  const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||'Não foi possível criar o compartilhamento.');if(!/^[A-Za-z0-9_-]{8}$/.test(result.code||''))throw Error('O serviço não retornou um link válido.');
-  const url=new URL('/f/'+result.code,location.origin).href;$('d20xSheetShareText').textContent='O link expira em 10 minutos e será apagado depois que o destinatário confirmar.';$('d20xSheetShareLink').value=url;$('d20xSheetShareLink').hidden=false;$('d20xSheetShareCopy').dataset.url=url;$('d20xSheetShareCopy').hidden=false;$('d20xSheetShareCopy').textContent='Copiar link';status('Link temporário criado.');
+  const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||'Não foi possível criar o compartilhamento.');if(!/^[A-Za-z0-9_-]{8}$/.test(result.code||'')||!Number.isFinite(Number(result.expiresAt)))throw Error('O serviço não retornou um link válido.');
+  const url=new URL('/f/'+result.code,location.origin).href;$('d20xSheetShareText').textContent='O link expira em 10 minutos e será apagado depois que o destinatário confirmar.';$('d20xSheetShareLink').value=url;$('d20xSheetShareLink').hidden=false;$('d20xSheetShareCopy').dataset.url=url;$('d20xSheetShareCopy').hidden=false;$('d20xSheetShareCopy').textContent='Copiar link';status('Link temporário criado.');senderCode=result.code;expiresAt=Number(result.expiresAt);countdown();watchConfirmation(senderCode,expiresAt);
  }catch(e){status(e.message);}
 }
 async function receive(){
@@ -106,7 +118,7 @@ async function receive(){
   const info=packetInfo(packet),result=savePacket(info,code);if(!result)throw Error('Não foi possível salvar a ficha localmente.');
   const res=await fetch('/api/d20x-share?code='+encodeURIComponent(code),{method:'DELETE',cache:'no-store'});
   if(!res.ok&&res.status!==404)throw Error('A ficha foi salva, mas a confirmação online falhou.');
-  clearInterval(timer);$('d20xSheetShareCountdown').hidden=true;packet=null;code='';const destination=window.D20XRoutes?.path(info.system,'agents')||'/';history.replaceState(history.state,'',destination==='/'?'/index.html?system='+encodeURIComponent(info.system)+'&area=agents':destination);if(window.NEX17?.openSystemAgents)window.NEX17.openSystemAgents(info.system);else{const panel=document.getElementById('agentsPanelList');if(panel)panel.dataset.systemFilter=info.system;window.NEX17?.openAgents?.();}$('d20xSheetShareLogin').hidden=true;$('d20xSheetSharePreview').hidden=true;$('d20xSheetShareConfirm').hidden=true;status('Compartilhamento recebido e salvo neste dispositivo.');
+  clearInterval(timer);$('d20xSheetShareCountdown').hidden=true;packet=null;code='';const destination=window.D20XRoutes?.path(info.system,'agents')||'/';history.replaceState(history.state,'',destination==='/'?'/index.html?system='+encodeURIComponent(info.system)+'&area=agents':destination);if(window.NEX17?.openSystemAgents)window.NEX17.openSystemAgents(info.system);else{const panel=document.getElementById('agentsPanelList');if(panel)panel.dataset.systemFilter=info.system;window.NEX17?.openAgents?.();}$('d20xSheetShareLogin').hidden=true;$('d20xSheetSharePreview').hidden=true;$('d20xSheetShareConfirm').hidden=true;status('Compartilhamento recebido e salvo neste dispositivo.');dialog.close();if(typeof window.toast==='function')window.toast('Compartilhamento recebido e salvo neste dispositivo.');
  }catch(e){status(e.message);}finally{receiving=false;updateReceive();}
 }
 $('d20xSheetShareLink').onclick=()=> $('d20xSheetShareLink').select();
