@@ -5357,6 +5357,18 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  window.NEX_DUPLICATES_BRIDGE={
    ready:()=>storageReady,
    read:()=>{if(!storageReady)throw new Error('O carregamento local ainda não terminou');persist();return {agents:JSON.parse(JSON.stringify(agents))};},
+   add:incoming=>{
+     if(!storageReady)throw new Error('O carregamento local ainda não terminou');
+     if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))throw new Error('Ficha compartilhada inválida');
+     const data=normalize(JSON.parse(JSON.stringify(incoming)));
+     const id=crypto.randomUUID(),now=new Date().toISOString();
+     const record=ensureAgentMeta({id,data,createdAt:now,updatedAt:now});
+     agents.push(record);restoreRemovedIds([id]);
+     if(!persist())throw new Error('Não foi possível salvar a ficha recebida');
+     const stored=JSON.parse(localStorage.getItem(AGENTS_KEY)||'[]');
+     if(!Array.isArray(stored)||!stored.some(a=>a.id===id))throw new Error('A confirmação do salvamento local falhou');
+     renderAgents();return id;
+   },
    remove:expected=>removeAgentsSafely(expected,false)
  };
 
@@ -10959,7 +10971,7 @@ render();
 </script>
 <script src="./firebase-config.js?v=20261130d20xProject"></script>
 <script type="module" src="./d20x-account-sync.js?v=20261217fast"></script>
-<script type="module" src="./d20x-homebrew-share.js?v=20261223temporary10m1"></script>
+<script type="module" src="./d20x-homebrew-share.js?v=20261223temporary10m1"></script><script type="module" src="./d20x-sheet-share.js?v=20261223temporary10m1"></script>
 <!-- Indicadores de salvamento são atualizados somente pelo armazenamento local. -->
 <script id="nex-threat-single-scroll">
 (function(){
