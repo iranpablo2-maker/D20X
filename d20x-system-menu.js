@@ -6,7 +6,7 @@ if(!registry||!app)return;
 const q=id=>document.getElementById(id),workspace=q('d20xOrdemWorkspace'),hero=workspace.querySelector('.home-hero'),title=hero.querySelector('h2'),description=hero.querySelector('p'),licence=hero.querySelector('aside'),grid=workspace.querySelector('.home-grid'),roster=q('menuAgents'),rosterHeading=q('agentsHeading');
 const initialDescription=description.textContent,initialNew=grid.querySelector('[data-home="new"] small').textContent;
 const params=D20XRoutes.initial,explicitSystem=params.get('system'),explicitArea=params.get('area'),savedContext=!explicitSystem&&!explicitArea&&!params.has('campaignInvite')?history.state?.d20xArgusContext:null,savedSheet=savedContext?history.state?.d20xArgusRoute:null,route=explicitArea||savedSheet?.area||savedContext||null,initial=registry.get(explicitSystem||(savedContext?'Argus D20':null));
-let active=initial;
+let active=initial,sharedNavigation=false;
 const areas={agents:'openAgents',campaigns:'openCampaigns',threats:'openThreats',homebrew:'openHomebrew'};
 const roots={agents:'agentsPanel',campaigns:'campaignPanel',threats:'threatsPanel',homebrew:'homebrewScreen'};
 const originals=Object.fromEntries(Object.values(areas).concat(['openHome','openOrdem']).map(k=>[k,app[k]]));
@@ -24,6 +24,7 @@ function setActive(entry){
 }
 function syncUrl(area){try{
  if(/^\/[fs]\/[A-Za-z0-9_-]{8}\/?$/.test(location.pathname))return;
+ if(area==='campaigns'&&new URLSearchParams(location.search).has('campaignInvite'))return;
  const url=new URL(location.href),wasArgus=!!history.state?.d20xArgusContext||url.searchParams.get('system')==='Argus D20';
  const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:null};
  if(active?.sheet==='argus'){
@@ -44,6 +45,19 @@ function selectArea(area){
 for(const [area,method] of Object.entries(areas)){app[method]=function(...args){if(active)q('agentsPanelList').dataset.systemFilter=active.name;const result=originals[method].apply(this,args);selectArea(area);if(active)syncUrl(area);return result;};}
 app.openHome=hub;app.openOrdem=()=>menu(registry.get('ordem'));
 app.openSystemAgents=system=>{const entry=registry.get(system);if(!entry)return;setActive(entry);app.openAgents();};
+// Confirmed shares must adopt the content's system, not the initial share-page default.
+app.openSharedArea=(system,area,keepScreen=false)=>{
+ const entry=registry.get(system);
+ if(!entry||!areas[area])return false;
+ sharedNavigation=true;setActive(entry);
+ params.set('system',entry.name);params.set('area',area);params.delete('campaignInvite');
+ const destination=D20XRoutes.path(entry.name,area),url=new URL(destination,location.origin);
+ if(destination==='/'){url.searchParams.set('system',entry.name);url.searchParams.set('area',area);}
+ const past={...history.state,d20xArgusRoute:null,d20xArgusContext:entry.sheet==='argus'?area:null};
+ history.replaceState(past,'',url);
+ if(keepScreen){selectArea(area);syncUrl(area);}else app[areas[area]]();
+ return true;
+};
 function create(){if(!active)return;if(active.sheet==='ordem'){app.createAgent();return;}if(active.sheet==='argus'){location.href='./?system=Argus%20D20&area=create';return;}const url=registry.sheetUrl(active.name,true);if(url)location.href=url;}
 function stop(e){e.preventDefault();e.stopImmediatePropagation();}
 document.addEventListener('click',e=>{
@@ -57,7 +71,7 @@ document.addEventListener('click',e=>{
  const area=t.dataset.home;if(areas[area]){stop(e);app[areas[area]]();return;}
 },true);
 function restoreInitial(){
- if(!initial||document.getElementById('d20xArgusWorkspace'))return;
+ if(sharedNavigation||!initial||document.getElementById('d20xArgusWorkspace'))return;
  setActive(initial);
  if(route==='sheet'||route==='create'||D20XRoutes.reload&&document.body.dataset.d20xScreen==='sheet')return;
  if(route==='menu'||route==='home'){if(document.body.dataset.d20xScreen!=='ordem')menu(initial);else syncUrl('menu');}
