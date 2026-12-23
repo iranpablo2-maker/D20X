@@ -68,8 +68,8 @@
    const card=el('details','nexv16-entry nex-sheet-ability-entry');card.dataset.d20xIntentionEntry='true';card.dataset.nexAbilityId='intention:'+item.id;card.dataset.d20xAbilityCategories='intention';card.hidden=!show;card.open=openIds.has(item.id);
    card.addEventListener('toggle',()=>{if(card.open)openIds.add(item.id);else openIds.delete(item.id);});
    const summary=el('summary');summary.setAttribute('data-d20x-arrow-only','');summary.tabIndex=-1;const arrow=el('span','d20x-new-arrow d20x-toggle-arrow');arrow.setAttribute('role','button');arrow.tabIndex=0;arrow.setAttribute('aria-label','Expandir ou recolher');summary.append(arrow,el('span','nexv16-name',def.name),el('span',active?'hint':'d20x-intention-lock',active?'Ativo':progress>=target?'Disponível':'🔒 '+progress+'/'+target));card.append(summary);const detail=el('div','nexv16-detail');detail.append(el('small','hint','Categoria: Intenção'+(def.source?' · '+def.source:'')));if(def.official)detail.append(el('p','hint','Pré-requisito: contato com a Coroa de Espinhos (confirme com o mestre).'));card.append(detail);
-   const desc=el('p','',def.description||'Sem descrição.');desc.style.whiteSpace='pre-wrap';detail.append(el('p','','Gatilho: '+meta.trigger),desc);
-   const bonusText=window.NEX51?.describeBonuses?.(def.effectBonuses)||'';if(bonusText&&!window.NEX51?.hasBonusLine?.(def.description,def.effectBonuses))detail.append(el('p','','Bônus: '+bonusText));
+   const desc=el('p','',window.NEX51?.cleanBonusDescription?.(def.description,def.effectBonuses)||def.description||'Sem descrição.');desc.style.whiteSpace='pre-wrap';detail.append(el('p','','Gatilho: '+meta.trigger),desc);
+   const bonusText=window.NEX51?.describeBonuses?.(def.effectBonuses)||'';if(bonusText&&!window.NEX51?.hasBonusLine?.(def.description,def.effectBonuses))detail.append(el('p','',bonusText));
    if(meta.duration)detail.append(el('p','','Duração: '+meta.duration));
    detail.append(el('p','','Progresso: '+progress+'/'+target));
    const bar=el('div','d20x-intention-progress'),fill=el('span');fill.style.width=(progress/target*100)+'%';bar.append(fill);detail.append(bar);
