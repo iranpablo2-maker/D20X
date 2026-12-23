@@ -10412,7 +10412,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
     const invite=new URLSearchParams(location.search).get('campaignInvite');
     if(invite&&/^[A-Za-z0-9-]{8,40}$/.test(invite))link.searchParams.set('invite',invite);
     // Atualizar a versão do iframe evita manter o código anterior após F5.
-    link.searchParams.set('cacheVersion','20261127campaignsystem4');
+    link.searchParams.set('cacheVersion','20261223shareSystem5');
     if(invite||!frame.getAttribute('src'))frame.src=link.href;
   }
   if(new URLSearchParams(location.search).has('campaignInvite')){
@@ -10424,11 +10424,11 @@ body > #nexVttSheetClose[hidden]{display:none!important}
   frame.addEventListener('load',()=>{
    if(!loaded||!frame.getAttribute('src'))return;
    try{
-    if(frame.contentWindow?.NEX_CAMPAIGN_UI_VERSION==='20261127campaignsystem4')return;
+    if(frame.contentWindow?.NEX_CAMPAIGN_UI_VERSION==='20261223shareSystem5')return;
     if(frame.dataset.nexRefreshAttempt==='1')return;
     frame.dataset.nexRefreshAttempt='1';
     const latest=new URL(frame.src,location.href);
-    latest.searchParams.set('cacheVersion','20261127campaignsystem4');
+    latest.searchParams.set('cacheVersion','20261223shareSystem5');
     latest.searchParams.set('fresh',String(Date.now()));
     frame.src=latest.href;
    }catch(error){console.warn('NEX: verificação de versão de campanhas indisponível',error);}
@@ -10975,7 +10975,7 @@ render();
 </script>
 <script src="./firebase-config.js?v=20261130d20xProject"></script>
 <script type="module" src="./d20x-account-sync.js?v=20261217fast"></script>
-<script type="module" src="./d20x-homebrew-share.js?v=20261223autoclose4"></script><script type="module" src="./d20x-sheet-share.js?v=20261223autoclose8"></script>
+<script type="module" src="./d20x-homebrew-share.js?v=20261223shareSystem5"></script><script type="module" src="./d20x-sheet-share.js?v=20261223shareSystem9"></script>
 <!-- Indicadores de salvamento são atualizados somente pelo armazenamento local. -->
 <script id="nex-threat-single-scroll">
 (function(){
@@ -11156,7 +11156,7 @@ function renderLocal(host,system,area){
  }
  for(const [id,area] of Object.entries(sections)){const root=document.getElementById(id),bar=root.querySelector('.d20x-section-system-tabs'),empty=root.querySelector('.d20x-section-unavailable');for(const [i,name] of names.entries()){if(!bar.querySelector('[data-section-system="'+i+'"]')){const b=document.createElement('button');b.type='button';b.dataset.sectionSystem=i;b.setAttribute('aria-pressed','false');b.textContent=name;bar.append(b)}}const local=document.createElement('div');local.className='d20x-local-records';local.hidden=true;empty.after(local);
  function select(index){if(!names[index])return;for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.sectionSystem)===index));empty.hidden=true;root.toggleAttribute('data-system-alt',id==='threatsPanel'&&index!==0);if(id==='homebrewScreen'){window.NEX51?.setLibrarySystem?.(names[index]);local.hidden=true;local.replaceChildren();return;}root.toggleAttribute('data-campaign-non-ordem',id==='campaignPanel'&&index!==0);const legacyKey=names[index]==='Argus D20'?'d20x_argus_campaigns_v1':'d20x_universal_records:'+encodeURIComponent(names[index])+':campaigns';local.hidden=index===0||(id==='campaignPanel'&&!read(legacyKey).length);if(!local.hidden)renderLocal(local,names[index],area);if(id==='campaignPanel')document.getElementById('nexCampaignRoomFrame').contentWindow?.postMessage({type:'d20x-campaign-system',system:names[index],scoped:!!document.body.dataset.d20xActiveSystem},location.origin);}
- if(id==='campaignPanel'){const frame=document.getElementById('nexCampaignRoomFrame');window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='d20x-campaign-system-created'){const i=names.indexOf(event.data.system);if(i>=0)select(i)}if(event.data?.type==='nex-campaign-ui-ready'){const i=Number(bar.querySelector('[aria-pressed=true]')?.dataset.sectionSystem)||0;frame.contentWindow?.postMessage({type:'d20x-campaign-system',system:names[i],scoped:!!document.body.dataset.d20xActiveSystem},location.origin)}})}
+ if(id==='campaignPanel'){const frame=document.getElementById('nexCampaignRoomFrame');window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='d20x-campaign-system-created'||event.data?.type==='d20x-campaign-system-opened'){const i=names.indexOf(event.data.system);if(i>=0){if(event.data.type==='d20x-campaign-system-opened'&&event.data.fromInvite){if(!window.NEX17?.openSharedArea?.(names[i],'campaigns',true))select(i);}else select(i);}}if(event.data?.type==='nex-campaign-ui-ready'){const i=Number(bar.querySelector('[aria-pressed=true]')?.dataset.sectionSystem)||0;frame.contentWindow?.postMessage({type:'d20x-campaign-system',system:names[i],scoped:!!document.body.dataset.d20xActiveSystem},location.origin)}})}
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-section-system]');if(b)select(Number(b.dataset.sectionSystem))});}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-universal-copy],[data-universal-delete]');if(!b)return;const key='nex_universal_sheets_v1',rows=read(key),id=b.dataset.universalCopy||b.dataset.universalDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.universalCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if(confirm('Excluir esta ficha?')&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-argus-copy],[data-argus-delete]');if(!b)return;const key='d20x_argus_sheets_v1',rows=read(key),id=b.dataset.argusCopy||b.dataset.argusDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.argusCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(cp.argusData){cp.argusData.id=cp.id;cp.argusData.name=cp.name}if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if(confirm('Excluir esta ficha?')&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
@@ -12186,7 +12186,7 @@ render(true);
 .d20x-system-context{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;margin:0 0 12px;border-bottom:1px solid #a92837;color:#eee}.d20x-system-context[hidden],#d20xOrdemWorkspace [hidden]{display:none!important}
 body[data-d20x-active-system]:not([data-d20x-active-system=""]) #d20xCharacterFilters,body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen)>.d20x-section-system-tabs[aria-label="Sistema de RPG"],body[data-d20x-active-system]:not([data-d20x-active-system=""]) :is(#campaignPanel,#threatsPanel,#homebrewScreen) .d20x-section-system-tabs[aria-label="Sistema de RPG"]{display:none!important}
 @media(max-width:600px){.d20x-system-context{flex-wrap:wrap}.d20x-system-context strong{font-size:13px}}
-</style><script src="./d20x-system-menu.js?v=20261223sharepaths2"></script><style id="d20x-ritual-modes-style">
+</style><script src="./d20x-system-menu.js?v=20261223sharepaths3"></script><style id="d20x-ritual-modes-style">
 #sheetScreen .right .tabs button[data-tab="casting"]{display:none!important}
 #sheetScreen #d20xRitualModes{scroll-margin-top:58px}
 #sheetScreen #n16AbilityList .grad-slots{display:grid;gap:7px;width:100%;min-width:0;grid-column:1/-1;container-type:inline-size}
