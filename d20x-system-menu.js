@@ -23,6 +23,7 @@ function setActive(entry){
  grid.querySelector('[data-home="new"] small').textContent=ordem?initialNew:'Crie uma ficha de '+entry.name+'.';
 }
 function syncUrl(area){try{
+ if(/^\/f\/[A-Za-z0-9_-]{8}\/?$/.test(location.pathname))return;
  const url=new URL(location.href),wasArgus=!!history.state?.d20xArgusContext||url.searchParams.get('system')==='Argus D20';
  const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:null};
  if(active?.sheet==='argus'){
@@ -42,6 +43,7 @@ function selectArea(area){
 }
 for(const [area,method] of Object.entries(areas)){app[method]=function(...args){if(active)q('agentsPanelList').dataset.systemFilter=active.name;const result=originals[method].apply(this,args);selectArea(area);if(active)syncUrl(area);return result;};}
 app.openHome=hub;app.openOrdem=()=>menu(registry.get('ordem'));
+app.openSystemAgents=system=>{const entry=registry.get(system);if(!entry)return;setActive(entry);app.openAgents();};
 function create(){if(!active)return;if(active.sheet==='ordem'){app.createAgent();return;}if(active.sheet==='argus'){location.href='./?system=Argus%20D20&area=create';return;}const url=registry.sheetUrl(active.name,true);if(url)location.href=url;}
 function stop(e){e.preventDefault();e.stopImmediatePropagation();}
 document.addEventListener('click',e=>{
