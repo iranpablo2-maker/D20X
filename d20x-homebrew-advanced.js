@@ -12,8 +12,8 @@
  const nativeSystem=()=>['Sacramento','Assimilação'].includes(librarySystem);
  const libraryKey=(system=librarySystem)=>system===SYSTEMS[0]?KEY:'d20x_homebrew_advanced_v1:'+encodeURIComponent(system);
  const LABEL={intencao:'Poder de Intenção',aliado:'Aliado',ameaca:'Ameaça',npc:'NPC',origem:'Origem',poder_paranormal:'Poder Paranormal',poder_geral:'Poder Geral',poder:'Poder',trilha:'Trilha',habilidade:'Habilidade',ritual:'Ritual',item:'Item',melhoria:'Melhoria',maldicao:'Maldição'};
- const TABS={aliados:['aliado'],ameacas:['ameaca'],npcs:['npc'],habilidades:['origem','poder_paranormal','poder_geral','poder','habilidade','trilha'],rituais:['ritual'],itens:['item'],melhorias:['melhoria'],paranormal:['item','maldicao']};
- const SKILL_TABS={origens:['origem'],paranormais:['poder_paranormal'],gerais:['poder_geral','poder','habilidade'],trilhas:['trilha']};
+ const TABS={aliados:['aliado'],ameacas:['ameaca'],npcs:['npc'],habilidades:['origem','poder_paranormal','poder_geral','poder','habilidade','trilha','intencao'],rituais:['ritual'],itens:['item'],melhorias:['melhoria'],paranormal:['item','maldicao']};
+ const SKILL_TABS={origens:['origem'],paranormais:['poder_paranormal'],gerais:['poder_geral','poder','habilidade'],trilhas:['trilha'],intencao:['intencao']};
  const TRAIL_NEX=[10,40,65,99];
  const ITEM_CATEGORIES=['Armas','Munições','Proteções','Geral','Itens Amaldiçoados'];
  const CURSED_KINDS=['Armas Amaldiçoadas','Proteções Amaldiçoadas','Munições Amaldiçoadas','Itens Paranormais'];
@@ -559,7 +559,7 @@
  let tab='ameacas',skillTab='origens',ritualFilter='Todas',itemTab='Armas',paranormalSection='itens',cursedKind='Itens Paranormais',opened=null;
  const titleFor=t=>t==='aliados'?'Aliados':t==='ameacas'?'Ameaças':t==='npcs'?'NPCs':t==='habilidades'?'Habilidades':t==='rituais'?'Rituais':t==='paranormal'?'Paranormal':'Itens';
  const currentTypes=()=>tab==='habilidades'?SKILL_TABS[skillTab]:tab==='paranormal'?(paranormalSection==='maldicoes'?['maldicao']:['item']):TABS[tab];
- const defaultType=()=>({aliados:'aliado',ameacas:'ameaca',npcs:'npc',habilidades:({origens:'origem',paranormais:'poder_paranormal',gerais:'poder_geral',trilhas:'trilha'})[skillTab],rituais:'ritual',itens:'item',melhorias:'melhoria',paranormal:paranormalSection==='maldicoes'?'maldicao':'item'})[tab];
+ const defaultType=()=>({aliados:'aliado',ameacas:'ameaca',npcs:'npc',habilidades:({origens:'origem',paranormais:'poder_paranormal',gerais:'poder_geral',trilhas:'trilha',intencao:'intencao'})[skillTab],rituais:'ritual',itens:'item',melhorias:'melhoria',paranormal:paranormalSection==='maldicoes'?'maldicao':'item'})[tab];
  const api=()=>window.NEX51_BRIDGE;
  function message(text){const box=$('nex52Message');if(box)box.textContent=text;const local=$('d20xBebesEditorMessage');if(local)local.textContent=meusBebesContext?text:'';}
  mount.innerHTML=
@@ -575,7 +575,8 @@
  '<button type="button" data-nex53-skill="origens" role="tab" aria-selected="true">Origens</button>'+
  '<button type="button" data-nex53-skill="paranormais" role="tab" aria-selected="false">Poderes Paranormais</button>'+
  '<button type="button" data-nex53-skill="gerais" role="tab" aria-selected="false">Poderes Gerais</button>'+
- '<button type="button" data-nex53-skill="trilhas" role="tab" aria-selected="false">Trilhas</button></div>'+
+ '<button type="button" data-nex53-skill="trilhas" role="tab" aria-selected="false">Trilhas</button>'+
+ '<button type="button" data-nex53-skill="intencao" role="tab" aria-selected="false">Poderes de Intenção</button></div>'+
  '<div class="nex-hb-item-tabs" id="nexHbItemTabs" role="tablist" aria-label="Tipos de itens homebrew" hidden>'+ITEM_CATEGORIES.map(c=>'<button type="button" role="tab" data-nex-hb-item-tab="'+esc(c)+'" aria-selected="false">'+esc(c)+'</button>').join('')+'<button type="button" role="tab" data-nex-hb-item-tab="Melhorias" aria-selected="false">Melhorias</button></div>'+ 
  '<div id="nexHbParanormalNav" class="nex-hb-paranormal-nav" hidden><div class="nex-hb-paranormal-sections"><button type="button" data-nex-psection="itens">Itens Amaldiçoados</button><button type="button" data-nex-psection="maldicoes">Maldições</button><button type="button" data-nex-psection="rituais">Rituais</button></div><div id="nexHbCursedKinds" class="nex-hb-paranormal-kinds">'+CURSED_KINDS.map(k=>'<button type="button" data-nex-ckind="'+esc(k)+'">'+esc(k)+'</button>').join('')+'</div></div>'+ 
  '<div class="nex53-ritual-filter" id="nex53RitualFilter" hidden aria-label="Tipos de ritual"></div>'+ 
@@ -586,6 +587,11 @@
  '<form id="nex51Form" class="nex52-form"><input id="nex51Edit" type="hidden">'+
  '<label id="nex55TypeField">Categoria<select id="nex51Type"><option value="ameaca">Ameaça</option></select></label>'+
  '<label id="nex53NameField">Nome<input id="nex51Name" maxlength="90" placeholder="Nome do homebrew" required></label>'+
+ '<div class="nex52-specific nex52-full" id="nexHbIntentionFields" hidden>'+
+ '<label class="nex52-full">Gatilho de ativação<textarea id="nexHbIntentionTrigger" maxlength="500" rows="3"></textarea></label>'+
+ '<label>Ocorrências necessárias<input id="nexHbIntentionCount" type="number" min="1" max="99" value="1"></label>'+
+ '<label>Duração<input id="nexHbIntentionDuration" maxlength="150"></label>'+
+ '<label>Sustentação em PE<input id="nexHbIntentionSustain" type="number" min="0" max="99" value="0"></label></div>'+
  '<div class="nex53-paranormal-fields nex52-full" id="nex53ParanormalElementField" hidden><label>Elemento<select id="nex53ParanormalElement" required><option value="Sangue">Sangue</option><option value="Morte">Morte</option><option value="Energia">Energia</option><option value="Conhecimento">Conhecimento</option><option value="Medo">Medo</option></select></label></div>'+
  '<div class="nex52-specific nex52-full nex-hb-threat-editor" id="nex52ThreatFields" hidden>'+
  '<section class="nex-hb-threat-edit-header"><div class="nex-hb-threat-photo"><img id="nexHbThreatPreview" alt="Imagem da ameaça" hidden><label class="nex-hb-threat-upload">+ Foto<input id="nexHbThreatFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="nexHbThreatRemovePhoto" type="button" class="btn sm" hidden>Remover foto</button></div>'+
@@ -812,6 +818,7 @@
  }
  function editorFields(){
    const type=$('nex51Type').value;
+   $('nexHbIntentionFields').hidden=type!=='intencao';
    $('nex52Editor').classList.toggle('d20x-item-form-standard',type==='item');
    const isTrail=type==='trilha',isOrigin=type==='origem',isGeneral=['poder_geral','poder','habilidade'].includes(type);
    const isParanormal=type==='poder_paranormal';
@@ -884,7 +891,7 @@
    if(isThreatType(type)){updateThreatBackground();showThreatEditorTab('status');}
    $('nex55DescriptionLabel').textContent=type==='item'?'Descrição (use B, I ou U para formatar)':'Descrição';
    $('nexHbDescriptionToolbar').hidden=true;
-   $('nex55RequirementsField').hidden=isTrail||isOrigin||isGeneral||type==='poder_paranormal'||type==='ritual'||type==='item'||type==='melhoria'||type==='maldicao'||isThreatType(type);
+   $('nex55RequirementsField').hidden=type==='intencao'||isTrail||isOrigin||isGeneral||type==='poder_paranormal'||type==='ritual'||type==='item'||type==='melhoria'||type==='maldicao'||isThreatType(type);
    $('nex55DescriptionLabel').textContent=type==='item'||type==='melhoria'||type==='maldicao'?'Descrição':isOrigin||isGeneral||isParanormal||type==='npc'?'Descrição':'Descrição e efeitos';
    $('nex51Name').placeholder=type==='ritual'?'Novo Ritual':isParanormal||isGeneral?'Nome do homebrew':'Nome';
    $('nex51Name').parentElement.classList.toggle('nex53-ritual-name',type==='ritual');
@@ -989,6 +996,7 @@
   if(isArgus()&&tab==='aliados')tab='ameacas';
   for(const b of mount.querySelectorAll('[data-nex53-skill]')){
    const k=b.dataset.nex53Skill;
+   if(k==='intencao'){b.hidden=librarySystem!=='Ordem Paranormal';if(b.hidden)b.style.setProperty('display','none','important');else b.style.removeProperty('display');continue;}
    const names=isArgus()?{origens:'Raças',paranormais:'Poderes de Classe',gerais:'Poderes Gerais',trilhas:'Classes'}:native?(sac?{origens:'Conceitos',paranormais:'Cartas de Sina',gerais:'Habilidades',trilhas:'Redenção'}:{origens:'Origens',paranormais:'Assimilações',gerais:'Características',trilhas:'Propósitos'}):{origens:'Origens',paranormais:'Poderes Paranormais',gerais:'Poderes Gerais',trilhas:'Trilhas'};
    b.textContent=names[k]||b.textContent;
   }
@@ -1966,6 +1974,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      syncParanormalWeaponTier();
      $('nexHbImageUrl').value=item.image?.startsWith('https://')?item.image:'';
      $('nexHbImagePreview').hidden=!item.image;if(item.image)$('nexHbImagePreview').src=item.image;
+     if(item.type==='intencao'){$('nexHbIntentionTrigger').value=item.intention?.trigger||'';$('nexHbIntentionCount').value=item.intention?.count??1;$('nexHbIntentionDuration').value=item.intention?.duration||'';$('nexHbIntentionSustain').value=item.intention?.sustain??0;}
      if(item.type==='origem'){$('nex55Skill1').value=item.skills?.[0]||'';$('nex55Skill2').value=item.skills?.[1]||'';}
      if(item.type==='trilha')TRAIL_NEX.forEach((n,i)=>{const step=(item.trailAbilities||[])[i]||{};$('nex53TrailName'+n).value=step.name||'';$('nex53TrailDescription'+n).value=step.description||'';trailRows[n]=parseEffects(step.bonuses,step.bonusType,step.bonusValue,step.bonusSkill);renderEffects(String(n));});
      $('nex52EditorTitle').textContent='Editar '+item.name;
@@ -1982,6 +1991,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    $('nex52Editor').scrollIntoView({block:'start',behavior:'smooth'});
  }
  function meta(item){
+   if(item.type==='intencao')return ['Poder de Intenção', (item.intention?.count||1)+' ocorrência(s)'+(item.intention?.duration?' · '+item.intention.duration:'')];
    if(isArgus()){const d=item.argusData||{};if(item.type==='item')return [canonicalCategory(item.category),[d.damage||item.weaponDamage,(d.space??item.itemSpaces)+' espaço(s)'].filter(Boolean).join(' · ')];if(item.type==='ritual')return ['Magia · '+(d.element||item.element),'Grau '+(d.grade||item.circle)+' · '+(d.cost??item.cost)+' MANA'];if(item.type==='ameaca')return ['Nível '+(d.level||item.vd),item.creatureType+' · '+item.size];if(item.type==='trilha')return ['Classe',d.className||item.className];if(item.type==='origem')return ['Raça','Homebrew'];if(['poder_paranormal','poder_geral','poder','habilidade'].includes(item.type))return [item.type==='poder_paranormal'?'Poder de classe':'Poder geral','Nível '+(d.level||item.minNex)];}
    if(item.type==='aliado')return [item.ally?.type||'Aliado',item.ally?.type==='Drone'?(item.ally.droneProfile?.type||'Tipo não definido'):(item.ally?.maxPv==null?'PV não definidos':'PV '+item.ally.maxPv)];
    if(nativeSystem()&&Object.keys(item.nativeFields||{}).length)return [item.nativeFields.kind||({'ameaca':'Ameaça','npc':'NPC','item':'Equipamento','poder_paranormal':librarySystem==='Sacramento'?'Carta de Sina':'Assimilação','trilha':librarySystem==='Sacramento'?'Redenção':'Propósito'}[item.type]||'Habilidade'),item.nativeFields.rank?'NdC '+item.nativeFields.rank:librarySystem];
@@ -2050,14 +2060,14 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    $('nex53RitualFilter').hidden=tab!=='rituais';
    if(tab==='rituais')$('nex53RitualFilter').innerHTML=['Todas','Dano','Suporte','Cura'].map(t=>'<button type="button" data-ritual-filter="'+t+'" aria-pressed="'+String(t===ritualFilter)+'">'+t+'</button>').join('');
    const query=$('nex51Search').value.trim().toLocaleLowerCase('pt-BR');
-   const filtered=visible.filter(x=>(tab!=='rituais'||ritualFilter==='Todas'||x.ritualType===ritualFilter)&&(!query||[x.name,x.description,x.requirements,x.className,x.creatureType,x.category,x.element,x.ritualType,x.improvementTarget].join(' ').toLocaleLowerCase('pt-BR').includes(query)));
+   const filtered=visible.filter(x=>(tab!=='rituais'||ritualFilter==='Todas'||x.ritualType===ritualFilter)&&(!query||[x.name,x.description,x.intention?.trigger,x.requirements,x.className,x.creatureType,x.category,x.element,x.ritualType,x.improvementTarget].join(' ').toLocaleLowerCase('pt-BR').includes(query)));
    $('nex52Count').textContent='Homebrew '+visible.length+'/50';
    mount.querySelectorAll('[data-nex52-tab]').forEach(button=>{
      const selected=button.dataset.nex52Tab===(tab==='melhorias'?'itens':tab==='rituais'?'paranormal':tab);
      button.setAttribute('aria-selected',String(selected));button.classList.toggle('active',selected);
    });
    $('nex51List').innerHTML=filtered.length?filtered.map(card).join(''):
-    '<div class="nex52-empty">Nenhum '+(tab==='habilidades'?({origens:'origem',paranormais:'poder paranormal',gerais:'poder geral',trilhas:'trilha'})[skillTab]:titleFor(tab).toLocaleLowerCase('pt-BR'))+' cadastrado'+(query?' para esta busca':'')+'. Use <strong>Adicionar</strong> para criar um.</div>';
+    '<div class="nex52-empty">Nenhum '+(tab==='habilidades'?({origens:'origem',paranormais:'poder paranormal',gerais:'poder geral',trilhas:'trilha',intencao:'poder de intenção'})[skillTab]:titleFor(tab).toLocaleLowerCase('pt-BR'))+' cadastrado'+(query?' para esta busca':'')+'. Use <strong>Adicionar</strong> para criar um.</div>';
    renderSheet();
  }
  // NEX por círculo do Ocultista: 1º=5%, 2º=25%, 3º=55%, 4º=85%.
@@ -2321,7 +2331,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
  });
  $('nex53SkillTabs').addEventListener('click',e=>{
    const btn=e.target.closest('[data-nex53-skill]');
-   if(!btn||!Object.hasOwn(SKILL_TABS,btn.dataset.nex53Skill))return;
+   if(!btn||!Object.hasOwn(SKILL_TABS,btn.dataset.nex53Skill)||(btn.dataset.nex53Skill==='intencao'&&librarySystem!=='Ordem Paranormal'))return;
    skillTab=btn.dataset.nex53Skill;$('nex51Search').value='';closeEditor();renderLibrary();
  });
  $('nex52ImprovementAdd').addEventListener('click',()=>{
@@ -2347,6 +2357,14 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    if(editing&&!old){message('O conteúdo original não foi encontrado.');return;}
    const count=all.filter(x=>currentTypes().includes(x.type)&&(tab!=='paranormal'||paranormalSection==='maldicoes'||x.category==='Itens Amaldiçoados')).length;
    if(!meusBebesContext&&!editing&&count>=50){message('Limite de 50 homebrews para esta categoria.');return;}
+   if(type==='intencao'){
+     if(librarySystem!=='Ordem Paranormal')return;
+     const trigger=cut($('nexHbIntentionTrigger').value,500);
+     if(!trigger){message('Informe o gatilho de ativação.');return;}
+     if(!editing&&all.length>=300){message('Limite total da biblioteca atingido.');return;}
+     window.NEX51.saveIntention({id:editing||undefined,name,description:$('nex51Description').value,intention:{trigger,count:num($('nexHbIntentionCount').value,1,99,1),duration:cut($('nexHbIntentionDuration').value,150),sustain:num($('nexHbIntentionSustain').value,0,99,0)}});
+     closeEditor();renderLibrary();message('Poder de Intenção salvo!');return;
+   }
    if(!isArgus()&&!nativeSystem()&&type==='trilha'&&TRAIL_NEX.some(n=>!cut($('nex53TrailName'+n).value,90))){message('Informe o nome das quatro habilidades da trilha: 10%, 40%, 65% e 99%.');return;}
     if((type==='trilha'&&!TRAIL_NEX.every(n=>effectsValid(getEffects(String(n)))))||(type!=='trilha'&&!isGrenadeEditor()&&effectApplicable({type,ritualType:$('nex53RitualType').value,category:tab==='paranormal'?'Itens Amaldiçoados':$('nex52Category').value})&&!effectsValid(effectRows))){message('Escolha a perícia para todos os bônus de perícia.');return;}
     if(type==='item'&&isCursedEditor()&&cursedNoSkill()&&effectRows.some(b=>b.type==='pericia')){message('Armas, Munições e Proteções amaldiçoadas não podem ter bônus de perícia.');return;}
@@ -2591,7 +2609,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    if(!record.name||!record.intention?.trigger)throw Error('Informe nome e gatilho.');
    if(!old&&items.filter(x=>x.type==='intencao').length>=50)throw Error('Limite de 50 poderes de intenção.');
    const id=old?old.id:'hb_'+crypto.randomUUID().replace(/-/g,'');
-   const next=normalize({...record,id,type:'intencao'});
+   const next=normalize({...old,...record,id,type:'intencao'});
    write(old?items.map(x=>x.id===id?next:x):[...items,next],system);
    document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));
    window.dispatchEvent(new Event('nex-auto-local-change'));return next;
