@@ -3159,7 +3159,7 @@ if(new URLSearchParams(location.search).get('integrado')==='1'){
  </section>
 </section>
 </main>
-<script>window.NEX_CAMPAIGN_UI_VERSION="20261127campaignsystem4";</script>
+<script>window.NEX_CAMPAIGN_UI_VERSION="20261223shareSystem5";</script>
 <script src="./firebase-config.js?v=20261130d20xProject"></script>
 <script>
 window.addEventListener('error',function(event){
@@ -3902,7 +3902,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
  $('authForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);});});
  $('register').addEventListener('click',()=>run(async()=>{await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}));
  $('logout')?.addEventListener('click',()=>run(async()=>{await signOut(auth)}));
- const inviteLink=id=>new URL('./index.html?campaignInvite='+encodeURIComponent(id),location.href).href;
+ const inviteLink=id=>{const url=new URL('/index.html',location.origin);url.searchParams.set('campaignInvite',id);url.searchParams.set('system',currentCampaignSystem());url.searchParams.set('area','campaigns');return url.href;};
  $('copyCode').addEventListener('click',async()=>{
   if(!roomId)return;
   const link=inviteLink(roomId);
@@ -5017,7 +5017,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   const ref=doc(db,'campaigns',id);
   const snap=await getDoc(ref);
   if(!snap.exists()){notice('Campanha não encontrada.');return;}
-  roomId=id;roomData=snap.data();gm=roomData.gmUid===uid;campaignSystemFilter=currentCampaignSystem();if(window.parent!==window)window.parent.postMessage({type:'d20x-campaign-system-created',system:campaignSystemFilter},location.origin);
+  roomId=id;roomData=snap.data();gm=roomData.gmUid===uid;campaignSystemFilter=currentCampaignSystem();if(window.parent!==window)window.parent.postMessage({type:'d20x-campaign-system-opened',system:campaignSystemFilter,fromInvite:id===inviteId},location.origin);
   window.dispatchEvent(new CustomEvent('nex:vtt-library-role-refresh',{detail:{campaignId:id}}));
   chatReset(id);
   if(!gm)syncOwnMemberProfile(id).catch(error=>console.warn('Perfil do jogador indisponível',error));
