@@ -27,7 +27,22 @@
  modal.innerHTML='<h2 id="nexHbShareHeading">Compartilhar Homebrews</h2><p id="nexHbShareExplain">Escolha o que deseja compartilhar.</p><div class="hb-items" id="nexHbShareItems"></div><div id="nexHbShareLinkBox" hidden><input type="text" id="nexHbShareLink" readonly aria-label="Link temporário de compartilhamento"></div><p id="nexHbShareCountdown" role="timer" hidden></p><p id="nexHbShareStatus" role="status"></p><div class="hb-actions"><button id="nexHbShareGenerate" type="button">Gerar link</button><button id="nexHbShareImport" type="button" hidden>Confirmar compartilhamento</button><button id="nexHbShareCopy" type="button" hidden>Copiar link</button><button id="nexHbShareClose" type="button">Fechar</button></div>';
  document.body.append(modal);
  const $=id=>document.getElementById(id);
- let mode='create',packet=null,currentShareId=null,currentRemoteCode='',expiresAt=0,countdownTimer=0;
+ let mode='create',packet=null,currentShareId=null,currentRemoteCode='',expiresAt=0,countdownTimer=0,statusTimer=0,statusGeneration=0;
+ function stopStatusWatch(){clearTimeout(statusTimer);statusTimer=0;statusGeneration++;}
+ function watchConfirmation(code,deadline){
+  stopStatusWatch();const generation=statusGeneration;
+  const current=()=>generation===statusGeneration&&modal.open&&mode==='create'&&currentRemoteCode===code;
+  const poll=async()=>{
+   if(!current())return;
+   try{
+    const res=await fetch('/api/d20x-share?status=1&code='+encodeURIComponent(code),{cache:'no-store'});
+    if(res.ok){const data=await res.json();if(current()&&data.active===false&&Number.isFinite(data.now)&&data.now<deadline){stopStatusWatch();clearInterval(countdownTimer);currentRemoteCode='';expiresAt=0;modal.close();if(typeof window.toast==='function')window.toast('Compartilhamento confirmado.');return;}}
+   }catch{}
+   if(current()&&Date.now()<deadline)statusTimer=setTimeout(poll,3000);
+  };
+  statusTimer=setTimeout(poll,3000);
+ }
+ modal.addEventListener('close',()=>{stopStatusWatch();clearInterval(countdownTimer);});
  const tell=t=>{$('nexHbShareStatus').textContent=t;};
  const selected=()=>[...$('nexHbShareItems').querySelectorAll('input:checked')].map(el=>el.value);
  function startCountdown(){
@@ -52,7 +67,7 @@
   }
  }
  function beginCreate(ids){
-  mode='create';packet=null;currentShareId=null;currentRemoteCode='';expiresAt=0;clearInterval(countdownTimer);$('nexHbShareCountdown').hidden=true;shareSystem=activeSystem();
+  stopStatusWatch();mode='create';packet=null;currentShareId=null;currentRemoteCode='';expiresAt=0;clearInterval(countdownTimer);$('nexHbShareCountdown').hidden=true;shareSystem=activeSystem();
   $('nexHbShareHeading').textContent=ids?'Compartilhar Homebrew':'Compartilhar vários Homebrews';
   $('nexHbShareExplain').hidden=false;
   $('nexHbShareExplain').textContent='Selecione os homebrews que deseja compartilhar. O link será válido por 10 minutos e apagado após a confirmação. Compartilhe apenas conteúdo próprio ou autorizado.';
@@ -98,7 +113,7 @@
    $('nexHbShareLink').value=new URL('/s/'+result.code,location.origin).href;$('nexHbShareLinkBox').hidden=false;$('nexHbShareGenerate').hidden=true;$('nexHbShareCopy').hidden=false;$('nexHbShareCopy').disabled=false;
    $('nexHbShareItems').querySelectorAll('input').forEach(input=>input.disabled=true);
    $('nexHbShareExplain').textContent='O link expira em 10 minutos e será apagado depois que o destinatário confirmar.';
-   tell('Link temporário criado.');startCountdown();
+   tell('Link temporário criado.');startCountdown();watchConfirmation(currentRemoteCode,expiresAt);
   }catch(e){tell(e.message);}finally{$('nexHbShareGenerate').disabled=false;}
  }
  async function importItems(){
@@ -108,7 +123,7 @@
   if(!items.length)return tell('Selecione pelo menos um Homebrew.');
   try{
    const result=window.NEX51.importHomebrews(items,currentShareId,'',shareSystem);
-   if(currentRemoteCode){const response=await fetch('/api/d20x-share?code='+encodeURIComponent(currentRemoteCode),{method:'DELETE',cache:'no-store'});if(!response.ok&&response.status!==404)throw Error('O conteúdo foi salvo, mas a confirmação online falhou.');currentRemoteCode='';expiresAt=0;clearInterval(countdownTimer);$('nexHbShareCountdown').hidden=true;if(location.pathname.startsWith('/s/'))history.replaceState(history.state,'','/homebrews');}tell('Compartilhamento recebido e salvo neste dispositivo.');$('nexHbShareImport').disabled=true;
+   if(currentRemoteCode){const response=await fetch('/api/d20x-share?code='+encodeURIComponent(currentRemoteCode),{method:'DELETE',cache:'no-store'});if(!response.ok&&response.status!==404)throw Error('O conteúdo foi salvo, mas a confirmação online falhou.');currentRemoteCode='';expiresAt=0;clearInterval(countdownTimer);$('nexHbShareCountdown').hidden=true;if(location.pathname.startsWith('/s/'))history.replaceState(history.state,'','/homebrews');}tell('Compartilhamento recebido e salvo neste dispositivo.');$('nexHbShareImport').disabled=true;modal.close();if(typeof window.toast==='function')window.toast('Compartilhamento recebido e salvo neste dispositivo.');
   }catch(e){tell('Falha ao importar: '+e.message);}
  }
  const shareAll=document.createElement('button');shareAll.id='d20xNormalShareAll';shareAll.type='button';shareAll.textContent='Compartilhar Homebrews';shareAll.style.cssText='margin:8px 0;padding:8px 12px;background:#a92837;color:white;border:0;border-radius:4px;cursor:pointer';mount.before(shareAll);shareAll.onclick=()=>beginCreate();
