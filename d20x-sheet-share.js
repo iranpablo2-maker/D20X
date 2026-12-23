@@ -1,0 +1,69 @@
+/* D20X: compartilhamento temporário de fichas individuais. */
+(()=>{
+'use strict';
+const MAX_LINK=120000;
+const encode=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pack(data){
+ const bytes=new TextEncoder().encode(JSON.stringify(data));
+ if(bytes.length>2000000)throw Error('A ficha é grande demais para compartilhar.');
+ let payload='z.'+encode(bytes);
+ if(typeof CompressionStream==='function'){const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());const packed='g.'+encode(compressed);if(packed.length<payload.length)payload=packed;}
+ if(payload.length>MAX_LINK)throw Error('A ficha ainda está muito grande. Remova a imagem e tente novamente.');
+ return payload;
+}
+async function unpack(payload){
+ if(typeof payload!=='string'||payload.length>MAX_LINK||!/^([gz])\.[A-Za-z0-9_-]+$/.test(payload))throw Error('Compartilhamento inválido.');
+ const bytes=decode(payload.slice(2));let result=bytes;
+ if(payload[0]==='g'){const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),chunks=[];let total=0;try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>2000000)throw Error('Ficha grande demais.');chunks.push(value);}}finally{await reader.cancel();}result=new Uint8Array(total);let offset=0;for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length;}}
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(result));
+}
+const style=document.createElement('style');
+style.textContent='#d20xSheetShare{width:min(92vw,560px);background:#121013;color:#fff;border:1px solid #a92837;border-radius:8px;padding:18px}#d20xSheetShare::backdrop{background:#000c}#d20xSheetShare h2{margin:0 0 8px}#d20xSheetShare .summary{border:1px solid #44353a;border-radius:6px;padding:13px;margin:13px 0;display:grid;gap:5px}#d20xSheetShare .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#d20xSheetShare button{padding:9px 12px;border:1px solid #a92837;border-radius:5px;background:#24191c;color:#fff}#d20xSheetShare button.primary{background:#a92837}#d20xSheetShare button:disabled{opacity:.55}#d20xSheetShareCountdown{color:#f3a8b1;font-weight:700}';
+document.head.append(style);
+const dialog=document.createElement('dialog');dialog.id='d20xSheetShare';
+dialog.innerHTML='<h2 id="d20xSheetShareTitle">Compartilhar ficha</h2><p id="d20xSheetShareText"></p><div id="d20xSheetShareSummary" class="summary" hidden></div><p id="d20xSheetShareCountdown" role="timer" hidden></p><div class="actions"><button type="button" id="d20xSheetSharePreview" hidden>Visualizar ficha</button><button type="button" class="primary" id="d20xSheetShareConfirm" hidden>Confirmar compartilhamento</button><button type="button" id="d20xSheetShareCopy" hidden>Copiar link</button><button type="button" id="d20xSheetShareClose">Fechar</button></div><p id="d20xSheetShareStatus" role="status"></p>';
+document.body.append(dialog);
+const $=id=>document.getElementById(id);let packet=null,code='',expiresAt=0,timer=0;
+const status=t=>$('d20xSheetShareStatus').textContent=t;
+function countdown(){clearInterval(timer);const el=$('d20xSheetShareCountdown');el.hidden=false;const tick=()=>{const left=Math.max(0,expiresAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000);el.textContent=left?'Este compartilhamento expira em '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):'Este compartilhamento expirou.';if(!left){clearInterval(timer);$('d20xSheetShareConfirm').disabled=true;status('Este compartilhamento expirou.');}};tick();timer=setInterval(tick,1000);}
+function showPacket(data,remoteCode,remoteExpires){
+ if(data?.format!=='d20x-sheet-share-v1'||!data.agent||typeof data.agent!=='object'||!data.agent.data||typeof data.agent.data!=='object')throw Error('Esta ficha compartilhada é inválida.');
+ packet=data;code=remoteCode;expiresAt=Number(remoteExpires)||0;
+ const d=data.agent.data,name=String(d.name||'Personagem sem nome'),role=[d.class,d.origin].filter(Boolean).join(' · ');
+ $('d20xSheetShareTitle').textContent='Ficha compartilhada';$('d20xSheetShareText').textContent='Confira a ficha antes de confirmar. Ela será salva somente neste dispositivo.';
+ $('d20xSheetShareSummary').innerHTML='<strong></strong><span></span>';$('d20xSheetShareSummary').querySelector('strong').textContent=name;$('d20xSheetShareSummary').querySelector('span').textContent=role||'Ficha de personagem';$('d20xSheetShareSummary').hidden=false;
+ $('d20xSheetSharePreview').hidden=false;$('d20xSheetShareConfirm').hidden=false;$('d20xSheetShareConfirm').disabled=false;$('d20xSheetShareCopy').hidden=true;status('');countdown();if(!dialog.open)dialog.showModal();
+}
+async function createShare(id){
+ try{
+  const bridge=window.NEX_DUPLICATES_BRIDGE;if(!bridge?.ready?.())throw Error('As fichas ainda estão carregando.');
+  const agent=bridge.read().agents.find(x=>x.id===id);if(!agent)throw Error('Ficha não encontrada.');
+  const clean=structuredClone(agent);if(typeof clean.data?.photo==='string'&&clean.data.photo.startsWith('data:'))delete clean.data.photo;
+  const payload=await pack({format:'d20x-sheet-share-v1',agent:clean});
+  const user=window.NEX_ACCOUNT_USER;if(!user||typeof user.getIdToken!=='function')throw Error('Entre na conta D20X para criar o link temporário.');
+  $('d20xSheetShareTitle').textContent='Compartilhar ficha';$('d20xSheetShareText').textContent='Criando link temporário…';$('d20xSheetShareSummary').hidden=true;$('d20xSheetSharePreview').hidden=true;$('d20xSheetShareConfirm').hidden=true;$('d20xSheetShareCopy').hidden=true;status('');if(!dialog.open)dialog.showModal();
+  const token=await user.getIdToken(),res=await fetch('/api/d20x-share',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'text/plain;charset=UTF-8'},body:payload});
+  const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||'Não foi possível criar o compartilhamento.');
+  const url=new URL('/f/'+result.code,location.origin).href;$('d20xSheetShareText').textContent='O link expira em 10 minutos e será apagado depois que o destinatário confirmar.';$('d20xSheetShareCopy').dataset.url=url;$('d20xSheetShareCopy').hidden=false;$('d20xSheetShareCopy').textContent='Copiar link';status('Link temporário criado.');
+ }catch(e){status(e.message);}
+}
+async function receive(){
+ $('d20xSheetShareConfirm').disabled=true;status('Salvando a ficha neste dispositivo…');
+ try{
+  const result=window.NEX_DUPLICATES_BRIDGE?.add?.(packet.agent.data);if(!result)throw Error('Não foi possível salvar a ficha localmente.');
+  const res=await fetch('/api/d20x-share?code='+encodeURIComponent(code),{method:'DELETE',cache:'no-store'});
+  if(!res.ok&&res.status!==404)throw Error('A ficha foi salva, mas a confirmação online falhou.');
+  clearInterval(timer);$('d20xSheetShareCountdown').hidden=true;packet=null;code='';history.replaceState(history.state,'','/ordem/personagens');$('d20xSheetSharePreview').hidden=true;$('d20xSheetShareConfirm').hidden=true;status('Compartilhamento recebido e salvo neste dispositivo.');
+ }catch(e){status(e.message);$('d20xSheetShareConfirm').disabled=false;}
+}
+$('d20xSheetShareClose').onclick=()=>dialog.close();
+$('d20xSheetShareCopy').onclick=async()=>{const url=$('d20xSheetShareCopy').dataset.url;try{await navigator.clipboard.writeText(url);status('Link copiado. Válido por 10 minutos.');}catch{status(url);}};
+$('d20xSheetShareConfirm').onclick=receive;
+$('d20xSheetSharePreview').onclick=()=>window.NEX17?.openSharedReadOnlySheet?.(packet.agent.data,{name:packet.agent.data.name});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-share-agent]');if(b){e.preventDefault();createShare(b.dataset.shareAgent);}});
+function addButtons(){document.querySelectorAll('[data-open-agent]').forEach(open=>{const host=open.parentElement,id=open.dataset.openAgent;if(host&&!host.querySelector('[data-share-agent="'+CSS.escape(id)+'"]')){const b=document.createElement('button');b.type='button';b.className='btn sm';b.dataset.shareAgent=id;b.textContent='Compartilhar';host.append(b);}});}
+new MutationObserver(addButtons).observe(document.body,{subtree:true,childList:true});addButtons();
+const incoming=location.pathname.match(/^\/f\/([A-Za-z0-9_-]{8})\/?$/)?.[1];
+if(incoming){$('d20xSheetShareTitle').textContent='Ficha compartilhada';$('d20xSheetShareText').textContent='Carregando compartilhamento…';if(!dialog.open)dialog.showModal();(async()=>{try{const res=await fetch('/api/d20x-share?code='+encodeURIComponent(incoming),{cache:'no-store'}),data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||'Este compartilhamento expirou ou já foi confirmado.');showPacket(await unpack(data.payload),incoming,data.expiresAt);}catch(e){status(e.message);}})();}
+})();
