@@ -22,8 +22,14 @@ export async function onRequest({request,env}){
  if(!['GET','POST','DELETE'].includes(request.method))return json({error:'Método não permitido.'},405);
  const db=env.D20X_D1;
  if(!db||typeof db.prepare!=='function')return json({error:'Serviço indisponível.'},503);
- const code=new URL(request.url).searchParams.get('code');
+ const params=new URL(request.url).searchParams,code=params.get('code');
  try{
+  if(request.method==='GET'&&params.get('status')==='1'){
+   if(!validCode(code))return json({error:'Código inválido.'},400);
+   const now=Date.now();
+   const row=await db.prepare('SELECT expires_at FROM d20x_public_shares WHERE code=? AND expires_at>?').bind(code,now).first();
+   return json({active:!!row,now});
+  }
   const now=await prepare(db);
   if(request.method==='GET'){
    if(!validCode(code))return json({error:'Código inválido.'},400);
