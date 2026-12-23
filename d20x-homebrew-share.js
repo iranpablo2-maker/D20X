@@ -28,21 +28,41 @@
  document.body.append(modal);
  const $=id=>document.getElementById(id);
  let mode='create',packet=null,currentShareId=null,currentRemoteCode='',expiresAt=0,countdownTimer=0,statusTimer=0,statusGeneration=0;
- function stopStatusWatch(){clearTimeout(statusTimer);statusTimer=0;statusGeneration++;}
- function watchConfirmation(code,deadline){
-  stopStatusWatch();const generation=statusGeneration;
-  const current=()=>generation===statusGeneration&&modal.open&&mode==='create'&&currentRemoteCode===code;
-  const poll=async()=>{
-   if(!current())return;
-   try{
-    const res=await fetch('/api/d20x-share?status=1&code='+encodeURIComponent(code),{cache:'no-store'});
-    if(res.ok){const data=await res.json();if(current()&&data.active===false&&Number.isFinite(data.now)&&data.now<deadline){stopStatusWatch();clearInterval(countdownTimer);currentRemoteCode='';expiresAt=0;modal.close();if(typeof window.toast==='function')window.toast('Compartilhamento confirmado.');return;}}
-   }catch{}
-   if(current()&&Date.now()<deadline)statusTimer=setTimeout(poll,3000);
-  };
-  statusTimer=setTimeout(poll,3000);
- }
- modal.addEventListener('close',()=>{stopStatusWatch();clearInterval(countdownTimer);});
+ let statusCleanup=()=>{};
+function stopStatusWatch(){clearTimeout(statusTimer);statusTimer=0;statusGeneration++;statusCleanup();statusCleanup=()=>{};}
+function signalConfirmation(confirmedCode){
+ try{const channel=new BroadcastChannel('d20x-share-confirmed');channel.postMessage({type:'confirmed',code:confirmedCode});channel.close();}catch{}
+}
+function watchConfirmation(shareCode,deadline){
+ stopStatusWatch();const generation=statusGeneration;
+ const current=()=>generation===statusGeneration&&modal.open&&mode==='create'&&currentRemoteCode===shareCode;
+ let inFlight=false,channel=null,controller=null;
+ const finish=()=>{
+  if(!current())return;
+  stopStatusWatch();clearInterval(countdownTimer);currentRemoteCode='';expiresAt=0;modal.close();
+  if(typeof window.toast==='function')window.toast('Compartilhamento confirmado.');
+ };
+ const poll=async()=>{
+  if(!current()||inFlight)return;
+  clearTimeout(statusTimer);
+  if(Date.now()>=deadline){stopStatusWatch();return;}
+  inFlight=true;
+  controller=new AbortController();
+  const timeout=setTimeout(()=>controller?.abort(),8000);
+  try{
+   const res=await fetch('/api/d20x-share?status=1&code='+encodeURIComponent(shareCode)+'&_='+Date.now(),{cache:'no-store',signal:controller.signal});
+   const data=await res.json().catch(()=>null);
+   if(current()&&((res.ok&&data?.active===false&&Number.isFinite(data.now)&&data.now<deadline)||(res.status===404&&Date.now()<deadline&&data?.error==='Este compartilhamento expirou ou já foi confirmado.'))){finish();return;}
+  }catch{}finally{clearTimeout(timeout);controller=null;inFlight=false;if(current()&&Date.now()<deadline)statusTimer=setTimeout(poll,2000);}
+ };
+ const wake=()=>{if(document.visibilityState!=='hidden')void poll();};
+ window.addEventListener('focus',wake);
+ document.addEventListener('visibilitychange',wake);
+ try{channel=new BroadcastChannel('d20x-share-confirmed');channel.onmessage=event=>{if(event.data?.type==='confirmed'&&event.data.code===shareCode)finish();};}catch{}
+ statusCleanup=()=>{controller?.abort();window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake);channel?.close();};
+ void poll();
+}
+modal.addEventListener('close',()=>{stopStatusWatch();clearInterval(countdownTimer);});
  const tell=t=>{$('nexHbShareStatus').textContent=t;};
  const selected=()=>[...$('nexHbShareItems').querySelectorAll('input:checked')].map(el=>el.value);
  function startCountdown(){
@@ -123,7 +143,7 @@
   if(!items.length)return tell('Selecione pelo menos um Homebrew.');
   try{
    const result=window.NEX51.importHomebrews(items,currentShareId,'',shareSystem);
-   if(currentRemoteCode){const response=await fetch('/api/d20x-share?code='+encodeURIComponent(currentRemoteCode),{method:'DELETE',cache:'no-store'});if(!response.ok&&response.status!==404)throw Error('O conteúdo foi salvo, mas a confirmação online falhou.');currentRemoteCode='';expiresAt=0;clearInterval(countdownTimer);$('nexHbShareCountdown').hidden=true;if(location.pathname.startsWith('/s/'))history.replaceState(history.state,'','/homebrews');}tell('Compartilhamento recebido e salvo neste dispositivo.');$('nexHbShareImport').disabled=true;modal.close();if(typeof window.toast==='function')window.toast('Compartilhamento recebido e salvo neste dispositivo.');
+   if(currentRemoteCode){const response=await fetch('/api/d20x-share?code='+encodeURIComponent(currentRemoteCode),{method:'DELETE',cache:'no-store'});if(!response.ok&&response.status!==404)throw Error('O conteúdo foi salvo, mas a confirmação online falhou.');if(response.ok)signalConfirmation(currentRemoteCode);currentRemoteCode='';expiresAt=0;clearInterval(countdownTimer);$('nexHbShareCountdown').hidden=true;if(location.pathname.startsWith('/s/'))history.replaceState(history.state,'','/homebrews');}tell('Compartilhamento recebido e salvo neste dispositivo.');$('nexHbShareImport').disabled=true;modal.close();if(typeof window.toast==='function')window.toast('Compartilhamento recebido e salvo neste dispositivo.');
   }catch(e){tell('Falha ao importar: '+e.message);}
  }
  const shareAll=document.createElement('button');shareAll.id='d20xNormalShareAll';shareAll.type='button';shareAll.textContent='Compartilhar Homebrews';shareAll.style.cssText='margin:8px 0;padding:8px 12px;background:#a92837;color:white;border:0;border-radius:4px;cursor:pointer';mount.before(shareAll);shareAll.onclick=()=>beginCreate();
