@@ -7577,10 +7577,19 @@ function abilityRecords(){
    if(/^Trilha: Flagelador/.test(a.source)&&!a.homebrew){
      const unit=state.d20xNoSanity===true?'PD':'PE',totalPe=Math.max(0,Number(state.peCurrent)||0)+Math.max(0,Number(state.temporaryResources?.pe)||0);
      const btn=(key,label,disabled=false)=>'<button type="button" class="btn sm nex-activation-red" data-flagelo-action="'+key+'" '+(disabled?'disabled':'')+'>'+escape(label)+'</button>';
-     if(a.name==='Poder do Flagelo')return '<div class="nex-auto-effect d20x-conduit-controls"><button type="button" class="btn sm nex-activation-red" data-flagelo-open="flagelo">Conjurar com PV</button><small>PV gastos pelo Flagelo: '+Math.max(0,Number(state.ritualToolkit?.flageloLockedPV)||0)+' · Recuperação apenas por descanso.</small></div>';
-     if(a.name==='Abraçar a Dor')return '<div class="nex-auto-effect d20x-conduit-controls"><label>Dano não paranormal recebido<input type="number" min="1" max="9999" step="1" value="20" data-flagelo-damage></label><div class="d20x-flagelo-result"><span>Dano reduzido</span><strong data-flagelo-reduced>10</strong></div>'+btn('dor','Abraçar a Dor · '+d20xConditionCost(2)+' '+unit,totalPe<d20xConditionCost(2))+'</div>';
-     if(a.name==='Absorver Agonia')return '<div class="nex-auto-effect d20x-conduit-controls"><label>Círculo do ritual</label><div class="d20x-flagelo-circles">'+[1,2,3,4].map(n=>'<button type="button" class="btn sm" data-flagelo-circle="'+n+'" aria-pressed="'+String(n===2)+'">'+n+'º</button>').join('')+'</div><input type="hidden" data-flagelo-circle-value value="2">'+btn('agonia','Receber 2 '+unit+' temporários')+'</div>';
-     if(a.name==='Medo Tangível'){const active=d20xFlageloFearActive();return '<div class="nex-auto-effect d20x-conduit-controls">'+(active?'<small style="color:#91d6a9">Medo Tangível ativo · Imunidades até o fim da cena.</small>'+btn('fim','Encerrar ritual'):'<button type="button" class="btn sm nex-activation-red" data-flagelo-open="medo">Conjurar Medo Tangível · 10 '+unit+'</button>')+'</div>';}
+     if(a.name==='Poder do Flagelo'){
+      const locked=Math.max(0,Number(state.ritualToolkit?.flageloLockedPV)||0);
+      return '<div class="nex-auto-effect d20x-flagelo-controls d20x-flagelo-poder"><button type="button" class="btn sm nex-activation-red d20x-flagelo-main" data-flagelo-open="flagelo">Conjurar com PV</button><div class="d20x-flagelo-lock"><span>PV gastos</span><strong>'+locked+'</strong><small>Recuperação apenas por descanso</small></div></div>';
+     }
+     if(a.name==='Abraçar a Dor')return '<div class="nex-auto-effect d20x-flagelo-controls d20x-flagelo-dor"><div class="d20x-flagelo-damage-grid"><label>Dano não paranormal recebido<input type="number" min="1" max="9999" step="1" value="20" data-flagelo-damage></label><div class="d20x-flagelo-result"><span>Dano final</span><strong data-flagelo-reduced>10</strong></div></div>'+btn('dor','Ativar · '+d20xConditionCost(2)+' '+unit,totalPe<d20xConditionCost(2))+'</div>';
+     if(a.name==='Absorver Agonia'){
+      const temp=Math.max(0,Number(state.temporaryResources?.pe)||0);
+      return '<div class="nex-auto-effect d20x-flagelo-controls d20x-flagelo-agonia"><span class="d20x-flagelo-label">Círculo do ritual</span><div class="d20x-flagelo-circles">'+[1,2,3,4].map(n=>'<button type="button" class="btn sm" data-flagelo-circle="'+n+'" aria-pressed="'+String(n===2)+'"><strong>'+n+'º</strong><small>+'+n+' '+unit+'</small></button>').join('')+'</div><input type="hidden" data-flagelo-circle-value value="2">'+btn('agonia','Receber 2 '+unit+' temporários')+'<small class="d20x-flagelo-reserve">Reserva temporária: '+temp+' '+unit+'</small></div>';
+     }
+     if(a.name==='Medo Tangível'){
+      const active=d20xFlageloFearActive();
+      return '<div class="nex-auto-effect d20x-flagelo-controls d20x-flagelo-medo">'+(active?'<div class="d20x-flagelo-active"><span>Ritual ativo</span><strong>Imunidades até o fim da cena</strong></div>'+btn('fim','Encerrar efeito'):'<button type="button" class="btn sm nex-activation-red d20x-flagelo-main" data-flagelo-open="medo">Conjurar · 10 '+unit+'</button>')+'</div>';
+     }
    }
    if(a.name==='Canalizar o Medo'&&/^Trilha: Conduíte/.test(a.source))return '<div class="nex-auto-effect d20x-conduit-controls"><button type="button" class="btn sm nex-activation-red" data-conduit-open="canalizar">Canalizar o Medo</button><small>Aprendido automaticamente. Escolha o ritual e o destinatário.</small></div>';
    if(['Canalizar o Medo','Conhecendo o Medo','Presença do Medo','Medo Tangível','Lâmina do Medo'].includes(a.name)&&a.source.startsWith('Trilha:'))return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="ritualTrilha" data-ritual-name="'+escape(a.name)+'" '+((state.rituals||[]).some(r=>r.name===a.name)?'disabled':'')+'>Aprender ritual da trilha</button></div>';
@@ -10052,10 +10061,31 @@ const PARANORMAL=[
 #sheetScreen #n16AbilityList .d20x-conduit-controls label{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%}
 #sheetScreen #n16AbilityList .d20x-conduit-controls input{width:100%!important;max-width:none!important;box-sizing:border-box}
 #sheetScreen #n16AbilityList .d20x-conduit-controls small{color:var(--muted);font-size:11px}
-#sheetScreen #n16AbilityList .d20x-flagelo-result{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#91d6a9}
+#sheetScreen #n16AbilityList .d20x-flagelo-controls{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:10px!important;background:#171719!important;border:1px solid #383439!important;border-radius:6px!important;min-width:0}
+#sheetScreen #n16AbilityList .d20x-flagelo-controls .d20x-flagelo-main,#sheetScreen #n16AbilityList .d20x-flagelo-controls>[data-flagelo-action]{width:100%!important;max-width:none!important;min-height:36px!important;margin:0!important;background:#a92837!important;border:1px solid #c63a4b!important;color:#fff!important;font-weight:700!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-controls button:disabled{opacity:.45!important;cursor:not-allowed!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-lock{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:8px 9px;background:#202023;border:1px solid #36343a;border-radius:5px}
+#sheetScreen #n16AbilityList .d20x-flagelo-lock span{font-size:11px;color:#c9c1c6}
+#sheetScreen #n16AbilityList .d20x-flagelo-lock strong{font-size:19px;color:#fff}
+#sheetScreen #n16AbilityList .d20x-flagelo-lock small{grid-column:1/-1;color:#aaa1a7!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-damage-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,.55fr);gap:8px;align-items:stretch;min-width:0}
+#sheetScreen #n16AbilityList .d20x-flagelo-damage-grid label{display:grid!important;gap:5px;font-size:11px;color:#c9c1c6;min-width:0}
+#sheetScreen #n16AbilityList .d20x-flagelo-damage-grid input{width:100%!important;min-width:0;box-sizing:border-box}
+#sheetScreen #n16AbilityList .d20x-flagelo-result{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:7px;background:#202023;border:1px solid #3b373c;border-radius:5px;text-align:center}
+#sheetScreen #n16AbilityList .d20x-flagelo-result span{font-size:10px;color:#c9c1c6}
+#sheetScreen #n16AbilityList .d20x-flagelo-result strong{font-size:22px;line-height:1;color:#91d6a9}
+#sheetScreen #n16AbilityList .d20x-flagelo-label{font-size:11px;color:#c9c1c6}
 #sheetScreen #n16AbilityList .d20x-flagelo-circles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#sheetScreen #n16AbilityList .d20x-flagelo-circles button{min-width:0;width:100%;max-width:none}
-#sheetScreen #n16AbilityList .d20x-flagelo-circles button[aria-pressed="true"]{background:#a92837!important;color:white!important;border-color:#a92837!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-circles button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0!important;width:100%!important;max-width:none!important;min-height:50px!important;margin:0!important;padding:6px 3px!important;background:#202023!important;border:1px solid #4a454c!important;color:#fff!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-circles button strong{font-size:12px;line-height:1}
+#sheetScreen #n16AbilityList .d20x-flagelo-circles button small{font-size:9px!important;color:#c9c1c6!important;line-height:1}
+#sheetScreen #n16AbilityList .d20x-flagelo-circles button[aria-pressed="true"]{background:#a92837!important;color:#fff!important;border-color:#d54a5a!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-circles button[aria-pressed="true"] small{color:#fff!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-reserve{text-align:center;color:#aaa1a7!important}
+#sheetScreen #n16AbilityList .d20x-flagelo-active{display:grid;gap:4px;padding:9px 10px;background:#17231c;border:1px solid #315d40;border-left:3px solid #55a76e;border-radius:5px}
+#sheetScreen #n16AbilityList .d20x-flagelo-active span{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#91d6a9}
+#sheetScreen #n16AbilityList .d20x-flagelo-active strong{font-size:12px;color:#e9f7ed}
+@media(max-width:360px){#sheetScreen #n16AbilityList .d20x-flagelo-controls{padding:8px!important}#sheetScreen #n16AbilityList .d20x-flagelo-damage-grid{grid-template-columns:minmax(0,1fr) 82px}#sheetScreen #n16AbilityList .d20x-flagelo-circles{gap:4px}#sheetScreen #n16AbilityList .d20x-flagelo-circles button{padding:5px 2px!important}}
 </style>
 <script>
 document.addEventListener('input',function(e){
