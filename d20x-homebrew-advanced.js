@@ -553,6 +553,7 @@
  `;
  document.head.appendChild(threatStyle);
 
+ const abilityEditorStyle=document.createElement('style');abilityEditorStyle.textContent="\n/* Shared layout for the five Homebrew ability categories. */\n#homebrewScreen #nex52Editor[data-d20x-ability-editor]{width:100%;max-width:920px;box-sizing:border-box;margin:0 auto 20px;padding:18px;background:#171416;border:1px solid #a92837;border-radius:8px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex52-editor-head{padding:0 0 13px;margin:0 0 16px;border-bottom:1px solid #44353a;gap:12px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex52-editor-head strong{font-size:16px;line-height:1.3;overflow-wrap:anywhere;text-transform:none;letter-spacing:0}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex52CloseEditor{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:1px solid #543b41;border-radius:5px;background:#22191c;font-size:22px;line-height:1;padding:0}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex51Form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0;max-width:none;align-items:start}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex51Form>[hidden],#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex51Form [hidden]{display:none!important}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex51Form>label,#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex51Form>div:not([hidden]){min-width:0;grid-column:1/-1}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] label{min-width:0;display:flex;flex-direction:column;gap:6px;color:#ddd5d7;font-size:13px;font-weight:600;line-height:1.4}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] :is(input:not([type=hidden]),select,textarea){box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:10px 11px;min-height:40px;color:#fff;background:#201c1f;border:1px solid #514449;border-radius:5px;font-size:14px;line-height:1.4}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] textarea{resize:vertical;min-height:88px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] :is(input,select,textarea):focus-visible{outline:2px solid #a92837;outline-offset:1px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex53NameField{order:1}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] :is(#nex52AbilityFields,#nex53ParanormalElementField,#nex55OriginSkills,#nexHbIntentionFields){order:2;gap:12px;min-width:0}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex52AbilityFields{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nexHbIntentionFields{grid-template-columns:repeat(3,minmax(0,1fr))}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] :is(#nex55OriginSkills,#nexHbIntentionFields){background:#1b171a;border:1px solid #44353a;border-radius:6px;padding:12px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex55DescriptionField{order:3;display:grid;gap:6px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex55RequirementsField{order:4}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nexHbEffectBonusHome{order:5;border-top:1px solid #44353a;padding-top:12px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex53TrailFields{order:5;border:0;background:transparent;padding:0;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex53TrailFields>p{grid-column:1/-1;margin:0;color:#c0b4b8}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex53-trail-step{box-sizing:border-box;background:#1b171a;border:1px solid #44353a;border-radius:6px;min-width:0;margin:0;align-content:start;padding:12px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex53-trail-step legend{color:#e2b4ba;font-size:13px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex-hb-effect-card{min-width:0;overflow-wrap:anywhere}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex52Message{order:6;grid-column:1/-1;margin:0;color:#f1b3bb;min-height:0}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex52Message:empty{display:none}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex52-form-actions{order:7;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #44353a;padding-top:14px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex52-form-actions button{min-height:38px;min-width:96px;border-radius:5px}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex52Save{background:#a92837;color:#fff;border:1px solid #a92837}\n#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex52Cancel{background:#24191c;color:#fff;border:1px solid #543b41}\n@media(max-width:680px){#homebrewScreen #nex52Editor[data-d20x-ability-editor]{padding:12px}#homebrewScreen #nex52Editor[data-d20x-ability-editor] #nex51Form{grid-template-columns:minmax(0,1fr);gap:12px}#homebrewScreen #nex52Editor[data-d20x-ability-editor] :is(#nex53TrailFields,#nexHbIntentionFields,#nex55OriginSkills,#nex52AbilityFields){grid-template-columns:minmax(0,1fr)}#homebrewScreen #nex52Editor[data-d20x-ability-editor] :is(input:not([type=hidden]),select,textarea){font-size:16px}#homebrewScreen #nex52Editor[data-d20x-ability-editor] .nex52-form-actions button{flex:1}}\n";document.head.append(abilityEditorStyle);
  const nativeStyle=document.createElement('style');nativeStyle.textContent='#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-attributes,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-edit-major,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-badges,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-heading-info,#nex51AdvancedMount[data-native-hb="1"] .nex-hb-threat-vital-editor,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="status"]>.nex-hb-threat-inline-section,#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="combate"]>:not(#d20xNativeHbCombat),#nex51AdvancedMount[data-native-hb="1"] [data-threat-editor-panel="descricao"] .nex-hb-threat-inline-section:has([data-nex-threat-text="enigma"]){display:none!important}#nex51AdvancedMount:not([data-native-hb="1"]) #d20xNativeHbCombat{display:none!important}#d20xNativeHbFields,#d20xNativeHbCombat{padding:10px 0}#d20xNativeHbFields label,#d20xNativeHbCombat label{display:grid;gap:6px}#d20xNativeHbCombat textarea{min-height:140px}#nex51AdvancedMount[data-native-hb="1"] [hidden]{display:none!important}';document.head.append(nativeStyle);
 
 
@@ -818,6 +819,7 @@
  }
  function editorFields(){
    const type=$('nex51Type').value;
+   $('nex52Editor').toggleAttribute('data-d20x-ability-editor',tab==='habilidades');
    $('nexHbIntentionFields').hidden=type!=='intencao';
    $('nex52Editor').classList.toggle('d20x-item-form-standard',type==='item');
    const isTrail=type==='trilha',isOrigin=type==='origem',isGeneral=['poder_geral','poder','habilidade'].includes(type);
@@ -882,7 +884,7 @@
    const descriptionHeading=$('nexHbThreatDescriptionSlot').parentElement.querySelector('h4');
    if(descriptionHeading)descriptionHeading.textContent=npc?'Descrição do NPC':'Descrição da ameaça';
    if(isThreatType(type)){$('nexHbThreatNameSlot').appendChild($('nex53NameField'));$('nex52Editor').classList.add('nex-hb-editing-threat');}else{$('nex55TypeField').after($('nex53NameField'));$('nex52Editor').classList.remove('nex-hb-editing-threat');}
-   $('nex52AbilityFields').hidden=!['origem','poder_geral','poder','trilha','habilidade'].includes(type);
+   $('nex52AbilityFields').hidden=!['poder_geral','poder','trilha','habilidade'].includes(type);
    $('nex53TrailFields').hidden=!isTrail;
    $('nex55OriginSkills').hidden=!isOrigin;
    $('nex55DescriptionField').hidden=isTrail||type==='ritual';
@@ -1847,7 +1849,7 @@
    customItemImprovements=[];renderItemImprovements();
    loadSkillChoices();
    $('nex51Type').innerHTML=currentTypes().map(type=>'<option value="'+type+'">'+LABEL[type]+'</option>').join('');
-   $('nex51Type').value=defaultType();$('nex52EditorTitle').textContent='Adicionar '+LABEL[defaultType()].toLocaleLowerCase('pt-BR');
+   $('nex51Type').value=defaultType();$('nex52EditorTitle').textContent=(tab==='habilidades'?'Criar ':'Adicionar ')+LABEL[defaultType()].toLocaleLowerCase('pt-BR');
    $('nex53ParanormalElement').value='Sangue';
    $('nex53RitualType').value='Suporte';
    $('nex53DiscenteCircle').value='2';$('nex53VerdadeiroCircle').value='3';
@@ -1884,7 +1886,9 @@
   campaignNpcContext=null;campaignThreatContext=null;
   $('nex52Save').disabled=false;
   $('nex52Save').textContent='Salvar';
-  $('nex52Editor').hidden=true;resetForm();
+  $('nex52Editor').hidden=true;
+  if($('nex52Message').parentElement===$('nex51Form'))$('nex51List').after($('nex52Message'));
+  resetForm();
   // Cancelar ou fechar só fecha a ficha; a tela da campanha permanece intacta.
   if(wasCampaign)window.dispatchEvent(new CustomEvent('nex:campaign-homebrew-editor-closed'));
   if(wasBebes)window.dispatchEvent(new CustomEvent('nex:meus-bebes-editor-closed'));
@@ -1987,6 +1991,9 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
     if(['poder_paranormal','poder_geral','poder','habilidade'].includes(item.type)){set('nex51Class',d.className);set('nex51Nex',d.level);set('argusPowerActivation',d.activation||'Passiva');set('argusPowerCost',d.cost??0);set('argusPowerDuration',d.duration||'');$('argusPowerActivation').onchange?.();}
     if(isThreatType(item.type)){set('nex52VD',d.level);if($('nexArgusThreatLevel')){const n=Math.max(1,Math.min(8,Number($('nex52VD').value)||1));$('nex52VD').value=String(n);$('nexArgusThreatLevel').value=String(n);}const mag=mount.querySelector('[data-nex-threat-attr="mag"]');if(mag&&d.attributes)mag.value=d.attributes.mag??1;}
    }
+   if(tab==='habilidades'){
+     $('nex51Form').querySelector('.nex52-form-actions').before($('nex52Message'));message('');
+   }
    $('nex52Editor').hidden=false;
    $('nex52Editor').scrollIntoView({block:'start',behavior:'smooth'});
  }
@@ -2062,12 +2069,14 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    const query=$('nex51Search').value.trim().toLocaleLowerCase('pt-BR');
    const filtered=visible.filter(x=>(tab!=='rituais'||ritualFilter==='Todas'||x.ritualType===ritualFilter)&&(!query||[x.name,x.description,x.intention?.trigger,x.requirements,x.className,x.creatureType,x.category,x.element,x.ritualType,x.improvementTarget].join(' ').toLocaleLowerCase('pt-BR').includes(query)));
    $('nex52Count').textContent='Homebrew '+visible.length+'/50';
+   $('nex52Add').textContent=tab==='habilidades'?'Cria+':'Adicionar';
+   $('nex52Add').setAttribute('aria-label',tab==='habilidades'?'Criar '+LABEL[defaultType()].toLocaleLowerCase('pt-BR'):'Adicionar homebrew');
    mount.querySelectorAll('[data-nex52-tab]').forEach(button=>{
      const selected=button.dataset.nex52Tab===(tab==='melhorias'?'itens':tab==='rituais'?'paranormal':tab);
      button.setAttribute('aria-selected',String(selected));button.classList.toggle('active',selected);
    });
    $('nex51List').innerHTML=filtered.length?filtered.map(card).join(''):
-    '<div class="nex52-empty">Nenhum '+(tab==='habilidades'?({origens:'origem',paranormais:'poder paranormal',gerais:'poder geral',trilhas:'trilha',intencao:'poder de intenção'})[skillTab]:titleFor(tab).toLocaleLowerCase('pt-BR'))+' cadastrado'+(query?' para esta busca':'')+'. Use <strong>Adicionar</strong> para criar um.</div>';
+    '<div class="nex52-empty">Nenhum '+(tab==='habilidades'?({origens:'origem',paranormais:'poder paranormal',gerais:'poder geral',trilhas:'trilha',intencao:'poder de intenção'})[skillTab]:titleFor(tab).toLocaleLowerCase('pt-BR'))+' cadastrado'+(query?' para esta busca':'')+'. Use <strong>'+(tab==='habilidades'?'Cria+':'Adicionar')+'</strong> para criar um.</div>';
    renderSheet();
  }
  // NEX por círculo do Ocultista: 1º=5%, 2º=25%, 3º=55%, 4º=85%.
