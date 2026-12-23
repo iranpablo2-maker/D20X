@@ -1136,7 +1136,7 @@
   const row=e.target.closest('[data-effect-scope]');if(!row)return;
   const scope=row.dataset.effectScope,item=getEffects(scope)[Number(row.dataset.effectIndex)];if(!item)return;
   if(e.target.matches('[data-effect-type]')){if(!bonusOptions(scope).some(([type])=>type===e.target.value))return;if((scope==='improvement'&&IMPROVEMENT_NO_SKILL.includes($('nexHbImprovementTarget').value)||scope==='main'&&cursedNoSkill())&&e.target.value==='pericia')return;item.type=e.target.value;item.skill='';renderEffects(scope);}
-  else if(e.target.matches('[data-effect-value]')){item.value=Math.max(-999,Math.min(999,Number(e.target.value)||0));renderEffects(scope);}
+  else if(e.target.matches('[data-effect-value]')){item.value=Math.max(-999,Math.min(999,Number(e.target.value)||0));e.target.value=String(item.value);const label=row.querySelector('strong');if(label)label.textContent=compactEffectLabel(item);updateBonusDescription(scope);}
   else if(e.target.matches('[data-effect-skill]')){item.skill=e.target.value;renderEffects(scope);}
   else if(e.target.matches('[data-effect-scaling]')){item.scaling=isAbilityBonusScope(scope)&&e.target.value==='nex'?'nex':'fixed';renderEffects(scope);}
   else if(e.target.matches('[data-effect-nex-interval]')&&isAbilityBonusScope(scope)){item.nexInterval=[5,10,15,20].includes(Number(e.target.value))?Number(e.target.value):5;renderEffects(scope);}
