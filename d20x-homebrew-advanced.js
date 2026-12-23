@@ -1088,6 +1088,7 @@
   if(isArgus()&&scope==='main'&&$('nex51Type').value==='item'&&formItemTab()==='Geral')for(const id of ['pv','mana','pv_temp','mana_temp'])if(!filtered.some(x=>x[0]===id))filtered.push(EFFECT_TYPES.find(x=>x[0]===id));
   return allowed?filtered.sort((a,b)=>allowed.indexOf(a[0])-allowed.indexOf(b[0])):filtered;
  }
+ const effectEditorStyle=document.createElement('style');effectEditorStyle.textContent="\n #nex51AdvancedMount .nex-hb-effect-card{box-sizing:border-box;min-width:0;margin:9px 0 0;padding:10px 12px;background:#1b171a;border:1px solid #44353a;border-radius:6px;container-type:inline-size;overflow-wrap:anywhere}\n #nex51AdvancedMount .nex-hb-effect-head{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap}\n #nex51AdvancedMount .nex-hb-effect-head strong{flex:1 1 140px;min-width:0;font-size:13px;line-height:1.4}\n #nex51AdvancedMount .nex-hb-effect-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}\n #nex51AdvancedMount .nex-hb-effect-actions .btn{min-height:30px;border-radius:5px;padding:5px 9px;white-space:nowrap}\n #nex51AdvancedMount .nex-hb-effect-editor{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:start!important;margin-top:12px;padding:12px 0 0!important;border-top:1px solid #44353a;width:100%;box-sizing:border-box}\n #nex51AdvancedMount .nex-hb-effect-editor>label{display:flex!important;flex-direction:column!important;gap:6px!important;min-width:0;width:100%;margin:0!important;grid-column:auto!important}\n #nex51AdvancedMount .nex-hb-effect-editor>label.nex-hb-effect-wide{grid-column:1/-1!important}\n #nex51AdvancedMount .nex-hb-effect-editor>label :is(input,select){width:100%!important;min-width:0!important;box-sizing:border-box;min-height:40px;margin:0!important}\n #nex51AdvancedMount .nex-hb-effect-editor>[data-effect-done]{grid-column:1/-1!important;width:100%!important;min-height:36px;margin:0!important;border-radius:5px;background:#a92837!important;border:1px solid #a92837!important;color:#fff!important}\n @container (max-width:360px){#nex51AdvancedMount .nex-hb-effect-editor{grid-template-columns:minmax(0,1fr)!important}}\n";document.head.append(effectEditorStyle);
  function renderEffects(scope){
   const list=getEffects(scope),id=scope==='main'?'nexHbEffectBonusList':scope==='improvement'?'nexHbImprovementBonusList':'nex53TrailBonusList'+scope;
   const allowProgression=!isArgus()&&isAbilityBonusScope(scope);
@@ -1096,16 +1097,16 @@
   const types=bonusOptions(scope);
   $(id).innerHTML=list.map((b,i)=>{
    const editing=effectEditing[scope]===i;
-   return '<div class="nex-hb-effect-card" style="border-bottom:1px solid #38383d;padding:7px 0" data-effect-scope="'+esc(scope)+'" data-effect-index="'+i+'">'+
-     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between">'+
-       '<strong style="font-size:12px">'+esc(compactEffectLabel(b))+'</strong>'+
-       '<span style="display:flex;gap:5px"><button type="button" class="btn sm" data-effect-edit="'+i+'">'+(editing?'Fechar':'Editar')+'</button><button type="button" class="btn sm" data-effect-remove="'+i+'">Remover</button></span></div>'+
-     (editing?'<div class="nex-hb-bonus-grid" style="padding:9px 0;gap:8px">'+
+   return '<div class="nex-hb-effect-card" data-effect-scope="'+esc(scope)+'" data-effect-index="'+i+'">'+
+     '<div class="nex-hb-effect-head">'+
+       '<strong>'+esc(compactEffectLabel(b))+'</strong>'+
+       '<span class="nex-hb-effect-actions"><button type="button" class="btn sm" data-effect-edit="'+i+'">'+(editing?'Fechar':'Editar')+'</button><button type="button" class="btn sm" data-effect-remove="'+i+'">Remover</button></span></div>'+
+     (editing?'<div class="nex-hb-bonus-grid nex-hb-effect-editor">'+
        '<label>Tipo de bônus<select data-effect-type>'+types.map(([t,label])=>'<option value="'+esc(t)+'"'+(t===b.type?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>'+
        '<label>Valor do bônus<input data-effect-value type="number" min="-999" max="999" step="1" value="'+esc(b.value)+'"></label>'+ 
-       (allowProgression?'<label>Progressão do bônus<select data-effect-scaling><option value="fixed"'+(b.scaling!=='nex'?' selected':'')+'>Fixo</option><option value="nex"'+(b.scaling==='nex'?' selected':'')+'>A cada X% de NEX</option></select></label>':'')+ 
+       (allowProgression?'<label'+(b.scaling!=='nex'?' class="nex-hb-effect-wide"':'')+'>Progressão do bônus<select data-effect-scaling><option value="fixed"'+(b.scaling!=='nex'?' selected':'')+'>Fixo</option><option value="nex"'+(b.scaling==='nex'?' selected':'')+'>A cada X% de NEX</option></select></label>':'')+ 
        (allowProgression&&b.scaling==='nex'?'<label>Intervalo de NEX<select data-effect-nex-interval>'+[5,10,15,20].map(n=>'<option value="'+n+'"'+(Number(b.nexInterval||5)===n?' selected':'')+'>A cada '+n+'% de NEX</option>').join('')+'</select></label>':'')+
-       (b.type==='pericia'?'<label>Perícia beneficiada<select data-effect-skill><option value="">Escolha a perícia</option>'+skills.map(name=>'<option value="'+esc(name)+'"'+(name===b.skill?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>':'')+
+       (b.type==='pericia'?'<label class="nex-hb-effect-wide">Perícia beneficiada<select data-effect-skill><option value="">Escolha a perícia</option>'+skills.map(name=>'<option value="'+esc(name)+'"'+(name===b.skill?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>':'')+
        '<button type="button" class="btn primary sm" data-effect-done>Concluir</button></div>':'')+
      '</div>';
   }).join('');
