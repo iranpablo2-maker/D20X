@@ -23,7 +23,7 @@ function setActive(entry){
  grid.querySelector('[data-home="new"] small').textContent=ordem?initialNew:'Crie uma ficha de '+entry.name+'.';
 }
 function syncUrl(area){try{
- if(/^\/f\/[A-Za-z0-9_-]{8}\/?$/.test(location.pathname))return;
+ if(/^\/[fs]\/[A-Za-z0-9_-]{8}\/?$/.test(location.pathname))return;
  const url=new URL(location.href),wasArgus=!!history.state?.d20xArgusContext||url.searchParams.get('system')==='Argus D20';
  const hs={...history.state,d20xArgusRoute:null,d20xArgusContext:null};
  if(active?.sheet==='argus'){
