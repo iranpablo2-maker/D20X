@@ -635,6 +635,7 @@ document.addEventListener('change',event=>{
  }
  if(isSoqueira(item)&&checkbox.checked)for(const other of state.items||[])if(other!==item&&isSoqueira(other))other.equipped=false;
  item.equipped=checkbox.checked;
+ window.D20X_MARKER?.refreshEquipment?.();
  renderAttacks();
  if(typeof renderStats==='function')renderStats();
  save();
@@ -817,6 +818,7 @@ document.addEventListener('click',e=>{
   const id=String(remove.dataset.nexWeaponRemove||''),item=find(id);
   if(!item||!item.equipped)return;
   item.equipped=false;
+  window.D20X_MARKER?.refreshEquipment?.();
   collapsedWeapons.delete(id);
   hideWeaponRoll();
   renderInventory();
