@@ -762,7 +762,7 @@ renderAttacks=function(){
     (pendingPreview&&(pendingPreview.attack||pendingPreview.damage)?'<div><span class="nex-combat-stat-label">'+(pendingPreview.scale===2?'Potência Máxima':'Ataque Especial')+':</span> <b>+'+safe(pendingPreview.attack)+' ataque / +'+safe(pendingPreview.damage)+' dano</b></div>':'')+
     (d.modifiers?.length?'<div><span class="nex-combat-stat-label">Melhorias:</span> '+safe(d.modifiers.map(id=>window.NEX_ITEM_MODS?.improvements.find(x=>x.id===id)?.name||id).join(', '))+'</div>':'')+
     (d.curses?.length?'<div><span class="nex-combat-stat-label">Maldições:</span> '+safe(d.curses.map(c=>c.name+' ('+c.element+')').join(', '))+'</div>':'')+
-    (d.curses?.some(c=>c.id==='energetica')?'<label class="nex-energy-option"><input type="checkbox" data-nex-energy-active> Ativar Energética no próximo ataque (2 PE, +5 ataque, dano Energia)</label>':'')+
+    (window.D20X_MARKER_ENERGY?.pending?.()===String(item.id)?'<div class="nex-energy-option"><strong>Energética · próximo ataque preparado</strong></div>':d.curses?.some(c=>c.id==='energetica')?'<label class="nex-energy-option"><input type="checkbox" data-nex-energy-active> Ativar Energética no próximo ataque (2 PE, +5 ataque, dano Energia)</label>':'')+
     (d.damageBonus?'<div><span class="nex-combat-stat-label">Bônus de dano:</span> +'+safe(d.damageBonus)+'</div>':'')+
     (d.specialNotes?.length?'<div><span class="nex-combat-stat-label">Efeitos:</span> '+safe(d.specialNotes.join(' · '))+'</div>':'')+
     (String(d.secondary||'').trim()&&!/^(?:—|-)$/i.test(String(d.secondary).trim())?'<div class="nex-secondary-damage-line"><span class="nex-combat-stat-label">Dano secundário:</span> <b>'+safe(d.secondary)+' ('+safe(d.secondaryType||'Normal')+')</b> <button type="button" class="nex-secondary-roll-button" data-nex-secondary-roll="'+id+'" aria-label="Rolar dano secundário de '+safe(d.name||item.name)+'">Rolar dano secundário</button></div>':'')+
@@ -893,8 +893,11 @@ document.addEventListener('click',e=>{
  const packRoll=packCount>0&&packFaces?weaponDice((packCount*2)+'d'+packFaces,1):null;
  if(packCount>0&&!packRoll){toast('Fórmula de dados adicionais do RPG inválida.');return;}
  const energyRequested=!!button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]')?.checked;
- const hasEnergy=w.d.curses?.some(x=>x.id==='energetica')&&energyRequested;
- if(hasEnergy&&Number(state.peCurrent||0)<2){toast('Energética exige 2 PE disponíveis.');return;}
+ const markerApi=window.D20X_MARKER_ENERGY,markerEnergy=markerApi?.pending?.()===String(item.id);
+ const hasEnergy=markerEnergy||w.d.curses?.some(x=>x.id==='energetica')&&energyRequested;
+ const energyCost=markerEnergy?markerApi.cost():2,energyResource=state.d20xNoSanity===true&&state.autoRules!==false?'PD':'PE';
+ if(hasEnergy&&(markerEnergy?markerApi.available()<energyCost:Number(state.peCurrent||0)<energyCost)){toast('Energética exige '+energyCost+' '+energyResource+' disponíveis.');return;}
+ function consumeEnergy(){if(!hasEnergy)return;if(markerEnergy){markerApi.spend(energyCost);markerApi.consume();}else state.peCurrent=Math.max(0,Number(state.peCurrent||0)-energyCost);const box=button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]');if(box)box.checked=false;}
  const pending=state.nexAutoPending,rollId='equipped:'+String(item.id);
  const prepared=nexAutoAttackPreview(rollId,w.skillName,w.effects.melee);
  const pendingMatches=!!prepared&&(prepared.attack>0||prepared.damage>0);
@@ -912,9 +915,9 @@ document.addEventListener('click',e=>{
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const impact=state.nexAutoRoundUses?.b100Impact;
  if(impact?.item===String(item.id)&&nexTrailIs('Especialista','Atirador de Elite',65)){
-  if(Number(state.peCurrent)<2+(hasEnergy?2:0)){toast('PE insuficientes para resolver o efeito de RPG.');return;}
+  if(Number(state.peCurrent)<2+(hasEnergy?(markerEnergy?Math.max(0,energyCost-Number(state.temporaryResources?.pe||0)):energyCost):0)){toast('Recurso insuficiente para resolver o efeito de RPG.');return;}
   const success=natural!==1&&attack>impact.opposed;
-  state.peCurrent-=2+(hasEnergy?2:0);
+  state.peCurrent-=2;consumeEnergy();
   delete state.nexAutoRoundUses.b100Impact;if(w.effects.aimed)delete state.nexAutoRoundUses.b100Aim;
   if(pendingMatches)nexAutoAttackCommit(prepared,'attack');
   if(pendingSkillMatches){if(pending.onceScene)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),[pending.id]:true};if(pending.onceSession)state.nexAutoSessionUses={...(state.nexAutoSessionUses||{}),[pending.id]:true};state.nexAutoPending=null;}
@@ -974,12 +977,7 @@ document.addEventListener('click',e=>{
   state.nexAutoRoundUses=r;
  }
  if(laminaPrepared||packRoll||pendingMatches||pendingSkillMatches||w.effects.aimed||w.effects.favoriteChoice||w.effects.sneak||w.effects.intuitive){save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(packRoll&&typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();});}
- if(hasEnergy){
-  state.peCurrent=Math.max(0,Number(state.peCurrent||0)-2);
-  const energyCheckbox=button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]');
-  if(energyCheckbox)energyCheckbox.checked=false;
-  save();if(typeof renderStats==='function')renderStats();
- }
+ if(hasEnergy){consumeEnergy();save();if(typeof renderStats==='function')renderStats();if(markerEnergy)queueMicrotask(()=>renderAttacks());}
  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(w.d.name||item.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
  '<div class="nex-weapon-roll-stats'+(secondary?' has-secondary':'')+'"><span class="nex-weapon-roll-hex"></span>'+
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value" style="'+(rollColor?'color:'+rollColor:'')+'">'+safe(attack)+'</div><div class="nex-weapon-roll-label">ATAQUE</div></div>'+
@@ -990,7 +988,7 @@ document.addEventListener('click',e=>{
  namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+
  (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+(pending.extraDice?' · '+safe('+'+pending.extraDice+'d20'):'')+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.scale===2?'Potência Máxima · '+prepared.p.name:prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
- (hasEnergy?'<div>Energética ativada: -2 PE, +5 ataque, dano Energia (ignora RD)</div>':'')+
+ (hasEnergy?'<div>Energética'+(markerEnergy?' · Marcador paranormal':'')+': '+(energyCost?'−'+safe(energyCost)+' '+safe(energyResource)+' · ':'')+'+5 ataque · dano Energia · ignora RD</div>':'')+
  (w.effects.aimed?'<div>Disparo Letal: +2 margem de ameaça</div>':'')+
  (eliteLabel?'<div>'+safe(eliteLabel)+'</div>':'')+
  (critical&&w.effects.maxCritical?'<div>Atirar para Matar: dados principais maximizados</div>':'')+
@@ -998,11 +996,11 @@ document.addEventListener('click',e=>{
  (w.effects.wide?'<div>Efeito adicional registrado para resolução pelo mestre.</div>':'')+
  (sneak?'<div>'+safe(sneakAbilityName)+': '+safe(sneak.detail)+'</div>':'')+
  (packRoll?'<div>Chuva de Balas: '+safe(packRoll.detail)+' · '+safe(packRoll.total)+'</div>':'')+
- '<div>Dano principal ('+safe(w.damageExpression)+'): '+safe(damageDetail)+' = '+safe(damage.total+originBonus+itemBonus)+(critical?' · '+safe(w.multiplier)+'× dados':'')+'</div>'+
+ '<div>Dano principal'+(hasEnergy?' · Energia':'')+' ('+safe(w.damageExpression)+'): '+safe(damageDetail)+' = '+safe(damage.total+originBonus+itemBonus)+(critical?' · '+safe(w.multiplier)+'× dados':'')+'</div>'+
  (extra?'<div>Dano adicional ('+safe(extra.expression)+'): '+safe(extra.detail)+' = '+safe(extra.total)+'</div>':'')+
  (laminaExtra?'<div>Amaldiçoar Arma · '+safe(w.effects.laminaBuff.element)+': '+safe(laminaExtra.expression)+' · '+safe(laminaExtra.detail)+' = '+safe(laminaExtra.total)+'</div>':'')+
  (curseExtra?'<div>Dano de maldição ('+safe(curseExtra.expression)+'): '+safe(curseExtra.detail)+' = '+safe(curseExtra.total)+(critical?' · crítico':'')+'</div>':'')+
- (secondary?'<div>Dano secundário '+safe(w.d.secondaryType||'Normal')+' ('+safe(secondary.expression)+'): '+safe(secondaryDetail)+' = '+safe(secondary.total)+'</div>':'')+
+ (secondary?'<div>Dano secundário '+safe(hasEnergy?'Energia':w.d.secondaryType||'Normal')+' ('+safe(secondary.expression)+'): '+safe(secondaryDetail)+' = '+safe(secondary.total)+'</div>':'')+
  (secondary||extra||curseExtra||packRoll||laminaExtra?'<div>Total: '+safe(totalDamage)+'</div>':'')+'</div>';
  weaponRollPanel.hidden=false;
  weaponRollPanel.style.removeProperty('border-color');
