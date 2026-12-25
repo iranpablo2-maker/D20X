@@ -1124,7 +1124,7 @@ for(const ritual of window.NEX_SAH.rituals){
  const levels=[10,40,65,99], elements=['Sangue','Morte','Conhecimento','Energia'];
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const integer=v=>Math.max(0,Math.floor(Number(v)||0));
- const unlocked=n=>typeof state!=='undefined'&&typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Possuído',n)&&state.trailByClass?.Ocultista==='Possuído';
+ const unlocked=n=>typeof state!=='undefined'&&state.class==='Ocultista'&&typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Possuído',n)&&state.trailByClass?.Ocultista==='Possuído';
  const choices=()=>state.nexAutoChoices||(state.nexAutoChoices={});
  const round=()=>state.nexAutoRoundUses||(state.nexAutoRoundUses={});
  const scene=()=>state.nexAutoSceneUses||(state.nexAutoSceneUses={});
@@ -1150,7 +1150,7 @@ for(const ritual of window.NEX_SAH.rituals){
   if(!options().some(([k])=>k===choice))return false;choices().possTrail=choice;return true;
  }
  const activeTemp=()=>unlocked(99)?state.nexAutoSceneUses?.possKnowledgeRecord:null;
- function cleanupTemp(){if(window.NEX_SHARED_PREVIEW_RENDERING)return false;const id=activeTemp()?.id;let dirty=false;for(const [owner,key] of [[state,'powers'],[state.n16,'abilities']]){if(!Array.isArray(owner?.[key]))continue;const next=owner[key].filter(r=>!r?.d20xPossTemporary||r.id===id);if(next.length!==owner[key].length){owner[key]=next;dirty=true;}}return dirty;}
+ function cleanupTemp(){if(window.NEX_SHARED_PREVIEW_RENDERING)return false;const active=activeTemp();let id=active?.id,dirty=false;if(active&&!records().some(r=>r?.id===id&&r.d20xPossTemporary)){delete scene().possKnowledgeRecord;id=null;dirty=true;}for(const [owner,key] of [[state,'powers'],[state.n16,'abilities']]){if(!Array.isArray(owner?.[key]))continue;const next=owner[key].filter(r=>!r?.d20xPossTemporary||r.id===id);if(next.length!==owner[key].length){owner[key]=next;dirty=true;}}return dirty;}
  function knowledgeList(){
   const rows=(window.NEX_B50_CLASS_CATALOG?.()||[]).map(r=>({key:r.key,name:r.name,source:r.source,detail:r.detail,group:r.cat,kind:'ability'}));
   for(const [name,detail] of Object.entries(window.NEX_POWER_DETAILS||{}))rows.push({key:'paranormal:'+name,name,source:'Poder Paranormal',detail,group:'Paranormal',kind:'power'});
@@ -1163,6 +1163,7 @@ for(const ritual of window.NEX_SAH.rituals){
   if(row.kind==='power'){state.powers=state.powers||[];state.powers.push(rec);}else{state.n16=state.n16||{};state.n16.abilities=state.n16.abilities||[];state.n16.abilities.push(rec);}
  }
  function knowledgeDT(){return 15+5*integer(state.nexAutoMissionUses?.possKnowledgeUses);}
+ function knowledgeOptions(){const groups=new Map();for(const row of knowledgeList()){const label=row.kind==='trail'?'Trilhas · '+row.cls+' · '+row.trail:row.group||'Outros poderes';if(!groups.has(label))groups.set(label,[]);groups.get(label).push(row);}return [...groups].sort(([a],[b])=>a.localeCompare(b,'pt-BR')).map(([label,rows])=>'<optgroup label="'+esc(label)+'">'+rows.map(r=>'<option value="'+esc(r.key)+'">'+esc(r.name+(r.kind==='trail'?' · NEX '+r.nex+'%':''))+'</option>').join('')+'</optgroup>').join('');}
  function rollWill(panel){const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.nexSkillRoll='Vontade';panel.append(b);const last=state.nexLastSkillRoll;b.click();b.remove();const r=state.nexLastSkillRoll;return r&&r!==last&&r.name==='Vontade'&&Array.isArray(r.rolls)&&r.rolls.length?(r.lower?Math.min(...r.rolls):Math.max(...r.rolls))+Number(r.bonus||0):null;}
  function d6(){const n=new Uint32Array(1);crypto.getRandomValues(n);return n[0]%6+1;}
  function activateElement(k,panel){
@@ -1176,12 +1177,14 @@ for(const ritual of window.NEX_SAH.rituals){
    if(!spend(6))return toast('PE insuficientes.');
    const uses=integer(mission().possKnowledgeUses)+1;mission().possKnowledgeUses=uses;scene().b150Possuido=true;grantTemporary(row);
    let loss=0;if(test<dt){for(let i=0;i<uses;i++)loss+=d6();if(!state.d20xNoSanity)state.sanCurrent=Math.max(0,integer(state.sanCurrent)-loss);}
+   scene().possKnowledgeResult={test,dt,loss,success:test>=dt};
    record(names[3],'Conhecimento · Vontade '+test+' / DT '+dt+(loss?' · SAN −'+loss:''),test);
    return finish(test>=dt?'Conhecimento: sucesso · '+row.name:'Conhecimento: falha · −'+loss+' SAN · '+row.name);
   }
   if(state.nexAutoRoundUses?.['poss99'+k]||state.nexAutoRoundUses?.b150Possuido===k)return;
   if(!spend(6))return;round()['poss99'+k]=true;
   if(k==='Sangue'){const gain=heal('pv',50);record(names[3],'Sangue · PV recuperados',gain);return finish('Sangue · +'+gain+' PV');}
+  if(k==='Morte')round().poss99MortePending=true;
   record(names[3],k==='Morte'?'Morte · turno extra no final da iniciativa':'Energia · teletransporte em alcance médio',1);
   finish(k==='Morte'?'Turno adicional pronto para o final da iniciativa.':'Teletransporte em alcance médio registrado.');
  }
@@ -1209,12 +1212,15 @@ for(const ritual of window.NEX_SAH.rituals){
   }
   if(name===names[3]){
    const S=state.nexAutoSceneUses||{},R=state.nexAutoRoundUses||{},M=state.nexAutoMissionUses||{},blocked=peAvailable()<6;
-   const status=k=>R['poss99'+k]||R.b150Possuido===k;
-   const texts={Sangue:'Recupera 50 PV · modifica treinamentos',Morte:'Turno adicional no final da iniciativa',Energia:'Teletransporte em alcance médio'};
-   const blocks=['Sangue','Morte','Energia'].map(k=>'<section class="d20x-poss-element d20x-poss-element-row" data-element="'+k+'"><div class="d20x-poss-element-info"><div class="d20x-poss-element-title"><strong>'+k+'</strong><small>'+(status(k)?'1/1':'0/1')+'</small></div><small>'+texts[k]+'</small></div>'+btn(k,status(k)?(k==='Sangue'?'Ativo':'Utilizado'):'Ativar · 6 PE',blocked||!!status(k),red)+'</section>');
-   const current=S.possKnowledgeRecord?.name,used=!!S.b150Possuido||!!current;
-   const knowledge='<section class="d20x-poss-element d20x-poss-knowledge" data-element="Conhecimento"><div class="d20x-poss-element-title"><strong>Conhecimento</strong><small>'+(used?'1/1':'0/1')+' por cena</small></div><div class="d20x-poss-knowledge-stats"><div><small>Vontade</small><strong>DT '+knowledgeDT()+'</strong></div><div><small>Usos na missão</small><strong>'+integer(M.possKnowledgeUses)+'</strong></div></div>'+(used?'<div class="d20x-poss-active">'+esc(current||'Utilizado na cena')+'</div>':'<div class="d20x-poss-choice-select"><select aria-label="Poder temporário" data-poss-power><option value="">Selecionar poder</option>'+knowledgeList().map(r=>'<option value="'+esc(r.key)+'">'+esc(r.name+' · '+r.group)+'</option>').join('')+'</select>'+btn('Conhecimento','Ativar · 6 PE',true,red)+'</div><small>Confira os pré-requisitos do poder.</small>')+'</section>';
-   return card(name,'<div class="d20x-poss-round-head"><small>Usos por rodada</small>'+reset('resetElements','Reiniciar efeitos por rodada')+'</div><div class="d20x-poss-element-list">'+blocks[0]+blocks[1]+knowledge+blocks[2]+'</div><div class="d20x-poss-grid d20x-poss-reset-row">'+btn('newScene','Nova cena')+btn('newMission','Nova missão')+'</div>');
+   const status=k=>!!(R['poss99'+k]||R.b150Possuido===k);
+   const actionBlocked=typeof d20xConditionActionBlocked==='function'&&d20xConditionActionBlocked();
+   const titles={Sangue:'Recupera até 50 PV',Morte:'Turno adicional no fim da iniciativa',Energia:'Teletransporte em alcance médio'};
+   const descriptions={Sangue:'Treinamentos físicos e Intimidação: +35 · demais perícias de PRE: −10, até o próximo turno.',Morte:'Pode ser usado mesmo inconsciente.',Energia:'Se o destino estiver ocupado, use o espaço livre mais próximo.'};
+   const element=(k)=>'<section class="d20x-poss-element d20x-poss-99element" data-element="'+k+'"><div class="d20x-poss-element-title"><strong>'+k+'</strong><small class="d20x-poss-limit">'+(status(k)?'1/1':'0/1')+' por rodada</small></div><div class="d20x-poss-99body"><div class="d20x-poss-element-info"><b>'+titles[k]+'</b><small>'+descriptions[k]+'</small></div>'+btn(k,status(k)?(k==='Sangue'?'Ativo':'Utilizado'):'Ativar · 6 PE',blocked||status(k)||(k==='Energia'&&actionBlocked),red)+'</div>'+(k==='Morte'&&R.poss99MortePending?'<div class="d20x-poss-99pending"><span>Turno adicional disponível</span>'+btn('finishExtraTurn','Concluir turno')+'</div>':'')+'</section>';
+   const current=S.possKnowledgeRecord?.name,used=!!S.b150Possuido||!!current,result=S.possKnowledgeResult,uses=integer(M.possKnowledgeUses);
+   const feedback=result?'<div class="d20x-poss-99result '+(result.success?'success':'failure')+'"><strong>'+(result.success?'Sucesso':'Falha')+' · '+result.test+' / DT '+result.dt+'</strong><small>'+(result.loss&&!state.d20xNoSanity?'−'+result.loss+' SAN':'Sem perda de SAN')+'</small></div>':'';
+   const knowledge='<section class="d20x-poss-element d20x-poss-knowledge" data-element="Conhecimento"><div class="d20x-poss-element-title"><strong>Conhecimento</strong><small class="d20x-poss-limit">'+(used?'1/1':'0/1')+' por cena</small></div><small>Receba um poder ou habilidade elegível até o fim da cena.</small><div class="d20x-poss-knowledge-stats"><div><small>DT de Vontade</small><strong>'+knowledgeDT()+'</strong></div><div><small>Usos na missão</small><strong>'+uses+'</strong></div></div>'+(used?'<div class="d20x-poss-active">'+esc(current||'Utilizado na cena')+'</div>'+feedback:'<div class="d20x-poss-99picker"><select aria-label="Poder temporário" data-poss-power><option value="">Escolher habilidade ou poder</option>'+knowledgeOptions()+'</select><div class="d20x-poss-99preview" data-poss-preview hidden></div><small>Falha: '+(uses+1)+'d6 SAN. Confira os requisitos do poder escolhido.</small>'+btn('Conhecimento','Ativar · 6 PE',true,red)+'</div>')+'</section>';
+   return card(name,'<div class="d20x-poss-round-head"><small>Reiniciar usos por rodada</small>'+reset('resetElements','Reiniciar efeitos por rodada')+'</div><div class="d20x-poss-element-list">'+element('Sangue')+element('Morte')+knowledge+element('Energia')+'</div><div class="d20x-poss-grid d20x-poss-reset-row">'+btn('newScene','Nova cena')+btn('newMission','Nova missão')+'</div>');
   }
   return '';
  }
@@ -1230,7 +1236,7 @@ for(const ritual of window.NEX_SAH.rituals){
  function setup(){
   if(typeof nexTrailIs!=='function'||typeof renderStats!=='function'||typeof state==='undefined')return;
   const list=document.getElementById('n16AbilityList');if(!list)return;
-  const style=document.createElement('style');style.textContent=CSS;document.head.append(style);
+  const style=document.createElement('style');style.textContent=CSS+"\n#n16AbilityList [data-poss-panel=\"Tornamo-nos Um\"] .d20x-poss-limit{font-size:11px;border:1px solid #4a3a3e;border-radius:4px;padding:3px 6px;white-space:nowrap}\n#n16AbilityList .d20x-poss-99element{gap:8px;padding:10px}\n#n16AbilityList .d20x-poss-99body{display:grid;grid-template-columns:minmax(0,1fr) minmax(106px,auto);gap:10px;align-items:center}\n#n16AbilityList .d20x-poss-99body b{font-size:12px;font-weight:650}\n#n16AbilityList .d20x-poss-99picker{display:grid;gap:7px}\n#n16AbilityList .d20x-poss-99preview{padding:8px;border:1px solid #4a3a3e;border-radius:4px;background:#211c1f;font-size:12px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}\n#n16AbilityList .d20x-poss-99preview[hidden]{display:none!important}\n#n16AbilityList .d20x-poss-99pending,#n16AbilityList .d20x-poss-99result{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:7px;border:1px solid #51464b;border-radius:4px;font-size:12px}\n#n16AbilityList .d20x-poss-99pending .btn{width:auto!important;padding:5px 8px}\n#n16AbilityList .d20x-poss-99result.success strong{color:#7cce99}\n#n16AbilityList .d20x-poss-99result.failure strong{color:#ee7987}\n@container(max-width:360px){#n16AbilityList .d20x-poss-99body{grid-template-columns:1fr}#n16AbilityList .d20x-poss-99pending{flex-wrap:wrap}}\n";document.head.append(style);
   const oldSkill=nexOfficialSkillRows;nexOfficialSkillRows=function(name){const rows=oldSkill(name);if(!unlocked(99)||!(state.nexAutoRoundUses?.poss99Sangue||state.nexAutoRoundUses?.b150Possuido==='Sangue'))return rows;const sk=state.skills?.[name],attr=sk?.attr||SKILL_DATA.find(x=>x[0]===name)?.[1];const target=name==='Intimidação'||['agi','for','vig'].includes(attr)?35:attr==='pre'?-10:null;if(target===null)return rows;return [...rows,{name:'Tornamo-nos Um · Sangue',value:target-(Number(sk?.training)||0)}];};
   const oldTrail=nexTrailIs;nexTrailIs=function(cls,trail,nex){const selected=state.nexAutoSceneUses?.possKnowledgeRecord;return oldTrail(cls,trail,nex)||Boolean(selected?.kind==='trail'&&oldTrail('Ocultista','Possuído',99)&&state.trailByClass?.Ocultista==='Possuído'&&selected.cls===cls&&selected.trail===trail&&selected.nex===nex);};
   const oldRender=renderStats;renderStats=function(...args){cleanupTemp();const result=oldRender.apply(this,args);sync();return result;};
@@ -1253,12 +1259,13 @@ for(const ritual of window.NEX_SAH.rituals){
    else if(k==='learnTranscender'&&unlocked(65)){learn('transcender');}
    else if(k==='learn'&&learn(p.querySelector('[data-poss-learn]')?.value)){record(names[2],'Habilidade aprendida',1);finish('Habilidade aprendida.');}
    else if(k==='catalogue'){window.D20X_TRANSCENDER?.openFromTrail();}
-   else if(k==='resetElements'&&unlocked(99)){for(const x of elements)delete round()['poss99'+x];delete round().b150Possuido;finish();}
-   else if(k==='newScene'&&unlocked(99)){delete scene().possKnowledgeRecord;delete scene().b150Possuido;cleanupTemp();for(const x of elements)delete round()['poss99'+x];delete round().b150Possuido;finish();}
-   else if(k==='newMission'&&unlocked(99)){delete mission().possKnowledgeUses;delete scene().possKnowledgeRecord;delete scene().b150Possuido;cleanupTemp();for(const x of elements)delete round()['poss99'+x];delete round().b150Possuido;finish();}
+   else if(k==='finishExtraTurn'&&unlocked(99)&&round().poss99MortePending){delete round().poss99MortePending;finish('Turno adicional concluído.');}
+   else if(k==='resetElements'&&unlocked(99)){for(const x of elements)delete round()['poss99'+x];delete round().poss99MortePending;delete round().b150Possuido;finish();}
+   else if(k==='newScene'&&unlocked(99)){delete scene().possKnowledgeRecord;delete scene().possKnowledgeResult;delete scene().b150Possuido;cleanupTemp();for(const x of elements)delete round()['poss99'+x];delete round().poss99MortePending;delete round().b150Possuido;finish();}
+   else if(k==='newMission'&&unlocked(99)){delete mission().possKnowledgeUses;delete scene().possKnowledgeRecord;delete scene().possKnowledgeResult;delete scene().b150Possuido;cleanupTemp();for(const x of elements)delete round()['poss99'+x];delete round().poss99MortePending;delete round().b150Possuido;finish();}
    else if(elements.includes(k))activateElement(k,p);
   });
-  list.addEventListener('change',e=>{const p=e.target.closest('[data-poss-panel]');if(!p)return;if(e.target.matches('[data-poss-learn]')){const b=p.querySelector('[data-poss-action="learn"]');if(b)b.disabled=!e.target.value;}if(e.target.matches('[data-poss-power]')){const b=p.querySelector('[data-poss-action="Conhecimento"]');if(b)b.disabled=!e.target.value||peAvailable()<6;}});
+  list.addEventListener('change',e=>{const p=e.target.closest('[data-poss-panel]');if(!p)return;if(e.target.matches('[data-poss-learn]')){const b=p.querySelector('[data-poss-action="learn"]');if(b)b.disabled=!e.target.value;}if(e.target.matches('[data-poss-power]')){const b=p.querySelector('[data-poss-action="Conhecimento"]'),preview=p.querySelector('[data-poss-preview]'),selected=knowledgeList().find(r=>r.key===e.target.value);if(b)b.disabled=!selected||peAvailable()<6||(typeof d20xConditionActionBlocked==='function'&&d20xConditionActionBlocked());if(preview){preview.hidden=!selected;preview.textContent=selected?.detail||'';}}});
   list.addEventListener('input',e=>{if(!e.target.matches('[data-poss-quantity]'))return;const q=Number(e.target.value),p=e.target.closest('[data-poss-panel]'),valid=Number.isInteger(q)&&q>=1&&q<=Math.min(pp(),remaining());for(const [key,kind,m] of [['healPV','pv',10],['healPE','pe',2]]){const b=p.querySelector('[data-poss-action="'+key+'"]');b.textContent='Recuperar '+(valid?q*m:m)+' '+kind.toUpperCase();b.disabled=!valid||missing(kind)<=0;}});
   cleanupTemp();sync();
  }
