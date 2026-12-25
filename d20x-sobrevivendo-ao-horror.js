@@ -1630,35 +1630,56 @@ for(const ritual of window.NEX_SAH.rituals){
   if(n===99){const cs=conditions(),info=p.querySelector('[data-para-conditions]');info.dataset.paraHasCondition=target==='self'&&cs.length?'1':'0';info.textContent=target==='self'?(cs.length?'Condições: '+cs.map(c=>c.name).join(' · '):'Nenhuma condição elegível.'):'Aplicar na ficha do alvo.';p.querySelector('[data-para-action="clean"]').disabled=available()<cost(5)||blocked()||(target==='self'&&!cs.length);}
  }
 
+
  const pickerName=r=>String(r?.name||'').replace(/^<Habilidade>\s+Aprimorada$/i,'Habilidade Aprimorada');
- const categoryOf=r=>r.kind==='trail'?'trail':r.group==='Poderes Gerais'?'general':'class';
+ function groupInfo(r){
+  if(r.category&&r.category.startsWith('trail:')){const cls=r.category.slice(6);return {key:r.category,tab:cls,title:'Trilhas de '+cls,rank:3};}
+  if(r.kind==='trail')return {key:'trail',tab:'Trilhas',title:r.group||'Trilhas',rank:3};
+  if(r.kind==='paranormal'||r.category==='paranormal')return {key:'paranormal',tab:'Paranormais',title:'Poderes Paranormais',rank:4};
+  if(r.kind==='origin'||r.category==='origin')return {key:'origin',tab:'Origens',title:'Origens',rank:5};
+  if(r.group==='Poderes Gerais'||r.category==='general')return {key:'general',tab:'Poderes gerais',title:'Poderes Gerais',rank:1};
+  const cls=String(r.group||'').replace(/^Poderes de /,'');
+  if(classes.includes(cls))return {key:'class:'+cls,tab:cls,title:'Poderes de '+cls,rank:2};
+  return {key:'other:'+cls,tab:cls||'Habilidades',title:cls||'Habilidades',rank:6};
+ }
+ function pickerGroups(rows){const map=new Map();for(const r of rows){const g=groupInfo(r);if(!map.has(g.key))map.set(g.key,g);}return [...map.values()].sort((a,b)=>a.rank-b.rank||a.tab.localeCompare(b.tab,'pt-BR'));}
  let pickerContext=null;
- function openPicker(p){
-  const target=p.querySelector('[data-para-target]')?.value||'self',cls=target==='self'?state.class:p.querySelector('[data-para-class]')?.value;
-  const select=p.querySelector('[data-para-power]');if(!select)return;
+ function openGrantPicker(config){
+  if(window.NEX_SHARED_PREVIEW_RENDERING||!config||!Array.isArray(config.rows))return false;
   let dialog=document.getElementById('d20xParaPicker');
   if(!dialog){
    dialog=document.createElement('dialog');dialog.id='d20xParaPicker';dialog.setAttribute('aria-labelledby','d20xParaPickerTitle');
-   dialog.innerHTML='<header><div><strong id="d20xParaPickerTitle">Reprogramação Mental</strong><small data-para-picker-target></small></div><button type="button" class="btn sm" data-para-picker-close aria-label="Fechar">×</button></header><nav class="d20x-para-picker-tabs" aria-label="Categorias de habilidades"><button type="button" data-para-picker-filter="all">Todos</button><button type="button" data-para-picker-filter="general">Poderes gerais</button><button type="button" data-para-picker-filter="class" data-para-picker-class>Poderes de classe</button><button type="button" data-para-picker-filter="trail">Trilhas</button></nav><div class="d20x-para-picker-search"><input type="search" placeholder="Buscar habilidade ou poder..." aria-label="Buscar habilidade ou poder" autocomplete="off"></div><div class="d20x-para-picker-meta" data-para-picker-meta aria-live="polite"></div><div data-para-picker-list></div><footer>Confira os requisitos antes de escolher.</footer>';
+   dialog.innerHTML='<header><div><strong id="d20xParaPickerTitle"></strong><small data-para-picker-target></small></div><button type="button" class="btn sm" data-para-picker-close aria-label="Fechar">×</button></header><nav class="d20x-para-picker-tabs" aria-label="Categorias de habilidades"></nav><div class="d20x-para-picker-search"><input type="search" placeholder="Buscar habilidade ou poder..." aria-label="Buscar habilidade ou poder" autocomplete="off"></div><div class="d20x-para-picker-meta" data-para-picker-meta aria-live="polite"></div><div data-para-picker-list></div><footer>Confira os requisitos antes de escolher.</footer>';
    document.body.append(dialog);
    dialog.querySelector('[data-para-picker-close]').addEventListener('click',()=>dialog.close());
    dialog.querySelector('input').addEventListener('input',()=>renderPicker(dialog));
    dialog.querySelector('.d20x-para-picker-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-para-picker-filter]');if(!b||!pickerContext)return;pickerContext.filter=b.dataset.paraPickerFilter;renderPicker(dialog);});
-   dialog.addEventListener('click',e=>{const b=e.target.closest('[data-para-picker-key]');if(!b)return;const ctx=pickerContext;if(!ctx||ctx.owner!==state||!ctx.panel.isConnected){dialog.close();return;}const row=ctx.rows.find(r=>r.key===b.dataset.paraPickerKey);if(!row)return;ctx.panel.querySelector('[data-para-power]').value=row.key;updatePanel(ctx.panel);dialog.close();ctx.panel.querySelector('[data-para-action="choose"]')?.focus();});
+   dialog.addEventListener('click',e=>{const b=e.target.closest('[data-para-picker-key]');if(!b)return;const ctx=pickerContext;if(!ctx)return;const row=ctx.rows.find(r=>r.key===b.dataset.paraPickerKey);if(!row)return;if(ctx.select(row)===false){dialog.close();return;}dialog.close();ctx.focus?.();});
    dialog.addEventListener('close',()=>{pickerContext=null;});
   }
-  if(typeof dialog.showModal!=='function'){p.querySelector('[data-para-action="choose"]').hidden=true;select.hidden=false;select.focus();return;}
-  pickerContext={owner:state,panel:p,rows:catalog(cls,target),filter:'all',cls,target};dialog.querySelector('[data-para-picker-target]').textContent=(target==='self'?'Próprio personagem':'Outro personagem')+' · '+cls;dialog.querySelector('[data-para-picker-class]').textContent=cls;dialog.querySelector('input').value='';renderPicker(dialog);if(!dialog.open)dialog.showModal();dialog.querySelector('input').focus();
+  if(typeof dialog.showModal!=='function')return false;
+  pickerContext={...config,filter:'all',groups:pickerGroups(config.rows)};
+  dialog.querySelector('#d20xParaPickerTitle').textContent=config.title||'Escolher habilidade';
+  const target=dialog.querySelector('[data-para-picker-target]');target.textContent=config.subtitle||'';target.hidden=!config.subtitle;
+  const nav=dialog.querySelector('.d20x-para-picker-tabs');nav.hidden=pickerContext.groups.length<2;
+  nav.innerHTML='<button type="button" data-para-picker-filter="all">Todos</button>'+pickerContext.groups.map(g=>'<button type="button" data-para-picker-filter="'+esc(g.key)+'">'+esc(g.tab)+'</button>').join('');
+  dialog.querySelector('input').value='';renderPicker(dialog);if(!dialog.open)dialog.showModal();dialog.querySelector('input').focus();return true;
+ }
+ function openPicker(p){
+  const target=p.querySelector('[data-para-target]')?.value||'self',cls=target==='self'?state.class:p.querySelector('[data-para-class]')?.value,select=p.querySelector('[data-para-power]'),owner=state;
+  if(!select)return;
+  const opened=openGrantPicker({title:'Reprogramação Mental',subtitle:(target==='self'?'Próprio personagem':'Outro personagem')+' · '+cls,rows:catalog(cls,target),select:r=>{if(owner!==state||!p.isConnected)return false;select.value=r.key;updatePanel(p);return true;},focus:()=>p.querySelector('[data-para-action="choose"]')?.focus()});
+  if(!opened){p.querySelector('[data-para-action="choose"]').hidden=true;select.hidden=false;select.focus();}
  }
  function renderPicker(dialog){
   const ctx=pickerContext;if(!ctx)return;const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=normalize(dialog.querySelector('input').value.trim()),list=dialog.querySelector('[data-para-picker-list]');
-  const filtered=ctx.rows.filter(r=>(ctx.filter==='all'||categoryOf(r)===ctx.filter)&&(!q||normalize(pickerName(r)+' '+r.group+' '+(r.trail||'')).includes(q)));
+  const filtered=ctx.rows.filter(r=>(ctx.filter==='all'||groupInfo(r).key===ctx.filter)&&(!q||normalize(pickerName(r)+' '+r.group+' '+(r.trail||'')+' '+(r.subtitle||'')).includes(q)));
   for(const b of dialog.querySelectorAll('[data-para-picker-filter]'))b.setAttribute('aria-pressed',String(b.dataset.paraPickerFilter===ctx.filter));
   dialog.querySelector('[data-para-picker-meta]').textContent=filtered.length+' resultado'+(filtered.length===1?'':'s');
-  const groups=[['general','Poderes Gerais'],['class','Poderes de '+ctx.cls],['trail','Trilhas de '+ctx.cls]];
-  list.innerHTML=groups.map(([key,title])=>{const rows=filtered.filter(r=>categoryOf(r)===key);if(!rows.length)return '';return (ctx.filter==='all'?'<div class="d20x-para-picker-group">'+esc(title)+'</div>':'')+rows.map(r=>'<div class="d20x-para-picker-item"><details><summary><span class="d20x-para-picker-info"><strong>'+esc(pickerName(r))+'</strong>'+(r.trail?'<small>'+esc(r.trail)+' · NEX 10%</small>':'')+'</span></summary><div class="d20x-para-picker-description">'+esc(r.detail||'Descrição não cadastrada.')+'</div></details><button type="button" class="btn sm" data-para-picker-key="'+esc(r.key)+'" aria-label="Selecionar '+esc(pickerName(r))+'">+</button></div>').join('');}).join('')||'<div class="d20x-para-picker-empty">Nenhum resultado encontrado.</div>';
+  list.innerHTML=ctx.groups.map(g=>{const rows=filtered.filter(r=>groupInfo(r).key===g.key);if(!rows.length)return '';return (ctx.filter==='all'?'<div class="d20x-para-picker-group">'+esc(g.title)+'</div>':'')+rows.map(r=>'<div class="d20x-para-picker-item"><details><summary><span class="d20x-para-picker-info"><strong>'+esc(pickerName(r))+'</strong>'+(r.subtitle||r.trail?'<small>'+esc(r.subtitle||r.trail+' · NEX '+(r.nex||10)+'%')+'</small>':'')+'</span></summary><div class="d20x-para-picker-description">'+esc(r.detail||'Descrição não cadastrada.')+'</div></details><button type="button" class="btn sm" data-para-picker-key="'+esc(r.key)+'" aria-label="Selecionar '+esc(pickerName(r))+'">+</button></div>').join('');}).join('')||'<div class="d20x-para-picker-empty">Nenhum resultado encontrado.</div>';
   list.scrollTop=0;
  }
+ window.D20X_GRANT_PICKER={open:openGrantPicker};
  function click(b,p){
   const n=Number(p.dataset.paraPanel),action=b.dataset.paraAction,target=p.querySelector('[data-para-target]')?.value||'self';if(!unlocked(n)||window.NEX_SHARED_PREVIEW_RENDERING)return;
   if(action==='reset'){delete round().paraTherapy;finish();return;}
@@ -1771,10 +1792,93 @@ for(const ritual of window.NEX_SAH.rituals){
    }
   }
   if(typeof renderStats==='function'){const previous=renderStats;renderStats=function(...args){const result=previous.apply(this,args);refreshAll();return result;};}
-  document.addEventListener('click',e=>{if(e.target.closest?.('[data-para-action="choose"],#n215AddAbility,#n215Overlay,[data-d20x-ability-filter],#d20xAgePicker'))schedule();});
+  document.addEventListener('click',e=>{if(e.target.closest?.('[data-para-action="choose"],#n215AddAbility,#n215Overlay,[data-d20x-ability-filter],#d20xAgePicker,.d20x-grant-picker-button'))schedule();});
   document.addEventListener('input',e=>{if(e.target.closest?.('#n215Overlay,#d20xParaPicker,#d20xAgePicker'))schedule();});
   document.addEventListener('change',e=>{if(e.target.id==='d20xNoSanity')schedule();});
   refreshAll();
  }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
+
+/* D20X • O mesmo catálogo para habilidades que concedem outras habilidades.
+   Os selects originais continuam sendo a fonte de opções e de validação. */
+(function(){
+ 'use strict';
+ const specs={
+  'Ele Me Ensina':{selector:'select[data-poss-learn]',kind:'ele'},
+  'Tornamo-nos Um':{selector:'select[data-poss-power]',kind:'torn'},
+  'Expansão de Conhecimento':{selector:'select[data-nex-auto-resource-kind]',kind:'class'},
+  'Especialista Diletante':{selector:'select[data-nex-auto-resource-kind]',kind:'class'},
+  'Dominar Habilidade Ritualística':{selector:'select[data-nex-auto-resource-kind]',kind:'dominar'},
+  'Multifacetado':{selector:'select[data-nex-auto-resource-kind]',kind:'multi'},
+  'Flashback':{selector:'select[data-nex-auto-resource-kind]',kind:'origin'},
+  'Transmissão de Poder':{selector:'select[data-nex-auto-resource-kind]',kind:'paranormal'}
+ };
+ const arr=v=>Array.isArray(v)?v:[],stages=[10,40,65,99];
+ const trailData=(cls,trail)=>typeof N19_TRAIL_ABILITIES!=='undefined'?N19_TRAIL_ABILITIES[cls]?.[trail]||[]:[];
+ const powerDetails=name=>window.NEX_POWER_DETAILS?.[name]||window.NEX_POWER_DESCRIPTION_BY_NAME?.[String(name).toLocaleLowerCase('pt-BR')]||arr(window.NEX_SAH?.paranormal).find(p=>p.name===name)?.description||arr(window.NEX_ARQUIVOS?.powers).find(p=>p.name===name)?.description||'';
+ function mapOption(o,kind,catalog){
+  const key=o.value,txt=o.textContent.trim(),group=o.parentElement?.tagName==='OPTGROUP'?o.parentElement.label:'',base={key,name:txt,detail:'',group:'Habilidades',kind:'power'};
+  const classPower=catalog.find(r=>r.key===key);
+  if(classPower)return {...base,name:classPower.name,detail:classPower.detail,group:classPower.general?'Poderes Gerais':classPower.cat,kind:'power'};
+  if(kind==='ele'){const stage=trailData('Ocultista',key)[0];return {...base,name:stage?.[0]||txt,detail:stage?.[1]||'',group:'Trilhas de Ocultista',kind:'trail',trail:key,nex:10};}
+  if(kind==='dominar'){const [trail,n]=key.split('|'),level=Number(n),stage=trailData('Ocultista',trail)[stages.indexOf(level)];return {...base,name:stage?.[0]||txt,detail:stage?.[1]||'',group:'Trilhas de Ocultista',kind:'trail',trail,nex:level};}
+  if(kind==='multi'){const [cls,trail]=key.split('|'),rows=trailData(cls,trail).slice(0,3);return {...base,name:trail||txt,group:'Trilhas de '+cls,kind:'trail',category:'trail:'+cls,subtitle:cls+' · NEX 10%, 40%, 65%',detail:rows.map((r,i)=>'NEX '+stages[i]+'% — '+r[0]+'\n'+r[1]).join('\n\n')};}
+  if(kind==='origin'){const origin=typeof NEX12_ORIGIN_MAP!=='undefined'?NEX12_ORIGIN_MAP[key]:null;return {...base,name:key,kind:'origin',group:'Origens',subtitle:origin?.ability?'Concede: '+origin.ability:'',detail:origin?.description||''};}
+  if(kind==='paranormal'||kind==='cultista'){return {...base,name:txt,group:'Poderes Paranormais',kind:'paranormal',detail:key==='__other__'?'Escolha esta opção para informar o nome de outro poder autorizado.':powerDetails(key)};}
+  if(kind==='torn'){
+   if(key.startsWith('trail:')){const [,cls,trail,...name]=key.split(':'),ability=name.join(':'),rows=trailData(cls,trail),idx=rows.findIndex(r=>r[0]===ability);return {...base,name:ability||txt,detail:rows[idx]?.[1]||'',group:'Trilhas de '+cls,kind:'trail',category:'trail:'+cls,trail,nex:stages[idx]||10};}
+   if(key.startsWith('paranormal:')||key.startsWith('arquivos:')){const name=key.startsWith('paranormal:')?key.slice(11):key.split(':').slice(2).join(':');return {...base,name,detail:powerDetails(name),group:'Poderes Paranormais',kind:'paranormal'};}
+  }
+  return {...base,group:group||'Habilidades',name:txt};
+ }
+ const bindings=new WeakMap();
+ function choices(select,kind){const cat=arr(window.NEX_B50_CLASS_CATALOG?.());return [...select.options].filter(o=>o.value&&!o.disabled&&!o.hidden&&!o.parentElement?.disabled).map(o=>mapOption(o,kind,cat));}
+ function update(select,record){
+  const option=select.selectedOptions?.[0],valid=option&&option.value&&!option.disabled&&!option.hidden,button=record.button;
+  const label=valid?mapOption(option,record.kind,arr(window.NEX_B50_CLASS_CATALOG?.())).name.replace(/^<Habilidade>\s+Aprimorada$/i,'Habilidade Aprimorada'):'Selecionar habilidade';
+  if(record.label.textContent!==label)record.label.textContent=label;
+  const has=[...select.options].some(o=>o.value&&!o.disabled&&!o.hidden&&!o.parentElement?.disabled);
+  const disabled=select.disabled||!has;if(button.disabled!==disabled)button.disabled=disabled;
+ }
+ function attach(select,config){
+  if(!select||!window.D20X_GRANT_PICKER||select.multiple)return;
+  let record=bindings.get(select);
+  if(!record){
+   if(select.hidden)return;
+   const button=document.createElement('button');button.type='button';button.className='btn sm d20x-grant-picker-button';button.setAttribute('aria-haspopup','dialog');
+   const label=document.createElement('span'),arrow=document.createElement('span');arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');button.append(label,arrow);
+   record={button,label,...config};bindings.set(select,record);select.dataset.d20xGrantSelect='1';select.before(button);select.hidden=true;
+   button.addEventListener('click',e=>{
+    e.preventDefault();if(window.NEX_SHARED_PREVIEW_RENDERING||!select.isConnected)return;
+    const owner=state,rows=typeof record.rows==='function'?record.rows(select):choices(select,record.kind);
+    const opened=window.D20X_GRANT_PICKER.open({title:record.title,subtitle:record.subtitle||'',rows,select:r=>{
+     if(owner!==state||!select.isConnected||select.disabled||![...select.options].some(o=>o.value===r.key&&!o.disabled&&!o.hidden&&!o.parentElement?.disabled))return false;
+     select.value=r.key;select.dispatchEvent(new Event('change',{bubbles:true}));if(select.isConnected)update(select,record);return true;
+    },focus:()=>{if(button.isConnected)button.focus();}});
+    if(!opened){select.hidden=false;button.hidden=true;select.focus();}
+   });
+   select.addEventListener('change',()=>update(select,record));
+  }
+  update(select,record);
+ }
+ function sync(){
+  const list=document.getElementById('n16AbilityList');
+  if(list)for(const card of list.querySelectorAll('[data-nex-ability-id]')){
+   const name=(card.dataset.nexAbilityId||'').split('|')[0],spec=specs[name];if(!spec)continue;
+   const select=card.querySelector(spec.selector);if(select)attach(select,{title:name,kind:spec.kind});
+  }
+  const cultist=document.getElementById('wCultistPower');if(cultist)attach(cultist,{title:'Traços do Outro Lado',kind:'cultista'});
+ }
+ function setup(){
+  if(typeof state==='undefined')return;
+  const style=document.createElement('style');style.textContent='#d20xParaPicker .d20x-para-picker-tabs[hidden],#d20xParaPicker header [hidden],select[data-d20x-grant-select][hidden],.d20x-grant-picker-button[hidden]{display:none!important}#n16AbilityList .d20x-grant-picker-button,#wCultistPowerPanel .d20x-grant-picker-button{display:flex!important;align-items:center;justify-content:space-between;gap:7px;min-width:0;width:100%;min-height:33px;margin:0;background:#181618!important;border:1px solid #474046!important;border-radius:4px;color:#ece9eb!important;text-align:left;font-size:12px;line-height:1.2;padding:6px 8px;font-weight:500}#n16AbilityList .d20x-grant-picker-button[hidden],#wCultistPowerPanel .d20x-grant-picker-button[hidden]{display:none!important}.d20x-grant-picker-button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.d20x-grant-picker-button span:last-child{color:#d99ca5;font-size:16px}.d20x-grant-picker-button:disabled{opacity:.5}';
+  document.head.append(style);
+  let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
+  for(const id of ['n16AbilityList','wCultistPowerPanel']){const root=document.getElementById(id);if(root)new MutationObserver(schedule).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','selected']});}
+  if(typeof renderStats==='function'){const old=renderStats;renderStats=function(...args){const result=old.apply(this,args);sync();return result;};}
+  sync();
+ }
+ window.D20X_GRANT_PICKER.attach=attach;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
