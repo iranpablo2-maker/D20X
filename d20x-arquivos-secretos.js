@@ -1939,6 +1939,29 @@ const drafts=new WeakMap();function draft(name){const sheet=drafts.get(state)||{
 function selected(d,k,opts){if(!opts.some(o=>String(o[0])===String(d[k])))d[k]=String(opts[0]?.[0]??'');return d[k];}
 const itemOptions=rows=>[...none,...rows.map(i=>[String(i.id),i.name+' · Cat. '+tierNames[tier(i)]])];
 const findItem=x=>items().find(i=>String(i.id)===String(x));
+function markerLocalRoster(){
+ if(window.NEX_CAMPAIGN_EDIT_SESSION||window.NEX_SHARED_PREVIEW_RENDERING||!window.NEX_ACCOUNT_USER||!window.NEX_ACCOUNT_SYNC_READY||!window.NEX_AUTO_BRIDGE?.ready?.())return {active:'',agents:[]};
+ try{const active=localStorage.getItem('nex_menu_current_v13')||'',agents=arr(window.NEX_AUTO_BRIDGE.read().agents);return agents.some(a=>a.id===active)?{active,agents}:{active:'',agents:[]};}catch{return {active:'',agents:[]};}
+}
+function markerRecipients(roster=markerLocalRoster()){
+ return [['self','Próprio personagem'+(bank().d20xMaledictMarker?' · já possui marcador':'')],...roster.agents.filter(a=>a.id!==roster.active&&!a.data?.d20xOtherFormParentId).map(a=>['agent:'+a.id,(a.data?.name||'Personagem sem nome')+(a.data?.nexAutoChoices?.d20xMaledictMarker?' · já possui marcador':'')])];
+}
+function markerDestination(value,roster=markerLocalRoster()){
+ if(value==='self')return !bank().d20xMaledictMarker?{self:true}:null;
+ if(!String(value).startsWith('agent:'))return null;
+ const agent=roster.agents.find(a=>a.id===String(value).slice(6)&&a.id!==roster.active&&!a.data?.d20xOtherFormParentId);
+ return agent&&!agent.data?.nexAutoChoices?.d20xMaledictMarker?{agent,roster}:null;
+}
+function markerDetails(marker){
+ return row(txt(marker.name,[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true))+note(window.NEX_ITEM_MODS?.curses?.find(c=>c.id===marker.id||c.name===marker.name)?.description||marker.description||'Marcador paranormal registrado.');
+}
+function applyMarkerToOther(destination,marker){
+ const {agent,roster}=destination,source=roster.agents.find(a=>a.id===roster.active);
+ if(!source||!window.NEX_AUTO_BRIDGE?.apply)throw Error('Ficha de origem indisponível.');
+ const now=new Date().toISOString(),target={...agent,updatedAt:now,data:{...agent.data,nexAutoChoices:{...agent.data.nexAutoChoices,d20xMaledictMarker:marker}}},current={...source,updatedAt:now,data:JSON.parse(JSON.stringify(state))};
+ window.NEX_AUTO_BRIDGE.apply([current,target].map(item=>({id:'agent-'+item.id,entry:{payload:{item}}})));
+}
+
 function ritualOptions(){return [...none,...(typeof NEX12_RITUALS!=='undefined'?NEX12_RITUALS:[]).map(r=>[r[0],r[0]])];}
 const resource=()=>pd()?'PD':'PE',costAction=(label,cost)=>label+(cost?' · '+cost+' '+resource():'');
 const malResult=message=>message?'<div role="status" class="d20x-mal-result '+(/^Sucesso/.test(message)?'success':/^Falha/.test(message)?'failure':'')+'">'+esc(message)+'</div>':'';
@@ -1979,19 +2002,18 @@ function html(name,d){
    }else if(mode==='transfer'||mode==='marker'){
     const cs=[...none,...curses(source).map(c=>[c.id,c.name])];
     if(cs.length===1){d.curse='';d.target='';body+=note('Este item não possui uma maldição cadastrada.');}
-    else if(mode==='marker'&&marker)body+=note('Remova o marcador atual antes de criar outro.');
     else{
      const choice=malChoice(d,'curse',cs),curse=curses(source).find(c=>c.id===choice.value);body+=malChoiceField('Maldição','curse',cs,choice);
      if(curse&&mode==='transfer'){
       const targets=itemOptions(items().filter(i=>i!==source&&eligible(i,curse))),target=findItem(selected(d,'target',targets));
       if(targets.length>1){body+=field('Item de destino','target',targets,d.target);ready=!!target;}
       else body+=note('Nenhum item de destino compatível no inventário.');
-     }else if(curse&&mode==='marker'){body+=note('Cria o marcador no próprio personagem.');ready=true;}
+     }else if(curse&&mode==='marker'){const roster=markerLocalRoster(),opts=markerRecipients(roster),recipient=selected(d,'recipient',opts);body+=field('Personagem destinatário','recipient',opts,recipient);ready=!!markerDestination(recipient,roster);if(!ready)body+=note('Este personagem já possui um marcador paranormal.');}
     }
    }
    if(ready)body+=testRisk(4)+row(txt('Ocultismo · DT '+dt(tier(source),false)),btn('comprehend',costAction('Testar',cost),available()<cost));
   }
-  return body+(marker?malSection('Marcador paranormal',row(txt(marker.name,[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true))+note(window.NEX_ITEM_MODS?.curses?.find(c=>c.id===marker.id||c.name===marker.name)?.description||marker.description||'Marcador registrado no próprio personagem.')):'')+malResult(bank().d20xMaledictLast);
+  return body+(marker?malSection('Marcador paranormal',markerDetails(marker)):'');
  }
  if(name==='Reproduzir Maldição'){
   const curseSources=itemOptions(items().filter(i=>curses(i).length)),source=findItem(selected(d,'source',curseSources)),cost=payCost(3),memories=memory();
@@ -2004,10 +2026,10 @@ function html(name,d){
    const opts=[...none,...memories.map(c=>[c.id,c.name])],choice=malChoice(d,'memory',opts),mem=memories.find(c=>c.id===choice.value);
    let reproduce=malChoiceField('Maldição memorizada','memory',opts,choice);
    if(mem){const targets=itemOptions(items().filter(i=>eligible(i,mem))),target=findItem(selected(d,'target',targets));if(targets.length>1){reproduce+=field('Item de destino','target',targets,d.target);if(target)reproduce+=testRisk(8)+row(txt('Ocultismo · DT '+dt(tier(target),true)),btn('reproduce',costAction('Aplicar',cost),available()<cost));}else reproduce+=note('Nenhum item compatível no inventário.');}
-   body+=malSection('Reproduzir maldição',reproduce);
+   body+='<section class="d20x-mal-section">'+reproduce+'</section>';
   }
   const active=arr(state.nexAutoMissionUses?.d20xReproduced).length;
-  return body+(active?row(txt('Maldições temporárias',String(active)),btn('mission','Nova missão',false,true)):'')+malResult(bank().d20xMaledictReproLast);
+  return body+(active?row(txt('Maldições temporárias',String(active)),btn('mission','Nova missão',false,true)):'');
  }
  if(name==='Maldição Suprema')return row(txt('Categoria considerada','Reproduzir Maldição'),'<strong>−3</strong>')+
   row(txt('Categorias 0–III'),'<strong>DT 10</strong>')+row(txt('Categoria IV'),'<strong>DT 15</strong>');
@@ -2026,19 +2048,21 @@ function action(e,b,p){
  else if(which==='clearMarker'){delete bank().d20xMaledictMarker;}
  else if(which==='comprehend'||which==='reproduce'){
   const rep=which==='reproduce',source=findItem(d.source),target=findItem(d.target),mode=d.mode,c=rep?memory().find(x=>x.id===d.memory):curses(source).find(x=>x.id===d.curse);
-  const ritual=!rep&&mode==='ritual'?window.D20XContainedRitual.itemRitual(source):null;
-  if(rep?(!eligible(target,c)):(!source||failed().includes(String(source.id))||(mode==='transfer'?(target===source||!eligible(target,c)):mode==='marker'?(!c||bank().d20xMaledictMarker):(!ritual||arr(state.rituals).some(r=>window.D20XContainedRitual.key(r)===window.D20XContainedRitual.key(ritual))||arr(state.rituals).length>=100))))return toast('Selecione itens e procedimento válidos.');
+  const ritual=!rep&&mode==='ritual'?window.D20XContainedRitual.itemRitual(source):null,recipient=!rep&&mode==='marker'?markerDestination(d.recipient||'self'):null;
+  if(rep?(!eligible(target,c)):(!source||failed().includes(String(source.id))||(mode==='transfer'?(target===source||!eligible(target,c)):mode==='marker'?(!c||!recipient):(!ritual||arr(state.rituals).some(r=>window.D20XContainedRitual.key(r)===window.D20XContainedRitual.key(ritual))||arr(state.rituals).length>=100))))return toast('Selecione itens e procedimento válidos.');
   const targetDT=dt(tier(rep?target:source),rep),total=rollTest(b,name,0,0,0,cost);if(total===null)return;
   const success=total>=targetDT,faces=rep?8:4,values=Array.from({length:success?1:2},()=>rollDie(faces)),fixed=success?1:2,loss=values.reduce((a,b)=>a+b,fixed),resource=mental();
   loseMental(loss);
-  if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker')bank().d20xMaledictMarker={...c,markerId:'marker-'+id(),sourceItem:source.name,recipient:'self'};else if(ritual)state.rituals=[...arr(state.rituals),{...ritual,id:'ritual-maledict-'+id(),note:ritual.note||ritual.description||ritual.effect||'',extra:0,d20xMaledictLearned:true}];
+  let otherMarker=null;
+  if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker'){const created={...c,markerId:'marker-'+id(),sourceItem:source.name,recipient:'self',grantedBy:String(state.name||'Personagem')};if(recipient.self)bank().d20xMaledictMarker=created;else otherMarker=created;}else if(ritual)state.rituals=[...arr(state.rituals),{...ritual,id:'ritual-maledict-'+id(),note:ritual.note||ritual.description||ritual.effect||'',extra:0,d20xMaledictLearned:true}];
    if(!rep){if(n(source.quantity)>1)source.quantity=n(source.quantity)-1;else state.items=items().filter(i=>i!==source);}
   }else if(!rep)bank().d20xMaledictFailed=[...failed(),String(source.id)];
   const message=(success?'Sucesso':'Falha')+' · '+total+' / DT '+targetDT+' · −'+loss+' '+resource;
-  bank()[rep?'d20xMaledictReproLast':'d20xMaledictLast']=message;
+  delete bank().d20xMaledictLast;delete bank().d20xMaledictReproLast;
+  if(otherMarker){try{applyMarkerToOther(recipient,otherMarker);}catch(error){console.error('Marcador paranormal: gravação não confirmada',error);toast('Não foi possível confirmar o marcador na ficha de destino. Verifique as fichas.');return;}}
   // Keep the skill roll anchored; append mental-loss dice rather than replacing the popup.
-  const body=document.getElementById('nex25RollBody');if(body){const out=document.createElement('div');out.className='d20x-ar-outcome';out.textContent=message+' ('+values.length+'d'+faces+'+'+fixed+')';if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()&&typeof d20xGraphicRollDice==='function')out.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,undefined,faces));body.append(out);}
-  result(name,values.length+'d'+faces+'+'+fixed,message,loss,{values,faces:values.map(()=>faces),inline:true});
+  const body=document.getElementById('nex25RollBody');if(body){const out=document.createElement('div');out.className='d20x-ar-outcome';out.textContent='Perda de '+resource+': '+loss+' ('+values.length+'d'+faces+'+'+fixed+')';if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()&&typeof d20xGraphicRollDice==='function')out.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,undefined,faces));body.append(out);}
+  result(name,values.length+'d'+faces+'+'+fixed,'Perda de '+resource,loss,{values,faces:values.map(()=>faces),inline:true});
  }else return;
  save();if(typeof renderInventory==='function'&&['comprehend','reproduce','mission','createSeal'].includes(which))renderInventory();if(typeof renderAttacks==='function'&&['comprehend','reproduce','mission'].includes(which))renderAttacks();if(typeof nex12RenderRitualList==='function'&&which==='comprehend')nex12RenderRitualList();renderStats();sync();
 }
@@ -2053,6 +2077,11 @@ function malSignature(){return JSON.stringify([available(),mental(),has(M,99),me
 function paint(p){p.innerHTML=visibleTrailDescription(p.dataset.arPanel)+html(p.dataset.arPanel,draft(p.dataset.arPanel));if(isCreationPanel(p.dataset.arPanel))p.dataset.sealSignature=sealSignature(p.dataset.arPanel);if(stages[p.dataset.arPanel]?.[0]===M)p.dataset.malSignature=malSignature();}
 function sync(){
  const root=document.getElementById('n16AbilityList');if(!root)return;
+ const marker=bank().d20xMaledictMarker,standalone=root.querySelector('[data-d20x-received-marker]');
+ if(!marker||has(M,40)){standalone?.remove();}else{
+  const signature=JSON.stringify(marker);
+  if(standalone?.dataset.markerSignature!==signature){standalone?.remove();const section=document.createElement('section');section.className='d20x-ar-panel d20x-mal-section';section.dataset.d20xReceivedMarker='1';section.dataset.markerSignature=signature;section.innerHTML='<strong class="d20x-mal-title">Marcador paranormal</strong>'+markerDetails(marker);root.prepend(section);}
+ }
  for(const entry of root.querySelectorAll('[data-nex-ability-id]')){
   const [name,source='']=entry.dataset.nexAbilityId.split('|'),stage=stages[name];
   if(name==='Criar Selo'){if(/homebrew/i.test(source)||!canCreateSeal())continue;}
@@ -2115,6 +2144,7 @@ function setup(){
  // The native skill-roll capture handler handles the synthetic click; don't execute the ability again.
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ar-action]');if(!b||b.hasAttribute('data-nex-skill-roll')||b.disabled)return;
   if(b.dataset.arAction==='inventoryUseSeal'&&b.closest('[data-d20x-seal-panel]')){e.preventDefault();e.stopImmediatePropagation();const s=seals().find(s=>s.id===b.dataset.arId);activateStoredSeal(s,b.closest('[data-d20x-seal-panel]')?.querySelector('[data-ar-seal-version]')?.value||'Normal');return;}
+  if(b.dataset.arAction==='clearMarker'&&b.closest('[data-d20x-received-marker]')){e.preventDefault();e.stopImmediatePropagation();if(window.NEX_SHARED_PREVIEW_RENDERING)return;delete bank().d20xMaledictMarker;save();renderStats();sync();return;}
   const p=b.closest('[data-ar-panel]');if(!p)return;e.preventDefault();e.stopImmediatePropagation();action(e,b,p);
  },true);
  let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});}).observe(root,{childList:true,subtree:true});
