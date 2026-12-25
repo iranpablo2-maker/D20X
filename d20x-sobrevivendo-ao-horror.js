@@ -1688,3 +1688,74 @@ for(const ritual of window.NEX_SAH.rituals){
  const CSS='#n16AbilityList .d20x-para-panel{display:grid;gap:6px;padding:7px 0;min-width:0;container-type:inline-size}#n16AbilityList .d20x-para-panel small{font-size:11px;color:#c0b6ba;line-height:1.35}#n16AbilityList .d20x-para-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 0}#n16AbilityList .d20x-para-row>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}#n16AbilityList .d20x-para-panel strong{font-size:12px}#n16AbilityList .d20x-para-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#n16AbilityList .d20x-para-panel label{display:grid;gap:3px;font-size:11px}#n16AbilityList .d20x-para-panel :is(input,select){background:#181518;border:1px solid #4a3a3e;border-radius:4px;min-height:30px;padding:5px 7px;color:#eee;min-width:0;width:100%;box-sizing:border-box;font-size:12px}#n16AbilityList .d20x-para-panel [hidden]{display:none!important}#n16AbilityList .d20x-para-panel .btn{margin:0;min-height:29px;font-size:11px;padding:5px 8px;white-space:normal}#n16AbilityList .d20x-para-panel .nex-activation-red{background:#a92837;color:#fff;border:1px solid #a92837}#n16AbilityList .d20x-para-preview,#n16AbilityList .d20x-para-grants{background:#211c1f;border:1px solid #4a3a3e;border-radius:4px;padding:6px;font-size:11px;overflow-wrap:anywhere}#n16AbilityList .d20x-para-warning{color:#ee8490!important}@container(max-width:260px){#n16AbilityList .d20x-para-row{grid-template-columns:minmax(0,1fr)}#n16AbilityList .d20x-para-two{grid-template-columns:1fr}}'+"\n#n16AbilityList .d20x-para-panel{padding:5px 0;gap:5px}\n#n16AbilityList .d20x-para-panel .d20x-para-card{display:grid;gap:5px;padding:6px 8px;background:#1d191c;border:1px solid #403338;border-radius:5px;min-width:0}\n#n16AbilityList .d20x-para-panel .d20x-para-row{grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:0;min-width:0}\n#n16AbilityList .d20x-para-panel .d20x-para-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex-wrap:wrap}\n#n16AbilityList .d20x-para-panel .d20x-para-head>div:first-child{flex:1;display:grid;gap:1px}\n#n16AbilityList .d20x-para-panel .d20x-para-counter{display:grid;gap:1px;text-align:right}\n#n16AbilityList .d20x-para-panel .d20x-para-counter strong{color:#ed9da9;font-variant-numeric:tabular-nums}\n#n16AbilityList .d20x-para-panel [data-para-action=\"reset\"]{min-width:26px;min-height:26px;padding:3px;font-size:16px}\n#n16AbilityList .d20x-para-panel .d20x-para-recover{display:grid;grid-template-columns:minmax(48px,0.65fr) minmax(60px,0.8fr) minmax(96px,1.5fr);gap:5px;align-items:end}\n#n16AbilityList .d20x-para-panel .d20x-para-recover .btn{width:100%;min-height:30px}\n#n16AbilityList .d20x-para-panel .d20x-para-targets{display:flex;gap:5px}\n#n16AbilityList .d20x-para-panel .d20x-para-targets select{flex:1}\n#n16AbilityList .d20x-para-panel .d20x-para-preview{padding:4px 7px}\n#n16AbilityList .d20x-para-panel .d20x-para-preview summary{cursor:pointer;color:#e49ba5;font-size:11px}\n#n16AbilityList .d20x-para-panel .d20x-para-preview [data-para-preview-text]{padding:5px 0;white-space:pre-line}\n#n16AbilityList .d20x-para-panel .d20x-para-grants{display:grid;gap:6px;padding:6px 8px}\n#n16AbilityList .d20x-para-panel .d20x-para-grants .d20x-para-row+.d20x-para-row{border-top:1px solid #46383e;padding-top:5px}\n#n16AbilityList .d20x-para-panel .d20x-para-conditions{overflow-wrap:anywhere;color:#daaab1}\n#n16AbilityList .d20x-para-full{white-space:pre-line;margin:5px 0;line-height:1.4}\n@container(max-width:290px){#n16AbilityList .d20x-para-panel .d20x-para-recover{grid-template-columns:1fr 1fr}#n16AbilityList .d20x-para-panel .d20x-para-recover .btn{grid-column:1/-1}#n16AbilityList .d20x-para-panel .d20x-para-row{grid-template-columns:minmax(0,1fr) auto}}\n@container(max-width:220px){#n16AbilityList .d20x-para-panel .d20x-para-row{grid-template-columns:1fr}#n16AbilityList .d20x-para-panel .d20x-para-head{flex-wrap:wrap}}\n"+"\n#n16AbilityList .d20x-para-panel .d20x-para-tag{border:1px solid #4b383e;background:#211b1e;color:#d6b1b7;padding:3px 6px;border-radius:4px;font-size:10px;white-space:nowrap}\n#n16AbilityList .d20x-para-panel .d20x-para-head>strong:first-child{flex:1}\n#n16AbilityList .d20x-para-panel .d20x-para-card .d20x-para-head{flex-wrap:nowrap}\n#n16AbilityList .d20x-para-panel .d20x-para-card .d20x-para-counter{flex:0 1 auto}\n#n16AbilityList .d20x-para-panel :is(input,select,.btn){min-height:31px}\n#n16AbilityList .d20x-para-panel .d20x-para-row>.nex-activation-red{min-width:100px}\n#n16AbilityList .d20x-para-panel .d20x-para-picker-button{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#181518;color:#e8e3e5;border:1px solid #4a3a3e;text-align:left;width:100%;min-width:0}\n#n16AbilityList .d20x-para-panel .d20x-para-picker-button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#n16AbilityList .d20x-para-panel .d20x-para-conditions{padding:5px 7px;background:#20191d;border-left:2px solid #a92837;border-radius:3px}\n#d20xParaPicker{background:#141315;color:#eee;border:1px solid #633a43;border-radius:7px;padding:0;width:min(620px,calc(100% - 22px));max-height:min(78dvh,700px);overflow:hidden;box-shadow:0 12px 45px #000c}\n#d20xParaPicker[open]{display:flex;flex-direction:column}\n#d20xParaPicker::backdrop{background:#0009;backdrop-filter:blur(2px)}\n#d20xParaPicker header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;background:#211a1d;border-bottom:1px solid #45343a}\n#d20xParaPicker header strong{font-size:14px}\n#d20xParaPicker header button{min-width:29px;min-height:29px;margin:0;border:1px solid #504148}\n#d20xParaPicker .d20x-para-picker-search{padding:7px 10px}\n#d20xParaPicker input{width:100%;box-sizing:border-box;min-height:33px;border:1px solid #49383e;border-radius:4px;background:#181518;color:#eee;padding:6px 9px}\n#d20xParaPicker [data-para-picker-list]{overflow:auto;min-height:100px;padding:0 10px 8px}\n#d20xParaPicker .d20x-para-picker-group{font-size:11px;font-weight:700;color:#d6a6ae;padding:7px 2px 4px}\n#d20xParaPicker .d20x-para-picker-item{display:flex;align-items:flex-start;gap:7px;padding:5px 6px;margin-bottom:4px;border:1px solid #42353b;border-radius:4px;background:#191719}\n#d20xParaPicker .d20x-para-picker-item details{flex:1;min-width:0}\n#d20xParaPicker .d20x-para-picker-item summary{cursor:pointer;padding:6px 2px;color:#f1edef;font-size:12px;overflow-wrap:anywhere}\n#d20xParaPicker .d20x-para-picker-item small{display:block;color:#aaa0a5;font-size:10px;margin-top:2px}\n#d20xParaPicker .d20x-para-picker-item details div{white-space:pre-line;overflow-wrap:anywhere;color:#cfc5ca;font-size:12px;padding:3px 6px 7px}\n#d20xParaPicker .d20x-para-picker-item button{background:#a92837;border:1px solid #b63343;color:#fff;width:30px;height:30px;flex:0 0 30px;padding:0;font-size:17px}\n#d20xParaPicker footer{padding:6px 11px;border-top:1px solid #46373d;color:#bcaeb4;font-size:11px;background:#211a1d}\n#d20xParaPicker .d20x-para-picker-empty{padding:20px;text-align:center;color:#bcaeb4;font-size:12px}\n@container(max-width:270px){#n16AbilityList .d20x-para-panel .d20x-para-row>.nex-activation-red{min-width:80px}#n16AbilityList .d20x-para-panel .d20x-para-card .d20x-para-head{flex-wrap:wrap}}\n";
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
+
+/* D20X • Recursos das habilidades: apresentação única por regra, sem modificar fichas ou catálogos salvos. */
+(function(){
+ 'use strict';
+ function resourceText(value,pd){
+  let out=String(value??'');
+  const pair=(base)=>pd?'PD':base.toUpperCase();
+  out=out.replace(/\b(PE|SAN)\s*\(\s*ou\s+PD(?:\s*,\s*na variante)?\s*\)/gi,(_,base)=>pair(base))
+   .replace(/\b(PE|SAN)\s*(?:\/|ou)\s*PD\b/gi,(_,base)=>pair(base))
+   .replace(/\bPD\s*(?:\/|ou)\s*(PE|SAN)\b/gi,(_,base)=>pair(base));
+  if(!pd){
+   // A explicação exclusiva da variante não deve ficar visível no modo normal.
+   const withoutVariant=out.replace(/\b(?:Na\s+)?variante\s+sem\s+SAN\s*[:,]\s*[^.!?\n]*(?:[.!?]|$)/gi,'');if(withoutVariant!==out)out=withoutVariant.trimEnd();
+   out=out.replace(/\bPontos? de Determinação\b/gi,m=>/^pontos\b/i.test(m)?(m[0]==='P'?'Pontos de Esforço':'pontos de esforço'):(m[0]==='P'?'Ponto de Esforço':'ponto de esforço'));
+   out=out.replace(/\bPD\b/g,'PE');
+  }
+  return out;
+ }
+ const active=()=>typeof state!=='undefined'&&state.d20xNoSanity===true&&['Combatente','Especialista','Ocultista'].includes(state.class)&&state.autoRules!==false;
+ function setup(){
+  if(typeof d20xAbilityResourceText!=='function'||typeof d20xRefreshAbilityResourceLabels!=='function'||typeof state==='undefined')return;
+  const previousText=d20xAbilityResourceText,previousRefresh=d20xRefreshAbilityResourceLabels;
+  d20xAbilityResourceText=function(value,pd){return previousText(resourceText(value,!!pd),!!pd);};
+  const originals=new WeakMap();
+  function resourceOptions(root,pd){
+   for(const select of root.querySelectorAll('select')){
+    const options=[...select.options],explicitPD=options.some(o=>/^pd$/i.test(o.value.trim()));
+    if(!explicitPD)continue;
+    for(const o of options){
+     // Preserve exact saved option values even when its displayed name changes.
+     const kind=o.value.trim().toUpperCase();if(!['PD','PE','SAN'].includes(kind))continue;
+     if(!o.hasAttribute('value'))o.value=o.value;
+     let base=originals.get(o);if(!base){base={hidden:o.hidden,disabled:o.disabled};originals.set(o,base);}
+     const exclude=kind==='PD'?!pd:pd;
+     const hidden=base.hidden||exclude,disabled=base.disabled||exclude;
+     if(o.hidden!==hidden)o.hidden=hidden;if(o.disabled!==disabled)o.disabled=disabled;
+    }
+    if(select.selectedOptions[0]?.disabled||select.selectedOptions[0]?.hidden){
+     const fallback=options.find(o=>!o.disabled&&!o.hidden&&/^(?:PD|PE|SAN)$/i.test(o.value.trim()))||options.find(o=>!o.disabled&&!o.hidden);
+     if(fallback)select.value=fallback.value;else select.selectedIndex=-1;
+    }
+   }
+  }
+  function refresh(root){
+   if(!root)return;
+   const pd=active();resourceOptions(root,pd);
+   // The original walker preserves the original text in a WeakMap on rerenders.
+   previousRefresh(root);
+  }
+  refresh.cache=previousRefresh.cache||new WeakMap();
+  d20xRefreshAbilityResourceLabels=refresh;
+  const watched=new WeakSet(),roots=()=>['n16AbilityList','originDescription','n215List','d20xParaPicker','d20xAgePicker'].map(id=>document.getElementById(id)).filter(Boolean);
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;refreshAll();});};
+  function refreshAll(){
+   for(const root of roots()){
+    refresh(root);
+    if(watched.has(root))continue;watched.add(root);
+    // The native sheet already watches its abilities; extra catalogs need the same rule.
+    if(root.id==='n16AbilityList'||root.id==='originDescription')continue;
+    new MutationObserver(schedule).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
+   }
+  }
+  if(typeof renderStats==='function'){const previous=renderStats;renderStats=function(...args){const result=previous.apply(this,args);refreshAll();return result;};}
+  document.addEventListener('click',e=>{if(e.target.closest?.('[data-para-action="choose"],#n215AddAbility,#n215Overlay,[data-d20x-ability-filter],#d20xAgePicker'))schedule();});
+  document.addEventListener('input',e=>{if(e.target.closest?.('#n215Overlay,#d20xParaPicker,#d20xAgePicker'))schedule();});
+  document.addEventListener('change',e=>{if(e.target.id==='d20xNoSanity')schedule();});
+  refreshAll();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
