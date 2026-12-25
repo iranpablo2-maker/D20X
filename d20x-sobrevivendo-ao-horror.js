@@ -1141,7 +1141,8 @@ for(const ritual of window.NEX_SAH.rituals){
  function heal(k,n){const gain=Math.min(missing(k),Math.max(0,n));state[k+'Current']=integer(state[k+'Current'])+gain;return gain;}
  function record(name,label,value){if(typeof logResult==='function')logResult(name,label,'Possuído',value);}
  function finish(msg){if(typeof save==='function')save();if(typeof renderStats==='function')renderStats();if(msg&&typeof toast==='function')toast(msg);}
- function recoverPP(){const gain=Math.min(ppMax()-pp(),unlocked(40)?2:1);if(gain>0){choices().possPP=pp()+gain;record(names[0],'PP recuperados ao dormir',gain);return gain;}return 0;}
+ function recoverPP(){if(!unlocked(10))return 0;const gain=Math.min(ppMax()-pp(),unlocked(40)?2:1);if(gain>0){choices().possPP=pp()+gain;record(names[0],'PP recuperados ao dormir',gain);return gain;}return 0;}
+ function sleepFromAbility(){if(pp()>=ppMax())return toast('Os PP já estão no máximo.');const before=pp(),native=document.querySelector('button[data-d20x-rest="sleep"]');if(native&&!native.disabled)native.click();if(pp()===before){const gain=recoverPP();if(gain)finish('+'+gain+' PP recuperados.');} }
  function convert(k,q){if(!unlocked(10)||!['pv','pe'].includes(k)||!Number.isInteger(q)||q<1||q>Math.min(pp(),remaining())||missing(k)<=0)return 0;const gain=heal(k,q*(k==='pv'?10:2));choices().possPP=pp()-q;round().b50PPGasto=integer(round().b50PPGasto)+q;return gain;}
  function options(){return Object.entries(typeof N19_TRAIL_ABILITIES!=='undefined'?N19_TRAIL_ABILITIES.Ocultista||{}:{}).filter(([k,v])=>k!=='Possuído'&&v?.[0]?.[0]&&!nexIsCustomTrail('Ocultista',k));}
  function learn(choice){if(!unlocked(65)||state.nexAutoChoices?.possTrail||state.nexAutoChoices?.possEnsinaTranscender)return false;
@@ -1229,16 +1230,18 @@ for(const ritual of window.NEX_SAH.rituals){
   const oldTrail=nexTrailIs;nexTrailIs=function(cls,trail,nex){const selected=state.nexAutoSceneUses?.possKnowledgeRecord;return oldTrail(cls,trail,nex)||Boolean(selected?.kind==='trail'&&oldTrail('Ocultista','Possuído',99)&&state.trailByClass?.Ocultista==='Possuído'&&selected.cls===cls&&selected.trail===trail&&selected.nex===nex);};
   const oldRender=renderStats;renderStats=function(...args){cleanupTemp();const result=oldRender.apply(this,args);sync();return result;};
   let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;queueMicrotask(()=>{scheduled=false;sync();});}}).observe(list,{childList:true,subtree:true});
+  const sleepClicks=new WeakMap();
   document.addEventListener('click',e=>{
+   if(e.target.closest('button[data-d20x-rest="sleep"]'))sleepClicks.set(e,{owner:state,count:Array.isArray(state.d20xInterlude?.actions)?state.d20xInterlude.actions.length:0});
    const sceneButton=e.target.closest('[data-nex-auto-new-scene]');if(sceneButton&&unlocked(99)&&!window.NEX_SHARED_PREVIEW_RENDERING){if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.possKnowledgeRecord;cleanupTemp();}
   },true);
   document.addEventListener('click',e=>{
    if(window.NEX_SHARED_PREVIEW_RENDERING||!unlocked(10))return;
-   if(e.target.closest('button[data-d20x-rest="sleep"]')){if(state.d20xInterlude?.actions?.at(-1)?.kind==='sleep'){const gain=recoverPP();if(gain)finish('+'+gain+' PP recuperados.');}return;}
+   if(e.target.closest('button[data-d20x-rest="sleep"]')){const start=sleepClicks.get(e),actions=state.d20xInterlude?.actions;if(start?.owner===state&&Array.isArray(actions)&&actions.length>start.count&&actions.at(-1)?.kind==='sleep'){const gain=recoverPP();if(gain)finish('+'+gain+' PP recuperados.');}return;}
    const b=e.target.closest('[data-poss-action]');if(!b||b.disabled)return;const p=b.closest('[data-poss-panel]'),k=b.dataset.possAction;if(!p)return;e.preventDefault();
    if(k==='healPV'||k==='healPE'){const kind=k==='healPV'?'pv':'pe',q=Number(p.querySelector('[data-poss-quantity]')?.value),gain=convert(kind,q);if(!gain)return toast('Confira os PP e o limite por turno.');record(names[0],kind.toUpperCase()+' recuperados',gain);finish('+'+gain+' '+kind.toUpperCase());}
    else if(k==='resetPP'){delete round().b50PPGasto;finish();}
-   else if(k==='interlude'){document.querySelector('[data-tab="interludio"]')?.click();}
+   else if(k==='interlude'){sleepFromAbility();}
    else if(k==='shadows'&&unlocked(40)&&!round().sombras&&!(typeof d20xConditionActionBlocked==='function'&&d20xConditionActionBlocked())&&spend(2)){round().sombras=true;record(names[1],'+1d20 em três perícias',1);finish('As Sombras Dentro de Mim ativada.');}
    else if(k==='resetShadows'&&unlocked(40)){delete round().sombras;finish();}
    else if(k==='learn'&&learn(p.querySelector('[data-poss-learn]')?.value)){record(names[2],'Habilidade aprendida',1);finish('Habilidade aprendida.');}
