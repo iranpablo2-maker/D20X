@@ -1402,3 +1402,53 @@ for(const ritual of window.NEX_SAH.rituals){
  window.D20X_TRANSCENDER={openFromTrail:()=>openFlow(true),removeFromTrail:()=>{if(!isPoss()||Number(state.nex)<65||!state.nexAutoChoices?.possEnsinaTranscender)return false;const rows=arr(state.n16?.abilities).filter(x=>x?.d20xTranscenderTrail&&Number(x.d20xTranscenderNex)===65);for(const m of rows)removeMarker(m);if(state.n16?.abilities)state.n16.abilities=arr(state.n16.abilities).filter(x=>!(x?.name==='Transcender'&&!x.d20xTranscender&&String(x.id||'').startsWith('poss-ensina-')));delete state.nexAutoChoices.possEnsinaTranscender;return true;}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
+
+
+/* D20X • Agrupamento das habilidades recebidas de outras trilhas.
+   Preserva os cartões originais e os filtros da ficha. */
+(function(){
+ 'use strict';
+ function parseGrant(source){
+  const match=String(source||'').trim().match(/^Trilha:\s*(.+?)\s*·\s*NEX\s*\d+%\s*\(([^()]+)\)$/i);
+  return match?{trail:match[1].trim(),grant:match[2].trim()}:null;
+ }
+ function createGroup(list,grant){
+  const group=document.createElement('section');group.className='d20x-multi-ability-group d20x-granted-trail-group';group.dataset.d20xGrantGroup=grant;
+  const header=document.createElement('div');header.className='nexv16-filter d20x-multi-group-header';
+  const title=document.createElement('span');title.className='d20x-multi-group-title';title.textContent=grant;
+  const trail=document.createElement('span');trail.className='d20x-multi-group-trail';
+  header.append(title,trail);group.append(header);list.append(group);return group;
+ }
+ function organize(list){
+  const grants=new Map();
+  for(const card of list.querySelectorAll('[data-nex-ability-id]')){
+   const meta=parseGrant(card.querySelector('.nex-sheet-ability-source')?.textContent);
+   if(!meta)continue;
+   if(!grants.has(meta.grant))grants.set(meta.grant,[]);
+   grants.get(meta.grant).push({card,trail:meta.trail});
+  }
+  const existing=[...list.querySelectorAll(':scope > .d20x-multi-ability-group')];
+  for(const [grant,rows] of grants){
+   let group=existing.find(g=>g.dataset.d20xGrantGroup===grant);
+   if(!group&&grant==='Multifacetado')group=existing.find(g=>!g.dataset.d20xGrantGroup&&rows.some(r=>g.contains(r.card)));
+   if(!group)group=createGroup(list,grant);
+   if(group.dataset.d20xGrantGroup!==grant)group.dataset.d20xGrantGroup=grant;
+   group.classList.add('d20x-granted-trail-group');
+   const title=group.querySelector('.d20x-multi-group-title'),label=group.querySelector('.d20x-multi-group-trail');
+   if(title&&title.textContent!==grant)title.textContent=grant;
+   const trails=[...new Set(rows.map(r=>r.trail))],labelText=trails.join(' · ');
+   if(label&&label.textContent!==labelText)label.textContent=labelText;
+   for(const {card} of rows)if(card.parentElement!==group)group.append(card);
+   group.hidden=!rows.some(r=>!r.card.hidden);
+  }
+  for(const group of list.querySelectorAll(':scope > .d20x-granted-trail-group'))if(!group.querySelector('[data-nex-ability-id]'))group.remove();
+ }
+ function setup(){
+  const list=document.getElementById('n16AbilityList');if(!list)return;
+  const style=document.createElement('style');style.textContent='#sheetScreen #overview #n16AbilityList .d20x-granted-trail-group .d20x-multi-group-header{background:#241b20;border-bottom-color:#a92837;color:#f3f0f1}#sheetScreen #overview #n16AbilityList .d20x-granted-trail-group .d20x-multi-group-title{color:#f1b3bb}#sheetScreen #overview #n16AbilityList .d20x-granted-trail-group .d20x-multi-group-trail{color:#c9b9bf;overflow-wrap:anywhere}';document.head.append(style);
+  let queued=false;const run=()=>{queued=false;organize(list);};
+  new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(run);}}).observe(list,{childList:true});
+  organize(list);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
