@@ -1974,15 +1974,16 @@ function markerEquipItem(id){
  const d=markerData();if(String(d.item||'')!==String(item.id)){markerClearPending();delete d.hit;}d.item=String(item.id);markerRefresh();return true;
 }
 function markerLabel(entry){return entry.on.includes('accessory')?'Acessório':entry.on.some(x=>String(x).startsWith('armor'))?'Proteção':'Arma';}
-function markerContext(){
+function markerContext(includeUnequipped=false){
  const m=markerNow(),entry=markerEntry(m);if(!m||!entry)return null;
- const candidates=markerEquipment(m),d=bank().d20xMarkerControl||{},item=candidates.find(i=>String(i.id)===String(d.item||bank().d20xMarkerEnergyWeapon||''))||candidates[0];
+ const candidates=markerEquipment(m),d=bank().d20xMarkerControl||{},item=candidates.find(i=>String(i.id)===String(d.item||bank().d20xMarkerEnergyWeapon||''))||candidates[0]||(includeUnequipped?markerInventoryItems(m)[0]:null);
  if(!item)return null;
  const info={...item,...item.nexInfo,category:item.category},native=arr(info.curses).some(c=>c.id===entry.id);
  return {m,entry,id:entry.id,item,info,native,d};
 }
-function markerForItem(itemId){const c=markerContext();return c&&String(c.item.id)===String(itemId)?c:null;}
-function markerPending(itemId){const c=markerForItem(itemId);return !!c&&((c.d.prepared===c.id&&String(c.d.item)===String(itemId))||(c.id==='energetica'&&String(bank().d20xMarkerEnergyWeapon||'')===String(itemId)));}
+function markerRollId(item){return /^(soqueira|soco ingles)( \(soqueira\))?$/.test(markerNorm(item?.name))?'d20x-virtual-soqueira':String(item?.id||'');}
+function markerForItem(itemId){const c=markerContext();return c&&(String(c.item.id)===String(itemId)||markerRollId(c.item)===String(itemId))?c:null;}
+function markerPending(itemId){const c=markerForItem(itemId);return !!c&&((c.d.prepared===c.id&&String(c.d.item)===String(c.item.id))||(c.id==='energetica'&&String(bank().d20xMarkerEnergyWeapon||'')===String(c.item.id)));}
 function markerClearPending(){delete markerData().prepared;delete bank().d20xMarkerEnergyWeapon;}
 function markerPassives(){
  const c=markerContext(),b={defense:0,presence:0,damageReduction:0,skills:{},speed:0,block:0,resistances:[]};if(!c)return b;
@@ -1991,7 +1992,7 @@ function markerPassives(){
  if(id==='cinetica'&&!native){b.defense=2;b.damageReduction=window.NEX_ITEM_MODS.typeOf(c.info)==='armorHeavy'?5:2;}
  if(id==='sombria'&&!native)b.skills.Furtividade=5;
  if(id==='lepida'){b.skills.Atletismo=10;b.speed=3;}
- if(id==='carisma')b.presence=1;
+ if(id==='carisma'&&!native)b.presence=1;
  if(id==='profetica')b.resistances.push({kind:'Conhecimento',bonus:10,source:'Marcador · Profética'});
  if(id==='escudo_mental')b.resistances.push({kind:'Mental',bonus:10,source:'Marcador · Escudo Mental'});
  return b;
@@ -2015,19 +2016,19 @@ const markerActionBtn=(name,label,cost=0,disabled=false)=>btn(name,costAction(la
 const markerInput=(label,key,value,min=1,max=99)=>'<label class="d20x-ar-field">'+esc(label)+'<input type="number" min="'+min+'" max="'+max+'" value="'+esc(value)+'" data-marker-option="'+esc(key)+'"></label>';
 const markerRoll=(expr,label)=>{const m=String(expr).match(/^(\d+)d(\d+)$/);if(!m)return 0;const values=Array.from({length:Number(m[1])},()=>rollDie(Number(m[2]))),total=values.reduce((a,b)=>a+b,0);result(label,expr,values.join(' + '),total,{values,faces:values.map(()=>Number(m[2]))});return total;};
 function markerDetails(marker){
- const entry=markerEntry(marker),c=markerContext(),d=bank().d20xMarkerControl||{},r=state.nexAutoRoundUses||{},scene=state.nexAutoSceneUses||{};
+ const entry=markerEntry(marker),c=markerContext(true),d=bank().d20xMarkerControl||{},r=state.nexAutoRoundUses||{},scene=state.nexAutoSceneUses||{};
  let body=row(txt('Marcador Paranormal',[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true));
  if(!entry)return body+note(marker.description||'Efeito personalizado: resolução pelo mestre.');
- const candidates=markerInventoryItems(marker),label=markerLabel(entry),selected=c?.item||candidates[0];body+='<div class="d20x-ar-panel" data-d20x-marker-controls>';
+ const candidates=markerInventoryItems(marker),label=markerLabel(entry),selected=c?.item;body+='<div class="d20x-ar-panel" data-d20x-marker-controls>';
  const add=btn('markerOpenCatalog','Adicionar '+label.toLowerCase(),false,true);
- if(!selected)return body+note('Escolha '+(label==='Acessório'?'um ':'uma ')+label.toLowerCase()+' para usar o marcador.')+add+note(entry.description)+'</div>';
- body+=markerOption(label,'equipment',candidates.map(i=>[String(i.id),i.name+(i.equipped?'':' · não equipado')]),String(selected.id));
- if(!c){
-  const energy=entry.id==='energetica',cost=payCost(2);
-  return body+note(energy?'+5 no ataque · Dano de Energia · Ignora RD':entry.description)+row(add,energy?markerActionBtn('prepareMarkerEnergy','Ativar',cost,available()<cost):btn('markerEquip','Equipar'))+'</div>';
- }
- const id=c.id,cost=payCost(2),enough=k=>available()>=k;
- const simple=(title,sub)=>row(txt(title,sub),'');
+ if(!selected)return body+note('Adicione '+(label==='Acessório'?'um ':'uma ')+label.toLowerCase()+' compatível diretamente pelo catálogo.')+add+note(entry.description)+'</div>';
+ const equipped=selected.equipped===true;
+ body+='<div class="d20x-marker-equipment">'+markerOption(label,'equipment',candidates.map(i=>[String(i.id),i.name+(i.equipped?'':' · não equipado')]),String(selected.id))+btn('markerOpenCatalog','+',false,true,'aria-label="Adicionar '+esc(label.toLowerCase())+'" title="Adicionar '+esc(label.toLowerCase())+'"')+'</div>';
+ const id=c.id,cost=payCost(2),blocked=d20xConditionActionBlocked(),enough=k=>!blocked&&available()>=k;
+ const simple=(title,sub)=>row(txt(title,equipped?sub:'Disponível ao equipar.'),'');
+ const passive=['cinetica','carisma','escudo_mental'].includes(id);
+ if(!equipped&&label!=='Arma'&&!passive)body+=note('O equipamento será equipado ao usar a habilidade.');
+
  switch(id){
   case 'energetica':body+=note('+5 no ataque · Dano de Energia · Ignora RD');break;
   case 'antielemento':body+=markerOption('Elemento vinculado','element',[['','Selecione'],...['Conhecimento','Energia','Morte','Sangue'].map(e=>[e,e])],d.element||marker.targetElement||'')+note('+4d8 de dano ao acertar criatura do elemento escolhido.');break;
@@ -2037,22 +2038,24 @@ function markerDetails(marker){
   case 'vibrante':{const extra=payCost(nexHasSheetPower('Ataque Extra')?1:2);body+=note('Um ataque adicional por rodada, após atacar.')+markerActionBtn('markerExtra','Ataque Extra',extra,!r.d20xMarkerAttacked||!!r['b100:Ataque Extra']||!enough(extra));break;}
   case 'consumidora':body+=note('Acerto: lento até o fim da cena. Ativação: imóvel por uma rodada se acertar.');break;
   case 'erosiva':body+=simple('+1d8 Morte','Incluído no dano de cada ataque.')+note('Ativação: após acertar, 2d4 de Morte no início dos próximos dois turnos do alvo.');break;
-  case 'abascanta':body+=markerOption('Resistência contra ritual','skill',markerResistSkills.map(x=>[x,x]),d.skill||'Vontade')+markerActionBtn('markerRitualResist','Rolar resistência +5',0,!!state.nexAutoPending)+markerInput('Custo do ritual a refletir','reflectCost',d.reflectCost??1,0,99)+markerActionBtn('markerReflect','Refletir ritual',payCost(n(d.reflectCost??1)),!!scene.d20xMarkerReflected||!enough(payCost(n(d.reflectCost??1))))+note('Uma reflexão por cena · reação.');break;
+  case 'abascanta':body+=markerOption('Resistência contra ritual','skill',markerResistSkills.map(x=>[x,x]),d.skill||'Vontade')+markerActionBtn('markerRitualResist','Rolar resistência +5',0,blocked||!!state.nexAutoPending)+markerInput('Custo do ritual a refletir','reflectCost',d.reflectCost??1,0,99)+markerActionBtn('markerReflect','Refletir ritual',payCost(n(d.reflectCost??1)),!!scene.d20xMarkerReflected||!enough(payCost(n(d.reflectCost??1))))+note('Uma reflexão por cena · reação.');break;
   case 'profetica':body+=simple('RD 10 · Conhecimento','Aplicada na ficha.')+markerActionBtn('markerReroll','Repetir resistência',cost,!markerResistSkills.includes(state.nexLastSkillRoll?.name)||!!state.nexLastSkillRoll?.used?.markerProfetica||!enough(cost));break;
   case 'sombria':body+=simple('+5 Furtividade','Ignora penalidade de carga.')+(d.disguise?row(txt('Aparência comum'),btn('markerUndisguise','Encerrar',false,true)):markerActionBtn('markerDisguise','Disfarçar proteção',payCost(1),!enough(payCost(1))));break;
   case 'cinetica':body+=simple('+2 Defesa','RD '+(window.NEX_ITEM_MODS.typeOf(c.info)==='armorHeavy'?5:2)+' · aplicado automaticamente.');break;
   case 'lepida':body+=simple('+10 Atletismo · +3 m','Aplicado automaticamente.')+(r.d20xMarkerLepida?note('Movimento especial ativo neste turno: ignora terreno difícil, escalada e quedas de até 9 m.'):markerActionBtn('markerLepida','Movimento especial',cost,!enough(cost)));break;
   case 'carisma':body+=simple('+1 Presença','Nos testes; não altera os PE máximos.');break;
-  case 'conjuracao':{const ritual=marker.ritual,known=ritual&&arr(state.rituals).some(x=>window.D20XContainedRitual.key(x)===window.D20XContainedRitual.key(ritual));if(ritual)body+=row(txt(ritual.name,'1º círculo'),markerActionBtn('markerCast','Conjurar',payCost(known?0:1),!enough(payCost(known?0:1))));else{const opts=window.D20XContainedRitual.catalog().filter(x=>Number(x.circle)===1);body+=markerOption('Ritual vinculado','ritual',[['','Selecione'],...opts.map(x=>[window.D20XContainedRitual.key(x),x.name+' · '+x.element])],d.ritual||'')+markerActionBtn('markerLinkRitual','Vincular ritual',0,!d.ritual);}break;}
+  case 'conjuracao':{const ritual=marker.ritual,known=ritual&&arr(state.rituals).some(x=>window.D20XContainedRitual.key(x)===window.D20XContainedRitual.key(ritual));if(ritual)body+=row(txt(ritual.name,'1º círculo'),markerActionBtn('markerCast','Conjurar',payCost(known?0:1),!enough(payCost(known?0:1))));else{const opts=window.D20XContainedRitual.catalog().filter(x=>Number(x.circle)===1);body+=markerOption('Ritual vinculado','ritual',[['','Selecione'],...opts.map(x=>[window.D20XContainedRitual.key(x),x.name+' · '+x.element])],d.ritual||'')+markerActionBtn('markerLinkRitual','Vincular ritual',0,blocked||!d.ritual);}break;}
   case 'escudo_mental':body+=simple('RD 10 · Mental','Aplicada na ficha.');break;
   default:body+=note(entry.description);
  }
  if(markerPreparedIds.includes(id)){
-  body+=markerPending(c.item.id)?row(txt('Próximo ataque preparado'),btn('cancelMarkerEnergy','Cancelar',false,true)):markerActionBtn('prepareMarkerEnergy','Ativar',cost,!enough(cost)||(id==='antielemento'&&!(d.element||marker.targetElement)));
+  body+=markerPending(c.item.id)?row(markerActionBtn('markerAttackNow','Rolar ataque',0,blocked),btn('cancelMarkerEnergy','Cancelar',false,true)):row(markerActionBtn('markerAttackNow','Ataque normal',0,blocked),markerActionBtn('prepareMarkerEnergy','Ativar e atacar',cost,!enough(cost)||(id==='antielemento'&&!(d.element||marker.targetElement))));
  }
- if(label==='Arma')body+=row(add,'<button type="button" class="btn sm '+(markerPending(c.item.id)?'primary d20x-ar-primary':'')+'" data-nex-weapon-roll="'+esc(c.item.id)+'" '+(d20xConditionActionBlocked()?'disabled':'')+'>Rolar ataque</button>');
- else body+=add;
- if(d.hit&&d.hit.kind===id){body+=row(txt('Último ataque','Confirme somente se acertou'+(id==='antielemento'?' o elemento vinculado.':'.')),btn('markerHit','Confirmar acerto'));}
+ if(label==='Arma'){
+  if(!markerPreparedIds.includes(id))body+=markerActionBtn('markerAttackNow','Rolar ataque',0,blocked);
+  body+='<button type="button" hidden aria-hidden="true" tabindex="-1" data-d20x-marker-roll data-nex-weapon-roll="'+esc(markerRollId(c.item))+'"></button>';
+ }else if(!equipped)body+=btn('markerEquip','Equipar',false,true);
+ if(d.hit&&d.hit.kind===id){body+=row(txt('Último ataque',id==='antielemento'?'Acertou criatura do elemento vinculado?':'O ataque acertou?'),btn('markerHit','Confirmar acerto'))+btn('markerMiss','Errou',false,true);}
  if(id==='erosiva'&&n(scene.d20xMarkerErosiveTurns)>0)body+=row(txt('Dano por rodada',scene.d20xMarkerErosiveTurns+'/2 restantes'),btn('markerErosiveTick','Rolar 2d4'));
  return body+'</div>';
 }
@@ -2063,6 +2066,10 @@ function markerRunSkill(name,bonus=0){
  if(bonus)state.nexAutoPending={id:'d20xMarkerResistance',name:'Abascanta',skill:name,kind:'skill',bonus,cost:0,resource:'pe',used:false};
  b.click();if(state.nexLastSkillRoll===last){if(state.nexAutoPending?.id==='d20xMarkerResistance')state.nexAutoPending=null;return false;}return true;
 }
+function markerRollWeapon(itemId){
+ const button=Array.from(document.querySelectorAll('#d20xMarkerAbilities [data-d20x-marker-roll]')).find(x=>String(x.dataset.nexWeaponRoll)===String(itemId));
+ if(!button)return false;button.click();return true;
+}
 function markerEnergyAction(b){
  if(!markerNow()||window.NEX_SHARED_PREVIEW_RENDERING)return;
  const action=b.dataset.arAction,marker=markerNow(),entry=markerEntry(marker);
@@ -2071,21 +2078,23 @@ function markerEnergyAction(b){
   const label=markerLabel(entry),section=label==='Arma'?'Armas':label==='Proteção'?'Proteções':'Geral';
   window.NEX_ITEM_CATALOG.open({section,accepts:item=>markerNow()?.markerId===marker.markerId&&window.NEX_ITEM_MODS?.eligible(entry,{...item,...item.nexInfo,category:item.category}),onAdded:item=>markerNow()?.markerId===marker.markerId&&markerEquipItem(item.id)});return;
  }
- if(action==='markerEquip'||(action==='prepareMarkerEnergy'&&!markerContext())){
-  if(action==='prepareMarkerEnergy'&&(available()<payCost(2)||d20xConditionActionBlocked()))return;
+ if(action==='markerEquip'||!markerContext()){
+  if(!['markerEquip','markerAttackNow','prepareMarkerEnergy','markerBlock','markerRitualResist','markerReflect','markerReroll','markerDisguise','markerLepida','markerLinkRitual','markerCast'].includes(action))return;
+  if(action!=='markerEquip'&&d20xConditionActionBlocked())return;
+  if(action==='prepareMarkerEnergy'&&available()<payCost(2))return;
   const selected=b.closest('[data-d20x-marker-controls]')?.querySelector('[data-marker-option="equipment"]')?.value;
   if(!selected||!markerEquipItem(selected)||action==='markerEquip')return;
  }
  const c=markerContext();if(!c)return;
  const d=markerData(),r=markerRound(),scene=markerScene(),id=c.id,a=b.dataset.arAction,cost=payCost(2),pay=k=>!d20xConditionActionBlocked()&&spend(k);
  if(a==='cancelMarkerEnergy'){markerClearPending();}
- else if(a==='prepareMarkerEnergy'){if(!markerPreparedIds.includes(id)||available()<cost||d20xConditionActionBlocked()||(id==='antielemento'&&!(d.element||c.m.targetElement)))return;d.item=String(c.item.id);d.prepared=id;}
+ else if(a==='prepareMarkerEnergy'){if(!markerPreparedIds.includes(id)||available()<cost||d20xConditionActionBlocked()||(id==='antielemento'&&!(d.element||c.m.targetElement)))return;d.item=String(c.item.id);d.prepared=id;markerRefresh();if(!markerRollWeapon(markerRollId(c.item)))toast('Ataque indisponível.');return;}
+ else if(a==='markerAttackNow'){if(d20xConditionActionBlocked()||markerLabel(c.entry)!=='Arma')return;if(!markerRollWeapon(markerRollId(c.item)))toast('Ataque indisponível.');return;}
  else if(a==='markerBlock'&&id==='repulsora'){if(r.d20xMarkerBlock||n(state.skills?.Fortitude?.training)<5||!pay(cost))return;r.d20xMarkerBlock=true;}
  else if(a==='markerEndBlock'&&id==='repulsora'){delete r.d20xMarkerBlock;}
  else if(a==='markerExtra'&&id==='vibrante'){
-  const weapon=Array.from(document.querySelectorAll('[data-nex-weapon-roll]')).find(x=>String(x.dataset.nexWeaponRoll)===String(c.item.id));
-  if(!weapon||!r.d20xMarkerAttacked||r['b100:Ataque Extra']||available()<payCost(nexHasSheetPower('Ataque Extra')?1:2)||d20xConditionActionBlocked())return;
-  d.extraPending=true;weapon.click();if(d.extraPending){delete d.extraPending;return toast('Ataque indisponível.');}
+  if(!r.d20xMarkerAttacked||r['b100:Ataque Extra']||available()<payCost(nexHasSheetPower('Ataque Extra')?1:2)||d20xConditionActionBlocked())return;
+  d.extraPending=true;markerRollWeapon(markerRollId(c.item));if(d.extraPending){delete d.extraPending;return toast('Ataque indisponível.');}
  }else if(a==='markerRitualResist'&&id==='abascanta'){if(!markerRunSkill(d.skill||'Vontade',5))return toast('Teste indisponível.');}
  else if(a==='markerReflect'&&id==='abascanta'){if(scene.d20xMarkerReflected||!pay(payCost(n(d.reflectCost??1))))return;scene.d20xMarkerReflected=true;result('Abascanta','Refletir ritual','Ritual refletido ao conjurador; mesmos efeitos e DT.',n(d.reflectCost??1));}
  else if(a==='markerReroll'&&id==='profetica'){
@@ -2096,6 +2105,7 @@ function markerEnergyAction(b){
  else if(a==='markerLepida'&&id==='lepida'){if(r.d20xMarkerLepida||!pay(cost))return;r.d20xMarkerLepida=true;}
  else if(a==='markerLinkRitual'&&id==='conjuracao'){if(c.m.ritual)return;const ritual=window.D20XContainedRitual.get(d.ritual);if(!ritual||Number(ritual.circle)!==1)return; c.m.ritual=ritual;}
  else if(a==='markerCast'&&id==='conjuracao'){if(!c.m.ritual)return;return window.NEX_RITUAL_TOOLS?.openMarker?.(c.m.ritual,c.m.markerId);}
+ else if(a==='markerMiss'&&d.hit?.kind===id){delete d.hit;}
  else if(a==='markerHit'&&d.hit?.kind===id){
   const hit=d.hit;delete d.hit;
   if(id==='antielemento')markerRoll('4d8','Antielemento · dano adicional');
@@ -2110,7 +2120,7 @@ function markerChange(el){
  if(window.NEX_SHARED_PREVIEW_RENDERING)return;
  const key=el.dataset.markerOption,v=el.value;
  if(key==='equipment'){if(!markerEquipItem(v)){const current=markerContext()?.item||markerInventoryItems()[0];if(current)el.value=String(current.id);}return;}
- const c=markerContext();if(!c)return;const d=markerData();
+ const c=markerContext(true);if(!c)return;const d=markerData();
  if(key==='element'){if(!['','Conhecimento','Energia','Morte','Sangue'].includes(v))return;d.element=v;markerClearPending();}
  else if(key==='skill'){if(!markerResistSkills.includes(v))return;d.skill=v;}
  else if(key==='reflectCost'){d.reflectCost=Math.max(0,Math.min(99,Math.trunc(Number(v)||0)));const button=el.closest('[data-d20x-marker-controls]')?.querySelector('[data-ar-action="markerReflect"]');if(button){const cost=payCost(d.reflectCost);button.textContent=costAction('Refletir ritual',cost);button.disabled=!!state.nexAutoSceneUses?.d20xMarkerReflected||available()<cost;}save();return;}
@@ -2125,7 +2135,7 @@ function markerEquipmentChanged(){
  syncMarker();
 }
 window.D20X_MARKER={context:markerContext,passives:markerPassives,weapon:markerWeaponEffects,attack:markerAttackFinished,refreshEquipment:markerEquipmentChanged,cost:()=>payCost(2),available,spend,validRitual:(markerId,ritual)=>{const c=markerContext();return c?.id==='conjuracao'&&c.m.markerId===markerId&&window.D20XContainedRitual.key(c.m.ritual)===window.D20XContainedRitual.key(ritual);}};
-window.D20X_MARKER_ENERGY={pending:()=>{const c=markerContext();return c?.id==='energetica'&&markerPending(c.item.id)?String(c.item.id):'';},cost:()=>payCost(2),available,spend,consume:markerClearPending};
+window.D20X_MARKER_ENERGY={pending:()=>{const c=markerContext();return c?.id==='energetica'&&markerPending(c.item.id)?markerRollId(c.item):'';},cost:()=>payCost(2),available,spend,consume:markerClearPending};
 function applyMarkerToOther(destination,marker){
  const {agent,roster}=destination,source=roster.agents.find(a=>a.id===roster.active);
  if(!source||!window.NEX_AUTO_BRIDGE?.apply)throw Error('Ficha de origem indisponível.');
@@ -2340,7 +2350,7 @@ function setup(){
  '@media(max-width:420px){#n16AbilityList .d20x-ar-row{flex-wrap:wrap}#n16AbilityList .d20x-ar-row>.d20x-ar-field{min-width:110px}}';
  style.textContent+="\n#n16AbilityList .d20x-mal-section{display:grid;gap:8px;padding:10px;border:1px solid #393438;background:#181619;border-radius:5px}\n#n16AbilityList .d20x-mal-title{font-size:12px;color:#e0a2aa}\n#n16AbilityList .d20x-mal-risk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#n16AbilityList .d20x-mal-risk>div{display:grid;gap:4px;padding:8px;border:1px solid #3c363a;border-radius:4px;background:#151416}\n#n16AbilityList .d20x-mal-risk small{font-size:11px;color:#bcb4b9}\n#n16AbilityList .d20x-mal-risk strong{font-size:12px}\n#n16AbilityList .d20x-mal-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#n16AbilityList .d20x-mal-buttons>.btn{width:100%;min-width:0}\n#n16AbilityList .d20x-mal-section .d20x-ar-row:has(>.d20x-ar-field){align-items:flex-end}\n#n16AbilityList .d20x-mal-result{border:1px solid #51424a;background:#1b191c;border-radius:4px;padding:8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}\n#n16AbilityList .d20x-mal-result.success{color:#a9d6b1;border-color:#3f5b44}\n#n16AbilityList .d20x-mal-result.failure{color:#ef9ba7;border-color:#70414b}\n";
  style.textContent+="\n#n16AbilityList .d20x-mal-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 5px}\n#n16AbilityList .d20x-mal-check{display:flex!important;align-items:center;gap:6px;color:#ddd;font-size:12px;cursor:pointer}\n#n16AbilityList .d20x-mal-check input{width:14px!important;height:14px!important;min-height:0!important;flex:0 0 14px;margin:0;accent-color:#a92837}\n#n16AbilityList .d20x-mal-loss{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#bcb4b9;padding:5px 0;font-size:11px}\n#n16AbilityList .d20x-mal-loss b{color:#e8e4e6;font-weight:600}\n#n16AbilityList .d20x-mal-section{padding:8px 9px;gap:7px}\n";
- style.textContent=style.textContent.replace(/#n16AbilityList/g,':is(#n16AbilityList,#d20xMarkerAbilities)')+'\n#d20xMarkerAbilities{display:grid;gap:6px;margin:0 0 12px}#d20xMarkerAbilities .d20x-marker-group-title{color:#e3a4aa;font-size:12px;font-weight:700;padding:5px 0 3px;border-bottom:1px solid #44363c}#d20xMarkerAbilities>[data-d20x-received-marker]{border:1px solid #45373d;border-radius:5px;background:#191719;overflow:hidden}#d20xMarkerAbilities .d20x-marker-ability>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:11px 12px;background:#201e20;color:#eee;font-weight:700;font-size:13px}#d20xMarkerAbilities .d20x-marker-ability>summary::-webkit-details-marker{display:none}#d20xMarkerAbilities .d20x-marker-ability>summary::before{content:"";width:7px;height:7px;border-right:2px solid #c94d5c;border-bottom:2px solid #c94d5c;transform:rotate(45deg);margin:0 4px}#d20xMarkerAbilities .d20x-marker-ability[open]>summary::before{transform:rotate(225deg)}#d20xMarkerAbilities .d20x-marker-body{border-top:1px solid #383237;padding:10px;}';
+ style.textContent=style.textContent.replace(/#n16AbilityList/g,':is(#n16AbilityList,#d20xMarkerAbilities)')+'\n#d20xMarkerAbilities{display:grid;gap:6px;margin:0 0 12px}#d20xMarkerAbilities .d20x-marker-group-title{color:#e3a4aa;font-size:12px;font-weight:700;padding:5px 0 3px;border-bottom:1px solid #44363c}#d20xMarkerAbilities>[data-d20x-received-marker]{border:1px solid #45373d;border-radius:5px;background:#191719;overflow:hidden}#d20xMarkerAbilities .d20x-marker-ability>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:11px 12px;background:#201e20;color:#eee;font-weight:700;font-size:13px}#d20xMarkerAbilities .d20x-marker-ability>summary::-webkit-details-marker{display:none}#d20xMarkerAbilities .d20x-marker-ability>summary::before{content:"";width:7px;height:7px;border-right:2px solid #c94d5c;border-bottom:2px solid #c94d5c;transform:rotate(45deg);margin:0 4px}#d20xMarkerAbilities .d20x-marker-ability[open]>summary::before{transform:rotate(225deg)}#d20xMarkerAbilities .d20x-marker-body{border-top:1px solid #383237;padding:10px;}#d20xMarkerAbilities .d20x-marker-equipment{display:flex;align-items:flex-end;gap:7px;min-width:0}#d20xMarkerAbilities .d20x-marker-equipment>.d20x-ar-field{flex:1;min-width:0}#d20xMarkerAbilities .d20x-marker-equipment>.btn{flex:0 0 34px;width:34px;min-width:0;min-height:34px;padding:0;font-size:18px}#d20xMarkerAbilities [data-d20x-marker-controls]>.d20x-ar-row:has(>.btn+.btn)>.btn{flex:1;white-space:normal}#d20xMarkerAbilities [data-d20x-marker-roll][hidden]{display:none!important}';
  document.head.append(style);
  const root=document.getElementById('n16AbilityList');if(!root)return;
  document.addEventListener('change',e=>{const markerField=e.target.closest?.('#d20xMarkerAbilities [data-marker-option]');if(markerField)markerChange(markerField);});
