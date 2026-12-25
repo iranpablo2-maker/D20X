@@ -7,6 +7,7 @@
   modules:Object.freeze(['creation','resources','combat','inventory','abilities','allies','conditions','dice','homebrew','settings','responsive']),
   dice:Object.freeze({notificationMs:5000,replacePrevious:true,natural20:'#75ed9e',natural1:'#ff737d'}),
   resources:Object.freeze({spending:'available-balance',periodLimits:'informational',automaticPeriodLocks:false}),
+  abilityPresentation:Object.freeze({description:'visible-before-controls',supplementaryDetails:'after-controls'}),
   rules:Object.freeze({source:'system-specific',preserveAttributes:true,preserveSkills:true,preserveProgression:true,preserveDiceMechanics:true})
  });
  const available=(value)=>Math.max(0,Number(value)||0);
@@ -223,4 +224,75 @@ html body :is(#sheetScreen,#editor) :is(.argus-row,.u-roll-row):has(>button)>:is
   new MutationObserver(records=>{for(const record of records){if(record.type==='characterData')hideZeroCost(record.target.parentElement?.closest('button'));else{hideZeroCost(record.target.closest?.('button'));record.addedNodes.forEach(scanZeroCosts);}}}).observe(document.body,{subtree:true,childList:true,characterData:true});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startZeroCosts,{once:true});else startZeroCosts();
+
+ // Shared ability layout: original description first, automation below, supplementary details last.
+ // Move original DOM nodes instead of copying text so live values, formatting and event handlers survive.
+ const abilityRoots='#n16AbilityList,#argusPowers,#uAbilities,#originDescription';
+ const descClass='d20x-shared-ability-description';
+ const hiddenAbilityDesc='.d20x-poss-99full,.d20x-para-full,.d20x-grant-full-description,.d20x-ar-full-description';
+ const nativeDescription='.nex-ability-description,.d20x-ar-description,.'+descClass;
+ const abilityStyle=document.createElement('style');abilityStyle.id='d20x-shared-ability-descriptions';abilityStyle.textContent=
+ '#n16AbilityList .nexv16-detail>.'+descClass+'{display:block!important;margin:5px 0 9px!important;padding:0 0 9px!important;border:0!important;border-bottom:1px solid #383338!important;background:transparent!important;border-radius:0!important;color:#e6e0e2;font-size:12px!important;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}'+
+ '#originDescription>.'+descClass+'{margin:7px 0 9px!important;padding-bottom:9px;border-bottom:1px solid #383338;color:#e6e0e2;font-size:12px;line-height:1.45}'+
+ '#argusPowers .argus-standard-card>.'+descClass+'{margin-top:8px!important;margin-bottom:9px!important;padding-bottom:9px;border-bottom:1px solid #383338;overflow-wrap:anywhere}'+
+ '#uAbilities .u-entry-body>textarea.'+descClass+'{display:block;width:100%;min-height:76px;box-sizing:border-box;margin:0 0 7px;resize:vertical;line-height:1.45}';
+ document.head.append(abilityStyle);
+ const tagDescription=el=>{if(!el.classList.contains(descClass))el.classList.add(descClass);};
+ const isMore=el=>el.matches('details.nex-ability-extra')&&/^\s*Mais informaç(?:ões|ão)\s*$/i.test(el.querySelector(':scope > summary')?.textContent||'');
+ function standardOrdemDescriptions(root){
+  for(const detail of root.querySelectorAll('[data-nex-ability-id] > .nexv16-detail')){
+   const more=[...detail.querySelectorAll('.nex-ability-extra')].filter(isMore).filter(el=>el.parentElement===detail||el.parentElement?.matches(nativeDescription));
+   // Supplement extensions previously moved the primary description under "Mais informações".
+   const existing=[...detail.children].filter(el=>el.matches(nativeDescription)&&el.textContent.trim());
+   const firstControl=[...detail.children].find(el=>el.matches('.nex-auto-effect,[data-ar-panel],[data-poss-panel],[data-para-panel],[data-d20x-ability-controls],.actions')||more.includes(el));
+   for(const m of more){
+    for(const body of [...m.children].filter(el=>el.matches(hiddenAbilityDesc)&&el.textContent.trim())){
+     tagDescription(body);detail.insertBefore(body,firstControl||m.parentElement===detail&&m||null);
+    }
+   }
+   const tail=[...detail.children].slice(-more.length);
+   if(more.length&&more.some((m,i)=>m.parentElement!==detail||tail[i]!==m))detail.append(...more);
+   for(const desc of existing){
+    tagDescription(desc);
+    if(firstControl?.parentElement===detail&&desc.compareDocumentPosition(firstControl)&Node.DOCUMENT_POSITION_PRECEDING)detail.insertBefore(desc,firstControl);
+   }
+  }
+ }
+ function standardArgusDescriptions(root){
+  for(const card of root.querySelectorAll('details.argus-standard-card')){
+   const description=[...card.children].filter(el=>el.matches('.argus-organized-description,.argus-full-description,.argus-book-text,.argus-supp-note'));
+   const firstControl=[...card.children].find(el=>!description.includes(el)&&(el.matches('button,input,select,textarea,label,.d20x-field-action-row')||el.querySelector('button,input,select,textarea')));
+   if(firstControl&&description.some(el=>el.compareDocumentPosition(firstControl)&Node.DOCUMENT_POSITION_PRECEDING))for(const el of description)card.insertBefore(el,firstControl);
+   for(const el of description)if(!el.matches('.argus-supp-note'))tagDescription(el);
+  }
+ }
+ function standardUniversalDescriptions(root){
+  for(const body of root.querySelectorAll('.u-entry-body')){
+   const description=body.querySelector(':scope > textarea');
+   if(!description)continue;
+   tagDescription(description);if(!description.hasAttribute('aria-label'))description.setAttribute('aria-label','Descrição e efeitos');
+   if(body.firstElementChild!==description)body.prepend(description);
+  }
+ }
+ function standardOriginDescription(root){
+  const description=[...root.children].find(el=>el.matches('p:not(.hint):not(.muted),.nex-ability-description')&&el.textContent.trim());
+  if(description)tagDescription(description);
+  const more=[...root.children].filter(isMore),tail=[...root.children].slice(-more.length);
+  if(more.length&&more.some((m,i)=>tail[i]!==m))root.append(...more);
+ }
+ function refreshAbilityDescriptions(){
+  const origin=document.getElementById('originDescription');if(origin)standardOriginDescription(origin);
+  const ordem=document.getElementById('n16AbilityList');if(ordem)standardOrdemDescriptions(ordem);
+  const argus=document.getElementById('argusPowers');if(argus)standardArgusDescriptions(argus);
+  const universal=document.getElementById('uAbilities');if(universal)standardUniversalDescriptions(universal);
+ }
+ function startAbilityDescriptions(){
+  let queued=false;const refresh=()=>{queued=false;refreshAbilityDescriptions();};refresh();
+  new MutationObserver(records=>{
+   if(queued)return;
+   const relevant=records.some(r=>r.target.nodeType===1&&r.target.closest(abilityRoots)||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches(abilityRoots)||n.querySelector(abilityRoots))));
+   if(relevant){queued=true;queueMicrotask(refresh);}
+  }).observe(document.body,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startAbilityDescriptions,{once:true});else startAbilityDescriptions();
 })();
