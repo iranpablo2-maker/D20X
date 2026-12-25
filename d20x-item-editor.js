@@ -609,6 +609,33 @@ document.addEventListener('click',event=>{
  if(event.target.matches('[data-nex-item-equipped]')){event.stopPropagation();return;}
  event.preventDefault();event.stopPropagation();control.querySelector('input')?.click();
 },true);
+function equipItem(id,checked){
+ const item=find(id);if(!item)return false;
+ const info=detail(item);
+ const category=info.category;
+ if((category==='Arma'||isCrowbar(item))&&checked&&window.NEX_WEAPON_PROFICIENCY&&!window.NEX_WEAPON_PROFICIENCY({...info,section:'Armas'}).allowed){
+  const check=window.NEX_WEAPON_PROFICIENCY({...info,section:'Armas'});
+  toast(check.required?'Exige proficiência: '+check.required+'.':'Proficiência da arma não cadastrada.');
+  return false;
+ }
+ if(!combatConsumable(item)&&!isCrowbar(item)&&!isSoqueira(item)&&category!=='Arma'&&category!=='Proteção'&&window.NEX_ITEM_MODS?.typeOf(detail(item))!=='accessory'){return false;}
+ if(category==='Proteção'&&checked){
+  for(const other of (state.items||[])){
+   if(String(other.id)===String(item.id)||detail(other).category!=='Proteção')continue;
+   other.equipped=false;
+   for(const control of document.querySelectorAll('[data-nex-item-equipped]'))if(String(control.dataset.nexItemEquipped)===String(other.id))control.checked=false;
+  }
+ }
+ if(isSoqueira(item)&&checked)for(const other of state.items||[])if(other!==item&&isSoqueira(other))other.equipped=false;
+ item.equipped=checked;
+ for(const control of document.querySelectorAll('[data-nex-item-equipped]')){const current=find(control.dataset.nexItemEquipped);if(current)control.checked=!!current.equipped;}
+ window.D20X_MARKER?.refreshEquipment?.();
+ renderAttacks();
+ if(typeof renderStats==='function')renderStats();
+ save();
+ toast(checked?'Item equipado. Seus bônus ativos foram atualizados.':'Item desequipado.');
+ return true;
+}
 document.addEventListener('change',event=>{
  const gun=event.target.closest?.('[data-d20x-coronhada-gun]');
  if(gun){if(equippedFirearms().some(i=>String(i.id)===gun.value)){state.d20xCoronhadaGun=gun.value;save();renderAttacks();}return;}
@@ -616,30 +643,7 @@ document.addEventListener('change',event=>{
  if(grip){const item=find(grip.closest('[data-equipped-weapon]')?.dataset.equippedWeapon);if(isCrowbar(item)){item.d20xCrowbarGrip=grip.value==='2'?'2':'1';save();renderAttacks();}return;}
  const checkbox=event.target.closest?.('[data-nex-item-equipped]');
  if(!checkbox)return;
- const item=find(checkbox.dataset.nexItemEquipped);if(!item)return;
- const info=detail(item);
- const category=info.category;
- if((category==='Arma'||isCrowbar(item))&&checkbox.checked&&window.NEX_WEAPON_PROFICIENCY&&!window.NEX_WEAPON_PROFICIENCY({...info,section:'Armas'}).allowed){
-  checkbox.checked=false;
-  const check=window.NEX_WEAPON_PROFICIENCY({...info,section:'Armas'});
-  toast(check.required?'Exige proficiência: '+check.required+'.':'Proficiência da arma não cadastrada.');
-  return;
- }
- if(!combatConsumable(item)&&!isCrowbar(item)&&!isSoqueira(item)&&category!=='Arma'&&category!=='Proteção'&&window.NEX_ITEM_MODS?.typeOf(detail(item))!=='accessory'){checkbox.checked=false;return;}
- if(category==='Proteção'&&checkbox.checked){
-  for(const other of (state.items||[])){
-   if(String(other.id)===String(item.id)||detail(other).category!=='Proteção')continue;
-   other.equipped=false;
-   for(const control of document.querySelectorAll('[data-nex-item-equipped]'))if(String(control.dataset.nexItemEquipped)===String(other.id))control.checked=false;
-  }
- }
- if(isSoqueira(item)&&checkbox.checked)for(const other of state.items||[])if(other!==item&&isSoqueira(other))other.equipped=false;
- item.equipped=checkbox.checked;
- window.D20X_MARKER?.refreshEquipment?.();
- renderAttacks();
- if(typeof renderStats==='function')renderStats();
- save();
- toast(checkbox.checked?'Item equipado. Seus bônus ativos foram atualizados.':'Item desequipado.');
+ if(!equipItem(checkbox.dataset.nexItemEquipped,checkbox.checked))checkbox.checked=!!find(checkbox.dataset.nexItemEquipped)?.equipped;
 });
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-nex-item-edit],[data-nex-item-remove]');
@@ -1155,5 +1159,5 @@ by('nexEditorForm').addEventListener('submit',event=>{
 document.addEventListener('keydown',event=>{if(!modal.hidden&&event.key==='Escape'){event.preventDefault();close();}});
 renderInventory();
 renderAttacks();
-window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail};
+window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
 })();
