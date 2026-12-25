@@ -1976,7 +1976,12 @@ function action(e,b,p){
 }
 const isCreationPanel=name=>name==='Criar Selo'||name==='Método Intuitivo';
 function sealSignature(name){const d=draft(name),r=arr(state.rituals).find(r=>String(r.id)===String(d.ritual));return JSON.stringify([sealCount(),cap(),produced(),quota(),available(),r?.id,r?.name,r?ritualCost(r):0,r?canStoreSeal(sealRecord(r,{id:'preview'})):false,arr(state.rituals).map(r=>[r.id,r.name,r.circle,r.extra])]);}
-function paint(p){p.innerHTML=html(p.dataset.arPanel,draft(p.dataset.arPanel));if(isCreationPanel(p.dataset.arPanel))p.dataset.sealSignature=sealSignature(p.dataset.arPanel);}
+function visibleTrailDescription(name){
+ if(stages[name]?.[0]!==C)return '';
+ const text=window.NEX_ARQUIVOS?.trails?.find(t=>t.name===C)?.stages?.find(v=>v[0]===name)?.[1]||'';
+ return text?'<p class="d20x-ar-description">'+esc(text.replace(/^NEX\s+\d+%\s*[—–:-]\s*/i,'').replace(/\bPE\b/g,pd()?'PD':'PE'))+'</p>':'';
+}
+function paint(p){p.innerHTML=visibleTrailDescription(p.dataset.arPanel)+html(p.dataset.arPanel,draft(p.dataset.arPanel));if(isCreationPanel(p.dataset.arPanel))p.dataset.sealSignature=sealSignature(p.dataset.arPanel);}
 function sync(){
  const root=document.getElementById('n16AbilityList');if(!root)return;
  for(const entry of root.querySelectorAll('[data-nex-ability-id]')){
@@ -1987,7 +1992,7 @@ function sync(){
   detail.querySelectorAll('.nex-auto-effect').forEach(x=>x.remove());
   const desc=detail.querySelector('.nex-ability-description');let more=detail.querySelector('.nex-ability-extra');
   if(!more){more=document.createElement('details');more.className='nex-ability-extra';const s=document.createElement('summary');s.textContent='Mais informações';more.append(s);}
-  if(desc){const body=document.createElement('div');for(const node of [...desc.childNodes])if(node!==more)body.append(node);if(body.textContent.trim())more.append(body);desc.after(more);desc.remove();}
+  if(desc){const body=document.createElement('div');for(const node of [...desc.childNodes])if(node!==more)body.append(node);if(body.textContent.trim()&&stage?.[0]!==C)more.append(body);desc.after(more);desc.remove();}
   if(!detail.contains(more))detail.append(more);
   const pub=[...detail.children].find(x=>x.classList.contains('hint')&&x.textContent.trim().startsWith('Fonte:'));if(pub)more.append(pub);
   const p=document.createElement('div');p.className='d20x-ar-panel';p.dataset.arPanel=name;paint(p);detail.insertBefore(p,more.parentElement===detail?more:null);
@@ -2011,6 +2016,7 @@ function setup(){
  const oldHas=nexHasSheetPower;nexHasSheetPower=function(name){return name==='Criar Selo'&&has(C,10)||oldHas.apply(this,arguments);};
  const style=document.createElement('style');style.textContent=
  '#n16AbilityList .d20x-ar-panel{display:grid;gap:7px;padding:5px 0 8px;color:#eee;font-size:12px}'+
+ '#n16AbilityList .d20x-ar-description{margin:0 0 3px;padding:0 0 9px;border-bottom:1px solid #383338;font-size:12px;line-height:1.45;color:#e6e0e2;overflow-wrap:anywhere}'+
  '#n16AbilityList .d20x-ar-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}'+
  '#n16AbilityList .d20x-ar-row>.d20x-ar-field{flex:1;min-width:0}'+
  '#n16AbilityList .d20x-ar-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}'+
