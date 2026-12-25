@@ -1808,3 +1808,179 @@ window.NEX_ARQUIVOS={
 
 // As referências dos membros são geradas dos campos já cadastrados, sem manter texto duplicado.
 for(const member of window.NEX_ARQUIVOS.members){member.description=`Ficha de consulta: VD ${member.vd}, Defesa ${member.defense}, PV ${member.pv}. Referência: ${member.source}.`;}
+
+
+/* D20X • Controles compactos das trilhas Criptologista do Oculto e Maledictólogo. */
+(function(){
+'use strict';
+const C='Criptologista do Oculto',M='Maledictólogo',levels=[10,40,65,99],stages={
+ 'Método Intuitivo':[C,10],'Caligrafia Eficiente':[C,40],'Decifrar à Distância':[C,65],'Selo Supremo':[C,99],
+ 'Identificação Macabra':[M,10],'Compreensão de Maldições':[M,40],'Reproduzir Maldição':[M,65],'Maldição Suprema':[M,99]};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Number(x)||0),id=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+const has=(t,l)=>nexTrailIs('Ocultista',t,l),pd=()=>state.d20xNoSanity===true&&state.autoRules!==false,mental=()=>pd()?'PD':'SAN';
+const bank=()=>state.nexAutoChoices||(state.nexAutoChoices={}),memory=()=>arr(bank().d20xMaledictMemory),failed=()=>arr(bank().d20xMaledictFailed),seals=()=>arr(state.nexAutoSeals),items=()=>arr(state.items);
+const mission=()=>state.nexAutoMissionUses||(state.nexAutoMissionUses={});
+const directSeal=()=>nexHasDirectPower('Criar Selo'),cap=()=>n(state.attributes?.pre)*(has(C,10)&&directSeal()?2:1),quota=()=>has(C,10)?2+levels.slice(1).filter(l=>has(C,l)).length:1;
+const produced=()=>n(state.nexAutoInterludeUses?.selos),ritualCost=r=>({1:1,2:3,3:6,4:10}[Number(r?.circle)]||1)+n(r?.extra);
+const payCost=x=>x?d20xConditionCost(x):0,available=()=>n(state.peCurrent)+n(state.temporaryResources?.pe);
+function spend(x){if(available()<x)return false;const temp=Math.min(x,n(state.temporaryResources?.pe));if(temp)state.temporaryResources.pe-=temp;state.peCurrent=n(state.peCurrent)-(x-temp);return true;}
+function loseMental(loss){const k=pd()?'pe':'san',f=k+'Current',temp=Math.min(loss,n(state.temporaryResources?.[k]));if(temp)state.temporaryResources[k]-=temp;state[f]=Math.max(0,n(state[f])-(loss-temp));}
+const tierNames=['0','I','II','III','IV'],tier=i=>{const raw=String(i?.nexInfo?.tier??i?.tier??String(i?.detail||'').match(/Categoria:\s*([^·]+)/i)?.[1]??'0').trim().toUpperCase();return /^[0-4]$/.test(raw)?Number(raw):Math.max(0,tierNames.indexOf(raw));};
+const info=i=>({...i,...i.nexInfo,category:i.category}),curses=i=>arr(i?.nexInfo?.curses??i?.curses);
+const model=(i,cs)=>window.NEX_ITEM_MODS?.calculate({...info(i),baseTier:i.nexInfo?.baseTier??i.baseTier??i.nexInfo?.tier??i.tier??'0',curses:cs});
+const eligible=(i,c)=>{if(!i||!c||curses(i).some(x=>x.id===c.id))return false;const m=model(i,[...curses(i),c]);return !!m&&!m.overLimit&&!m.invalidCurses.length&&m.curses.some(x=>x.id===c.id);};
+function applyCurse(i,c,temporary){
+ const before=i.nexInfo||{},m=model(i,[...curses(i),c]);if(!eligible(i,c)||!m)return false;
+ const baseAttackBonus=n(before.baseAttackBonus??before.attackBonus),baseDamageBonus=n(before.baseDamageBonus??before.damageBonus);
+ i.nexInfo={...before,...m,tier:m.effectiveTier,baseAttackBonus,baseDamageBonus,attackBonus:baseAttackBonus+m.attackBonus,damageBonus:baseDamageBonus+m.damageBonus};
+ if(temporary){const token=id();i.nexInfo.d20xReproducedCurses=[...arr(before.d20xReproducedCurses),{id:c.id,token}];mission().d20xReproduced=[...arr(mission().d20xReproduced),token];}
+ return true;
+}
+function clearExpired(){
+ const live=arr(state.nexAutoMissionUses?.d20xReproduced);let changed=false;
+ for(const i of items()){const data=i.nexInfo,entries=arr(data?.d20xReproducedCurses),removed=entries.filter(x=>!live.includes(x.token));if(!removed.length)continue;
+  const m=model(i,curses(i).filter(c=>!removed.some(x=>x.id===c.id)));if(!m)continue;
+  i.nexInfo={...data,...m,tier:m.effectiveTier,attackBonus:n(data.baseAttackBonus)+m.attackBonus,damageBonus:n(data.baseDamageBonus)+m.damageBonus,d20xReproducedCurses:entries.filter(x=>live.includes(x.token))};changed=true;
+ }
+ return changed;
+}
+const dt=(cat,reproduction)=>10+5*Math.max(0,cat-(reproduction&&has(M,99)?3:0));
+const rollDie=faces=>{const v=new Uint32Array(1),limit=Math.floor(4294967296/faces)*faces;do{crypto.getRandomValues(v);}while(v[0]>=limit);return v[0]%faces+1;};
+const result=(name,expression,detail,total,graphics)=>logResult(name,expression,detail,total,graphics);
+function rollTest(button,name,bonus=0,bonusDie=0,extraDice=0,cost=0){
+ if(!button?.isConnected||state.nexAutoPending)return toast('Conclua o teste preparado antes.'),null;
+ if(d20xConditionActionBlocked())return toast('Ação indisponível pela condição ativa.'),null;
+ if(available()<cost||!state.skills?.Ocultismo)return toast('Recurso ou perícia indisponível.'),null;
+ const last=state.nexLastSkillRoll,oldPE=state.peCurrent,oldTemp=state.temporaryResources?.pe;
+ spend(cost);
+ if(bonus||bonusDie||extraDice)state.nexAutoPending={id:'d20xArchivesDirect',name,skill:'Ocultismo',kind:'skill',bonus,bonusDie,extraDice,cost:0,used:false,resource:'pe'};
+ button.dataset.nexSkillRoll='Ocultismo';try{button.click();}finally{delete button.dataset.nexSkillRoll;}
+ const r=state.nexLastSkillRoll;if(!r||r===last||r.name!=='Ocultismo'||!arr(r.rolls).length){state.peCurrent=oldPE;if(state.temporaryResources&&oldTemp!=null)state.temporaryResources.pe=oldTemp;if(state.nexAutoPending?.id==='d20xArchivesDirect')state.nexAutoPending=null;return toast('Não foi possível rolar Ocultismo.'),null;}
+ return (r.lower?Math.min(...r.rolls):Math.max(...r.rolls))+Number(r.bonus||0);
+}
+const row=(a,b)=>'<div class="d20x-ar-row">'+a+b+'</div>',txt=(a,b='')=>'<div class="d20x-ar-copy"><strong>'+esc(a)+'</strong>'+(b?'<small>'+esc(b)+'</small>':'')+'</div>';
+const btn=(action,label,disabled=false,secondary=false,extra='')=>'<button type="button" class="btn sm '+(secondary?'':'primary d20x-ar-primary')+'" data-ar-action="'+esc(action)+'" '+(disabled?'disabled ':'')+extra+'>'+esc(label)+'</button>';
+const field=(label,key,opts,value)=>'<label class="d20x-ar-field">'+esc(label)+'<select data-ar-field="'+esc(key)+'">'+opts.map(([v,t])=>'<option value="'+esc(v)+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+const input=(label,key,value)=>'<label class="d20x-ar-field">'+esc(label)+'<input maxlength="90" data-ar-field="'+esc(key)+'" value="'+esc(value||'')+'" placeholder="'+esc(label)+'"></label>';
+const note=s=>'<small class="d20x-ar-note">'+esc(s)+'</small>',none=[['','Selecione']];
+const drafts=new WeakMap();function draft(name){const sheet=drafts.get(state)||{};drafts.set(state,sheet);return sheet[name]||(sheet[name]={});}
+function selected(d,k,opts){if(!opts.some(o=>String(o[0])===String(d[k])))d[k]=String(opts[0]?.[0]??'');return d[k];}
+const itemOptions=rows=>[...none,...rows.map(i=>[String(i.id),i.name+' · Cat. '+tierNames[tier(i)]])];
+const findItem=x=>items().find(i=>String(i.id)===String(x));
+function ritualOptions(){return [...none,...(typeof NEX12_RITUALS!=='undefined'?NEX12_RITUALS:[]).map(r=>[r[0],r[0]])];}
+function html(name,d){
+ const supreme=has(C,99),sealDT=10+n(maxValues().peLimit)+n(state.attributes?.pre)+(supreme?5:0);
+ if(name==='Método Intuitivo'){
+  const opts=arr(state.rituals).map(r=>[String(r.id),r.name+' · '+ritualCost(r)+' PE']),r=arr(state.rituals).find(x=>String(x.id)===selected(d,'ritual',opts)),cost=r?payCost(ritualCost(r)):0;
+  return row(txt('Criar Selo','Poder concedido'),btn('resetSeals','↻',false,true,'title="Nova ação de interlúdio" aria-label="Nova ação de interlúdio"'))+
+   row(txt('Selos ativos',seals().length+' / '+cap()),txt('Produção por ação',produced()+' / '+quota()))+
+   row(field('Ritual','ritual',opts.length?opts:[['','Nenhum ritual conhecido']],d.ritual),btn('createSeal','Criar · '+cost+' PE',!r||seals().length>=cap()||produced()>=quota()||available()<cost))+
+   seals().map(s=>row(txt(s.name,'Selo preparado · '+s.cost+' PE'),'<div class="d20x-ar-actions">'+btn('useSeal','Usar',false,false,'data-ar-id="'+esc(s.id)+'"')+btn('discardSeal','×',false,true,'data-ar-id="'+esc(s.id)+'" aria-label="Remover selo"')+'</div>')).join('')+
+   (seals().length?note('DT de resistência '+sealDT+(supreme?' · sem teste de uso':'')+'. Resolva o efeito do ritual com o mestre.'):'');
+ }
+ if(name==='Caligrafia Eficiente'){const options=seals().map(s=>[String(s.id),s.name]),s=seals().find(x=>String(x.id)===selected(d,'seal',options));return row(txt('+5 Ocultismo','Identificar rituais'),btn('identifyRitual','Rolar'))+(s?row(field('Selo próprio','seal',options,d.seal),'<strong>DT '+(10+n(s.cost))+'</strong>'):row(txt('Usar selo próprio','DT 10 + custo do ritual'),'<strong>DT variável</strong>'))+note('Teste de uso apenas quando o ritual não for conhecido.');}
+ if(name==='Decifrar à Distância')return row(txt('+5 Ocultismo','Compreender linguagens paranormais'),btn('decode','Rolar'))+note('Selo legível em alcance curto · não precisa empunhar nem ler em voz alta.');
+ if(name==='Selo Supremo')return row(txt('DT de resistência','Selos próprios'),'<strong>'+sealDT+' (+5)</strong>')+row(txt('Teste de uso'),'<strong>Dispensado</strong>')+row(txt('Formas avançadas'),'<strong>Sem PE adicional</strong>')+row(field('Dado do dano','die',[[4,'d4'],[6,'d6'],[8,'d8'],[10,'d10'],[12,'d12'],[20,'d20']],selected(d,'die',[[4],[6],[8],[10],[12],[20]])),btn('sealDamage','Rolar +3 dados'))+note('Use os dados extras somente no dano do selo próprio.');
+ if(name==='Identificação Macabra')return row(txt('+1d10 Ocultismo','Identificar ritual ou item'),btn('identifyMacabra','Rolar · '+payCost(1)+' PE',available()<payCost(1)))+row(txt('Item amaldiçoado','Ação completa · penalidade de 1d20'),btn('identifyComplete','Rolar · '+payCost(1)+' PE',available()<payCost(1)));
+ const sourceOpts=itemOptions(items().filter(i=>curses(i).length||/amaldiçoado|paranormal|selo/i.test(i.category+' '+i.name)));
+ if(name==='Compreensão de Maldições'){
+  const source=findItem(selected(d,'source',sourceOpts)),modes=[['transfer','Transferir maldição'],['ritual','Aprender ritual'],['marker','Marcador paranormal']],mode=selected(d,'mode',modes);
+  const cs=[...none,...curses(source).map(c=>[c.id,c.name])],curse=curses(source).find(c=>c.id===selected(d,'curse',cs));
+  const targets=itemOptions(items().filter(i=>i!==source&&eligible(i,curse))),target=findItem(selected(d,'target',targets)),ro=ritualOptions(),ritual=selected(d,'learn',ro);
+  const marker=bank().d20xMaledictMarker,blocked=!source||failed().includes(String(source.id))||available()<payCost(3)||
+   (mode==='transfer'?!target||!curse:mode==='ritual'?(!ritual||arr(state.rituals).some(r=>r.name===ritual)):!curse||!!marker);
+  return field('Item a estudar','source',sourceOpts,d.source)+field('Procedimento','mode',modes,mode)+
+   (mode==='ritual'?field('Ritual contido no item','learn',ro,ritual)+note('Selecione o ritual que o mestre confirmou estar no item.'):field('Maldição identificada','curse',cs,d.curse))+
+   (mode==='transfer'?field('Item de destino','target',targets,d.target):mode==='marker'?note('Marcador do próprio personagem · 1 por personagem.'):'')+
+   row(txt('Ocultismo · DT '+dt(tier(source),false),'Interlúdio · risco de '+mental()),btn('comprehend','Testar · '+payCost(3)+' PE',blocked))+
+   (source&&failed().includes(String(source.id))?note('Falha anterior: este item não pode ser estudado novamente.'):'')+
+   (marker?row(txt(marker.name,'Marcador paranormal'),btn('clearMarker','Remover',false,true)): '')+(bank().d20xMaledictLast?note(bank().d20xMaledictLast):'');
+ }
+ if(name==='Reproduzir Maldição'){
+  const source=findItem(selected(d,'source',sourceOpts)),cs=[...none,...curses(source).map(c=>[c.id,c.name])],curse=curses(source).find(c=>c.id===selected(d,'curse',cs));
+  const opts=[...none,...memory().map(c=>[c.id,c.name])],mem=memory().find(c=>c.id===selected(d,'memory',opts)),targets=itemOptions(items().filter(i=>eligible(i,mem))),target=findItem(selected(d,'target',targets));
+  return field('Item identificado','source',sourceOpts,d.source)+row(field('Maldição','curse',cs,d.curse),btn('memorize','Memorizar · '+payCost(3)+' PE',!curse||memory().some(c=>c.id===curse.id)||available()<payCost(3)))+
+   '<div class="d20x-ar-line"></div>'+field('Maldição memorizada','memory',opts,d.memory)+field('Item de destino','target',targets,d.target)+
+   row(txt('Ocultismo · DT '+dt(tier(target),true),'Interlúdio · até fim da missão'),btn('reproduce','Aplicar · '+payCost(3)+' PE',!target||!mem||available()<payCost(3)))+
+   row(note('Maldições temporárias: '+arr(state.nexAutoMissionUses?.d20xReproduced).length),btn('mission','Nova missão',false,true))+
+   (bank().d20xMaledictReproLast?note(bank().d20xMaledictReproLast):'');
+ }
+ if(name==='Maldição Suprema')return row(txt('Reproduzir Maldição','Categoria efetiva −3'),'<strong>DT reduzida</strong>')+note('0–III → DT 10 · IV → DT 15. O limite final de categoria IV permanece.');
+ return '';
+}
+function action(e,b,p){
+ const name=p.dataset.arPanel,d=draft(name),which=b.dataset.arAction,stage=stages[name];if(!stage||!has(...stage))return;
+ if(!['resetSeals','discardSeal','mission','clearMarker'].includes(which)&&d20xConditionActionBlocked())return toast('Ação indisponível pela condição ativa.');
+ const cost=payCost(3),findSeal=()=>seals().find(s=>String(s.id)===b.dataset.arId);
+ if(which==='resetSeals'){state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:0};}
+ else if(which==='createSeal'){const r=arr(state.rituals).find(v=>String(v.id)===d.ritual);if(!r||seals().length>=cap()||produced()>=quota()||!spend(payCost(ritualCost(r))))return toast('Limite ou recurso insuficiente.');state.nexAutoSeals=[...seals(),{id:'selo-'+id(),name:r.name,ritualId:String(r.id),cost:ritualCost(r)}];state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:produced()+1};}
+ else if(which==='discardSeal'||which==='useSeal'){const s=findSeal();if(!s)return;if(which==='useSeal'){const known=arr(state.rituals).some(r=>String(r.id)===String(s.ritualId)||r.name===s.name),supreme=has(C,99);if(!known&&!supreme&&!has(C,40))return toast('Resolva o teste de uso do selo conforme a regra base antes de registrar; remova o selo após resolução.');if(!known&&!supreme&&has(C,40)){const test=rollTest(b,name),target=10+n(s.cost);if(test===null)return;if(test<target){toast('Falha · '+test+' / DT '+target);return;}}
+   result('Selo · '+s.name,'DT de resistência',supreme?'Sem teste de uso · +3 dados de dano (se aplicável)':'Efeito do ritual resolvido na mesa',10+n(maxValues().peLimit)+n(state.attributes?.pre)+(supreme?5:0));}
+  state.nexAutoSeals=seals().filter(v=>v!==s);}
+ else if(which==='sealDamage'){const faces=Number(d.die);if(![4,6,8,10,12,20].includes(faces))return;const values=[rollDie(faces),rollDie(faces),rollDie(faces)];result(name,'3d'+faces,'Dano adicional do selo',values.reduce((a,b)=>a+b,0),{values,faces:values.map(()=>faces)});}
+ else if(['identifyRitual','decode','identifyMacabra','identifyComplete'].includes(which)){const mac=which.startsWith('identify')&&which!=='identifyRitual';if(rollTest(b,name,mac?0:5,mac?10:0,which==='identifyComplete'?-1:0,mac?payCost(1):0)===null)return;}
+ else if(which==='memorize'){const s=findItem(d.source),c=curses(s).find(x=>x.id===d.curse);if(!c||memory().some(x=>x.id===c.id)||!spend(cost))return;bank().d20xMaledictMemory=[...memory(),{...c}];toast('Maldição memorizada.');}
+ else if(which==='mission'){delete mission().d20xReproduced;clearExpired();toast('Maldições reproduzidas encerradas.');}
+ else if(which==='clearMarker'){delete bank().d20xMaledictMarker;}
+ else if(which==='comprehend'||which==='reproduce'){
+  const rep=which==='reproduce',source=findItem(d.source),target=findItem(d.target),mode=d.mode,c=rep?memory().find(x=>x.id===d.memory):curses(source).find(x=>x.id===d.curse);
+  const ritual=!rep&&mode==='ritual'&&typeof NEX12_RITUALS!=='undefined'?NEX12_RITUALS.find(r=>r[0]===d.learn):null;
+  if(rep?(!eligible(target,c)):(!source||failed().includes(String(source.id))||(mode==='transfer'?(target===source||!eligible(target,c)):mode==='marker'?(!c||bank().d20xMaledictMarker):(!ritual||arr(state.rituals).some(r=>r.name===ritual[0])||arr(state.rituals).length>=100))))return toast('Selecione itens e procedimento válidos.');
+  const targetDT=dt(tier(rep?target:source),rep),total=rollTest(b,name,0,0,0,cost);if(total===null)return;
+  const success=total>=targetDT,faces=rep?8:4,values=Array.from({length:success?1:2},()=>rollDie(faces)),fixed=success?1:2,loss=values.reduce((a,b)=>a+b,fixed),resource=mental();
+  loseMental(loss);
+  if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker')bank().d20xMaledictMarker={...c};else if(ritual)state.rituals=[...arr(state.rituals),{id:'ritual-maledict-'+id(),name:ritual[0],circle:Number(ritual[1])||1,element:ritual[2],note:ritual[3]||'',extra:0,d20xMaledictLearned:true}];
+   if(!rep){if(n(source.quantity)>1)source.quantity=n(source.quantity)-1;else state.items=items().filter(i=>i!==source);}
+  }else if(!rep)bank().d20xMaledictFailed=[...failed(),String(source.id)];
+  const message=(success?'Sucesso':'Falha')+' · '+total+' / DT '+targetDT+' · −'+loss+' '+resource;
+  bank()[rep?'d20xMaledictReproLast':'d20xMaledictLast']=message;
+  // Keep the skill roll anchored; append mental-loss dice rather than replacing the popup.
+  const body=document.getElementById('nex25RollBody');if(body){const out=document.createElement('div');out.className='d20x-ar-outcome';out.textContent=message+' ('+values.length+'d'+faces+'+'+fixed+')';if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()&&typeof d20xGraphicRollDice==='function')out.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,undefined,faces));body.append(out);}
+  result(name,values.length+'d'+faces+'+'+fixed,message,loss,{values,faces:values.map(()=>faces),inline:true});
+ }else return;
+ save();if(typeof renderInventory==='function'&&['comprehend','reproduce','mission'].includes(which))renderInventory();if(typeof renderAttacks==='function'&&['comprehend','reproduce','mission'].includes(which))renderAttacks();if(typeof nex12RenderRitualList==='function'&&which==='comprehend')nex12RenderRitualList();renderStats();sync();
+}
+function paint(p){p.innerHTML=html(p.dataset.arPanel,draft(p.dataset.arPanel));}
+function sync(){
+ const root=document.getElementById('n16AbilityList');if(!root)return;
+ for(const entry of root.querySelectorAll('[data-nex-ability-id]')){
+  const [name,source='']=entry.dataset.nexAbilityId.split('|');if(name==='Criar Selo'&&has(C,10)&&!source.includes('Homebrew')){const control=entry.querySelector('.nex-auto-effect');if(control){const message=document.createElement('small');message.textContent='Gerencie os selos em Método Intuitivo. Limite simultâneo dobrado.';control.replaceWith(message);}continue;}const stage=stages[name];if(!stage||!source.startsWith('Trilha: '+stage[0])||!has(...stage))continue;
+  const detail=entry.querySelector('.nexv16-detail');if(!detail||detail.querySelector('[data-ar-panel]'))continue;
+  detail.querySelectorAll('.nex-auto-effect').forEach(x=>x.remove());
+  const desc=detail.querySelector('.nex-ability-description');let more=detail.querySelector('.nex-ability-extra');
+  if(!more){more=document.createElement('details');more.className='nex-ability-extra';const s=document.createElement('summary');s.textContent='Mais informações';more.append(s);}
+  if(desc){const body=document.createElement('div');for(const node of [...desc.childNodes])if(node!==more)body.append(node);if(body.textContent.trim())more.append(body);desc.after(more);desc.remove();}
+  if(!detail.contains(more))detail.append(more);
+  const pub=[...detail.children].find(x=>x.classList.contains('hint')&&x.textContent.trim().startsWith('Fonte:'));if(pub)more.append(pub);
+  const p=document.createElement('div');p.className='d20x-ar-panel';p.dataset.arPanel=name;paint(p);detail.insertBefore(p,more.parentElement===detail?more:null);
+ }
+}
+function setup(){
+ if(typeof state==='undefined'||typeof nexTrailIs!=='function')return;
+ const oldHas=nexHasSheetPower;nexHasSheetPower=function(name){return name==='Criar Selo'&&has(C,10)||oldHas.apply(this,arguments);};
+ const style=document.createElement('style');style.textContent=
+ '#n16AbilityList .d20x-ar-panel{display:grid;gap:7px;padding:5px 0 8px;color:#eee;font-size:12px}'+
+ '#n16AbilityList .d20x-ar-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}'+
+ '#n16AbilityList .d20x-ar-row>.d20x-ar-field{flex:1;min-width:0}'+
+ '#n16AbilityList .d20x-ar-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}'+
+ '#n16AbilityList .d20x-ar-copy small,#n16AbilityList .d20x-ar-note{font-size:11px;color:#bcb4b9;line-height:1.35}'+
+ '#n16AbilityList .d20x-ar-field{display:grid;gap:3px;font-size:11px;color:#cbc0c5}'+
+ '#n16AbilityList .d20x-ar-field select,#n16AbilityList .d20x-ar-field input{width:100%;min-width:0;min-height:32px;padding:5px 8px;background:#171619;border:1px solid #42363c;border-radius:4px;color:#eee}'+
+ '#n16AbilityList .d20x-ar-panel .btn{min-height:31px;padding:5px 10px;white-space:nowrap;font-size:11px;flex:0 0 auto}'+
+ '#n16AbilityList .d20x-ar-primary:not(:disabled){background:#a92837!important;border-color:#a92837!important;color:#fff!important}'+
+ '#n16AbilityList .d20x-ar-actions{display:flex;gap:5px;align-items:center}'+
+ '#n16AbilityList .d20x-ar-line{height:1px;background:#383036;margin:2px 0}'+
+ '.d20x-ar-outcome{border-top:1px solid #524049;margin-top:8px;padding:8px 0;color:#e5a4af;font-weight:600;font-size:12px}'+
+ '@media(max-width:420px){#n16AbilityList .d20x-ar-row{flex-wrap:wrap}#n16AbilityList .d20x-ar-row>.d20x-ar-field{min-width:110px}}';
+ document.head.append(style);
+ const root=document.getElementById('n16AbilityList');if(!root)return;
+ root.addEventListener('change',e=>{const el=e.target.closest?.('[data-ar-field]'),p=el?.closest('[data-ar-panel]');if(!p)return;draft(p.dataset.arPanel)[el.dataset.arField]=el.value;paint(p);});
+ // The native skill-roll capture handler handles the synthetic click; don't execute the ability again.
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ar-action]'),p=b?.closest('[data-ar-panel]');if(!p||b.hasAttribute('data-nex-skill-roll')||b.disabled)return;e.preventDefault();e.stopImmediatePropagation();action(e,b,p);},true);
+ let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});}).observe(root,{childList:true,subtree:true});
+ const prev=renderStats;renderStats=function(...args){const changed=clearExpired();const r=prev.apply(this,args);if(changed){save();if(typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();}sync();return r;};
+ sync();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
