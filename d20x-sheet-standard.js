@@ -107,20 +107,20 @@
  const abilityFieldActions=document.createElement('style');
  abilityFieldActions.id='d20x-shared-ability-field-actions';
  abilityFieldActions.textContent=`
-html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions){
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) :is(#n16AbilityList,#originDescription,#argusPowers,#argusCasting,#argusMagic,#argusCombat,#uAbilities,#uCasting,[data-sheet-view="abilities"],[data-sheet-view="magic"],[data-sheet-view="casting"],[data-sheet-view="combat"]) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions){
   align-items:end!important;
 }
-html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions)>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])){
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) :is(#n16AbilityList,#originDescription,#argusPowers,#argusCasting,#argusMagic,#argusCombat,#uAbilities,#uCasting,[data-sheet-view="abilities"],[data-sheet-view="magic"],[data-sheet-view="casting"],[data-sheet-view="combat"]) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions)>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])){
   align-self:end!important; margin:0!important; min-width:0!important;
 }
-html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions)>label>:is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])){
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) :is(#n16AbilityList,#originDescription,#argusPowers,#argusCasting,#argusMagic,#argusCombat,#uAbilities,#uCasting,[data-sheet-view="abilities"],[data-sheet-view="magic"],[data-sheet-view="casting"],[data-sheet-view="combat"]) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions)>label>:is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])){
   box-sizing:border-box!important; min-height:34px!important; height:34px!important; margin-bottom:0!important;
 }
-html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>:is(button,.actions,.d20x-ar-actions,.d20x-multi-actions){
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) :is(#n16AbilityList,#originDescription,#argusPowers,#argusCasting,#argusMagic,#argusCombat,#uAbilities,#uCasting,[data-sheet-view="abilities"],[data-sheet-view="magic"],[data-sheet-view="casting"],[data-sheet-view="combat"]) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>:is(button,.actions,.d20x-ar-actions,.d20x-multi-actions){
   align-self:end!important; margin-bottom:0!important;
 }
-html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>button,
-html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>:is(.actions,.d20x-ar-actions,.d20x-multi-actions)>button{
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) :is(#n16AbilityList,#originDescription,#argusPowers,#argusCasting,#argusMagic,#argusCombat,#uAbilities,#uCasting,[data-sheet-view="abilities"],[data-sheet-view="magic"],[data-sheet-view="casting"],[data-sheet-view="combat"]) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>button,
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) :is(#n16AbilityList,#originDescription,#argusPowers,#argusCasting,#argusMagic,#argusCombat,#uAbilities,#uCasting,[data-sheet-view="abilities"],[data-sheet-view="magic"],[data-sheet-view="casting"],[data-sheet-view="combat"]) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>:is(.actions,.d20x-ar-actions,.d20x-multi-actions)>button{
   box-sizing:border-box!important; min-height:34px!important; margin-top:0!important; margin-bottom:0!important;
 }
 /* Seal statistics use two balanced columns, with the reset attached to its own counter. */
@@ -147,6 +147,65 @@ html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-field):has(>bu
  html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-field):has(>button)>.d20x-ar-field{min-width:min(115px,100%)!important;}
  html body #sheetScreen #n16AbilityList .d20x-ar-counter{gap:4px!important;}
 }
+
+/* One compact horizontal field/action row for every RPG sheet. */
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) .d20x-field-action-row{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:end!important;gap:8px!important;min-width:0!important;box-sizing:border-box!important;
+}
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) .d20x-field-action-row>label{
+ display:grid!important;gap:4px!important;min-width:0!important;margin:0!important;padding:0!important;font-size:11px!important;line-height:1.3!important;
+}
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) .d20x-field-action-row>:is(select,input),html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) .d20x-field-action-row>label>:is(select,input){
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;margin:0!important;padding:5px 8px!important;
+}
+html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) .d20x-field-action-row>button{
+ box-sizing:border-box!important;align-self:end!important;min-height:34px!important;width:auto!important;max-width:min(42vw,175px)!important;margin:0!important;padding:5px 10px!important;line-height:1.25!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+/* Existing horizontal rows with unlabeled inputs, without changing resource bars. */
+html body :is(#sheetScreen,#editor) :is(.argus-row,.u-roll-row):has(>:is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button){
+ align-items:center!important;
+}
+html body :is(#sheetScreen,#editor) :is(.argus-row,.u-roll-row):has(>button)>:is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),button){
+ box-sizing:border-box!important;min-height:34px!important;margin-top:0!important;margin-bottom:0!important;
+}
+@media(max-width:300px){
+ html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) .d20x-field-action-row{grid-template-columns:minmax(0,1fr)!important;}
+ html body :is(#sheetScreen,#editor,[data-d20x-sheet-standard]) .d20x-field-action-row>button{max-width:100%!important;width:100%!important;}
+}
 `;
  document.head.append(abilityFieldActions);
+
+ // Normalize legacy cards that place a standalone field immediately before an action.
+ // Reuse the original DOM nodes, preserving their event handlers, disabled states and data attributes.
+ const sheetActionRoots='#n16AbilityList,#originDescription,#argusPowers,#argusCasting,#argusMagic,#argusCombat,#uAbilities,#uCasting,[data-sheet-view="abilities"],[data-sheet-view="magic"],[data-sheet-view="casting"],[data-sheet-view="combat"]';
+ const actionInput='select:not([hidden]),input:not([hidden]):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color])';
+ const pairField=e=>!!e&&!e.hidden&&(e.matches(actionInput)||e.matches('label')&&!!e.querySelector(':scope > '+actionInput.replaceAll(',',',:scope > ')));
+ const pairAction=b=>{
+  if(!b||b.hidden||!b.matches('button')||b.matches('[data-u-add],[data-nex-auto-cancel],[data-nex-ability-remove]'))return false;
+  const label=(b.textContent||'').trim();
+  return !!label&&!/^(?:[×✕+＋↻−–-]|remover|excluir|cancelar|fechar|voltar|editar|resetar|reiniciar|adicionar)(?:\s|$)/i.test(label);
+ };
+ function alignLegacyActions(root){
+  if(!root)return 0;
+  let count=0;
+  const cards=root.querySelectorAll('details.argus-standard-card,details.u-entry>.u-entry-body,[data-d20x-ability-controls]');
+  for(const card of cards){
+   if(card.closest('.d20x-field-action-row'))continue;
+   for(const field of [...card.children]){
+    if(field.parentElement!==card||!pairField(field))continue;
+    const button=field.nextElementSibling;if(!pairAction(button))continue;
+    const row=document.createElement('div');row.className='d20x-field-action-row';
+    field.before(row);row.append(field,button);count++;
+   }
+  }
+  return count;
+ }
+ const startSharedActionRows=()=>{
+  const sheet=document.querySelector('#sheetScreen,#editor');
+  if(!sheet)return;
+  let queued=false;const refresh=()=>{queued=false;for(const root of sheet.querySelectorAll(sheetActionRoots))alignLegacyActions(root);};
+  refresh();
+  new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(refresh);}}).observe(sheet,{childList:true,subtree:true});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startSharedActionRows,{once:true});else startSharedActionRows();
 })();
