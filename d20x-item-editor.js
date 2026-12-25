@@ -346,6 +346,7 @@ function select(key,label,value,opts){
  return '<label class="nex-editor-field"><span>'+safe(label)+'</span><select data-edit="'+safe(key)+'">'+opts.map(x=>'<option value="'+safe(x)+'"'+(x===value?' selected':'')+'>'+safe(x)+'</option>').join('')+'</select></label>';
 }
 let current=null,lastFocus=null;
+function containedRitualField(d){const api=window.D20XContainedRitual;if(!api)return '';const saved=api.normalize(d.containedRitual),key=saved?api.key(saved):'';return '<div id="nexEditorContainedRitual" '+(d.d20xSeal||!(d.category==='Item Amaldiçoado'||d.curses?.length)?'hidden':'')+'><h3>Ritual contido</h3><label class="nex-editor-field span-4"><span>Ritual (opcional)</span><select data-edit="containedRitualKey"><option value="">Nenhum ritual</option>'+api.catalog(saved).map(r=>'<option value="'+safe(api.key(r))+'" '+(key===api.key(r)?'selected':'')+'>'+safe(r.name+' · '+r.circle+'º · '+r.element)+'</option>').join('')+'</select></label></div>';}
 function editorFields(d){
  let html;
  if(d.category==='Arma'){
@@ -383,7 +384,7 @@ function editorFields(d){
   '<input type="hidden" data-edit="curses" value="'+safe(JSON.stringify(d.curses||[]))+'"><div id="nexEditorCursesList" class="nex-editor-upgrade-list"></div><p id="nexEditorCurseDescription" class="nex-modifier-category-note" aria-live="polite"></p>'+
   '<p id="nexEditorCategoryPreview" class="nex-modifier-category-note"></p>'+
   '<input type="hidden" data-edit="upgrades" value="'+safe(d.upgrades)+'">'+
- '<h3>Descrição</h3>'+field('description','Descrição',d.description,'textarea',4);
+ containedRitualField(d)+'<h3>Descrição</h3>'+field('description','Descrição',d.description,'textarea',4);
  return html;
 }
 function readEditorJson(key){
@@ -406,6 +407,7 @@ function currentEditorItem(){
 function showModifierChoices(){
  const rules=window.NEX_ITEM_MODS;if(!rules)return;
  const item=currentEditorItem(),eligible=rules.options(item),picked=item.modifiers,custom=item.customImprovements,curses=item.curses;
+ const ritualField=by('nexEditorContainedRitual');if(ritualField)ritualField.hidden=!!item.d20xSeal||!(item.category==='Item Amaldiçoado'||curses.length);
  const modMenu=by('nexEditorModifierChoice');
  if(modMenu){
   const old=modMenu.value;
@@ -497,6 +499,8 @@ function grenadeFacts(c){
 }
 function card(item,expanded=false){
  const d=detail(item),weapon=d.category==='Arma',id=safe(item.id);
+ const contained=!item.d20xSeal&&!d.d20xSeal?window.D20XContainedRitual?.itemRitual(item):null;
+ const ritualLabel=contained?'<div class="nex-ref-description"><b>Ritual contido:</b> '+safe(contained.name+' · '+contained.circle+'º círculo · '+contained.element)+'</div>':'';
  const registered=lookup(item);
  const catalogText=registered?String(window.NEX_ITEM_DESCRIBE?.(registered)||registered.description||'').trim():'';
  const displayText=String(d.description||'Sem descrição cadastrada.');
@@ -550,7 +554,7 @@ function card(item,expanded=false){
      '<div class="nex-ref-subtitle">'+safe(d.proficiency||'')+
        (d.kind?' <em>- '+safe(d.kind)+'</em>':'')+(d.wield?' <em>- '+safe(d.wield)+'</em>':'')+'</div>'+
      '<div class="nex-ref-fields">'+weaponInfo.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='').map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
-     '<p class="nex-ref-description">'+shownDescription+'</p>'+consultation+ 
+     '<p class="nex-ref-description">'+shownDescription+'</p>'+ritualLabel+consultation+ 
      (d.modifiers?.length||d.customImprovements?.length?'<div class="nex-ref-description">Melhorias: '+safe([...(d.modifiers||[]).map(id=>window.NEX_ITEM_MODS?.improvements.find(x=>x.id===id)?.name||id),...(d.customImprovements||[])].join(', '))+'</div>':'')+
      (d.curses?.length?'<div class="nex-ref-description"><b>Maldições</b>'+d.curses.map(c=>{const entry=window.NEX_ITEM_MODS?.curses.find(x=>x.id===c.id||x.name===c.name);return '<div><b>'+safe(c.name)+' ('+safe(c.element)+'):</b> '+safe(entry?(window.NEX_ITEM_MODIFIER_SUMMARY?.(entry,'curse')||window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição não disponível.')?.summary||(entry.description||'Descrição não disponível.')):'Descrição não disponível.')+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('')+'</div>':'')+
      '<div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button>'+
@@ -568,7 +572,7 @@ function card(item,expanded=false){
  (d.upgrades?'<div class="nex-item-card-description"><b>Anotações:</b> '+descriptionText(d.upgrades)+'</div>':'')+img+
  (d.modifiers?.length||d.customImprovements?.length?'<div class="nex-item-card-description">Melhorias: '+safe([...(d.modifiers||[]),...(d.customImprovements||[])].join(', '))+'</div>':'')+
  (d.curses?.length?'<div class="nex-item-card-description"><b>Maldições</b>'+d.curses.map(c=>{const entry=window.NEX_ITEM_MODS?.curses.find(x=>x.id===c.id||x.name===c.name);return '<div><b>'+safe(c.name)+' ('+safe(c.element)+'):</b> '+safe(entry?(window.NEX_ITEM_MODIFIER_SUMMARY?.(entry,'curse')||window.NEX_COMPACT_ABILITY_TEXT?.(entry.description||'Descrição não disponível.')?.summary||(entry.description||'Descrição não disponível.')):'Descrição não disponível.')+(entry?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+'</div>'}).join('')+'</div>':'')+
- '<div class="nex-item-card-description">'+shownDescription+'</div>'+consultation+
+ '<div class="nex-item-card-description">'+shownDescription+'</div>'+ritualLabel+consultation+
  '<div class="nex-item-card-buttons"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button>'+
  '<button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
 }
@@ -1117,6 +1121,9 @@ by('nexEditorForm').addEventListener('submit',event=>{
   d.critical=String(crit.threshold);
   d.multiplier=String(crit.multiplier);
  }
+ const ritualApi=window.D20XContainedRitual;
+ if(ritualApi&&Object.prototype.hasOwnProperty.call(values,'containedRitualKey')&&!d.d20xSeal){const eligible=d.category==='Item Amaldiçoado'||d.curses?.length;d.containedRitual=eligible?ritualApi.get(values.containedRitualKey,detail(item).containedRitual):null;}
+ delete d.containedRitualKey;
  d.name=String(d.name).trim().slice(0,100);
  d.quantity=Math.max(0,Math.min(9999,Math.trunc(number(d.quantity,1))));
  d.spaces=Math.max(0,Math.min(100,Math.round(number(d.spaces,1)*2)/2));
