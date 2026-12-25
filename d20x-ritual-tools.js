@@ -1184,7 +1184,7 @@ function preview(){
   if(dt){const resistance=resistanceTestType(v.r);dt.hidden=!resistance;if(resistance){dt.replaceChildren(document.createTextNode('DT de resistência · '+resistance+' '));const value=document.createElement('b');value.textContent=targetRitualDT(v.r,(v.powerOptions?.para?.dt||0)+5)+' (+5)';dt.append(value);}}
   if(forms)forms.hidden=!v.seal.known||modal.querySelector('#tkCastVersion')?.options.length<2;
  }
- if(costNode)costNode.textContent=v.seal?'Custo base já pago · '+v.total+' '+resource+' adicionais'+(v.seal.supreme?' · Selo Supremo':''):'Custo total: '+v.total+' '+resource+' · '+resource+' atuais: '+pe()+' · Gasto livre conforme saldo disponível.';
+ if(costNode)costNode.textContent=v.seal?'Custo base já pago'+(v.total?' · '+v.total+' '+resource+' adicionais':'')+(v.seal.supreme?' · Selo Supremo':''):'Custo total: '+v.total+' '+resource+' · '+resource+' atuais: '+pe()+' · Gasto livre conforme saldo disponível.';
  let note=v.enhance||'Versão básica.';if(v.powerOptions?.notes.length)note+=' · '+v.powerOptions.notes.join(' · ');
  const required=Math.max(requirement(v.enhance),v.v==='Discente'?Number(v.d.discenteCircle)||0:v.v==='Verdadeiro'?Number(v.d.verdadeiroCircle)||0:0);
  const transferNeeded=!v.seal&&isConduitFear(v.r),transfer=transferNeeded?conduitSelection():null;
@@ -1206,12 +1206,12 @@ function preview(){
   const desc=modal.querySelector('#tkRulesPreview');
   if(desc)desc.textContent=[...v.powerOptions.notes,transferNeeded&&transfer?'−'+transfer.cost+' PE máximos':null,turnBlocked||peBlocked?'PE insuficientes':null,missingCost?'Informe o custo adicional':null,missingDice?'Informe os dados do efeito':null,unavailable?'Habilidade indisponível':null].filter(Boolean).join(' · ');
   if(costNode)costNode.textContent=v.total+' PE';
-  const submit=modal.querySelector('#tkCastForm button[type="submit"]');if(submit){submit.textContent='Conjurar · '+split.paidPE+(state.d20xNoSanity===true?' PD':' PE')+(split.paidPV?' + '+split.paidPV+' PV':'');submit.disabled=unavailable||transferBlocked||turnBlocked||peBlocked||missingDice||missingCost;}
+  const submit=modal.querySelector('#tkCastForm button[type="submit"]');if(submit){submit.textContent='Conjurar'+(split.paidPE||split.paidPV?' · '+[split.paidPE?split.paidPE+(state.d20xNoSanity===true?' PD':' PE'):'',split.paidPV?split.paidPV+' PV':''].filter(Boolean).join(' + '):'');submit.disabled=unavailable||transferBlocked||turnBlocked||peBlocked||missingDice||missingCost;}
   return;
  }
  if(rulesNode)rulesNode.textContent=note;
  const submit=modal.querySelector('#tkCastForm button[type="submit"]');
- if(submit){if(v.seal)submit.textContent='Conjurar · '+v.total+' '+resource;submit.disabled=transferBlocked||turnBlocked||peBlocked||missingDice||missingCost||v.powerOptions?.flags.includes('missingCatalyst')||!!v.seal&&!sealItem(v.seal.itemId);submit.title=submit.disabled?'Corrija os dados ou os limites de conjuração':'';}
+ if(submit){if(v.seal)submit.textContent='Conjurar'+(v.total?' · '+v.total+' '+resource:'');submit.disabled=transferBlocked||turnBlocked||peBlocked||missingDice||missingCost||v.powerOptions?.flags.includes('missingCatalyst')||!!v.seal&&!sealItem(v.seal.itemId);submit.title=submit.disabled?'Corrija os dados ou os limites de conjuração':'';}
 }
 function rollSimpleDicePattern(expr){
  const matched=/^(\d{1,2})d(\d{1,3})(?:[+-]\d{1,3})?(?:x(\d{1,3}))?$/.exec(String(expr||'').trim().replace(/\s+/g,'').toLowerCase());
