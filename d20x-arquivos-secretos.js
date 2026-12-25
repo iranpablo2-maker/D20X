@@ -1952,13 +1952,35 @@ function markerDestination(value,roster=markerLocalRoster()){
  const agent=roster.agents.find(a=>a.id===String(value).slice(6)&&a.id!==roster.active&&!a.data?.d20xOtherFormParentId);
  return agent&&!agent.data?.nexAutoChoices?.d20xMaledictMarker?{agent,roster}:null;
 }
-function markerDetails(marker){
- return row(txt(marker.name,[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true))+note(window.NEX_ITEM_MODS?.curses?.find(c=>c.id===marker.id||c.name===marker.name)?.description||marker.description||'Marcador paranormal registrado.');
+function markerIsEnergy(marker=bank().d20xMaledictMarker){return !!marker&&(marker.id==='energetica'||String(marker.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()==='energetica');}
+function energyMarkerWeapons(){
+ return items().filter(i=>i.equipped===true&&n(i.quantity??1)>0&&(window.NEX_ITEM_EDITOR?.weaponDetails?.(i)?.category||i.category)==='Arma');
 }
+function energyMarkerPending(){const id=String(bank().d20xMarkerEnergyWeapon||'');return markerIsEnergy()&&energyMarkerWeapons().some(i=>String(i.id)===id)?id:'';}
+function markerDetails(marker){
+ let body=row(txt(marker.name,[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true))+note(window.NEX_ITEM_MODS?.curses?.find(c=>c.id===marker.id||c.name===marker.name)?.description||marker.description||'Marcador paranormal registrado.');
+ if(markerIsEnergy(marker)){
+  const weapons=energyMarkerWeapons(),pending=energyMarkerPending(),cost=payCost(2);
+  body+='<div class="d20x-ar-panel" data-d20x-marker-controls>'+ 
+   (weapons.length?'<label class="d20x-ar-field">Arma equipada<select data-d20x-marker-weapon '+(pending?'disabled':'')+'>'+weapons.map(i=>'<option value="'+esc(i.id)+'" '+(pending===String(i.id)?'selected':'')+'>'+esc(i.name)+'</option>').join('')+'</select></label>'+note('+5 no ataque · Dano de Energia · Ignora RD')+(pending?row(txt('Próximo ataque preparado'),btn('cancelMarkerEnergy','Cancelar',false,true)):btn('prepareMarkerEnergy',costAction('Ativar',cost),available()<cost)):note('Equipe uma arma no inventário para usar Energética.'))+'</div>';
+ }
+ return body;
+}
+function markerEnergyAction(b){
+ if(!markerIsEnergy()||window.NEX_SHARED_PREVIEW_RENDERING)return;
+ if(b.dataset.arAction==='cancelMarkerEnergy'){delete bank().d20xMarkerEnergyWeapon;}
+ else{
+  const selected=b.closest('[data-d20x-marker-controls]')?.querySelector('[data-d20x-marker-weapon]')?.value;
+  if(!energyMarkerWeapons().some(i=>String(i.id)===selected)||available()<payCost(2)||d20xConditionActionBlocked())return toast('Arma ou recurso indisponível.');
+  bank().d20xMarkerEnergyWeapon=selected;
+ }
+ save();if(typeof renderAttacks==='function')renderAttacks();renderStats();sync();
+}
+window.D20X_MARKER_ENERGY={pending:energyMarkerPending,cost:()=>payCost(2),available,spend,consume:()=>{delete bank().d20xMarkerEnergyWeapon;}};
 function applyMarkerToOther(destination,marker){
  const {agent,roster}=destination,source=roster.agents.find(a=>a.id===roster.active);
  if(!source||!window.NEX_AUTO_BRIDGE?.apply)throw Error('Ficha de origem indisponível.');
- const now=new Date().toISOString(),target={...agent,updatedAt:now,data:{...agent.data,nexAutoChoices:{...agent.data.nexAutoChoices,d20xMaledictMarker:marker}}},current={...source,updatedAt:now,data:JSON.parse(JSON.stringify(state))};
+ const now=new Date().toISOString(),target={...agent,updatedAt:now,data:{...agent.data,nexAutoChoices:{...agent.data.nexAutoChoices,d20xMaledictMarker:marker,d20xMarkerEnergyWeapon:''}}},current={...source,updatedAt:now,data:JSON.parse(JSON.stringify(state))};
  window.NEX_AUTO_BRIDGE.apply([current,target].map(item=>({id:'agent-'+item.id,entry:{payload:{item}}})));
 }
 
@@ -2013,7 +2035,7 @@ function html(name,d){
    }
    if(ready)body+=testRisk(4)+row(txt('Ocultismo · DT '+dt(tier(source),false)),btn('comprehend',costAction('Testar',cost),available()<cost));
   }
-  return body+(marker?malSection('Marcador paranormal',markerDetails(marker)):'');
+  return body;
  }
  if(name==='Reproduzir Maldição'){
   const curseSources=itemOptions(items().filter(i=>curses(i).length)),source=findItem(selected(d,'source',curseSources)),cost=payCost(3),memories=memory();
@@ -2046,7 +2068,7 @@ function action(e,b,p){
  else if(which==='memorize'){const s=findItem(d.source),c=curses(s).find(x=>x.id===d.curse);if(!c||memory().some(x=>x.id===c.id)||!spend(cost))return;bank().d20xMaledictMemory=[...memory(),{...c}];toast('Maldição memorizada.');}
  else if(which==='resetMemory'){if(name!=='Reproduzir Maldição'||!memory().length)return;bank().d20xMaledictMemory=[];delete d.memory;delete d.target;toast('Maldições memorizadas reiniciadas.');}
  else if(which==='mission'){delete mission().d20xReproduced;clearExpired();toast('Maldições reproduzidas encerradas.');}
- else if(which==='clearMarker'){delete bank().d20xMaledictMarker;}
+ else if(which==='clearMarker'){delete bank().d20xMaledictMarker;delete bank().d20xMarkerEnergyWeapon;if(typeof renderAttacks==='function')renderAttacks();}
  else if(which==='comprehend'||which==='reproduce'){
   const rep=which==='reproduce',source=findItem(d.source),target=findItem(d.target),mode=d.mode,c=rep?memory().find(x=>x.id===d.memory):curses(source).find(x=>x.id===d.curse);
   const ritual=!rep&&mode==='ritual'?window.D20XContainedRitual.itemRitual(source):null,recipient=!rep&&mode==='marker'?markerDestination(d.recipient||'self'):null;
@@ -2055,12 +2077,12 @@ function action(e,b,p){
   const success=total>=targetDT,faces=rep?8:4,values=Array.from({length:success?1:2},()=>rollDie(faces)),fixed=success?1:2,loss=values.reduce((a,b)=>a+b,fixed),resource=mental();
   loseMental(loss);
   let otherMarker=null;
-  if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker'){const created={...c,markerId:'marker-'+id(),sourceItem:source.name,recipient:'self',grantedBy:String(state.name||'Personagem')};if(recipient.self)bank().d20xMaledictMarker=created;else otherMarker=created;}else if(ritual)state.rituals=[...arr(state.rituals),{...ritual,id:'ritual-maledict-'+id(),note:ritual.note||ritual.description||ritual.effect||'',extra:0,d20xMaledictLearned:true}];
+  if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker'){const created={...c,markerId:'marker-'+id(),sourceItem:source.name,recipient:'self',grantedBy:String(state.name||'Personagem')};if(recipient.self){bank().d20xMaledictMarker=created;delete bank().d20xMarkerEnergyWeapon;toast('Marcador paranormal criado.');}else otherMarker=created;}else if(ritual)state.rituals=[...arr(state.rituals),{...ritual,id:'ritual-maledict-'+id(),note:ritual.note||ritual.description||ritual.effect||'',extra:0,d20xMaledictLearned:true}];
    if(!rep){if(n(source.quantity)>1)source.quantity=n(source.quantity)-1;else state.items=items().filter(i=>i!==source);}
   }else if(!rep)bank().d20xMaledictFailed=[...failed(),String(source.id)];
   const message=(success?'Sucesso':'Falha')+' · '+total+' / DT '+targetDT+' · −'+loss+' '+resource;
   delete bank().d20xMaledictLast;delete bank().d20xMaledictReproLast;
-  if(otherMarker){try{applyMarkerToOther(recipient,otherMarker);}catch(error){console.error('Marcador paranormal: gravação não confirmada',error);toast('Não foi possível confirmar o marcador na ficha de destino. Verifique as fichas.');return;}}
+  if(otherMarker){try{applyMarkerToOther(recipient,otherMarker);toast('Marcador paranormal criado na ficha de '+(recipient.agent.data?.name||'destino')+'.');}catch(error){console.error('Marcador paranormal: gravação não confirmada',error);toast('Não foi possível confirmar o marcador na ficha de destino. Verifique as fichas.');return;}}
   // Keep the skill roll anchored; append mental-loss dice rather than replacing the popup.
   const body=document.getElementById('nex25RollBody');if(body){const out=document.createElement('div');out.className='d20x-ar-outcome';out.textContent='Perda de '+resource+': '+loss+' ('+values.length+'d'+faces+'+'+fixed+')';if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()&&typeof d20xGraphicRollDice==='function')out.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,undefined,faces));body.append(out);}
   result(name,values.length+'d'+faces+'+'+fixed,'Perda de '+resource,loss,{values,faces:values.map(()=>faces),inline:true});
@@ -2074,13 +2096,13 @@ function visibleTrailDescription(name){
  const text=window.NEX_ARQUIVOS?.trails?.find(t=>t.name===trail)?.stages?.find(v=>v[0]===name)?.[1]||'';
  return text?'<p class="d20x-ar-description">'+esc(text.replace(/^NEX\s+\d+%\s*[—–:-]\s*/i,'') .replace(/\bPE\b/g,resource()).replace(/\bSAN\b/g,mental()))+'</p>':'';
 }
-function malSignature(){return JSON.stringify([available(),mental(),has(M,99),memory(),failed(),bank().d20xMaledictMarker,bank().d20xMaledictLast,bank().d20xMaledictReproLast,arr(state.nexAutoMissionUses?.d20xReproduced),items().map(i=>[i.id,i.name,i.quantity,tier(i),curses(i),i.nexInfo?.baseTier,window.D20XContainedRitual.itemRitual(i)]),arr(state.rituals).map(r=>window.D20XContainedRitual.key(r))]);}
+function malSignature(){return JSON.stringify([available(),mental(),has(M,99),memory(),failed(),bank().d20xMaledictMarker,bank().d20xMarkerEnergyWeapon,bank().d20xMaledictLast,bank().d20xMaledictReproLast,arr(state.nexAutoMissionUses?.d20xReproduced),items().map(i=>[i.id,i.name,i.quantity,i.equipped,tier(i),curses(i),i.nexInfo?.baseTier,window.D20XContainedRitual.itemRitual(i)]),arr(state.rituals).map(r=>window.D20XContainedRitual.key(r))]);}
 function paint(p){p.innerHTML=visibleTrailDescription(p.dataset.arPanel)+html(p.dataset.arPanel,draft(p.dataset.arPanel));if(isCreationPanel(p.dataset.arPanel))p.dataset.sealSignature=sealSignature(p.dataset.arPanel);if(stages[p.dataset.arPanel]?.[0]===M)p.dataset.malSignature=malSignature();}
 function sync(){
  const root=document.getElementById('n16AbilityList');if(!root)return;
  const marker=bank().d20xMaledictMarker,standalone=root.querySelector('[data-d20x-received-marker]');
- if(!marker||has(M,40)){standalone?.remove();}else{
-  const signature=JSON.stringify(marker);
+ if(!marker){standalone?.remove();}else{
+  const signature=JSON.stringify([marker,energyMarkerPending(),available(),resource(),energyMarkerWeapons().map(i=>[i.id,i.name])]);
   if(standalone?.dataset.markerSignature!==signature){standalone?.remove();const section=document.createElement('section');section.className='d20x-ar-panel d20x-mal-section';section.dataset.d20xReceivedMarker='1';section.dataset.markerSignature=signature;section.innerHTML='<strong class="d20x-mal-title">Marcador paranormal</strong>'+markerDetails(marker);root.prepend(section);}
  }
  for(const entry of root.querySelectorAll('[data-nex-ability-id]')){
@@ -2145,7 +2167,8 @@ function setup(){
  // The native skill-roll capture handler handles the synthetic click; don't execute the ability again.
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ar-action]');if(!b||b.hasAttribute('data-nex-skill-roll')||b.disabled)return;
   if(b.dataset.arAction==='inventoryUseSeal'&&b.closest('[data-d20x-seal-panel]')){e.preventDefault();e.stopImmediatePropagation();const s=seals().find(s=>s.id===b.dataset.arId);activateStoredSeal(s,b.closest('[data-d20x-seal-panel]')?.querySelector('[data-ar-seal-version]')?.value||'Normal');return;}
-  if(b.dataset.arAction==='clearMarker'&&b.closest('[data-d20x-received-marker]')){e.preventDefault();e.stopImmediatePropagation();if(window.NEX_SHARED_PREVIEW_RENDERING)return;delete bank().d20xMaledictMarker;save();renderStats();sync();return;}
+  if(['prepareMarkerEnergy','cancelMarkerEnergy'].includes(b.dataset.arAction)&&b.closest('[data-d20x-marker-controls]')){e.preventDefault();e.stopImmediatePropagation();markerEnergyAction(b);return;}
+  if(b.dataset.arAction==='clearMarker'&&b.closest('[data-d20x-received-marker]')){e.preventDefault();e.stopImmediatePropagation();if(window.NEX_SHARED_PREVIEW_RENDERING)return;delete bank().d20xMaledictMarker;delete bank().d20xMarkerEnergyWeapon;save();if(typeof renderAttacks==='function')renderAttacks();renderStats();sync();return;}
   const p=b.closest('[data-ar-panel]');if(!p)return;e.preventDefault();e.stopImmediatePropagation();action(e,b,p);
  },true);
  let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});}).observe(root,{childList:true,subtree:true});
