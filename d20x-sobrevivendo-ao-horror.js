@@ -1243,7 +1243,7 @@ for(const ritual of window.NEX_SAH.rituals){
    const element=k=>'<section class="d20x-poss-element d20x-poss-99element d20x-poss-99compact" data-element="'+k+'"><div class="d20x-poss-99body"><div class="d20x-poss-element-info"><div class="d20x-poss-99heading"><strong>'+k+'</strong><small>'+(status(k)?'1/1':'0/1')+'</small></div><small>'+titles[k]+'</small></div>'+btn(k,status(k)?(k==='Sangue'?'Ativo':'Utilizado'):'Ativar · 6 PE',blocked||status(k)||(k==='Energia'&&actionBlocked),red)+'</div>'+(k==='Morte'&&R.poss99MortePending?'<div class="d20x-poss-99pending"><small>Turno adicional disponível</small>'+btn('finishExtraTurn','Concluir turno')+'</div>':'')+'</section>';
    const current=S.possKnowledgeRecord?.name,used=!!S.b150Possuido||!!current,result=S.possKnowledgeResult,uses=integer(M.possKnowledgeUses);
    const feedback=result?'<div class="d20x-poss-99result '+(result.success?'success':'failure')+'"><strong>'+(result.success?'Sucesso':'Falha')+' · '+result.test+' / DT '+result.dt+'</strong><small>'+(result.loss&&!state.d20xNoSanity?(Array.isArray(result.lossDice)&&result.lossDice.length?result.lossDice.length+'d6 ['+result.lossDice.join(', ')+'] · ':'')+'−'+result.loss+' SAN':'Sem perda de SAN')+'</small></div>':'';
-   const knowledge='<section class="d20x-poss-element d20x-poss-knowledge d20x-poss-99compact" data-element="Conhecimento"><div class="d20x-poss-element-title"><strong>Conhecimento</strong><small>'+(used?'1/1':'0/1')+' por cena</small></div><small class="d20x-poss-99stats">Vontade DT '+(used&&result?result.dt:knowledgeDT())+' · '+uses+' usos na missão'+(state.d20xNoSanity?' · Sem SAN':' · Falha: '+(used&&result?(result.uses||uses):uses+1)+'d6 SAN')+'</small>'+(used?'<div class="d20x-poss-active">'+esc(current||'Utilizado na cena')+'</div>'+feedback:'<div class="d20x-poss-99picker"><div class="d20x-poss-99body"><select aria-label="Poder temporário" data-poss-power><option value="">Escolher poder</option>'+knowledgeOptions()+'</select>'+btn('Conhecimento','Ativar · 6 PE',true,red)+'</div><div class="d20x-poss-99preview" data-poss-preview hidden></div></div>')+'</section>';
+   const knowledge='<section class="d20x-poss-element d20x-poss-knowledge d20x-poss-99compact" data-element="Conhecimento"><div class="d20x-poss-element-title"><strong>Conhecimento</strong><small>'+(used?'1/1':'0/1')+' por cena</small></div><small class="d20x-poss-99stats">Vontade DT '+(used&&result?result.dt:knowledgeDT())+' · '+uses+' usos na missão'+(state.d20xNoSanity?' · Sem SAN':' · Falha: '+(used&&result?(result.uses||uses):uses+1)+'d6 SAN')+'</small>'+(used?'<div class="d20x-poss-active">'+esc(current||'Utilizado na cena')+'</div>'+feedback:'<div class="d20x-poss-99picker"><div class="d20x-poss-99body"><select aria-label="Poder temporário" data-poss-power><option value="">Escolher poder</option>'+knowledgeOptions()+'</select>'+btn('Conhecimento','Ativar · 6 PE',true,red)+'</div></div>')+'</section>';
    return card(name,'<div class="d20x-poss-round-head"><small>Usos por rodada</small>'+reset('resetElements','Reiniciar efeitos por rodada')+'</div><div class="d20x-poss-element-list">'+element('Sangue')+element('Morte')+knowledge+element('Energia')+'</div><div class="d20x-poss-grid d20x-poss-reset-row">'+btn('newScene','Nova cena')+btn('newMission','Nova missão')+'</div>');
   }
   return '';
@@ -1611,7 +1611,7 @@ for(const ritual of window.NEX_SAH.rituals){
   if(n===65){
    return panel(n,'<div class="d20x-para-head d20x-para-interlude"><small>1 ação por participante</small><small>Até o próximo interlúdio</small></div>'+
     '<div class="d20x-para-targets">'+selectTarget()+'<select data-para-class aria-label="Classe do alvo" hidden>'+classes.map(c=>'<option value="'+c+'"'+(c===state.class?' selected':'')+'>'+c+'</option>').join('')+'</select></div>'+
-    row('<button type="button" class="btn sm d20x-para-picker-button" data-para-action="choose" aria-label="Escolher habilidade ou poder"><span data-para-picker-label>Selecionar habilidade</span><span aria-hidden="true">⌄</span></button><select data-para-power aria-label="Poder temporário" hidden>'+options(state.class,'self')+'</select>'+btn('grant','Conceder · '+payLabel(cost(5)),true))+
+    row('<button type="button" class="btn sm d20x-para-picker-button" data-para-action="choose" aria-haspopup="dialog" aria-label="Escolher habilidade ou poder"><span data-para-picker-label>Selecionar habilidade</span><span class="d20x-grant-chevron" aria-hidden="true"></span></button><select data-para-power aria-label="Poder temporário" hidden>'+options(state.class,'self')+'</select>'+btn('grant','Conceder · '+payLabel(cost(5)),true))+
     (grants().length?'<div class="d20x-para-grants">'+grants().map(g=>row('<div class="d20x-para-label"><strong>'+esc(g.name)+'</strong><small>'+(g.target==='self'?'Próprio personagem':'Outro personagem')+'</small></div>'+btn('remove','Remover',false,false).replace('data-para-action="remove"','data-para-action="remove" data-para-id="'+esc(g.id)+'"'))).join('')+'</div>':''));
   }
   if(n===99){
@@ -1803,14 +1803,14 @@ for(const ritual of window.NEX_SAH.rituals){
 (function(){
  'use strict';
  const specs={
-  'Ele Me Ensina':{selector:'select[data-poss-learn]',kind:'ele'},
-  'Tornamo-nos Um':{selector:'select[data-poss-power]',kind:'torn'},
-  'Expansão de Conhecimento':{selector:'select[data-nex-auto-resource-kind]',kind:'class'},
-  'Especialista Diletante':{selector:'select[data-nex-auto-resource-kind]',kind:'class'},
-  'Dominar Habilidade Ritualística':{selector:'select[data-nex-auto-resource-kind]',kind:'dominar'},
-  'Multifacetado':{selector:'select[data-nex-auto-resource-kind]',kind:'multi'},
-  'Flashback':{selector:'select[data-nex-auto-resource-kind]',kind:'origin'},
-  'Transmissão de Poder':{selector:'select[data-nex-auto-resource-kind]',kind:'paranormal'}
+  'Ele Me Ensina':{selector:'select[data-poss-learn]',kind:'ele',action:'[data-poss-action="learn"]'},
+  'Tornamo-nos Um':{selector:'select[data-poss-power]',kind:'torn',action:'[data-poss-action="Conhecimento"]'},
+  'Expansão de Conhecimento':{selector:'select[data-nex-auto-resource-kind]',kind:'class',action:'[data-nex-auto-resource="b50Expansao"]'},
+  'Especialista Diletante':{selector:'select[data-nex-auto-resource-kind]',kind:'class',action:'[data-nex-auto-resource="b50Diletante"]'},
+  'Dominar Habilidade Ritualística':{selector:'select[data-nex-auto-resource-kind]',kind:'dominar',action:'[data-nex-auto-resource="b100Action"]'},
+  'Multifacetado':{selector:'select[data-nex-auto-resource-kind]',kind:'multi',action:'[data-nex-auto-resource="b100Action"]'},
+  'Flashback':{selector:'select[data-nex-auto-resource-kind]',kind:'origin',action:'[data-nex-auto-resource="flashbackEscolher"]'},
+  'Transmissão de Poder':{selector:'select[data-nex-auto-resource-kind]',kind:'paranormal',action:'[data-nex-auto-resource="transmitirPoder"]'}
  };
  const arr=v=>Array.isArray(v)?v:[],stages=[10,40,65,99];
  const trailData=(cls,trail)=>typeof N19_TRAIL_ABILITIES!=='undefined'?N19_TRAIL_ABILITIES[cls]?.[trail]||[]:[];
@@ -1830,14 +1830,52 @@ for(const ritual of window.NEX_SAH.rituals){
   }
   return {...base,group:group||'Habilidades',name:txt};
  }
+ 
+ function ensureMore(card){
+  const detail=card?.querySelector('.nexv16-detail');if(!detail)return null;
+  let more=detail.querySelector('.nex-ability-extra'),description=detail.querySelector('.nex-ability-description');
+  if(!more){more=document.createElement('details');more.className='nex-ability-extra';const title=document.createElement('summary');title.textContent='Mais informações';more.append(title);}
+  if(description){
+   const body=document.createElement('div');body.className='d20x-grant-full-description';
+   for(const node of [...description.childNodes])if(node!==more)body.append(node);
+   if(body.textContent.trim()||body.children.length)more.insertBefore(body,more.querySelector('summary')?.nextSibling||null);
+   description.after(more);description.remove();
+  }else if(!detail.contains(more))detail.append(more);
+  const publication=[...detail.children].find(el=>el.classList.contains('hint')&&el.textContent.trim().startsWith('Fonte:'));if(publication)more.append(publication);
+  return more;
+ }
+ const grantRawText=new WeakMap();
+ function setText(el,value){if(!el||grantRawText.get(el)===value)return;grantRawText.set(el,value);if(el.textContent!==value)el.textContent=value;}
+ function selectedDescription(record,row){
+  if(!record.card)return;
+  const more=ensureMore(record.card);if(!more)return;
+  let info=more.querySelector('[data-d20x-grant-description]');
+  if(!info){info=document.createElement('div');info.className='d20x-grant-selected-description';info.dataset.d20xGrantDescription='1';info.hidden=true;const title=document.createElement('strong');title.dataset.d20xGrantDescriptionName='1';const detail=document.createElement('div');detail.dataset.d20xGrantDescriptionText='1';info.append(title,detail);more.append(info);}
+  const hidden=!row||!row.detail;if(info.hidden!==hidden)info.hidden=hidden;
+  setText(info.querySelector('[data-d20x-grant-description-name]'),row?.name?.replace(/^<Habilidade>\s+Aprimorada$/i,'Habilidade Aprimorada')||'');
+  setText(info.querySelector('[data-d20x-grant-description-text]'),row?.detail||'');
+ }
+ function alignControls(select,record){
+  const action=record.action&&record.card?.querySelector(record.action);if(!action)return;
+  const label=select.closest('label'),field=label||select.parentElement;
+  // When already adjacent (Possuído), only standardize the existing row.
+  if(select.parentElement===action.parentElement){select.parentElement.classList.add('d20x-grant-action-row');action.classList.add('d20x-grant-primary');return;}
+  const actionGroup=action.closest('.d20x-multi-actions')||action,existing=select.closest('.d20x-grant-action-row');
+  if(existing&&existing.contains(action))return;
+  const effect=select.closest('.nex-auto-effect');if(!effect||!effect.contains(action)||!field||field===effect)return;
+  const row=document.createElement('div');row.className='d20x-grant-action-row';
+  field.before(row);row.append(field,actionGroup);
+  if(label){const visible=[...label.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue.trim()).filter(Boolean).join(' ');if(visible){record.button.setAttribute('aria-label',visible);for(const n of [...label.childNodes])if(n.nodeType===3)n.nodeValue='';}label.classList.add('d20x-grant-field');}
+  action.classList.add('d20x-grant-primary');
+ }
  const bindings=new WeakMap();
  function choices(select,kind){const cat=arr(window.NEX_B50_CLASS_CATALOG?.());return [...select.options].filter(o=>o.value&&!o.disabled&&!o.hidden&&!o.parentElement?.disabled).map(o=>mapOption(o,kind,cat));}
  function update(select,record){
   const option=select.selectedOptions?.[0],valid=option&&option.value&&!option.disabled&&!option.hidden,button=record.button;
-  const label=valid?mapOption(option,record.kind,arr(window.NEX_B50_CLASS_CATALOG?.())).name.replace(/^<Habilidade>\s+Aprimorada$/i,'Habilidade Aprimorada'):'Selecionar habilidade';
+  const row=valid?mapOption(option,record.kind,arr(window.NEX_B50_CLASS_CATALOG?.())):null,label=row?row.name.replace(/^<Habilidade>\s+Aprimorada$/i,'Habilidade Aprimorada'):'Selecionar habilidade';
   if(record.label.textContent!==label)record.label.textContent=label;
   const has=[...select.options].some(o=>o.value&&!o.disabled&&!o.hidden&&!o.parentElement?.disabled);
-  const disabled=select.disabled||!has;if(button.disabled!==disabled)button.disabled=disabled;
+  const disabled=select.disabled||!has;if(button.disabled!==disabled)button.disabled=disabled;alignControls(select,record);selectedDescription(record,row);
  }
  function attach(select,config){
   if(!select||!window.D20X_GRANT_PICKER||select.multiple)return;
@@ -1845,7 +1883,7 @@ for(const ritual of window.NEX_SAH.rituals){
   if(!record){
    if(select.hidden)return;
    const button=document.createElement('button');button.type='button';button.className='btn sm d20x-grant-picker-button';button.setAttribute('aria-haspopup','dialog');
-   const label=document.createElement('span'),arrow=document.createElement('span');arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');button.append(label,arrow);
+   const label=document.createElement('span'),arrow=document.createElement('span');arrow.className='d20x-grant-chevron';arrow.setAttribute('aria-hidden','true');button.append(label,arrow);
    record={button,label,...config};bindings.set(select,record);select.dataset.d20xGrantSelect='1';select.before(button);select.hidden=true;
    button.addEventListener('click',e=>{
     e.preventDefault();if(window.NEX_SHARED_PREVIEW_RENDERING||!select.isConnected)return;
@@ -1864,13 +1902,13 @@ for(const ritual of window.NEX_SAH.rituals){
   const list=document.getElementById('n16AbilityList');
   if(list)for(const card of list.querySelectorAll('[data-nex-ability-id]')){
    const name=(card.dataset.nexAbilityId||'').split('|')[0],spec=specs[name];if(!spec)continue;
-   const select=card.querySelector(spec.selector);if(select)attach(select,{title:name,kind:spec.kind});
+   ensureMore(card);const select=card.querySelector(spec.selector);if(select)attach(select,{title:name,kind:spec.kind,action:spec.action,card});
   }
   const cultist=document.getElementById('wCultistPower');if(cultist)attach(cultist,{title:'Traços do Outro Lado',kind:'cultista'});
  }
  function setup(){
   if(typeof state==='undefined')return;
-  const style=document.createElement('style');style.textContent='#d20xParaPicker .d20x-para-picker-tabs[hidden],#d20xParaPicker header [hidden],select[data-d20x-grant-select][hidden],.d20x-grant-picker-button[hidden]{display:none!important}#n16AbilityList .d20x-grant-picker-button,#wCultistPowerPanel .d20x-grant-picker-button{display:flex!important;align-items:center;justify-content:space-between;gap:7px;min-width:0;width:100%;min-height:33px;margin:0;background:#181618!important;border:1px solid #474046!important;border-radius:4px;color:#ece9eb!important;text-align:left;font-size:12px;line-height:1.2;padding:6px 8px;font-weight:500}#n16AbilityList .d20x-grant-picker-button[hidden],#wCultistPowerPanel .d20x-grant-picker-button[hidden]{display:none!important}.d20x-grant-picker-button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.d20x-grant-picker-button span:last-child{color:#d99ca5;font-size:16px}.d20x-grant-picker-button:disabled{opacity:.5}';
+  const style=document.createElement('style');style.textContent='#d20xParaPicker .d20x-para-picker-tabs[hidden],#d20xParaPicker header [hidden],select[data-d20x-grant-select][hidden],.d20x-grant-picker-button[hidden]{display:none!important}#n16AbilityList .d20x-grant-picker-button,#wCultistPowerPanel .d20x-grant-picker-button{display:flex!important;align-items:center;justify-content:space-between;gap:7px;min-width:0;width:100%;min-height:33px;margin:0;background:#181618!important;border:1px solid #474046!important;border-radius:4px;color:#ece9eb!important;text-align:left;font-size:12px;line-height:1.2;padding:6px 8px;font-weight:500}#n16AbilityList .d20x-grant-picker-button[hidden],#wCultistPowerPanel .d20x-grant-picker-button[hidden]{display:none!important}.d20x-grant-picker-button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.d20x-grant-picker-button span:last-child{color:#d99ca5;font-size:16px}.d20x-grant-picker-button:disabled{opacity:.5}'+"\n#n16AbilityList .d20x-grant-action-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(108px,auto)!important;gap:7px!important;align-items:center!important;min-width:0;width:100%;box-sizing:border-box}\n#n16AbilityList .d20x-grant-action-row>.d20x-grant-field{display:grid!important;gap:0!important;margin:0!important;min-width:0}\n#n16AbilityList .d20x-grant-action-row .d20x-grant-primary{width:100%;min-height:33px;margin:0!important;white-space:normal;box-sizing:border-box;font-size:11px;padding:6px 8px}\n#n16AbilityList .d20x-grant-action-row>.d20x-multi-actions{display:flex!important;gap:5px!important;align-items:center;margin:0!important}\n#n16AbilityList .d20x-grant-action-row>.d20x-multi-actions .d20x-multi-reset{flex:0 0 32px}\n#n16AbilityList .d20x-grant-full-description{white-space:pre-line;overflow-wrap:anywhere;line-height:1.4;margin:5px 0}\n#n16AbilityList .d20x-grant-selected-description{border-top:1px solid #383338;margin-top:8px;padding:8px 0 0;display:grid;gap:4px;white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:1.4}\n#n16AbilityList .d20x-grant-selected-description[hidden]{display:none!important}\n#n16AbilityList .d20x-grant-selected-description strong{color:#e5a4af;font-size:12px}\n.d20x-grant-picker-button>.d20x-grant-chevron,#n16AbilityList .d20x-para-picker-button>.d20x-grant-chevron{display:block!important;width:7px!important;height:7px!important;flex:0 0 7px!important;box-sizing:border-box;border-right:2px solid #cf5362;border-bottom:2px solid #cf5362;transform:rotate(45deg);margin:-3px 3px 0 6px;line-height:0!important;font-size:0!important}\n#n16AbilityList [data-para-panel=\"65\"] select:not([hidden]){appearance:none;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cf5362' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 10px center;background-size:10px 7px;padding-right:26px}\n@media(max-width:390px){#n16AbilityList .d20x-grant-action-row{grid-template-columns:minmax(0,1fr) minmax(80px,auto)!important;gap:5px!important}}\n";
   document.head.append(style);
   let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
   for(const id of ['n16AbilityList','wCultistPowerPanel']){const root=document.getElementById(id);if(root)new MutationObserver(schedule).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','selected']});}
