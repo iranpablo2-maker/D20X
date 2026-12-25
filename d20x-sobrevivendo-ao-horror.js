@@ -1536,3 +1536,117 @@ for(const ritual of window.NEX_SAH.rituals){
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
+
+/* D20X • Parapsicólogo: controles de trilha, recursos e concessões de interlúdio. */
+(function(){
+ 'use strict';
+ const names=['Terapia','Palavras-chave','Reprogramação Mental','A Sanidade Está Lá Fora'],levels=[10,40,65,99],classes=['Combatente','Especialista','Ocultista'];
+ const arr=v=>Array.isArray(v)?v:[],num=v=>Math.max(0,Math.trunc(Number(v)||0)),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const unlocked=n=>typeof state!=='undefined'&&typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Parapsicólogo',n);
+ const round=()=>state.nexAutoRoundUses||(state.nexAutoRoundUses={}),inter=()=>state.nexAutoInterludeUses||(state.nexAutoInterludeUses={});
+ const trained=()=>Number(state.skills?.['Profissão']?.training||0)>=5;
+ const origin=()=>state.origin==='Psicólogo',resource=()=>state.d20xNoSanity?'PD':'PE',cost=n=>typeof d20xConditionCost==='function'?num(d20xConditionCost(n)):n;
+ const available=()=>num(state.peCurrent)+num(state.temporaryResources?.pe),therapyCost=()=>cost(origin()?1:2);
+ const blocked=()=>typeof d20xConditionActionBlocked==='function'&&!!d20xConditionActionBlocked();
+ const mental=new Set(['Abalado','Apavorado','Atordoado','Confuso','Fascinado','Paralisado','Pasmo','Perturbado','Frustrado','Esmorecido','Enlouquecendo']);
+ const conditions=()=>arr(state.d20xConditions).filter(r=>mental.has(r?.name));
+ const limit=()=>Math.max(0,Math.min(num(maxValues().peLimit),available())-Math.max(0,cost(1)-1));
+ const records=()=>[...arr(state.powers),...arr(state.n16?.abilities)];
+ const grants=()=>arr(state.nexAutoInterludeUses?.paraReprogram);
+ function spend(n){if(available()<n)return false;const temp=Math.min(num(state.temporaryResources?.pe),n);if(temp)state.temporaryResources.pe-=temp;state.peCurrent=num(state.peCurrent)-(n-temp);return true;}
+ function finish(msg){if(typeof save==='function')save();if(typeof renderStats==='function')renderStats();if(typeof renderSkills==='function')renderSkills();if(msg&&typeof toast==='function')toast(msg);}
+ function log(name,label,detail,value){if(typeof logResult==='function')logResult(name,label,detail,value);}
+ function skillRoll(button){
+  if(!button||button.disabled||!button.isConnected)return null;const before=state.nexLastSkillRoll,previous=button.getAttribute('data-nex-skill-roll');
+  button.dataset.nexSkillRoll='Profissão';try{button.click();}finally{if(previous===null)button.removeAttribute('data-nex-skill-roll');else button.setAttribute('data-nex-skill-roll',previous);}
+  const r=state.nexLastSkillRoll;if(!r||r===before||r.name!=='Profissão'||!arr(r.rolls).length)return null;return (r.lower?Math.min(...r.rolls):Math.max(...r.rolls))+Number(r.bonus||0);
+ }
+ function catalog(cls,target){
+  const ownTrail=target==='self'?state.trailByClass?.[cls]:'';
+  const owned=target==='self'?new Set(records().map(r=>r?.name)):new Set();
+  const rows=arr(window.NEX_B50_CLASS_CATALOG?.()).filter(r=>r.general||r.cat===cls).map(r=>({key:r.key,name:r.name,detail:r.detail,source:r.source,group:r.general?'Poderes Gerais':cls,kind:'power'}));
+  if(typeof N19_TRAIL_ABILITIES!=='undefined')for(const [trail,stages] of Object.entries(N19_TRAIL_ABILITIES[cls]||{})){
+   const stage=stages?.[0];if(trail===ownTrail||!stage?.[0]||nexIsCustomTrail(cls,trail))continue;
+   rows.push({key:'trail:'+cls+':'+trail+':'+stage[0],name:stage[0],detail:stage[1],source:'Trilha: '+trail+' · NEX 10% (Reprogramação Mental)',group:'Trilhas de '+cls,kind:'trail',cls,trail});
+  }
+  const seen=new Set();return rows.filter(r=>r.name&&r.key&&!['Transcender','Treinamento em Perícia','Reprogramação Mental'].includes(r.name)&&!owned.has(r.name)&&!(target==='self'&&nexHasSheetPower(r.name))&&!seen.has(r.key)&&seen.add(r.key)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+ }
+ function options(cls,target){const grouped=new Map();for(const r of catalog(cls,target)){if(!grouped.has(r.group))grouped.set(r.group,[]);grouped.get(r.group).push(r);}return '<option value="">Escolher habilidade ou poder</option>'+[...grouped].map(([group,rows])=>'<optgroup label="'+esc(group)+'">'+rows.map(r=>'<option value="'+esc(r.key)+'">'+esc(r.name+(r.trail?' · '+r.trail:''))+'</option>').join('')+'</optgroup>').join('');}
+ function cleanup(){
+  if(window.NEX_SHARED_PREVIEW_RENDERING)return false;
+  const active=unlocked(65)?grants():[],ids=new Set(active.filter(x=>x.target==='self').map(x=>x.id));let dirty=false;
+  if(Array.isArray(state.n16?.abilities)){const next=state.n16.abilities.filter(r=>!r?.d20xParaTemp||ids.has(r.id));if(next.length!==state.n16.abilities.length){state.n16.abilities=next;dirty=true;}}
+  if(unlocked(65)&&active.some(g=>g.target==='self'&&!records().some(r=>r?.id===g.id))){inter().paraReprogram=active.filter(g=>g.target!=='self'||records().some(r=>r?.id===g.id));dirty=true;}
+  return dirty;
+ }
+ function grant(row,target){
+  const id='para-reprogram-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),g={id,name:row.name,target,kind:row.kind,cls:row.cls,trail:row.trail};
+  if(target==='self'){state.n16=state.n16||{};state.n16.abilities=arr(state.n16.abilities);state.n16.abilities.push({id,name:row.name,description:row.detail,source:row.source,catalogKey:row.key,d20xParaTemp:true,d20xGrantedBy:names[2]});}
+  inter().paraReprogram=[...grants(),g];
+  if(!state.d20xInterlude||typeof state.d20xInterlude!=='object')state.d20xInterlude={actions:[],quality:'1'};
+  state.d20xInterlude.actions=arr(state.d20xInterlude.actions);state.d20xInterlude.actions.push({kind:'other',label:'Reprogramação Mental · '+row.name+' ('+(target==='self'?'próprio personagem':'aliado')+')'});
+  log(names[2],cost(5)+' '+resource(),row.name+' · '+(target==='self'?'Próprio personagem':'Aliado voluntário · registrar ação na ficha do alvo'),1);
+ }
+ const btn=(action,label,disabled=false,primary=true)=>'<button type="button" class="btn sm '+(primary?'nex-activation-red':'')+'" data-para-action="'+action+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button>';
+ const panel=(n,html)=>'<div class="d20x-para-panel" data-para-panel="'+n+'">'+html+'</div>';
+ const selectTarget=(self=true)=>'<select data-para-target aria-label="Alvo">'+(self?'<option value="self">Próprio personagem</option>':'')+'<option value="ally">Outro personagem</option></select>';
+ const row=(html)=>'<div class="d20x-para-row">'+html+'</div>';
+ const payLabel=(n)=>n+' '+resource();
+ function controls(n){
+  if(n===10){const used=!!state.nexAutoRoundUses?.paraTherapy,ok=trained(),disabled=!ok||!!state.nexAutoPending;
+   return panel(n,row('<div><strong>Substituir Diplomacia</strong><small>Profissão (psicólogo)'+(origin()?' · +2':'')+'</small></div>'+btn('diplomacia','Rolar Profissão',disabled))+row('<div><small>Usos por rodada</small><strong>'+(used?'1/1':'0/1')+'</strong></div>'+btn('reset','↻',false,false))+'<small>Após falhar em resistência a dano mental.</small>'+row(selectTarget()+btn('resist',used?'Utilizado':'Rolar · '+payLabel(therapyCost()),disabled||used||available()<therapyCost()))+(!ok?'<small class="d20x-para-warning">Requer Profissão (psicólogo) treinada.</small>':''));
+  }
+  if(n===40){const max=limit();return panel(n,'<small>Após sucesso em Acalmar · máximo '+max+' '+resource()+'</small><div class="d20x-para-two"><label>'+resource()+' a gastar<input type="number" min="1" max="'+Math.max(1,max)+'" value="1" data-para-amount '+(!max?'disabled':'')+'></label><label>Recurso do alvo<select data-para-recovery><option value="SAN">SAN</option><option value="PD">PD</option></select></label></div>'+btn('recover','Registrar +1 SAN · '+payLabel(cost(1)),!max||blocked())+'<small>Recuperação do personagem atendido; aplique na ficha dele.</small>');}
+  if(n===65){return panel(n,'<small>Interlúdio · 1 ação por participante</small>'+row(selectTarget()+'<select data-para-class aria-label="Classe do alvo" hidden>'+classes.map(c=>'<option value="'+c+'"'+(c===state.class?' selected':'')+'>'+c+'</option>').join('')+'</select>')+'<select data-para-power aria-label="Poder temporário">'+options(state.class,'self')+'</select><div class="d20x-para-preview" data-para-preview hidden></div>'+btn('grant','Conceder · '+payLabel(cost(5)),true)+
+   (grants().length?'<div class="d20x-para-grants">'+grants().map(g=>row('<div><strong>'+esc(g.name)+'</strong><small>'+(g.target==='self'?'Próprio personagem':'Outro personagem')+' · Até o próximo interlúdio</small></div>'+btn('remove','Remover',false,false).replace('data-para-action="remove"','data-para-action="remove" data-para-id="'+esc(g.id)+'"'))).join('')+'</div>':'')+'<small>Confira os requisitos e a ação do voluntário.</small>');}
+  if(n===99){const cs=conditions();return panel(n,'<small>Ação de movimento · Pessoa adjacente</small>'+row(selectTarget()+btn('clean','Remover condições · '+payLabel(cost(5)),!cs.length||available()<cost(5)||blocked()))+'<small data-para-conditions>'+esc(cs.length?cs.map(c=>c.name).join(' · '):'Nenhuma condição mental ou de medo ativa.')+'</small>');}
+  return '';
+ }
+ function updatePanel(p){
+  const n=Number(p.dataset.paraPanel),target=p.querySelector('[data-para-target]')?.value||'self';
+  if(n===40){const q=Number(p.querySelector('[data-para-amount]')?.value),kind=p.querySelector('[data-para-recovery]')?.value||'SAN',valid=Number.isInteger(q)&&q>0&&q<=limit();const b=p.querySelector('[data-para-action="recover"]');b.disabled=!valid||blocked();b.textContent='Registrar +'+(valid?q:1)+' '+kind+' · '+payLabel(cost(valid?q:1));}
+  if(n===65){const clsSelect=p.querySelector('[data-para-class]'),cls=target==='self'?state.class:clsSelect.value;clsSelect.hidden=target==='self';const power=p.querySelector('[data-para-power]'),old=power.value,key=target+'|'+cls;if(power.dataset.paraCatalog!==key){power.dataset.paraCatalog=key;power.innerHTML=options(cls,target);power.value=old;}const r=catalog(cls,target).find(r=>r.key===power.value),preview=p.querySelector('[data-para-preview]');preview.hidden=!r;preview.textContent=r?.detail||'';p.querySelector('[data-para-action="grant"]').disabled=!r||available()<cost(5)||blocked();}
+  if(n===99){const cs=conditions(),info=p.querySelector('[data-para-conditions]');info.textContent=target==='self'?(cs.length?cs.map(c=>c.name).join(' · '):'Nenhuma condição mental ou de medo ativa.'):'Remova as condições elegíveis na ficha do alvo.';p.querySelector('[data-para-action="clean"]').disabled=available()<cost(5)||blocked()||(target==='self'&&!cs.length);}
+ }
+ function click(b,p){
+  const n=Number(p.dataset.paraPanel),action=b.dataset.paraAction,target=p.querySelector('[data-para-target]')?.value||'self';if(!unlocked(n)||window.NEX_SHARED_PREVIEW_RENDERING)return;
+  if(action==='reset'){delete round().paraTherapy;finish();return;}
+  if(action==='diplomacia'||action==='resist'){
+   if(!trained()||state.nexAutoPending)return;
+   const resist=action==='resist',price=therapyCost();if(resist&&(round().paraTherapy||available()<price))return;
+   const result=skillRoll(b);if(result===null)return toast('Não foi possível rolar Profissão.');
+   if(resist){if(!spend(price))return toast('Recurso insuficiente.');round().paraTherapy=true;log(names[0],payLabel(price)+' · Resistência mental',target==='self'?'Próprio personagem':'Outro personagem',result);}
+   finish();return;
+  }
+  if(action==='recover'){const q=Number(p.querySelector('[data-para-amount]')?.value),kind=p.querySelector('[data-para-recovery]')?.value;if(blocked()||!['SAN','PD'].includes(kind)||!Number.isInteger(q)||q<1||q>limit()||!spend(cost(q)))return;log(names[1],payLabel(cost(q)),'Acalmar · personagem atendido · +'+q+' '+kind,q);finish('Recuperação registrada: +'+q+' '+kind+' no alvo.');}
+  if(action==='grant'){const cls=target==='self'?state.class:p.querySelector('[data-para-class]')?.value,r=catalog(cls,target).find(r=>r.key===p.querySelector('[data-para-power]')?.value);if(!r||blocked()||!spend(cost(5)))return;grant(r,target);finish(target==='self'?'Poder concedido até o próximo interlúdio.':'Concessão registrada. Aplique o poder na ficha do voluntário até o próximo interlúdio.');}
+  if(action==='remove'){const id=b.dataset.paraId;inter().paraReprogram=grants().filter(g=>g.id!==id);cleanup();finish('Efeito encerrado.');}
+  if(action==='clean'){const cs=conditions();if(blocked()||(target==='self'&&!cs.length)||!spend(cost(5)))return;if(target==='self')state.d20xConditions=arr(state.d20xConditions).filter(c=>!mental.has(c?.name));log(names[3],payLabel(cost(5)),target==='self'?'Removidas: '+cs.map(c=>c.name).join(', '):'Outro personagem · remover condições mentais e de medo',target==='self'?cs.length:1);finish(target==='self'?'Condições removidas.':'Remoção registrada para o alvo.');}
+ }
+ function sync(){
+  const list=document.getElementById('n16AbilityList');if(!list||typeof state==='undefined')return;
+  for(const entry of list.querySelectorAll('[data-nex-ability-id]')){
+   const id=entry.dataset.nexAbilityId||'',detail=entry.querySelector('.nexv16-detail');if(!detail)continue;
+   if(origin()&&unlocked(10)&&id==='Terapia|Origem: Psicólogo'){detail.querySelectorAll('.nex-auto-effect').forEach(el=>el.remove());if(!detail.querySelector('[data-para-origin]')){const hint=document.createElement('small');hint.dataset.paraOrigin='1';hint.textContent='Use Terapia da trilha: custo reduzido em 1 e +2 em Profissão.';detail.append(hint);}continue;}
+   const idx=names.findIndex((name,i)=>id.startsWith(name+'|Trilha: Parapsicólogo · NEX '+levels[i]+'%'));if(idx<0||!unlocked(levels[idx])||detail.querySelector('[data-para-panel]'))continue;
+   detail.querySelectorAll('.nex-auto-effect').forEach(el=>el.remove());
+   const more=detail.querySelector('.nex-ability-extra'),holder=document.createElement('div');holder.innerHTML=controls(levels[idx]);const panel=holder.firstElementChild;detail.insertBefore(panel,more?.parentElement===detail?more:null);
+   if(levels[idx]===65){const sel=panel.querySelector('[data-para-power]');if(sel)sel.dataset.paraCatalog='self|'+state.class;}
+  }
+ }
+ function setup(){
+  if(typeof state==='undefined'||typeof renderStats!=='function'||typeof nexTrailIs!=='function')return;
+  const list=document.getElementById('n16AbilityList');if(!list)return;
+  const style=document.createElement('style');style.textContent=CSS;document.head.append(style);
+  const oldTrail=nexTrailIs;nexTrailIs=function(cls,trail,n){return oldTrail(cls,trail,n)||Boolean(n===10&&grants().some(g=>g.target==='self'&&g.kind==='trail'&&g.cls===cls&&g.trail===trail&&records().some(r=>r.id===g.id)));};
+  if(typeof nexOfficialSkillRows==='function'){const old=nexOfficialSkillRows;nexOfficialSkillRows=function(name){const rows=old(name);return name==='Profissão'&&origin()&&trained()&&unlocked(10)?[...rows,{name:'Terapia · Psicólogo',value:2}]:rows;};}
+  const oldRender=renderStats;renderStats=function(...args){const dirty=cleanup(),result=oldRender.apply(this,args);sync();if(dirty&&typeof save==='function'&&!window.NEX_SHARED_PREVIEW_RENDERING)save();return result;};
+  let queued=false;new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(()=>{queued=false;sync();});}}).observe(list,{childList:true,subtree:true});
+  list.addEventListener('change',e=>{const p=e.target.closest('[data-para-panel]');if(p)updatePanel(p);});
+  list.addEventListener('input',e=>{if(e.target.matches('[data-para-amount]'))updatePanel(e.target.closest('[data-para-panel]'));});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-para-action]');if(!b||b.disabled)return;const p=b.closest('[data-para-panel]');if(!p)return;e.preventDefault();click(b,p);});
+  cleanup();sync();
+ }
+ const CSS='#n16AbilityList .d20x-para-panel{display:grid;gap:6px;padding:7px 0;min-width:0;container-type:inline-size}#n16AbilityList .d20x-para-panel small{font-size:11px;color:#c0b6ba;line-height:1.35}#n16AbilityList .d20x-para-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 0}#n16AbilityList .d20x-para-row>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}#n16AbilityList .d20x-para-panel strong{font-size:12px}#n16AbilityList .d20x-para-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#n16AbilityList .d20x-para-panel label{display:grid;gap:3px;font-size:11px}#n16AbilityList .d20x-para-panel :is(input,select){background:#181518;border:1px solid #4a3a3e;border-radius:4px;min-height:30px;padding:5px 7px;color:#eee;min-width:0;width:100%;box-sizing:border-box;font-size:12px}#n16AbilityList .d20x-para-panel [hidden]{display:none!important}#n16AbilityList .d20x-para-panel .btn{margin:0;min-height:29px;font-size:11px;padding:5px 8px;white-space:normal}#n16AbilityList .d20x-para-panel .nex-activation-red{background:#a92837;color:#fff;border:1px solid #a92837}#n16AbilityList .d20x-para-preview,#n16AbilityList .d20x-para-grants{background:#211c1f;border:1px solid #4a3a3e;border-radius:4px;padding:6px;font-size:11px;overflow-wrap:anywhere}#n16AbilityList .d20x-para-warning{color:#ee8490!important}@container(max-width:260px){#n16AbilityList .d20x-para-row{grid-template-columns:minmax(0,1fr)}#n16AbilityList .d20x-para-two{grid-template-columns:1fr}}';
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
