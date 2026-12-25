@@ -208,4 +208,19 @@ html body :is(#sheetScreen,#editor) :is(.argus-row,.u-roll-row):has(>button)>:is
   new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(refresh);}}).observe(sheet,{childList:true,subtree:true});
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startSharedActionRows,{once:true});else startSharedActionRows();
+
+ // Shared button labels: never display a zero-cost PE/PD suffix. Preserve icons and events.
+ const zeroCostSuffix=/\s*·\s*0\s+(?:PE|PD)\s*$/i;
+ function hideZeroCost(button){
+  if(!button?.matches?.('button'))return;
+  const match=zeroCostSuffix.exec(button.textContent||'');if(!match)return;
+  const walker=document.createTreeWalker(button,NodeFilter.SHOW_TEXT);
+  let node,offset=0;while((node=walker.nextNode())){const original=node.nodeValue,next=original.slice(0,Math.max(0,match.index-offset));offset+=original.length;if(next!==original)node.nodeValue=next;}
+ }
+ function scanZeroCosts(node){if(node.nodeType!==1)return;hideZeroCost(node.closest('button'));node.querySelectorAll('button').forEach(hideZeroCost);}
+ function startZeroCosts(){
+  scanZeroCosts(document.body);
+  new MutationObserver(records=>{for(const record of records){if(record.type==='characterData')hideZeroCost(record.target.parentElement?.closest('button'));else{hideZeroCost(record.target.closest?.('button'));record.addedNodes.forEach(scanZeroCosts);}}}).observe(document.body,{subtree:true,childList:true,characterData:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startZeroCosts,{once:true});else startZeroCosts();
 })();
