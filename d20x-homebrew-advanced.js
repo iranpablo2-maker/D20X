@@ -160,6 +160,7 @@
    effectBonuses:parseEffects(x.effectBonuses,x.effectBonusType,x.effectBonusValue,x.effectBonusSkill),
    accessoryBonus:num(x.accessoryBonus,0,10,0),
    accessorySkill:cut(x.accessorySkill||'',60),
+   containedRitual:x.type==='item'?window.D20XContainedRitual?.normalize(x.containedRitual)||null:null,
    itemTier:['0','I','II','III','IV'].includes(String(x.itemTier||''))?String(x.itemTier):'0',
    itemSpaces:num(x.itemSpaces,0,100,1),
    protectionDefense:num(x.protectionDefense,0,100,1),
@@ -643,6 +644,7 @@
  '<div class="nex52-specific nex52-full" id="nex52ItemFields" hidden>'+
  '<select id="nex52Category" hidden aria-label="Categoria definida pela aba">'+ITEM_CATEGORIES.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select>'+
  '<div class="nex-hb-hidden-item-values" hidden><select id="nexHbElement"><option>Conhecimento</option><option>Energia</option><option>Medo</option><option>Morte</option><option>Sangue</option></select><select id="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select><input type="number" id="nexHbSpaces" value="1"><select id="nexHbTag"><option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option><option>Suporte</option></select></div>'+
+ '<section id="nexHbContainedRitualField" hidden><div class="d20x-item-section-title">Ritual contido</div><label>Ritual (opcional)<select id="nexHbContainedRitual"><option value="">Nenhum ritual</option></select></label></section>'+
  '<section class="nex-hb-special-form" id="nexHbCursedForm" hidden><div class="nex-hb-cursed-fields"><label>Elemento<select data-hb-sync="nexHbElement"><option>Conhecimento</option><option>Energia</option><option>Medo</option><option>Morte</option><option>Sangue</option></select></label><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label><label id="nexHbCursedTagField">Tag<select data-hb-sync="nexHbTag"><option>Acessórios</option><option>Explosivos</option><option>Itens Operacionais</option></select></label></div><div id="nexHbCursedExplosion" class="nex-hb-paranormal-extra-fields" hidden><label>Dano<input id="nexHbCursedExplosionDamage" maxlength="90" placeholder="Ex.: 2d6"></label><label>Dano secundário<input id="nexHbCursedExplosionSecondary" maxlength="90" placeholder="Opcional"></label><label>Tipo do dano secundário<select id="nexHbCursedExplosionType"><option>Normal</option><option>Sangue</option><option>Morte</option><option>Energia</option><option>Conhecimento</option><option>Medo</option></select></label><label>Multiplicador<input id="nexHbCursedExplosionMultiplier" type="number" min="1" max="20" value="2"></label><label>Alcance<input id="nexHbCursedExplosionRange" maxlength="60" placeholder="Curto, Médio..."></label></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbGeneralForm" hidden><div class="nex-hb-general-fields"><label>Categoria<select data-hb-sync="nexHbTier"><option value="0">0</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label><label>Espaços<input type="number" min="0" max="100" data-hb-sync="nexHbSpaces" value="1"></label><label><span id="nexHbGeneralTagLabel">Tag</span><select data-hb-sync="nexHbTag"><option>Acessórios</option><option value="Explosivos">Granadas</option><option>Itens Operacionais</option></select></label><label id="nexHbGrenadeTypeField" hidden>Tipo da granada<select id="nexHbGrenadeType"><option>Explosivos</option><option>Suporte</option></select></label></div><div id="nexHbSupportFields" class="nex-hb-paranormal-extra-fields" hidden><label>Nome do efeito<input id="nexHbSupportName" maxlength="80" placeholder="Ex.: Cegueira"></label><label>Alcance<input id="nexHbSupportRange" maxlength="60" placeholder="Ex.: Curto"></label><label>Área<input id="nexHbSupportArea" maxlength="80" placeholder="Ex.: raio de 3 m"></label><label>Alvos<input id="nexHbSupportTarget" maxlength="80" placeholder="Ex.: criaturas na área"></label><label>Resistência / DT<input id="nexHbSupportResistance" maxlength="80" placeholder="Ex.: Fortitude DT 20"></label><label>Duração fixa<input id="nexHbSupportDuration" maxlength="60" placeholder="Ex.: 1 cena"></label><label>Duração ou efeito em dados<input id="nexHbSupportRoll" maxlength="60" placeholder="Ex.: 1d4 (opcional)"></label><label>Unidade do resultado<input id="nexHbSupportUnit" maxlength="30" placeholder="Ex.: rodadas, PV, pontos"></label></div></section>'+
  '<section class="nex-hb-special-form" id="nexHbWeaponForm" hidden><div class="nex-hb-weapon-fields">'+
@@ -817,8 +819,10 @@
   const image=$('nexHbImageFile').closest('.nex-hb-image-area');if(image)image.before($('nexHbEffectBonusHome'));
   $('nex55DescriptionLabel').textContent='Descrição';
  }
+ function populateContainedRitual(saved){const field=$('nexHbContainedRitual'),api=window.D20XContainedRitual;if(!field||!api)return;const snapshot=api.normalize(saved),key=snapshot?api.key(snapshot):'';field.replaceChildren(new Option('Nenhum ritual',''));for(const r of api.catalog(snapshot))field.add(new Option(r.name+' · '+r.circle+'º · '+r.element,api.key(r)));field.value=key;}
  function editorFields(){
    const type=$('nex51Type').value;
+   $('nexHbContainedRitualField').hidden=isArgus()||type!=='item'||!(tab==='paranormal'||itemTab==='Itens Amaldiçoados');
    $('nex52Editor').toggleAttribute('data-d20x-ability-editor',tab==='habilidades');
    $('nexHbIntentionFields').hidden=type!=='intencao';
    $('nex52Editor').classList.toggle('d20x-item-form-standard',type==='item');
@@ -1869,7 +1873,7 @@
    delete $('nex51Description').dataset.d20xBonusLine;TRAIL_NEX.forEach(n=>delete $('nex53TrailDescription'+n).dataset.d20xBonusLine);
    argusActiveGroup='Combate';
    if($('argusCustomItemFields')){$('argusCustomItemFields').replaceChildren();$('argusCustomItemFields').dataset.category='';}
-   $('d20xNativeHbFields')?.replaceChildren();$('d20xNativeHbCombat')?.replaceChildren();$('nex51Form').reset();$('nex51Edit').value='';
+   $('d20xNativeHbFields')?.replaceChildren();$('d20xNativeHbCombat')?.replaceChildren();$('nex51Form').reset();$('nex51Edit').value='';populateContainedRitual(null);
    populateThreatSheet(null);
    threatImage='';$('nexHbThreatFile').value='';$('nexHbThreatPreview').hidden=true;$('nexHbThreatPreview').removeAttribute('src');$('nexHbThreatRemovePhoto').hidden=true;
    customItemImprovements=[];renderItemImprovements();
@@ -1937,7 +1941,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
    resetForm();
    if(item){
      $('nex51Edit').value=item.id;$('nex51Type').value=item.type;
-     $('nex51Name').value=item.name;$('nex51Description').value=item.description;
+     $('nex51Name').value=item.name;$('nex51Description').value=item.description;populateContainedRitual(item.containedRitual);
      $('nex51Requirements').value=item.requirements;$('nex51Class').value=item.className;
      $('nex51Nex').value=item.minNex;$('nex51Circle').value=item.circle;
      $('nex51Element').value=item.element;
@@ -2484,6 +2488,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      weaponDamageType:type==='item'&&(tab==='paranormal'&&cursedKind==='Armas Amaldiçoadas'||itemTab==='Armas'&&tab!=='paranormal')?$('nexHbWeaponDamageType').value:(old?.weaponDamageType||'Corte'),
      weaponRange:type==='item'&&(tab==='paranormal'&&cursedKind==='Armas Amaldiçoadas'||itemTab==='Armas'&&tab!=='paranormal')?$('nexHbWeaponRange').value:(old?.weaponRange||'—'),
      weaponQuantity:type==='item'&&(tab==='paranormal'&&cursedKind==='Armas Amaldiçoadas'||itemTab==='Armas'&&tab!=='paranormal')?$('nexHbWeaponQuantity').value:(old?.weaponQuantity??1),
+     containedRitual:type==='item'&&!$('nexHbContainedRitualField').hidden?window.D20XContainedRitual?.get($('nexHbContainedRitual').value,old?.containedRitual)||null:null,
      itemTier:type==='item'?$('nexHbTier').value:(old?.itemTier||'0'),
      itemSpaces:type==='item'?$('nexHbSpaces').value:(old?.itemSpaces??1),
       itemTag:type==='item'&&(tab==='paranormal'||formItemTab()==='Geral')?$('nexHbTag').value:(old?.itemTag||'Acessórios'),
