@@ -1514,22 +1514,22 @@ window.NEX_ARQUIVOS={
       "stages": [
         [
           "Método Intuitivo",
-          "NEX 10% — recebe Criar Selo; se adquirido novamente, duplica limite de selos simultâneos. Cria dois selos por ação de interlúdio, mais um por outra habilidade desta trilha adquirida."
+          "NEX 10% — você recebe o poder Criar Selo. Se já possuir esse poder, seu limite de selos simultâneos é dobrado. Em cada ação de interlúdio, pode criar dois selos, mais um para cada outra habilidade desta trilha que possuir. Cada selo registra um ritual conhecido e seu custo de criação; no D20X, é enviado diretamente ao inventário."
         ],
         [
           "Caligrafia Eficiente",
-          "NEX 40% — teste para usar selo criado pelo personagem com ritual desconhecido passa a Ocultismo DT 10 + custo em PE do ritual. +5 em testes para identificar rituais."
+          "NEX 40% — ao usar um selo de sua própria criação contendo um ritual que você não conhece, faça um teste de Ocultismo com DT igual a 10 + custo do ritual em PE. Se já conhecer o ritual, o teste de ativação é dispensado. Além disso, recebe +5 em testes de Ocultismo para identificar rituais."
         ],
         [
           "Decifrar à Distância",
-          "NEX 65% — pode usar selo legível em alcance curto sem empunhá-lo ou lê-lo em voz alta. +5 em testes para compreender linguagens paranormais."
+          "NEX 65% — você pode utilizar um selo que esteja legível e dentro de alcance curto, sem precisar segurá-lo ou pronunciar sua inscrição em voz alta. Também recebe +5 em testes de Ocultismo para compreender linguagens paranormais."
         ],
         [
           "Selo Supremo",
-          "NEX 99% — selos criados pelo personagem dispensam teste de Ocultismo; DT de resistência +5, dano +3 dados do mesmo tipo, e formas avançadas não exigem PE adicionais do usuário."
+          "NEX 99% — os selos criados por você dispensam o teste de ativação de Ocultismo. Os rituais conjurados por esses selos recebem +5 na DT de resistência e, se causarem dano, rolam três dados adicionais do mesmo tipo. As versões Discente e Verdadeiro não exigem PE adicionais pela forma avançada, desde que o usuário conheça o ritual e cumpra os requisitos. O teste de Custo do Paranormal continua sendo aplicado normalmente quando exigido."
         ]
       ],
-      "description": "Trilha de Ocultista para selos paranormais: NEX 10% aumenta a produção de selos, 40% facilita testes de uso e identificação de rituais, 65% permite leitura à distância, 99% melhora a resolução de selos avançados. Os valores e requisitos estão nas quatro habilidades cadastradas.",
+      "description": "Ocultista especializado na criação e interpretação de selos paranormais. Suas habilidades ampliam a produção de selos, facilitam a identificação de rituais, permitem utilizar inscrições à distância e aprimoram a conjuração por meio dos próprios selos.",
       "source": "Arquivos Secretos · Maio/2026 · p. 58"
     },
     {
