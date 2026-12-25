@@ -102,4 +102,51 @@
  const apply=()=>{const root=document.querySelector('#sheetScreen, #editor');if(root)root.dataset.d20xSheetStandard=standard.reference;};
  window.D20XSheetStandard=Object.freeze({config:standard,canSpend,available,apply,syncRange});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
+
+ // Shared ability-field actions: align to the control, not to the label above it.
+ const abilityFieldActions=document.createElement('style');
+ abilityFieldActions.id='d20x-shared-ability-field-actions';
+ abilityFieldActions.textContent=`
+html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions){
+  align-items:end!important;
+}
+html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions)>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])){
+  align-self:end!important; margin:0!important; min-width:0!important;
+}
+html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]))):has(>button,>.actions,>.d20x-ar-actions,>.d20x-multi-actions)>label>:is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])){
+  box-sizing:border-box!important; min-height:34px!important; height:34px!important; margin-bottom:0!important;
+}
+html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>:is(button,.actions,.d20x-ar-actions,.d20x-multi-actions){
+  align-self:end!important; margin-bottom:0!important;
+}
+html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>button,
+html body #sheetScreen :is(#n16AbilityList,#originDescription) :is(div,section):has(>label:has(>select,>input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])))>:is(.actions,.d20x-ar-actions,.d20x-multi-actions)>button{
+  box-sizing:border-box!important; min-height:34px!important; margin-top:0!important; margin-bottom:0!important;
+}
+/* Seal statistics use two balanced columns, with the reset attached to its own counter. */
+html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-counter){
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px!important;align-items:center!important;
+}
+html body #sheetScreen #n16AbilityList .d20x-ar-counter{
+  min-width:0;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;
+}
+html body #sheetScreen #n16AbilityList .d20x-ar-counter>button{
+  box-sizing:border-box!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;margin:0!important;
+}
+html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-field):has(>button){
+  align-items:end!important;gap:8px!important;
+}
+html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-field):has(>button)>.d20x-ar-field{
+  flex:1 1 110px;min-width:0!important;
+}
+html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-field):has(>button)>button{
+  box-sizing:border-box!important;align-self:end!important;min-height:34px!important;margin:0!important;
+}
+@media(max-width:360px){
+ html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-field):has(>button){flex-wrap:wrap!important;}
+ html body #sheetScreen #n16AbilityList .d20x-ar-row:has(>.d20x-ar-field):has(>button)>.d20x-ar-field{min-width:min(115px,100%)!important;}
+ html body #sheetScreen #n16AbilityList .d20x-ar-counter{gap:4px!important;}
+}
+`;
+ document.head.append(abilityFieldActions);
 })();
