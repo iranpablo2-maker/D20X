@@ -46,15 +46,23 @@ function ritualAvailable(r){return window.NEX_TRAIL_RITUAL_AVAILABLE?.(r)!==fals
 function learned(){const rs=Array.isArray(state.rituals)?state.rituals:[];const r=gradRecord();return (r?[...rs,r]:rs).filter(ritualAvailable);}
 function castRecord(){return sealCasting?.owner===state&&String(sealCasting.ritual.id)===String(castingId)?sealCasting.ritual:learned().find(x=>String(x.id)===String(castingId));}
 function sealItem(itemId){return (state.items||[]).find(i=>String(i.id)===String(itemId)&&Number(i.quantity??1)>0&&(i.d20xSeal||i.nexInfo?.d20xSeal));}
-function openSeal(itemId){
- if(modal.open)return false;
- const item=sealItem(itemId),s=item?.d20xSeal||item?.nexInfo?.d20xSeal;if(!s)return false;
- if(typeof d20xConditionActionBlocked==='function'&&d20xConditionActionBlocked()){toast('Ação indisponível pela condição ativa.');return false;}
+function sealContext(itemId){
+ const item=sealItem(itemId),s=item?.d20xSeal||item?.nexInfo?.d20xSeal;if(!s)return null;
  const circle=Math.max(1,Math.min(4,Number(s.circle)||1)),known=learned().find(r=>r.name===s.name&&Number(r.circle)===circle&&(!s.element||r.element===s.element));
  const storedCost=Math.max(1,Number(s.cost)||baseCost[circle]),r={...s.ritual,...s,...known,id:known?.id||'seal-cast-'+String(item.id),name:s.name,circle,element:s.element||known?.element||s.ritual?.element||'',extra:Math.max(0,storedCost-baseCost[circle])};
  const trail=n=>typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Criptologista do Oculto',n);
- sealCasting={owner:state,itemId:String(item.id),ritual:r,known:!!known,storedCost,supreme:!!s.creatorSupreme||trail(99),activationDT:(s.creatorCaligrafia||trail(40)?10:20)+storedCost};
- openCast(r.id,'Normal','',sealCasting);
+ return {owner:state,itemId:String(item.id),ritual:r,known:!!known,storedCost,supreme:!!s.creatorSupreme||trail(99),activationDT:(s.creatorCaligrafia||trail(40)?10:20)+storedCost};
+}
+function sealVersions(itemId){
+ const ctx=sealContext(itemId);if(!ctx?.known)return ['Normal'];
+ const d=info(ctx.ritual);return ['Normal',...(['Discente','Verdadeiro'].filter(v=>{const effect=v==='Discente'?d.discente:d.verdadeiro,dice=v==='Discente'?d.discenteDice:d.verdadeiroDice;return (hasEnhance(effect)||Boolean(dice))&&enhancePrice(effect)!==null;}))];
+}
+function openSeal(itemId,version='Normal'){
+ if(modal.open)return false;
+ const ctx=sealContext(itemId);if(!ctx)return false;
+ if(typeof d20xConditionActionBlocked==='function'&&d20xConditionActionBlocked()){toast('Ação indisponível pela condição ativa.');return false;}
+ if(!sealVersions(itemId).includes(version)){toast('Versão indisponível para este selo.');return false;}
+ openCast(ctx.ritual.id,version,'',ctx,true);
  if(!modal.open){sealCasting=null;return false;}return true;
 }
 function consumeCastSeal(ctx){
@@ -1098,7 +1106,7 @@ function castPowerOptions(r,d){
  if(castPowerAvailable('macula')&&String(state.nexAutoChoices?.maculaRitual||'')===String(r?.id)&&Number(r.circle)===1&&norm(r.element)===norm(state.nexAutoChoices?.maculaElement)&&modal.querySelector('#tkMacula')?.checked){macula=true;flags.push('macula');notes.push('Mácula: dispensa 1 PE do custo básico nesta cena');}
  return {cost,flags,notes,barrier,macula,para};
 }
-function openCast(rid,requestedVersion='Normal',conduitMode='',seal=null){
+function openCast(rid,requestedVersion='Normal',conduitMode='',seal=null,directSeal=false){
  sealCasting=seal;
  if(!seal&&rejectExclusiveCast(rid))return;
  if(!seal&&window.d20xLamina?.(10)){
@@ -1142,9 +1150,24 @@ function openCast(rid,requestedVersion='Normal',conduitMode='',seal=null){
  const versionField=modal.querySelector('#tkCastVersion');if(versionField)versionField.value=requestedVersion;
  if(seal){modal.querySelector('#tkMacula')?.closest('label')?.remove();const pre=modal.querySelector('#tkCastForm');if(pre)pre.dataset.sealCast='1';}
  modal.classList.remove('nex-tk-result-compact');
- if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
-
  syncEffectFields(true);
+ if(directSeal&&seal){
+  // Retain variable effects as written, rather than inventing dice or opening settings.
+  const fields=formEffect(),missingDamage=['Dano','Dano + Cura'].includes(fields.type)&&!fields.damageDice;
+  const missingHeal=['Cura','Dano + Cura'].includes(fields.type)&&!fields.healFromDamage&&!fields.healDice;
+  if(missingDamage||missingHeal){
+   const hasDamage=['Dano','Dano + Cura'].includes(fields.type)&&!missingDamage;
+   const hasHeal=['Cura','Dano + Cura'].includes(fields.type)&&!missingHeal&&(!fields.healFromDamage||hasDamage);
+   modal.querySelector('#tkEffectType').value=hasDamage&&hasHeal?'Dano + Cura':hasDamage?'Dano':hasHeal?'Cura':'Buff';
+   const text=modal.querySelector('#tkBuffText');if(text)text.value=[fields.buffText,missingDamage?'Dano variável: resolva conforme a descrição.':'',missingHeal?'Cura variável: resolva conforme a descrição.':''].filter(Boolean).join('\n').slice(0,500);
+   syncEffectFields(false);
+  }
+  confirmCast();
+  if(!castCommitted){castingId='';sealCasting=null;modal.innerHTML='';return;}
+  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
+  return;
+ }
+ if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
  preview();
 }
 function castMath(){
@@ -1365,7 +1388,7 @@ function confirmCast(){
  modal.classList.remove('tk-conduit-simple');modal.classList.toggle('nex-tk-result-compact',Boolean(effect.damage));
  modal.innerHTML=castingResultHTML(m,check,sanity,effect);
  castingId='';sealCasting=null;
- toast((seal?'Selo utilizado: ':'Conjuração registrada: ')+split.paidPE+(state.d20xNoSanity===true?' PD':' PE')+(split.paidPV?' + '+split.paidPV+' PV':'')+' descontados.');
+ toast((seal?'Selo utilizado':'Conjuração registrada')+(split.paidPE||split.paidPV?': '+[split.paidPE?split.paidPE+(state.d20xNoSanity===true?' PD':' PE'):'',split.paidPV?split.paidPV+' PV':''].filter(Boolean).join(' + ')+' descontados.':'.'));
 }
 function handleRound(aid){
  const k=kit(),a=k.active.find(x=>x.id===aid);if(!a)return;
@@ -1490,7 +1513,7 @@ modal.addEventListener('close',()=>{
 modal.addEventListener('submit',e=>{if(e.target.id==='tkCastForm'){e.preventDefault();confirmCast();}});
 const previous=nex12RenderRitualList;
 nex12RenderRitualList=function(...args){const result=previous.apply(this,args);if(!state.d20xTestSheet)top();return result;};
-window.NEX_RITUAL_TOOLS={openSeal,laminaCard,laminaOpen,laminaFear,intuFear,advanceRound,endScene,endLaminaEffect,prepareExorcCatalyst,refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
+window.NEX_RITUAL_TOOLS={openSeal,sealVersions,laminaCard,laminaOpen,laminaFear,intuFear,advanceRound,endScene,endLaminaEffect,prepareExorcCatalyst,refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
  if(!window.D20XGrad?.active(99)||modal.open)return;
  const r=learned().find(x=>x.name==='Conhecendo o Medo'&&x.element==='Medo');
  if(!r)return toast('Ritual indisponível.');
