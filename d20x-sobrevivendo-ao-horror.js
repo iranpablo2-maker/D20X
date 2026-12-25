@@ -1145,7 +1145,7 @@ for(const ritual of window.NEX_SAH.rituals){
  function convert(k,q){if(!unlocked(10)||!['pv','pe'].includes(k)||!Number.isInteger(q)||q<1||q>Math.min(pp(),remaining())||missing(k)<=0)return 0;const gain=heal(k,q*(k==='pv'?10:2));choices().possPP=pp()-q;round().b50PPGasto=integer(round().b50PPGasto)+q;return gain;}
  function options(){return Object.entries(typeof N19_TRAIL_ABILITIES!=='undefined'?N19_TRAIL_ABILITIES.Ocultista||{}:{}).filter(([k,v])=>k!=='Possuído'&&v?.[0]?.[0]&&!nexIsCustomTrail('Ocultista',k));}
  function learn(choice){if(!unlocked(65)||state.nexAutoChoices?.possTrail||state.nexAutoChoices?.possEnsinaTranscender)return false;
-  if(choice==='transcender'){state.n16=state.n16||{};state.n16.abilities=state.n16.abilities||[];state.n16.abilities.push({id:'poss-ensina-'+Date.now(),name:'Transcender',source:'Poder de Ocultista',catalogKey:'power:Ocultista:Transcender',description:'Escolha um poder paranormal elegível conforme os requisitos da mesa.'});choices().possEnsinaTranscender=true;return true;}
+  if(choice==='transcender'){window.D20X_TRANSCENDER?.openFromTrail();return false;}
   if(!options().some(([k])=>k===choice))return false;choices().possTrail=choice;return true;
  }
  const activeTemp=()=>unlocked(99)?state.nexAutoSceneUses?.possKnowledgeRecord:null;
@@ -1242,7 +1242,7 @@ for(const ritual of window.NEX_SAH.rituals){
    else if(k==='shadows'&&unlocked(40)&&!round().sombras&&!(typeof d20xConditionActionBlocked==='function'&&d20xConditionActionBlocked())&&spend(2)){round().sombras=true;record(names[1],'+1d20 em três perícias',1);finish('As Sombras Dentro de Mim ativada.');}
    else if(k==='resetShadows'&&unlocked(40)){delete round().sombras;finish();}
    else if(k==='learn'&&learn(p.querySelector('[data-poss-learn]')?.value)){record(names[2],'Habilidade aprendida',1);finish('Habilidade aprendida.');}
-   else if(k==='catalogue'){document.getElementById('n215AddAbility')?.click();}
+   else if(k==='catalogue'){window.D20X_TRANSCENDER?.openFromTrail();}
    else if(k==='resetElements'&&unlocked(99)){for(const x of elements)delete round()['poss99'+x];delete round().b150Possuido;finish();}
    else if(k==='newScene'&&unlocked(99)){delete scene().possKnowledgeRecord;delete scene().b150Possuido;cleanupTemp();for(const x of elements)delete round()['poss99'+x];delete round().b150Possuido;finish();}
    else if(k==='newMission'&&unlocked(99)){delete mission().possKnowledgeUses;delete scene().possKnowledgeRecord;delete scene().b150Possuido;cleanupTemp();for(const x of elements)delete round()['poss99'+x];delete round().b150Possuido;finish();}
@@ -1252,5 +1252,142 @@ for(const ritual of window.NEX_SAH.rituals){
   cleanupTemp();sync();
  }
  const CSS="\n#n16AbilityList .d20x-poss-controls{display:grid;gap:8px;padding:10px 0;min-width:0}\n#n16AbilityList .d20x-poss-controls .d20x-poss-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}\n#n16AbilityList .d20x-poss-head>div{display:grid;gap:3px}\n#n16AbilityList .d20x-poss-head small,#n16AbilityList .d20x-poss-controls small{font-size:12px;color:#bdb3b6;line-height:1.35}\n#n16AbilityList .d20x-poss-head strong{font-size:14px}\n#n16AbilityList .d20x-poss-right{margin-left:auto;text-align:right}\n#n16AbilityList .d20x-poss-controls label{display:grid;gap:5px;font-size:12px;min-width:0}\n#n16AbilityList .d20x-poss-controls input,#n16AbilityList .d20x-poss-controls select{width:100%;min-width:0;box-sizing:border-box;min-height:34px;padding:6px;border:1px solid #4a3a3e;border-radius:5px;background:#181518;color:#eee}\n#n16AbilityList .d20x-poss-controls .btn{min-height:32px;width:100%;white-space:normal;margin:0;border-radius:4px}\n#n16AbilityList .d20x-poss-controls .nex-activation-red{background:#a92837;color:#fff;border:1px solid #a92837}\n#n16AbilityList .d20x-poss-reset{width:32px!important;flex:0 0 32px;padding:3px!important;font-size:17px}\n#n16AbilityList .d20x-poss-grid,#n16AbilityList .d20x-poss-elements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#n16AbilityList .d20x-poss-element{display:grid;gap:7px;border:1px solid #4a3a3e;border-radius:5px;padding:9px;background:#181518;align-content:start;min-width:0}\n#n16AbilityList .d20x-poss-element[data-element=\"Sangue\"] strong{color:#ee7987}\n#n16AbilityList .d20x-poss-element[data-element=\"Morte\"] strong{color:#bfc0c0}\n#n16AbilityList .d20x-poss-element[data-element=\"Conhecimento\"] strong{color:#ddc075}\n#n16AbilityList .d20x-poss-element[data-element=\"Energia\"] strong{color:#bc8bf3}\n#n16AbilityList .d20x-poss-active{border:1px solid #62383d;color:#f2b8c1;padding:7px;border-radius:4px;text-align:center;font-size:12px}\n#n16AbilityList .d20x-poss-tags{display:flex;gap:5px;flex-wrap:wrap}\n#n16AbilityList .d20x-poss-tags span{padding:4px 7px;background:#252023;border:1px solid #494044;border-radius:4px;font-size:12px}\n@media(max-width:480px){#n16AbilityList .d20x-poss-elements{grid-template-columns:1fr}}\n";
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
+
+
+/* D20X • Transcender: seleção atômica de poder e progressão de recursos.
+   Usa o catálogo já existente; não altera perdas permanentes de SAN. */
+(function(){
+ 'use strict';
+ const classes=['Combatente','Especialista','Ocultista'], steps=[15,30,45,50,60,75,90];
+ const by=id=>document.getElementById(id);
+ const arr=v=>Array.isArray(v)?v:[];
+ const all=()=>[...arr(state.n16?.abilities),...arr(state.powers)];
+ const markers=()=>arr(state.n16?.abilities).filter(x=>x?.name==='Transcender'&&x.d20xTranscender&&x.d20xTranscenderClass===state.class);
+ const validSlot=(n,cls=state.class)=>classes.includes(cls)&&(steps.includes(n)||n===65&&cls==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído');
+ const slotUsed=n=>markers().some(x=>Number(x.d20xTranscenderNex)===n)||all().some(x=>Number(x.d20xPowerSlot)===n&&x.d20xPowerClass===state.class);
+ const eligibleSlots=trail=>!classes.includes(state.class)?[]:trail?(state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído'&&Number(state.nex)>=65&&!state.nexAutoChoices?.possTrail&&!slotUsed(65)?[65]:[]):steps.filter(n=>n<=Number(state.nex)&&!slotUsed(n));
+ const cost=()=>Math.max(0,Number(CLASS_RULES[state.class]?.sanStep)||0);
+ const isPoss=()=>state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído'&&typeof nexIsCustomTrail==='function'&&!nexIsCustomTrail('Ocultista','Possuído')&&Number(state.nex)>=10;
+ const sanReduction=()=>new Set(markers().map(x=>Number(x.d20xTranscenderNex)).filter(n=>validSlot(n)&&n<=Number(state.nex))).size*cost();
+ const officialPower=(key,name)=>{
+  if(key.startsWith('paranormal:'))return {key,name:key.slice('paranormal:'.length),detail:window.NEX_POWER_DETAILS?.[name]||window.NEX_POWER_DESCRIPTION_BY_NAME?.[name.toLocaleLowerCase('pt-BR')]||'',element:(window.NEX_SAH?.paranormal||[]).find(p=>p.name===name)?.element||''};
+  if(key.startsWith('arquivos:')){const p=(window.NEX_ARQUIVOS?.powers||[]).find(p=>'arquivos:'+p.month+':'+p.name===key&&p.category==='Paranormal');if(p)return {key,name:p.name,detail:p.description||'',element:p.element||''};}
+  return null;
+ };
+ const selectedPower=(key)=>{const name=key.startsWith('paranormal:')?key.slice('paranormal:'.length):key.split(':').slice(2).join(':');return officialPower(key,name);};
+ const ownedPower=(p)=>arr(state.powers).find(x=>!x.homebrew&&!x.d20xPossTemporary&&(x.catalogKey===p.key||x.name===p.name));
+ const repeatable=p=>p.name==='Aprender Ritual';
+ const canAffinity=(p,n)=>n>=50&&!!ownedPower(p)&&!state.nexAutoChoices?.powerAffinity?.[p.name]&&/afinidade/i.test(p.detail)&&!repeatable(p);
+ const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+ function register(p,n,trail,affinity=false){
+  if(!p||!eligibleSlots(trail).includes(n)||!validSlot(n))return false;
+  const known=ownedPower(p);
+  if(affinity?!canAffinity(p,n):known&&!repeatable(p))return false;
+  state.n16=state.n16||{};state.n16.abilities=arr(state.n16.abilities);state.powers=arr(state.powers);
+  const link='d20x-transcender-'+id();
+  const powerId=affinity?known.id:'d20x-transcender-power-'+id();
+  if(!affinity)state.powers.push({id:powerId,name:p.name,nex:n,note:p.detail,catalogKey:p.key,...(p.element?{element:p.element}:{}),d20xTranscenderLink:link});
+  else{state.nexAutoChoices=state.nexAutoChoices||{};state.nexAutoChoices.powerAffinity={...(state.nexAutoChoices.powerAffinity||{}),[p.name]:true};}
+  const legacy=trail?state.n16.abilities.find(x=>x.name==='Transcender'&&!x.d20xTranscender&&String(x.id||'').startsWith('poss-ensina-')):null;
+  const marker={id:legacy?.id||link,name:'Transcender',source:'Poder de '+state.class+' · NEX '+n+'%',nex:n,catalogKey:'power:'+state.class+':Transcender',description:'Poder escolhido: '+p.name+(affinity?' (afinidade)':'')+' · NEX '+n+'%',d20xTranscender:true,d20xTranscenderClass:state.class,d20xTranscenderNex:n,d20xTranscenderPower:powerId,d20xTranscenderName:p.name,d20xTranscenderAffinity:affinity,d20xTranscenderTrail:!!trail};
+  if(legacy)state.n16.abilities=state.n16.abilities.map(x=>x===legacy?marker:x);else state.n16.abilities.push(marker);
+  if(trail){state.nexAutoChoices=state.nexAutoChoices||{};state.nexAutoChoices.possEnsinaTranscender=true;}
+  return marker;
+ }
+ function removeMarker(m){
+  if(!m?.d20xTranscender)return;
+  state.n16.abilities=arr(state.n16.abilities).filter(x=>x.id!==m.id);
+  if(m.d20xTranscenderAffinity){if(state.nexAutoChoices?.powerAffinity&&!arr(state.n16.abilities).some(x=>x.d20xTranscenderAffinity&&x.d20xTranscenderName===m.d20xTranscenderName))delete state.nexAutoChoices.powerAffinity[m.d20xTranscenderName];}
+  else{const linked=arr(state.powers).find(x=>x.id===m.d20xTranscenderPower&&String(x.d20xTranscenderLink||'').startsWith('d20x-transcender-'));if(linked){for(const a of arr(state.n16.abilities).filter(x=>x.d20xTranscenderAffinity&&x.d20xTranscenderPower===linked.id))removeMarker(a);state.powers=arr(state.powers).filter(x=>x.id!==linked.id);}}
+  if(m.d20xTranscenderTrail&&state.nexAutoChoices)delete state.nexAutoChoices.possEnsinaTranscender;
+ }
+ function handleRemoval(id){const ms=arr(state.n16?.abilities).filter(x=>x.d20xTranscender&&(String(x.id)===String(id)||String(x.d20xTranscenderPower)===String(id)));for(const m of ms)removeMarker(m);}
+ let session=null;
+ function isSession(){return !!session&&session.owner===state&&!by('n215Overlay')?.hidden;}
+ const label=n=>n===50?'50% · Versatilidade':n===65?'65% · Ele Me Ensina':n+'%';
+ function refreshSummary(){
+  if(!isSession())return;
+  const n=Number(by('d20xTranscenderNex')?.value||session.slot),out=by('d20xTranscenderEffects');session.slot=n;
+  if(out)out.textContent=state.d20xNoSanity?'Regra sem SAN'+(isPoss()?' · +2 PP máximos':''):'−'+cost()+' SAN máxima'+(isPoss()?' · +2 PP máximos':'');
+ }
+ function ensureBanner(){
+  if(!isSession())return;const box=by('d20xTranscenderBanner');if(!box)return;
+  const slots=eligibleSlots(session.trail);if(!slots.includes(session.slot))session.slot=slots.at(-1);
+  const select=by('d20xTranscenderNex');if(select&&select.value!==String(session.slot))select.value=String(session.slot);
+  refreshSummary();
+ }
+ function refreshCatalog(){
+  const list=by('n215List');if(!list)return;
+  const active=isSession();
+  for(const b of list.querySelectorAll('button[data-n215-add]')){
+   const k=b.dataset.n215Add;
+   if(/^power:(Combatente|Especialista|Ocultista):Transcender$/.test(k)){
+    const available=k.split(':')[1]===state.class&&eligibleSlots(false).length>0;
+    b.disabled=!available;b.textContent=available?'+':'✓';b.title=available?'Transcender · escolher poder paranormal':'Nenhuma progressão disponível';b.setAttribute('aria-label','Transcender');continue;
+   }
+   if(!active)continue;
+   const p=selectedPower(k);if(!p)continue;
+   const known=ownedPower(p),n=session.slot,aff=canAffinity(p,n),repeat=known&&repeatable(p);
+   if(aff){b.disabled=false;b.textContent='Afinidade';b.dataset.d20xTranscenderAffinity='1';b.title='Adquirir benefício de afinidade';b.setAttribute('aria-label','Afinidade de '+p.name);}
+   else{delete b.dataset.d20xTranscenderAffinity;if(known&&!repeat){b.disabled=true;b.textContent='✓';b.title='Já está na ficha';}else if(repeat){b.disabled=false;b.textContent='+';b.title='Aprender outro ritual';}}
+  }
+ }
+ function endSession(){session=null;const overlay=by('n215Overlay');overlay?.classList.remove('d20x-transcender-mode');by('d20xTranscenderBanner')?.remove();const title=by('n215DialogTitle');if(title)title.textContent='Adicionar Habilidades';}
+ function openFlow(trail=false){
+  if(window.NEX_SHARED_PREVIEW_RENDERING)return false;
+  const slots=eligibleSlots(trail);if(!slots.length){toast('Nenhuma progressão de Transcender disponível.');return false;}
+  const overlay=by('n215Overlay');if(!overlay)return false;
+  if(overlay.hidden)by('n215AddAbility')?.click();
+  const tab=[...overlay.querySelectorAll('[data-n215-cat]')].find(b=>b.dataset.n215Cat==='Poderes Paranormais');if(!tab){toast('Catálogo paranormal indisponível.');return false;}
+  endSession();session={owner:state,trail,slot:slots.at(-1)};tab.click();
+  const search=by('n215Search');if(search&&search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));}
+  overlay.classList.add('d20x-transcender-mode');by('n215DialogTitle').textContent='Transcender · Poderes Paranormais';
+  const box=document.createElement('div');box.id='d20xTranscenderBanner';box.innerHTML='<div class="d20x-transcender-line"><label>NEX da aquisição<select id="d20xTranscenderNex"></select></label><div class="d20x-transcender-change"><small>Alterações na ficha</small><strong id="d20xTranscenderEffects"></strong></div></div><small>Escolha um NEX ainda não utilizado para outro poder de classe e um poder cujos pré-requisitos cumpra. Afinidade exige o elemento correspondente.</small>';
+  by('n215Meta').before(box);
+  const select=by('d20xTranscenderNex');for(const n of slots)select.append(new Option(label(n),String(n)));select.value=String(session.slot);select.addEventListener('change',()=>{refreshSummary();refreshCatalog();});
+  ensureBanner();refreshCatalog();return true;
+ }
+ function renderMarkers(){
+  const list=by('n16AbilityList');if(!list)return;
+  for(const m of markers()){
+   const remove=[...list.querySelectorAll('[data-n16-remove-ability]')].find(b=>b.dataset.n16RemoveAbility===m.id);
+   const entry=remove?.closest('[data-nex-ability-id]'),detail=entry?.querySelector('.nexv16-detail');
+   if(!detail||detail.querySelector('[data-transcender-marker]'))continue;
+   const box=document.createElement('div');box.dataset.transcenderMarker='1';box.className='d20x-transcender-record';
+   const title=document.createElement('strong');title.textContent=m.d20xTranscenderName+(m.d20xTranscenderAffinity?' · Afinidade':'');
+   const line=document.createElement('small');line.textContent='NEX '+m.d20xTranscenderNex+'% · '+(state.d20xNoSanity?'Sem SAN':('−'+cost()+' SAN máxima'))+(isPoss()?' · +2 PP máximos':'');
+   box.append(title,line);detail.insertBefore(box,remove.closest('.actions')||null);
+  }
+ }
+ function setup(){
+  if(typeof state==='undefined'||typeof nexSanityBase!=='function'||typeof renderStats!=='function'||!by('n215Overlay')||!by('n215List'))return;
+  const style=document.createElement('style');style.textContent=CSS;document.head.append(style);
+  const oldSan=nexSanityBase;nexSanityBase=function(...args){return Math.max(0,oldSan.apply(this,args)-sanReduction());};
+  const oldRender=renderStats;renderStats=function(...args){const r=oldRender.apply(this,args);renderMarkers();return r;};
+  const overlay=by('n215Overlay'),list=by('n215List');
+  new MutationObserver(()=>{if(overlay.hidden){if(session)endSession();return;}if(session&&session.owner!==state)endSession();refreshCatalog();}).observe(list,{childList:true,subtree:false});
+  new MutationObserver(()=>{if(overlay.hidden)endSession();else refreshCatalog();}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('click',e=>{
+   if(window.NEX_SHARED_PREVIEW_RENDERING)return;
+   const b=e.target.closest('button');if(!b)return;
+   const remove=b.dataset.n16RemoveAbility||b.dataset.n16RemovePower||b.dataset.n215Remove||b.dataset.nex12DeletePower;if(remove)handleRemoval(remove);
+   if(b.id==='n215Close'||b.matches('[data-n215-mode]')){if(session)endSession();return;}
+   const k=b.dataset.n215Add;if(!k||b.disabled||!overlay.contains(b))return;
+   if(/^power:(Combatente|Especialista|Ocultista):Transcender$/.test(k)&&k.split(':')[1]===state.class){e.preventDefault();e.stopImmediatePropagation();openFlow(false);return;}
+   if(!isSession())return;
+   const p=selectedPower(k);if(!p)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const n=Number(by('d20xTranscenderNex')?.value||session.slot),aff=b.dataset.d20xTranscenderAffinity==='1';
+   const m=register(p,n,session.trail,aff);if(!m)return toast('Escolha uma progressão e um poder disponíveis.');
+   const max=maxValues();state.sanCurrent=Math.min(Math.max(0,Number(state.sanCurrent)||0),Math.max(0,Number(max.san)||0));
+   endSession();by('n215Close').click();save();renderStats();
+   toast((aff?'Afinidade adquirida: ':'Poder aprendido: ')+p.name+(state.d20xNoSanity?'':' · −'+cost()+' SAN máxima')+(isPoss()?' · +2 PP máximos':''));
+  },true);
+  renderMarkers();refreshCatalog();
+ }
+ const CSS="\n#n215Overlay.d20x-transcender-mode #n215MainTabs,#n215Overlay.d20x-transcender-mode #n215SubTabs,#n215Overlay.d20x-transcender-mode [data-n215-mode]{display:none!important}\n#d20xTranscenderBanner{display:grid;gap:8px;background:#1d191b;border:1px solid #53333c;border-radius:6px;padding:10px;margin:4px 0 10px;color:#eee}\n#d20xTranscenderBanner .d20x-transcender-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}\n#d20xTranscenderBanner label,#d20xTranscenderBanner .d20x-transcender-change{display:grid;gap:5px;min-width:0;font-size:12px}\n#d20xTranscenderBanner select{width:100%;min-width:0;background:#171518;color:#eee;border:1px solid #53333c;border-radius:5px;padding:8px}\n#d20xTranscenderEffects{color:#f1a6ad;font-size:13px;line-height:1.4}\n#n215Overlay [data-d20x-transcender-affinity]{width:auto!important;min-width:76px;padding:5px 8px;font-size:12px}\n#d20xTranscenderBanner small{font-size:12px;color:#c9bdc0}\n#n16AbilityList .d20x-transcender-record{display:grid;gap:5px;background:#21191e;border:1px solid #53333c;border-radius:5px;padding:10px;margin:8px 0}\n#n16AbilityList .d20x-transcender-record small{color:#e3a7b0;font-size:12px}\n@media(max-width:480px){#d20xTranscenderBanner .d20x-transcender-line{grid-template-columns:1fr}}\n";
+ window.D20X_TRANSCENDER={openFromTrail:()=>openFlow(true)};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
