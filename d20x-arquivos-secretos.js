@@ -1992,7 +1992,7 @@ function sync(){
   detail.querySelectorAll('.nex-auto-effect').forEach(x=>x.remove());
   const desc=detail.querySelector('.nex-ability-description');let more=detail.querySelector('.nex-ability-extra');
   if(!more){more=document.createElement('details');more.className='nex-ability-extra';const s=document.createElement('summary');s.textContent='Mais informações';more.append(s);}
-  if(desc){const body=document.createElement('div');for(const node of [...desc.childNodes])if(node!==more)body.append(node);if(body.textContent.trim()&&stage?.[0]!==C)more.append(body);desc.after(more);desc.remove();}
+  if(desc){const body=document.createElement('div');body.className='d20x-ar-full-description';for(const node of [...desc.childNodes])if(node!==more)body.append(node);if(body.textContent.trim()&&stage?.[0]!==C)more.append(body);desc.after(more);desc.remove();}
   if(!detail.contains(more))detail.append(more);
   const pub=[...detail.children].find(x=>x.classList.contains('hint')&&x.textContent.trim().startsWith('Fonte:'));if(pub)more.append(pub);
   const p=document.createElement('div');p.className='d20x-ar-panel';p.dataset.arPanel=name;paint(p);detail.insertBefore(p,more.parentElement===detail?more:null);
