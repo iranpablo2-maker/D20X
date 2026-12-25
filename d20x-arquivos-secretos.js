@@ -1810,6 +1810,40 @@ window.NEX_ARQUIVOS={
 for(const member of window.NEX_ARQUIVOS.members){member.description=`Ficha de consulta: VD ${member.vd}, Defesa ${member.defense}, PV ${member.pv}. Referência: ${member.source}.`;}
 
 
+
+/* Ritual vinculado a um item: snapshot, não uma dependência da ficha ou do catálogo. */
+(function(){
+ const str=(v,max=2000)=>String(v??'').trim().slice(0,max);
+ const norm=v=>str(v,200).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function normalize(raw){
+  if(!raw||typeof raw!=='object'||!str(raw.name,120))return null;
+  const out={name:str(raw.name,120),circle:Math.max(1,Math.min(4,Math.floor(Number(raw.circle)||1))),element:str(raw.element,40)};
+  for(const k of ['source','catalogKey','execution','range','target','area','duration','resistance','discente','verdadeiro','ritualType','ritualDice','discenteDice','verdadeiroDice','buffDice','effect','note','description'])if(raw[k]!=null&&str(raw[k]))out[k]=str(raw[k]);
+  for(const k of ['discenteCircle','verdadeiroCircle'])if(Number(raw[k])>=1&&Number(raw[k])<=4)out[k]=Number(raw[k]);
+  if(!out.catalogKey&&raw.source==='Homebrew'&&raw.id)out.catalogKey='hb:'+str(raw.id,120);
+  return out;
+ }
+ const key=r=>[norm(r?.name),norm(r?.element),Number(r?.circle)||1].join('|');
+ function catalog(saved=null){
+  let rows=[];
+  if(typeof window.NEX_RITUAL_CATALOG==='function')rows=window.NEX_RITUAL_CATALOG()||[];
+  else{
+   rows=[...(window.NEX_RITUAL_META||[])];
+   if(!rows.length&&typeof NEX12_RITUALS!=='undefined')rows=NEX12_RITUALS.map(r=>({name:r[0],circle:r[1],element:r[2],note:r[3]}));
+   rows.push(...(window.NEX51?.readLibrary?.('Ordem Paranormal')||[]).filter(r=>r.type==='ritual').map(r=>({...r,source:'Homebrew'})));
+  }
+  const map=new Map();for(const raw of [...rows,saved]){const r=normalize(raw);if(r)map.set(key(r),r);}
+  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.circle-b.circle||a.element.localeCompare(b.element,'pt-BR'));
+ }
+ function itemRitual(item){
+  const seal=item?.d20xSeal||item?.nexInfo?.d20xSeal;
+  if(seal)return normalize({...seal.ritual,...seal});
+  return normalize(item?.nexInfo?.containedRitual||item?.containedRitual);
+ }
+ function get(value,saved){return value?catalog(saved).find(r=>key(r)===value)||null:null;}
+ window.D20XContainedRitual=Object.freeze({normalize,key,catalog,itemRitual,get});
+})();
+
 /* D20X • Controles compactos das trilhas Criptologista do Oculto e Maledictólogo. */
 (function(){
 'use strict';
@@ -1930,7 +1964,7 @@ function html(name,d){
   return '<div class="d20x-mal-options">'+malCheck('identComplete','Ação completa · −1d20',complete)+malCheck('identBonus',costAction('+1d10',payCost(1)),paid)+'</div>'+
    row(txt('Teste de Ocultismo',complete?'Identificar item amaldiçoado':'Identificar ritual ou item'),btn('identifyMacabra',costAction('Rolar',cost),available()<cost));
  }
- const sourceOpts=itemOptions(items().filter(i=>curses(i).length||/amaldiçoado|paranormal|selo/i.test(i.category+' '+i.name)));
+ const contained=window.D20XContainedRitual,sourceOpts=itemOptions(items().filter(i=>n(i.quantity??1)>0&&(contained.itemRitual(i)||curses(i).length||/amaldiçoado|paranormal|selo/i.test(i.category+' '+i.name))));
  if(name==='Compreensão de Maldições'){
   const source=findItem(selected(d,'source',sourceOpts)),modes=[...none,['transfer','Transferir maldição'],['ritual','Aprender ritual'],['marker','Criar marcador paranormal']],mode=selected(d,'mode',modes);
   const marker=bank().d20xMaledictMarker,failedBefore=!!source&&failed().includes(String(source.id)),cost=payCost(3);
@@ -1939,10 +1973,9 @@ function html(name,d){
   else if(source){
    body+=field('Procedimento','mode',modes,mode);
    if(mode==='ritual'){
-    const ro=ritualOptions().filter(([key])=>!key||!arr(state.rituals).some(r=>r.name===key)),stored=sealData(source)?.name;
-    if(stored&&ro.some(([key])=>key===stored)){d.learn=stored;body+=row(txt('Ritual do selo'),'<strong>'+esc(stored)+'</strong>');ready=true;}
-    else if(stored){d.learn='';body+=note('O ritual deste selo já é conhecido ou não está cadastrado no catálogo.');}
-    else{const ritual=selected(d,'learn',ro);body+=field('Ritual contido no item','learn',ro,ritual)+note('Escolha o ritual confirmado pelo mestre.');ready=!!ritual;}
+    const stored=contained.itemRitual(source);d.learn=stored?contained.key(stored):'';
+    if(stored){const known=arr(state.rituals).some(r=>contained.key(r)===contained.key(stored));body+=row(txt('Ritual contido',stored.circle+'º círculo · '+stored.element),'<strong>'+esc(stored.name)+'</strong>');if(known)body+=note('Ritual já conhecido.');else ready=true;}
+    else body+=note('Nenhum ritual vinculado. Edite o item no inventário para adicionar um.');
    }else if(mode==='transfer'||mode==='marker'){
     const cs=[...none,...curses(source).map(c=>[c.id,c.name])];
     if(cs.length===1){d.curse='';d.target='';body+=note('Este item não possui uma maldição cadastrada.');}
@@ -1958,7 +1991,7 @@ function html(name,d){
    }
    if(ready)body+=testRisk(4)+row(txt('Ocultismo · DT '+dt(tier(source),false)),btn('comprehend',costAction('Testar',cost),available()<cost));
   }
-  return body+(marker?row(txt(marker.name,'Marcador paranormal'),btn('clearMarker','Remover',false,true)):'')+malResult(bank().d20xMaledictLast);
+  return body+(marker?malSection('Marcador paranormal',row(txt(marker.name,[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true))+note(window.NEX_ITEM_MODS?.curses?.find(c=>c.id===marker.id||c.name===marker.name)?.description||marker.description||'Marcador registrado no próprio personagem.')):'')+malResult(bank().d20xMaledictLast);
  }
  if(name==='Reproduzir Maldição'){
   const curseSources=itemOptions(items().filter(i=>curses(i).length)),source=findItem(selected(d,'source',curseSources)),cost=payCost(3),memories=memory();
@@ -1993,12 +2026,12 @@ function action(e,b,p){
  else if(which==='clearMarker'){delete bank().d20xMaledictMarker;}
  else if(which==='comprehend'||which==='reproduce'){
   const rep=which==='reproduce',source=findItem(d.source),target=findItem(d.target),mode=d.mode,c=rep?memory().find(x=>x.id===d.memory):curses(source).find(x=>x.id===d.curse);
-  const ritual=!rep&&mode==='ritual'&&typeof NEX12_RITUALS!=='undefined'?NEX12_RITUALS.find(r=>r[0]===d.learn):null;
-  if(rep?(!eligible(target,c)):(!source||failed().includes(String(source.id))||(mode==='transfer'?(target===source||!eligible(target,c)):mode==='marker'?(!c||bank().d20xMaledictMarker):(!ritual||arr(state.rituals).some(r=>r.name===ritual[0])||arr(state.rituals).length>=100))))return toast('Selecione itens e procedimento válidos.');
+  const ritual=!rep&&mode==='ritual'?window.D20XContainedRitual.itemRitual(source):null;
+  if(rep?(!eligible(target,c)):(!source||failed().includes(String(source.id))||(mode==='transfer'?(target===source||!eligible(target,c)):mode==='marker'?(!c||bank().d20xMaledictMarker):(!ritual||arr(state.rituals).some(r=>window.D20XContainedRitual.key(r)===window.D20XContainedRitual.key(ritual))||arr(state.rituals).length>=100))))return toast('Selecione itens e procedimento válidos.');
   const targetDT=dt(tier(rep?target:source),rep),total=rollTest(b,name,0,0,0,cost);if(total===null)return;
   const success=total>=targetDT,faces=rep?8:4,values=Array.from({length:success?1:2},()=>rollDie(faces)),fixed=success?1:2,loss=values.reduce((a,b)=>a+b,fixed),resource=mental();
   loseMental(loss);
-  if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker')bank().d20xMaledictMarker={...c};else if(ritual)state.rituals=[...arr(state.rituals),{id:'ritual-maledict-'+id(),name:ritual[0],circle:Number(ritual[1])||1,element:ritual[2],note:ritual[3]||'',extra:0,d20xMaledictLearned:true}];
+  if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker')bank().d20xMaledictMarker={...c,markerId:'marker-'+id(),sourceItem:source.name,recipient:'self'};else if(ritual)state.rituals=[...arr(state.rituals),{...ritual,id:'ritual-maledict-'+id(),note:ritual.note||ritual.description||ritual.effect||'',extra:0,d20xMaledictLearned:true}];
    if(!rep){if(n(source.quantity)>1)source.quantity=n(source.quantity)-1;else state.items=items().filter(i=>i!==source);}
   }else if(!rep)bank().d20xMaledictFailed=[...failed(),String(source.id)];
   const message=(success?'Sucesso':'Falha')+' · '+total+' / DT '+targetDT+' · −'+loss+' '+resource;
@@ -2016,7 +2049,7 @@ function visibleTrailDescription(name){
  const text=window.NEX_ARQUIVOS?.trails?.find(t=>t.name===trail)?.stages?.find(v=>v[0]===name)?.[1]||'';
  return text?'<p class="d20x-ar-description">'+esc(text.replace(/^NEX\s+\d+%\s*[—–:-]\s*/i,'') .replace(/\bPE\b/g,resource()).replace(/\bSAN\b/g,mental()))+'</p>':'';
 }
-function malSignature(){return JSON.stringify([available(),mental(),has(M,99),memory(),failed(),bank().d20xMaledictMarker,bank().d20xMaledictLast,bank().d20xMaledictReproLast,arr(state.nexAutoMissionUses?.d20xReproduced),items().map(i=>[i.id,i.name,i.quantity,tier(i),curses(i),i.nexInfo?.baseTier]),arr(state.rituals).map(r=>r.name)]);}
+function malSignature(){return JSON.stringify([available(),mental(),has(M,99),memory(),failed(),bank().d20xMaledictMarker,bank().d20xMaledictLast,bank().d20xMaledictReproLast,arr(state.nexAutoMissionUses?.d20xReproduced),items().map(i=>[i.id,i.name,i.quantity,tier(i),curses(i),i.nexInfo?.baseTier,window.D20XContainedRitual.itemRitual(i)]),arr(state.rituals).map(r=>window.D20XContainedRitual.key(r))]);}
 function paint(p){p.innerHTML=visibleTrailDescription(p.dataset.arPanel)+html(p.dataset.arPanel,draft(p.dataset.arPanel));if(isCreationPanel(p.dataset.arPanel))p.dataset.sealSignature=sealSignature(p.dataset.arPanel);if(stages[p.dataset.arPanel]?.[0]===M)p.dataset.malSignature=malSignature();}
 function sync(){
  const root=document.getElementById('n16AbilityList');if(!root)return;
