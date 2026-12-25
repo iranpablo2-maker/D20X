@@ -1962,11 +1962,12 @@ const markerScene=()=>state.nexAutoSceneUses||(state.nexAutoSceneUses={});
 const markerPreparedIds=['energetica','antielemento','consumidora','erosiva'];
 const markerResistSkills=['Fortitude','Reflexos','Vontade'];
 function markerEntry(m=markerNow()){return window.NEX_ITEM_MODS?.curses?.find(c=>c.id===markerId(m)||markerNorm(c.name)===markerNorm(m?.name));}
-function markerEquipment(m=markerNow()){
+function markerInventoryItems(m=markerNow()){
  const entry=markerEntry(m),mods=window.NEX_ITEM_MODS;
  if(!entry||!mods)return [];
- return items().filter(i=>i.equipped===true&&n(i.quantity??1)>0&&mods.eligible(entry,{...i,...i.nexInfo,category:i.category}));
+ return items().filter(i=>n(i.quantity??1)>0&&mods.eligible(entry,{...i,...i.nexInfo,category:i.category}));
 }
+function markerEquipment(m=markerNow()){return markerInventoryItems(m).filter(i=>i.equipped===true);}
 function markerContext(){
  const m=markerNow(),entry=markerEntry(m);if(!m||!entry)return null;
  const candidates=markerEquipment(m),d=bank().d20xMarkerControl||{},item=candidates.find(i=>String(i.id)===String(d.item||bank().d20xMarkerEnergyWeapon||''))||candidates[0];
@@ -2009,10 +2010,10 @@ const markerInput=(label,key,value,min=1,max=99)=>'<label class="d20x-ar-field">
 const markerRoll=(expr,label)=>{const m=String(expr).match(/^(\d+)d(\d+)$/);if(!m)return 0;const values=Array.from({length:Number(m[1])},()=>rollDie(Number(m[2]))),total=values.reduce((a,b)=>a+b,0);result(label,expr,values.join(' + '),total,{values,faces:values.map(()=>Number(m[2]))});return total;};
 function markerDetails(marker){
  const entry=markerEntry(marker),c=markerContext(),d=bank().d20xMarkerControl||{},r=state.nexAutoRoundUses||{},scene=state.nexAutoSceneUses||{};
- let body=row(txt(marker.name,[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true));
+ let body=row(txt('Marcador Paranormal',[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true));
  if(!entry)return body+note(marker.description||'Efeito personalizado: resolução pelo mestre.');
  const candidates=markerEquipment(marker);body+='<div class="d20x-ar-panel" data-d20x-marker-controls>';
- if(!c)return body+note('Equipe um '+(entry.on.includes('accessory')?'acessório':entry.on.includes('armorLight')?'proteção':'armamento')+' compatível no inventário.')+note(entry.description)+'</div>';
+ if(!c){const label=entry.on.includes('accessory')?'acessório':entry.on.includes('armorLight')?'proteção':'arma',compatible=markerInventoryItems(marker);return body+note(compatible.length?'Equipe '+(label==='acessório'?'um ':'uma ')+label+' compatível para liberar o marcador.':'Nenhum equipamento compatível. Adicione e equipe '+(label==='acessório'?'um ':'uma ')+label+'.')+btn('markerOpenInventory','Abrir inventário',false,true)+note(entry.description)+'</div>';}
  const id=c.id,cost=payCost(2),enough=k=>available()>=k;
  body+=markerOption(entry.on.includes('accessory')?'Acessório':entry.on.includes('armorLight')?'Proteção':'Arma','equipment',candidates.map(i=>[String(i.id),i.name]),String(c.item.id));
  const simple=(title,sub)=>row(txt(title,sub),'');
@@ -2051,6 +2052,11 @@ function markerRunSkill(name,bonus=0){
 }
 function markerEnergyAction(b){
  if(!markerNow()||window.NEX_SHARED_PREVIEW_RENDERING)return;
+ if(b.dataset.arAction==='markerOpenInventory'){
+  document.querySelector('#sheetScreen [data-tab="inventory"]')?.click();
+  const first=markerInventoryItems()[0];if(first)queueMicrotask(()=>{const item=Array.from(document.querySelectorAll('#inventoryList [data-item-id]')).find(x=>String(x.dataset.itemId)===String(first.id));if(item){const details=item.closest('details');if(details)details.open=true;item.scrollIntoView?.({block:'nearest'});}});
+  return;
+ }
  const c=markerContext();if(!c)return;
  const d=markerData(),r=markerRound(),scene=markerScene(),id=c.id,a=b.dataset.arAction,cost=payCost(2),pay=k=>!d20xConditionActionBlocked()&&spend(k);
  if(a==='cancelMarkerEnergy'){markerClearPending();}
@@ -2234,15 +2240,18 @@ function syncMarker({reveal=false}={}){
  else if(host.nextElementSibling!==root)root.before(host);
  let card=host.querySelector('[data-d20x-received-marker]');
  let signature;
- try{signature=JSON.stringify([marker,bank().d20xMarkerControl,bank().d20xMarkerEnergyWeapon,available(),resource(),markerEquipment().map(i=>[i.id,i.name]),state.nexAutoRoundUses,state.nexAutoSceneUses,state.nexLastSkillRoll]);}
+ try{signature=JSON.stringify([marker,bank().d20xMarkerControl,bank().d20xMarkerEnergyWeapon,available(),resource(),markerInventoryItems().map(i=>[i.id,i.name,i.equipped]),state.nexAutoRoundUses,state.nexAutoSceneUses,state.nexLastSkillRoll]);}
  catch(error){console.warn('Marcador: atualização de estado',error);signature=JSON.stringify(marker);}
  if(card?.dataset.markerSignature!==signature){
-  const section=document.createElement('section');section.className='d20x-ar-panel d20x-mal-section';section.dataset.d20xReceivedMarker='1';
-  try{section.innerHTML='<strong class="d20x-mal-title">Marcador Paranormal</strong>'+markerDetails(marker);section.dataset.markerSignature=signature;}
-  catch(error){console.warn('Marcador: controles indisponíveis',error);section.innerHTML='<strong class="d20x-mal-title">Marcador Paranormal</strong>'+row(txt(marker.name||'Maldição',marker.element||''),btn('clearMarker','Remover',false,true))+note('Marcador registrado. Os controles serão carregados ao atualizar a ficha.');}
-  host.replaceChildren(section);card=section;
+  const heading=document.createElement('div');heading.className='d20x-marker-group-title';heading.textContent='Compreensão de Maldições';
+  const section=document.createElement('details');section.className='d20x-marker-ability';section.dataset.d20xReceivedMarker='1';section.open=card?.open??true;
+  const summary=document.createElement('summary');summary.textContent=marker.name||'Marcador Paranormal';
+  const content=document.createElement('div');content.className='d20x-ar-panel d20x-marker-body';
+  try{content.innerHTML=markerDetails(marker);section.dataset.markerSignature=signature;}
+  catch(error){console.warn('Marcador: controles indisponíveis',error);content.innerHTML=row(txt('Marcador Paranormal',marker.element||''),btn('clearMarker','Remover',false,true))+note('Marcador registrado. Os controles serão carregados ao atualizar a ficha.');}
+  section.append(summary,content);host.replaceChildren(heading,section);card=section;
  }
- if(reveal)queueMicrotask(()=>document.getElementById('d20xMarkerAbilities')?.scrollIntoView?.({block:'nearest',behavior:'smooth'}));
+ if(reveal){if(card)card.open=true;queueMicrotask(()=>document.getElementById('d20xMarkerAbilities')?.scrollIntoView?.({block:'nearest',behavior:'smooth'}));}
 }
 function sync(){
  const root=document.getElementById('n16AbilityList');if(!root)return;syncMarker();
@@ -2305,7 +2314,7 @@ function setup(){
  '@media(max-width:420px){#n16AbilityList .d20x-ar-row{flex-wrap:wrap}#n16AbilityList .d20x-ar-row>.d20x-ar-field{min-width:110px}}';
  style.textContent+="\n#n16AbilityList .d20x-mal-section{display:grid;gap:8px;padding:10px;border:1px solid #393438;background:#181619;border-radius:5px}\n#n16AbilityList .d20x-mal-title{font-size:12px;color:#e0a2aa}\n#n16AbilityList .d20x-mal-risk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#n16AbilityList .d20x-mal-risk>div{display:grid;gap:4px;padding:8px;border:1px solid #3c363a;border-radius:4px;background:#151416}\n#n16AbilityList .d20x-mal-risk small{font-size:11px;color:#bcb4b9}\n#n16AbilityList .d20x-mal-risk strong{font-size:12px}\n#n16AbilityList .d20x-mal-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#n16AbilityList .d20x-mal-buttons>.btn{width:100%;min-width:0}\n#n16AbilityList .d20x-mal-section .d20x-ar-row:has(>.d20x-ar-field){align-items:flex-end}\n#n16AbilityList .d20x-mal-result{border:1px solid #51424a;background:#1b191c;border-radius:4px;padding:8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}\n#n16AbilityList .d20x-mal-result.success{color:#a9d6b1;border-color:#3f5b44}\n#n16AbilityList .d20x-mal-result.failure{color:#ef9ba7;border-color:#70414b}\n";
  style.textContent+="\n#n16AbilityList .d20x-mal-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 5px}\n#n16AbilityList .d20x-mal-check{display:flex!important;align-items:center;gap:6px;color:#ddd;font-size:12px;cursor:pointer}\n#n16AbilityList .d20x-mal-check input{width:14px!important;height:14px!important;min-height:0!important;flex:0 0 14px;margin:0;accent-color:#a92837}\n#n16AbilityList .d20x-mal-loss{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#bcb4b9;padding:5px 0;font-size:11px}\n#n16AbilityList .d20x-mal-loss b{color:#e8e4e6;font-weight:600}\n#n16AbilityList .d20x-mal-section{padding:8px 9px;gap:7px}\n";
- style.textContent=style.textContent.replace(/#n16AbilityList/g,':is(#n16AbilityList,#d20xMarkerAbilities)')+'\n#d20xMarkerAbilities{display:block;margin:0 0 9px}#d20xMarkerAbilities>[data-d20x-received-marker]{border:1px solid #45373d;border-radius:5px;background:#191719;padding:10px}';
+ style.textContent=style.textContent.replace(/#n16AbilityList/g,':is(#n16AbilityList,#d20xMarkerAbilities)')+'\n#d20xMarkerAbilities{display:grid;gap:6px;margin:0 0 12px}#d20xMarkerAbilities .d20x-marker-group-title{color:#e3a4aa;font-size:12px;font-weight:700;padding:5px 0 3px;border-bottom:1px solid #44363c}#d20xMarkerAbilities>[data-d20x-received-marker]{border:1px solid #45373d;border-radius:5px;background:#191719;overflow:hidden}#d20xMarkerAbilities .d20x-marker-ability>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:11px 12px;background:#201e20;color:#eee;font-weight:700;font-size:13px}#d20xMarkerAbilities .d20x-marker-ability>summary::-webkit-details-marker{display:none}#d20xMarkerAbilities .d20x-marker-ability>summary::before{content:"";width:7px;height:7px;border-right:2px solid #c94d5c;border-bottom:2px solid #c94d5c;transform:rotate(45deg);margin:0 4px}#d20xMarkerAbilities .d20x-marker-ability[open]>summary::before{transform:rotate(225deg)}#d20xMarkerAbilities .d20x-marker-body{border-top:1px solid #383237;padding:10px;}';
  document.head.append(style);
  const root=document.getElementById('n16AbilityList');if(!root)return;
  document.addEventListener('change',e=>{const markerField=e.target.closest?.('#d20xMarkerAbilities [data-marker-option]');if(markerField)markerChange(markerField);});
