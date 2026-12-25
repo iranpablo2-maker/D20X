@@ -2021,7 +2021,7 @@ function html(name,d){
   if(source){const cs=[...none,...curses(source).map(c=>[c.id,c.name])],choice=malChoice(d,'curse',cs),curse=curses(source).find(c=>c.id===choice.value);
    memorize+=malChoiceField('Maldição','curse',cs,choice);
    if(curse)memorize+=memories.some(c=>c.id===curse.id)?note('Maldição já memorizada.'):row(note('1 ação de interlúdio'),btn('memorize',costAction('Memorizar',cost),available()<cost));}
-  let body=malSection('Memorizar maldição',memorize+note('Memorizadas: '+memories.length));
+  let body=malSection('Memorizar maldição',memorize+row(txt('Maldições memorizadas',String(memories.length)),btn('resetMemory','↻',!memories.length,true,'title="Reiniciar maldições memorizadas" aria-label="Reiniciar maldições memorizadas"')));
   if(memories.length){
    const opts=[...none,...memories.map(c=>[c.id,c.name])],choice=malChoice(d,'memory',opts),mem=memories.find(c=>c.id===choice.value);
    let reproduce=malChoiceField('Maldição memorizada','memory',opts,choice);
@@ -2037,13 +2037,14 @@ function html(name,d){
 }
 function action(e,b,p){
  const name=p.dataset.arPanel,d=draft(name),which=b.dataset.arAction,stage=stages[name];if(name==='Criar Selo'?!canCreateSeal():!stage||!has(...stage))return;
- if(!['resetSeals','openSeals','discardSeal','mission','clearMarker'].includes(which)&&d20xConditionActionBlocked())return toast('Ação indisponível pela condição ativa.');
+ if(!['resetSeals','openSeals','discardSeal','mission','clearMarker','resetMemory'].includes(which)&&d20xConditionActionBlocked())return toast('Ação indisponível pela condição ativa.');
  const cost=payCost(3);
  if(which==='resetSeals'){state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:0};}
  else if(which==='openSeals'){document.querySelector('.tabs [data-tab="inventory"],[data-tab="inventory"]')?.click();const search=document.getElementById('n16InventorySearch');if(search&&search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));}document.querySelector('#n16ItemFilters [data-n16-category="Item Amaldiçoado"]')?.click();syncInventory();const first=document.querySelector('#inventoryList [data-d20x-seal-panel]')?.closest('details');if(first){first.open=true;first.scrollIntoView({block:'nearest'});}return;}
  else if(which==='createSeal'){const r=arr(state.rituals).find(v=>String(v.id)===d.ritual);if(!r)return toast('Escolha um ritual conhecido.');const error=createStoredSeal(r);if(error)return toast(error);toast('Selo criado e guardado no inventário.');}
  else if(['identifyRitual','decode','identifyMacabra'].includes(which)){const mac=which==='identifyMacabra',paid=mac&&d.identBonus!=='0',complete=mac&&d.identComplete==='1';if(rollTest(b,name,mac?0:5,paid?10:0,complete?-1:0,paid?payCost(1):0)===null)return;}
  else if(which==='memorize'){const s=findItem(d.source),c=curses(s).find(x=>x.id===d.curse);if(!c||memory().some(x=>x.id===c.id)||!spend(cost))return;bank().d20xMaledictMemory=[...memory(),{...c}];toast('Maldição memorizada.');}
+ else if(which==='resetMemory'){if(name!=='Reproduzir Maldição'||!memory().length)return;bank().d20xMaledictMemory=[];delete d.memory;delete d.target;toast('Maldições memorizadas reiniciadas.');}
  else if(which==='mission'){delete mission().d20xReproduced;clearExpired();toast('Maldições reproduzidas encerradas.');}
  else if(which==='clearMarker'){delete bank().d20xMaledictMarker;}
  else if(which==='comprehend'||which==='reproduce'){
