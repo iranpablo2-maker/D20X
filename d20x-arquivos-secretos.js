@@ -1907,7 +1907,6 @@ const itemOptions=rows=>[...none,...rows.map(i=>[String(i.id),i.name+' · Cat. '
 const findItem=x=>items().find(i=>String(i.id)===String(x));
 function ritualOptions(){return [...none,...(typeof NEX12_RITUALS!=='undefined'?NEX12_RITUALS:[]).map(r=>[r[0],r[0]])];}
 function html(name,d){
- const supreme=has(C,99),sealDT=10+n(maxValues().peLimit)+n(state.attributes?.pre)+(supreme?5:0);
  if(name==='Método Intuitivo'||name==='Criar Selo'){
   const opts=arr(state.rituals).filter(r=>r?.name).map(r=>[String(r.id),r.name+' · '+ritualCost(r)+' PE']),r=arr(state.rituals).find(x=>String(x.id)===selected(d,'ritual',opts)),cost=r?payCost(ritualCost(r)):0;
   const candidate=r?sealRecord(r,{id:'preview'}):null,full=!!candidate&&!canStoreSeal(candidate);
@@ -1918,7 +1917,7 @@ function html(name,d){
  }
  if(name==='Caligrafia Eficiente'){const options=seals().map(s=>[String(s.id),s.name]),s=seals().find(x=>String(x.id)===selected(d,'seal',options));return row(txt('+5 Ocultismo','Identificar rituais'),btn('identifyRitual','Rolar'))+(s?row(field('Selo próprio','seal',options,d.seal),'<strong>DT '+(10+n(s.cost))+'</strong>'):row(txt('Usar selo próprio','DT 10 + custo do ritual'),'<strong>DT variável</strong>'))+note('Teste de uso apenas quando o ritual não for conhecido.');}
  if(name==='Decifrar à Distância')return row(txt('+5 Ocultismo','Compreender linguagens paranormais'),btn('decode','Rolar'))+note('Selo legível em alcance curto · não precisa empunhar nem ler em voz alta.');
- if(name==='Selo Supremo')return row(txt('DT de resistência','Selos próprios'),'<strong>'+sealDT+' (+5)</strong>')+row(txt('Teste de uso'),'<strong>Dispensado</strong>')+row(txt('Formas avançadas'),'<strong>Sem PE adicional</strong>')+row(field('Dado do dano','die',[[4,'d4'],[6,'d6'],[8,'d8'],[10,'d10'],[12,'d12'],[20,'d20']],selected(d,'die',[[4],[6],[8],[10],[12],[20]])),btn('sealDamage','Rolar +3 dados'))+note('Use os dados extras somente no dano do selo próprio.');
+ if(name==='Selo Supremo')return row(txt('DT de resistência','Selos próprios'),'<strong>+5</strong>')+row(txt('Teste de uso'),'<strong>Dispensado</strong>')+row(txt('Formas avançadas'),'<strong>Sem PE adicional</strong>')+row(txt('Dano do ritual'),'<strong>+3 dados do mesmo tipo</strong>')+note('Benefícios aplicados automaticamente na conjuração do selo próprio.');
  if(name==='Identificação Macabra')return row(txt('+1d10 Ocultismo','Identificar ritual ou item'),btn('identifyMacabra','Rolar · '+payCost(1)+' PE',available()<payCost(1)))+row(txt('Item amaldiçoado','Ação completa · penalidade de 1d20'),btn('identifyComplete','Rolar · '+payCost(1)+' PE',available()<payCost(1)));
  const sourceOpts=itemOptions(items().filter(i=>curses(i).length||/amaldiçoado|paranormal|selo/i.test(i.category+' '+i.name)));
  if(name==='Compreensão de Maldições'){
@@ -1953,7 +1952,6 @@ function action(e,b,p){
  if(which==='resetSeals'){state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:0};}
  else if(which==='openSeals'){document.querySelector('.tabs [data-tab="inventory"],[data-tab="inventory"]')?.click();const search=document.getElementById('n16InventorySearch');if(search&&search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));}document.querySelector('#n16ItemFilters [data-n16-category="Item Amaldiçoado"]')?.click();syncInventory();const first=document.querySelector('#inventoryList [data-d20x-seal-panel]')?.closest('details');if(first){first.open=true;first.scrollIntoView({block:'nearest'});}return;}
  else if(which==='createSeal'){const r=arr(state.rituals).find(v=>String(v.id)===d.ritual);if(!r)return toast('Escolha um ritual conhecido.');const error=createStoredSeal(r);if(error)return toast(error);toast('Selo criado e guardado no inventário.');}
- else if(which==='sealDamage'){const faces=Number(d.die);if(![4,6,8,10,12,20].includes(faces))return;const values=[rollDie(faces),rollDie(faces),rollDie(faces)];result(name,'3d'+faces,'Dano adicional do selo',values.reduce((a,b)=>a+b,0),{values,faces:values.map(()=>faces)});}
  else if(['identifyRitual','decode','identifyMacabra','identifyComplete'].includes(which)){const mac=which.startsWith('identify')&&which!=='identifyRitual';if(rollTest(b,name,mac?0:5,mac?10:0,which==='identifyComplete'?-1:0,mac?payCost(1):0)===null)return;}
  else if(which==='memorize'){const s=findItem(d.source),c=curses(s).find(x=>x.id===d.curse);if(!c||memory().some(x=>x.id===c.id)||!spend(cost))return;bank().d20xMaledictMemory=[...memory(),{...c}];toast('Maldição memorizada.');}
  else if(which==='mission'){delete mission().d20xReproduced;clearExpired();toast('Maldições reproduzidas encerradas.');}
