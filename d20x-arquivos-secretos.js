@@ -1968,6 +1968,12 @@ function markerInventoryItems(m=markerNow()){
  return items().filter(i=>n(i.quantity??1)>0&&mods.eligible(entry,{...i,...i.nexInfo,category:i.category}));
 }
 function markerEquipment(m=markerNow()){return markerInventoryItems(m).filter(i=>i.equipped===true);}
+function markerEquipItem(id){
+ const item=markerInventoryItems().find(i=>String(i.id)===String(id));if(!item)return false;
+ if(!item.equipped&&!window.NEX_ITEM_EDITOR?.equipItem?.(item.id,true))return false;
+ const d=markerData();if(String(d.item||'')!==String(item.id)){markerClearPending();delete d.hit;}d.item=String(item.id);markerRefresh();return true;
+}
+function markerLabel(entry){return entry.on.includes('accessory')?'Acessório':entry.on.some(x=>String(x).startsWith('armor'))?'Proteção':'Arma';}
 function markerContext(){
  const m=markerNow(),entry=markerEntry(m);if(!m||!entry)return null;
  const candidates=markerEquipment(m),d=bank().d20xMarkerControl||{},item=candidates.find(i=>String(i.id)===String(d.item||bank().d20xMarkerEnergyWeapon||''))||candidates[0];
@@ -2012,10 +2018,15 @@ function markerDetails(marker){
  const entry=markerEntry(marker),c=markerContext(),d=bank().d20xMarkerControl||{},r=state.nexAutoRoundUses||{},scene=state.nexAutoSceneUses||{};
  let body=row(txt('Marcador Paranormal',[marker.element,marker.sourceItem?'Origem: '+marker.sourceItem:''].filter(Boolean).join(' · ')),btn('clearMarker','Remover',false,true));
  if(!entry)return body+note(marker.description||'Efeito personalizado: resolução pelo mestre.');
- const candidates=markerEquipment(marker);body+='<div class="d20x-ar-panel" data-d20x-marker-controls>';
- if(!c){const label=entry.on.includes('accessory')?'acessório':entry.on.includes('armorLight')?'proteção':'arma',compatible=markerInventoryItems(marker);return body+note(compatible.length?'Equipe '+(label==='acessório'?'um ':'uma ')+label+' compatível para liberar o marcador.':'Nenhum equipamento compatível. Adicione e equipe '+(label==='acessório'?'um ':'uma ')+label+'.')+btn('markerOpenInventory','Abrir inventário',false,true)+note(entry.description)+'</div>';}
+ const candidates=markerInventoryItems(marker),label=markerLabel(entry),selected=c?.item||candidates[0];body+='<div class="d20x-ar-panel" data-d20x-marker-controls>';
+ const add=btn('markerOpenCatalog','Adicionar '+label.toLowerCase(),false,true);
+ if(!selected)return body+note('Escolha '+(label==='Acessório'?'um ':'uma ')+label.toLowerCase()+' para usar o marcador.')+add+note(entry.description)+'</div>';
+ body+=markerOption(label,'equipment',candidates.map(i=>[String(i.id),i.name+(i.equipped?'':' · não equipado')]),String(selected.id));
+ if(!c){
+  const energy=entry.id==='energetica',cost=payCost(2);
+  return body+note(energy?'+5 no ataque · Dano de Energia · Ignora RD':entry.description)+row(add,energy?markerActionBtn('prepareMarkerEnergy','Ativar',cost,available()<cost):btn('markerEquip','Equipar'))+'</div>';
+ }
  const id=c.id,cost=payCost(2),enough=k=>available()>=k;
- body+=markerOption(entry.on.includes('accessory')?'Acessório':entry.on.includes('armorLight')?'Proteção':'Arma','equipment',candidates.map(i=>[String(i.id),i.name]),String(c.item.id));
  const simple=(title,sub)=>row(txt(title,sub),'');
  switch(id){
   case 'energetica':body+=note('+5 no ataque · Dano de Energia · Ignora RD');break;
@@ -2039,6 +2050,8 @@ function markerDetails(marker){
  if(markerPreparedIds.includes(id)){
   body+=markerPending(c.item.id)?row(txt('Próximo ataque preparado'),btn('cancelMarkerEnergy','Cancelar',false,true)):markerActionBtn('prepareMarkerEnergy','Ativar',cost,!enough(cost)||(id==='antielemento'&&!(d.element||marker.targetElement)));
  }
+ if(label==='Arma')body+=row(add,'<button type="button" class="btn sm '+(markerPending(c.item.id)?'primary d20x-ar-primary':'')+'" data-nex-weapon-roll="'+esc(c.item.id)+'" '+(d20xConditionActionBlocked()?'disabled':'')+'>Rolar ataque</button>');
+ else body+=add;
  if(d.hit&&d.hit.kind===id){body+=row(txt('Último ataque','Confirme somente se acertou'+(id==='antielemento'?' o elemento vinculado.':'.')),btn('markerHit','Confirmar acerto'));}
  if(id==='erosiva'&&n(scene.d20xMarkerErosiveTurns)>0)body+=row(txt('Dano por rodada',scene.d20xMarkerErosiveTurns+'/2 restantes'),btn('markerErosiveTick','Rolar 2d4'));
  return body+'</div>';
@@ -2052,10 +2065,16 @@ function markerRunSkill(name,bonus=0){
 }
 function markerEnergyAction(b){
  if(!markerNow()||window.NEX_SHARED_PREVIEW_RENDERING)return;
- if(b.dataset.arAction==='markerOpenInventory'){
-  document.querySelector('#sheetScreen [data-tab="inventory"]')?.click();
-  const first=markerInventoryItems()[0];if(first)queueMicrotask(()=>{const item=Array.from(document.querySelectorAll('#inventoryList [data-item-id]')).find(x=>String(x.dataset.itemId)===String(first.id));if(item){const details=item.closest('details');if(details)details.open=true;item.scrollIntoView?.({block:'nearest'});}});
-  return;
+ const action=b.dataset.arAction,marker=markerNow(),entry=markerEntry(marker);
+ if(action==='markerOpenCatalog'){
+  if(!entry||!window.NEX_ITEM_CATALOG?.open)return toast('Catálogo indisponível.');
+  const label=markerLabel(entry),section=label==='Arma'?'Armas':label==='Proteção'?'Proteções':'Geral';
+  window.NEX_ITEM_CATALOG.open({section,accepts:item=>markerNow()?.markerId===marker.markerId&&window.NEX_ITEM_MODS?.eligible(entry,{...item,...item.nexInfo,category:item.category}),onAdded:item=>markerNow()?.markerId===marker.markerId&&markerEquipItem(item.id)});return;
+ }
+ if(action==='markerEquip'||(action==='prepareMarkerEnergy'&&!markerContext())){
+  if(action==='prepareMarkerEnergy'&&(available()<payCost(2)||d20xConditionActionBlocked()))return;
+  const selected=b.closest('[data-d20x-marker-controls]')?.querySelector('[data-marker-option="equipment"]')?.value;
+  if(!selected||!markerEquipItem(selected)||action==='markerEquip')return;
  }
  const c=markerContext();if(!c)return;
  const d=markerData(),r=markerRound(),scene=markerScene(),id=c.id,a=b.dataset.arAction,cost=payCost(2),pay=k=>!d20xConditionActionBlocked()&&spend(k);
@@ -2066,7 +2085,7 @@ function markerEnergyAction(b){
  else if(a==='markerExtra'&&id==='vibrante'){
   const weapon=Array.from(document.querySelectorAll('[data-nex-weapon-roll]')).find(x=>String(x.dataset.nexWeaponRoll)===String(c.item.id));
   if(!weapon||!r.d20xMarkerAttacked||r['b100:Ataque Extra']||available()<payCost(nexHasSheetPower('Ataque Extra')?1:2)||d20xConditionActionBlocked())return;
-  d.extraPending=true;document.querySelector('[data-tab="attacks"]')?.click();const current=Array.from(document.querySelectorAll('[data-nex-weapon-roll]')).find(x=>String(x.dataset.nexWeaponRoll)===String(c.item.id));(current||weapon).click();if(d.extraPending){delete d.extraPending;return toast('Ataque indisponível.');}
+  d.extraPending=true;weapon.click();if(d.extraPending){delete d.extraPending;return toast('Ataque indisponível.');}
  }else if(a==='markerRitualResist'&&id==='abascanta'){if(!markerRunSkill(d.skill||'Vontade',5))return toast('Teste indisponível.');}
  else if(a==='markerReflect'&&id==='abascanta'){if(scene.d20xMarkerReflected||!pay(payCost(n(d.reflectCost??1))))return;scene.d20xMarkerReflected=true;result('Abascanta','Refletir ritual','Ritual refletido ao conjurador; mesmos efeitos e DT.',n(d.reflectCost??1));}
  else if(a==='markerReroll'&&id==='profetica'){
@@ -2089,9 +2108,10 @@ function markerEnergyAction(b){
 }
 function markerChange(el){
  if(window.NEX_SHARED_PREVIEW_RENDERING)return;
- const c=markerContext();if(!c)return;const d=markerData(),key=el.dataset.markerOption,v=el.value;
- if(key==='equipment'){if(!markerEquipment().some(i=>String(i.id)===v))return;d.item=v;markerClearPending();delete d.hit;}
- else if(key==='element'){if(!['','Conhecimento','Energia','Morte','Sangue'].includes(v))return;d.element=v;markerClearPending();}
+ const key=el.dataset.markerOption,v=el.value;
+ if(key==='equipment'){if(!markerEquipItem(v)){const current=markerContext()?.item||markerInventoryItems()[0];if(current)el.value=String(current.id);}return;}
+ const c=markerContext();if(!c)return;const d=markerData();
+ if(key==='element'){if(!['','Conhecimento','Energia','Morte','Sangue'].includes(v))return;d.element=v;markerClearPending();}
  else if(key==='skill'){if(!markerResistSkills.includes(v))return;d.skill=v;}
  else if(key==='reflectCost'){d.reflectCost=Math.max(0,Math.min(99,Math.trunc(Number(v)||0)));const button=el.closest('[data-d20x-marker-controls]')?.querySelector('[data-ar-action="markerReflect"]');if(button){const cost=payCost(d.reflectCost);button.textContent=costAction('Refletir ritual',cost);button.disabled=!!state.nexAutoSceneUses?.d20xMarkerReflected||available()<cost;}save();return;}
  else if(key==='ritual')d.ritual=v;
