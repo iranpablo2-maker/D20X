@@ -696,7 +696,7 @@ function weaponCriticalSettings(d){
  return {threshold,multiplier};
 }
 function weaponData(item){
- const d=detail(item);
+ const d=detail(item),marker=window.D20X_MARKER?.weapon?.(item.id)||null;
  const distance=/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(d.kind||''));
  const effects=typeof window.NEX_B100_WEAPON==='function'?window.NEX_B100_WEAPON(item,d):{};
  if(item.id===brassId)d.name='Soco (Soco Inglês)';
@@ -721,7 +721,7 @@ function weaponData(item){
  const extraDice=(Number(d.extraDamageDice)||0)+(Number(effects.extraDice)||0);
  // Bônus de dado: ajusta somente a fórmula de jogo, sem alterar o valor-base salvo.
  if(extraDice>0)damageExpression=damageExpression.replace(/^(\d*)d(\d+)/i,(full,count,faces)=>(Number(count||1)+extraDice)+'d'+faces);
- return {d,skillName,attribute,bonus:bonus+(Number(hb.pericia)||0)+(Number(hb.ataque)||0),dieCount,value:pool,threshold,multiplier,ammo,ammoInfo,extraDamage,damageExpression,effects,hb};
+ return {d,marker,skillName,attribute,bonus:bonus+(Number(hb.pericia)||0)+(Number(hb.ataque)||0),dieCount,value:pool,threshold,multiplier,ammo,ammoInfo,extraDamage,damageExpression,effects,hb};
 }
 const weaponDieSvg='<img class="nex-combat-d20-image" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAAA/BAMAAAC2pk0YAAAAGFBMVEX///////////////8AAAD////////////kTvUTAAAACHRSTlNgr80uAAaR9j1hXVIAAAWXSURBVHjaZZX7b1THHcXPd+7dl73eO7MYDMbx+oF5OFDWNpTi0HpNHEV5gYEoUaIWDGpSIbUhv0T5Ixo1qaCVKFKw2rQSTSiOEiVKYmdtTAJJwDHmESky3l0bFjDrvXPXa3z3Of1hF6dNzi8jnY/mpdGcQz14IGGezTItZMgHRp4tMTJT2ZpXKGwtOViCpPzBmt7FikMmLUGtqcwMfWhjnJKF2hXMY5e8YhmSkbiQmmz1O7WJFm1WlGixvKxhNlo+S4Cq6yv7vzV5ydUBANxqPtHy8NobAC2PND6mIlwuQSEHHS1d7453QFFuPM7/qIe4LB9ImEMqEBk7vPquZ6AmN/77sMuMreI2iloTaDG14LlXeOyUN7B6i4OtrMd5w+sioMhAyt/qmn9GN6hNP/kPeqjhDdnzfLbdEIDWbOhDrRt4PDG7d24mozsWPFsGAvIX+Y/84r7WnriwaCnvWX8gay+/INtTqdjCVnbr8h2L+7RVDWNV25ePWdvcwsN5cw25VO2H6a1Vd5/13SYnKmTjTksSl7whivGg5CYMXzheG88SXj+xa8EkriQVmiT8EQUBkyqF05jVXLG6bEa4pA3+cRNo4dOg7Sl8EkzNf391SPvtyHqxaNsAeRYq7cwCW5lxzT8173Gxid+wnBDKO0gCsHQDqjpvKWvENaAssRpM59Jc9zo3wUUMAE1z78Srd3slkjqIPxepupJK7mLKH1EAUSBVe6yLDItqB5iz33BEQgfODeQNDgAGzxztgrK4tx/0cqxKq59+78jM3NleCYCffhTeFaaCpioYKgcyb2ENmcPdBICoe0TcHrlUh3clGNJ9ehd6/yzquUkgJX0BGMmoi6oBhsL7JLLZbktXQnGDDD0hi79+7W0YAAMrSqm/w0VbvumilZ+oo8e513lqswTAoPZBqaAKq/P43bCrzxVW3IWbgiSgg/p3mxbyB77p+5P/yFFf6vC1QHJyDypNgEHtUFzx1JvO3G5J3Ox0qjcsy1TOXkDryM2F19vuj3cii05X2/pC1b3ASJsbVdlMFYNsPQiiV7gyE/wtnJSArxGSihJgWPhi2AKlFYnvsr2lX9AtSQ6HAYYdU0lwssDzfUclaAVACc5zVh3Acu//YR7qWynVl6f2GPIAATJtwEnbOLS2meu/qkikGjLppzcKfvyRD9ttm59brTuHJ6LszORWKH9EwQkAna6+N5VS06az9gj1avsfYvqZbX4bWDRN6TnxdbeNTGBky2z1V0Ed6eLnL1XyB8nQAw4g16jEKIcOuuZ4bz70Q4SYADCJhqrl0JF74Wqzwo/UfDpYvA8G/S+M4yc6ZBKHDhGa/GxZ8EfsklXfIqDDHN0fvSHK+5XHQnVHczFWoXUUblbAWGVL284sDrZC2rbtNkhMjzc5tM0Xt+t13v8sAyAcu33TACgd/vksW3Y1wP45RS4xQmEOqI+OKw7AOB+qiQz6bvVrmggUwHY8MgO4Oz11SbdN6d6ZePrQZEFq2ny8+ux2cWwqaLv/Hd2SkuBDo1M7+TdTT13SQl1fpdouVvO9MXg2PKFioMyTXV+G/v74F9FtWkdcyhClRs+1uyl/uuMOhP5O8/iivWlTpY9Z1SFfIXzl1c3DpBzzBFLXum/2XN+VTQupNWWyGx3BluOdP5v15Ow1OXfSarDncg9fpsUig6Lk5ZOOIMkI0j3HlIo2KP9mOSYUwAAlljmRMLW8VFPdVkIzEuPOojBKrwsIOYKKnsIHe6Bwel/iulQhQwJ5HQBM/stmnAnWSUW5NebatYVYqVxKGS/Fjexcw7owN87z0b8VYqUUL2c8LBH15T95bRyH/9qXjQnz/3sl41/jiA+2Of71YiHtKbNieSaUpaLZg6OFF51jQv2krpTw3S/uTTrf/oGVrvKgBQdB+v+24H8BUGR/q4ddXOIAAAAASUVORK5CYII=" alt="Dado d20" draggable="false">';
 const collapsedWeapons=new Set();
@@ -762,7 +762,8 @@ renderAttacks=function(){
     (pendingPreview&&(pendingPreview.attack||pendingPreview.damage)?'<div><span class="nex-combat-stat-label">'+(pendingPreview.scale===2?'Potência Máxima':'Ataque Especial')+':</span> <b>+'+safe(pendingPreview.attack)+' ataque / +'+safe(pendingPreview.damage)+' dano</b></div>':'')+
     (d.modifiers?.length?'<div><span class="nex-combat-stat-label">Melhorias:</span> '+safe(d.modifiers.map(id=>window.NEX_ITEM_MODS?.improvements.find(x=>x.id===id)?.name||id).join(', '))+'</div>':'')+
     (d.curses?.length?'<div><span class="nex-combat-stat-label">Maldições:</span> '+safe(d.curses.map(c=>c.name+' ('+c.element+')').join(', '))+'</div>':'')+
-    (window.D20X_MARKER_ENERGY?.pending?.()===String(item.id)?'<div class="nex-energy-option"><strong>Energética · próximo ataque preparado</strong></div>':d.curses?.some(c=>c.id==='energetica')?'<label class="nex-energy-option"><input type="checkbox" data-nex-energy-active> Ativar Energética no próximo ataque (2 PE, +5 ataque, dano Energia)</label>':'')+
+    (w.marker?'<div class="nex-energy-option"><strong>Marcador · '+safe(w.marker.name)+'</strong>'+(w.marker.extraDamage||w.marker.criticalExtra?' · +'+safe(w.marker.extraDamage||w.marker.criticalExtra):'')+(w.marker.pending?' · próximo ataque preparado':'')+'</div>':'')+
+    (window.D20X_MARKER_ENERGY?.pending?.()===String(item.id)?'':d.curses?.some(c=>c.id==='energetica')?'<label class="nex-energy-option"><input type="checkbox" data-nex-energy-active> Ativar Energética no próximo ataque (2 PE, +5 ataque, dano Energia)</label>':'')+
     (d.damageBonus?'<div><span class="nex-combat-stat-label">Bônus de dano:</span> +'+safe(d.damageBonus)+'</div>':'')+
     (d.specialNotes?.length?'<div><span class="nex-combat-stat-label">Efeitos:</span> '+safe(d.specialNotes.join(' · '))+'</div>':'')+
     (String(d.secondary||'').trim()&&!/^(?:—|-)$/i.test(String(d.secondary).trim())?'<div class="nex-secondary-damage-line"><span class="nex-combat-stat-label">Dano secundário:</span> <b>'+safe(d.secondary)+' ('+safe(d.secondaryType||'Normal')+')</b> <button type="button" class="nex-secondary-roll-button" data-nex-secondary-roll="'+id+'" aria-label="Rolar dano secundário de '+safe(d.name||item.name)+'">Rolar dano secundário</button></div>':'')+
@@ -895,6 +896,8 @@ document.addEventListener('click',e=>{
  const energyRequested=!!button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]')?.checked;
  const markerApi=window.D20X_MARKER_ENERGY,markerEnergy=markerApi?.pending?.()===String(item.id);
  const hasEnergy=markerEnergy||w.d.curses?.some(x=>x.id==='energetica')&&energyRequested;
+ const markerOptional=!!w.marker?.pending&&['antielemento','consumidora','erosiva'].includes(w.marker.id),markerCost=markerOptional?Number(w.marker.cost)||0:0,markerCore=window.D20X_MARKER;
+ if(markerOptional&&(!markerCore||markerCore.available()<markerCost)){toast('Recurso insuficiente para a maldição do marcador.');return;}
  const energyCost=markerEnergy?markerApi.cost():2,energyResource=state.d20xNoSanity===true&&state.autoRules!==false?'PD':'PE';
  if(hasEnergy&&(markerEnergy?markerApi.available()<energyCost:Number(state.peCurrent||0)<energyCost)){toast('Energética exige '+energyCost+' '+energyResource+' disponíveis.');return;}
  function consumeEnergy(){if(!hasEnergy)return;if(markerEnergy){markerApi.spend(energyCost);markerApi.consume();}else state.peCurrent=Math.max(0,Number(state.peCurrent||0)-energyCost);const box=button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]');if(box)box.checked=false;}
@@ -939,6 +942,7 @@ document.addEventListener('click',e=>{
  const laminaPrepared=preparedLaminaRoll(w.effects.laminaBuff);
  const laminaExtra=laminaPrepared||(w.effects.laminaBuff?weaponDice(w.effects.laminaBuff.dice,1):null);
  const curseExtra=String(w.d.criticalExtraDamage||'').trim()?weaponDice(w.d.criticalExtraDamage,critical?w.multiplier:1):null;
+ const markerDice=w.marker?.extraDamage||w.marker?.criticalExtra,markerDamage=markerDice?weaponDice(markerDice,w.marker.criticalExtra&&critical?w.multiplier:1):null;
  if(w.extraDamage&&!extra){toast('Dano extra do item inválido. Confira a melhoria da munição.');return;}
  if(w.d.criticalExtraDamage&&!curseExtra){toast('Dano de maldição inválido. Confira a configuração do item.');return;}
  if(hasSecondary&&!secondary){toast('Dano secundário inválido. Use, por exemplo, 1d6 ou 2d4+2.');return;}
@@ -952,7 +956,7 @@ document.addEventListener('click',e=>{
  const sneak=w.effects.sneakDice?weaponDice(w.effects.sneakDice+'d6',1):null;
   const sneakAbilityName=sneak&&state.nexAutoSceneUses?.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?'Ataque Furtivo · Assassinar':'Ataque Furtivo';
  if(sneak){damage.total+=sneak.total;damage.detail+=' + '+sneak.detail;}
- const totalDamage=damage.total+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(packRoll?packRoll.total:0)+(laminaExtra?laminaExtra.total:0)+originBonus+itemBonus;
+ const totalDamage=damage.total+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(markerDamage?markerDamage.total:0)+(packRoll?packRoll.total:0)+(laminaExtra?laminaExtra.total:0)+originBonus+itemBonus;
  if(typeof window.NEX_TRAIL_LAST_MELEE==='function')window.NEX_TRAIL_LAST_MELEE(w.effects.melee,totalDamage);
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
@@ -977,7 +981,10 @@ document.addEventListener('click',e=>{
   state.nexAutoRoundUses=r;
  }
  if(laminaPrepared||packRoll||pendingMatches||pendingSkillMatches||w.effects.aimed||w.effects.favoriteChoice||w.effects.sneak||w.effects.intuitive){save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(packRoll&&typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();});}
- if(hasEnergy){consumeEnergy();save();if(typeof renderStats==='function')renderStats();if(markerEnergy)queueMicrotask(()=>renderAttacks());}
+ if(hasEnergy){consumeEnergy();}
+ if(markerOptional)markerCore.spend(markerCost);
+ if(w.marker){markerCore?.attack?.(item.id,{prepared:markerOptional||markerEnergy,natural,critical,attack});}
+ if(hasEnergy||w.marker){save();if(typeof renderStats==='function')renderStats();queueMicrotask(()=>renderAttacks());}
  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(w.d.name||item.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
  '<div class="nex-weapon-roll-stats'+(secondary?' has-secondary':'')+'"><span class="nex-weapon-roll-hex"></span>'+
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value" style="'+(rollColor?'color:'+rollColor:'')+'">'+safe(attack)+'</div><div class="nex-weapon-roll-label">ATAQUE</div></div>'+
@@ -1000,11 +1007,13 @@ document.addEventListener('click',e=>{
  (extra?'<div>Dano adicional ('+safe(extra.expression)+'): '+safe(extra.detail)+' = '+safe(extra.total)+'</div>':'')+
  (laminaExtra?'<div>Amaldiçoar Arma · '+safe(w.effects.laminaBuff.element)+': '+safe(laminaExtra.expression)+' · '+safe(laminaExtra.detail)+' = '+safe(laminaExtra.total)+'</div>':'')+
  (curseExtra?'<div>Dano de maldição ('+safe(curseExtra.expression)+'): '+safe(curseExtra.detail)+' = '+safe(curseExtra.total)+(critical?' · crítico':'')+'</div>':'')+
+ (markerDamage?'<div>Marcador · '+safe(w.marker.name)+' ('+(w.marker.id==='lancinante'?'Sangue':'Morte')+'): '+safe(markerDamage.detail)+' = '+safe(markerDamage.total)+'</div>':'')+
+ (w.marker&&['antielemento','consumidora','sanguinaria','erosiva'].includes(w.marker.id)&&natural!==1&&(w.marker.id==='consumidora'||w.marker.id==='sanguinaria'||markerOptional)?'<div>Marcador · '+safe(w.marker.name)+': confirme o acerto na aba Habilidades.</div>':'')+
  (secondary?'<div>Dano secundário '+safe(hasEnergy?'Energia':w.d.secondaryType||'Normal')+' ('+safe(secondary.expression)+'): '+safe(secondaryDetail)+' = '+safe(secondary.total)+'</div>':'')+
- (secondary||extra||curseExtra||packRoll||laminaExtra?'<div>Total: '+safe(totalDamage)+'</div>':'')+'</div>';
+ (secondary||extra||curseExtra||markerDamage||packRoll||laminaExtra?'<div>Total: '+safe(totalDamage)+'</div>':'')+'</div>';
  weaponRollPanel.hidden=false;
  weaponRollPanel.style.removeProperty('border-color');
- weaponVisual('Ataque',{values:rolls,chosen:natural,faces:20});weaponVisual('Bônus',bonusDie);weaponVisual('Dano principal',damage);weaponVisual('Dano secundário',secondary);weaponVisual('Dano adicional',extra);weaponVisual('Maldição',curseExtra);if(laminaExtra)weaponVisual('Amaldiçoar Arma · '+w.effects.laminaBuff.element,laminaExtra);weaponVisual(sneakAbilityName,sneak);weaponVisual('Chuva de Balas',packRoll);
+ weaponVisual('Ataque',{values:rolls,chosen:natural,faces:20});weaponVisual('Bônus',bonusDie);weaponVisual('Dano principal',damage);weaponVisual('Dano secundário',secondary);weaponVisual('Dano adicional',extra);weaponVisual('Maldição',curseExtra);if(markerDamage)weaponVisual('Marcador · '+w.marker.name,markerDamage);if(laminaExtra)weaponVisual('Amaldiçoar Arma · '+w.effects.laminaBuff.element,laminaExtra);weaponVisual(sneakAbilityName,sneak);weaponVisual('Chuva de Balas',packRoll);
  positionWeaponRoll(button);
  if(typeof logResult==='function'){
   logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(namedSkillText.length?' · '+namedSkillText.join(' · '):'')+(pendingSkillMatches?' · '+pending.name+': '+preparedSkill+(pending.extraDice?' · +'+pending.extraDice+'d20':''):'')+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:'')+(w.effects.aimed?' · Disparo Letal: +2 margem de ameaça':''),attack);
@@ -1012,7 +1021,8 @@ document.addEventListener('click',e=>{
   if(secondary)logResult(w.d.name+' — dano secundário ('+(w.d.secondaryType||'Normal')+')',secondary.expression,secondaryDetail,secondary.total);
   if(sneak)logResult(sneakAbilityName,sneak.expression,sneak.detail,sneak.total);
    if(packRoll)logResult('Chuva de Balas',packRoll.expression,packRoll.detail,packRoll.total);
-  if(secondary||extra||curseExtra||packRoll||laminaExtra)logResult(w.d.name+' — dano total',[damage.expression,secondary?.expression,extra?.expression,curseExtra?.expression,packRoll?.expression,laminaExtra?.expression].filter(Boolean).join(' + '),[damageDetail,secondaryDetail,extra?.detail,curseExtra?.detail,packRoll?.detail,laminaExtra?.detail].filter(Boolean).join(' + '),totalDamage);
+  if(markerDamage)logResult(w.d.name+' — '+w.marker.name,markerDamage.expression,markerDamage.detail,markerDamage.total);
+  if(secondary||extra||curseExtra||markerDamage||packRoll||laminaExtra)logResult(w.d.name+' — dano total',[damage.expression,secondary?.expression,extra?.expression,curseExtra?.expression,markerDamage?.expression,packRoll?.expression,laminaExtra?.expression].filter(Boolean).join(' + '),[damageDetail,secondaryDetail,extra?.detail,curseExtra?.detail,markerDamage?.detail,packRoll?.detail,laminaExtra?.detail].filter(Boolean).join(' + '),totalDamage);
   if(extra)logResult(w.d.name+' — dano adicional',extra.expression,extra.detail,extra.total);
   if(laminaExtra)logResult(w.d.name+' — Amaldiçoar Arma ('+w.effects.laminaBuff.element+')',laminaExtra.expression,laminaExtra.detail,laminaExtra.total);
   if(curseExtra)logResult(w.d.name+' — dano de maldição',curseExtra.expression,curseExtra.detail,curseExtra.total);
