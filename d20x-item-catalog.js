@@ -216,7 +216,7 @@ modal.innerHTML='<section class="nex-item-dialog" role="dialog" aria-modal="true
 '</section>';
 document.body.appendChild(modal);
 const search=by('nexItemModalSearch'),results=by('nexItemModalResults');
-let selectedSource='Itens',selected='Armas',selectedCursed='Todos',lastFocus=null,renderedItems=[];
+let selectedSource='Itens',selected='Armas',selectedCursed='Todos',lastFocus=null,renderedItems=[],markerAdded=null,markerAccepts=null;
 const accessorySkillItem=i=>i.section==='Geral'&&/^(utensilio|vestimenta)$/.test(norm(i.name));
 const accessorySkills=()=>SKILL_DATA.map(([name])=>name).filter(name=>!['Luta','Pontaria'].includes(name));
 function render(){
@@ -247,8 +247,8 @@ function render(){
    '<div class="nex-item-detail" hidden><div class="nex-item-detail-source">Fonte: '+escape(itemPublication(item))+'</div><div>'+escape(selectedSource==='Itens'?(window.NEX_BASIC_ITEM_SUMMARY?.(item)||window.NEX_COMPACT_ABILITY_TEXT?.(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')?.summary||(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.')):(item.description||window.NEX_ITEM_DESCRIBE?.(item)||'Descrição personalizada não cadastrada.'))+'</div>'+(selectedSource==='Itens'?'<details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details>':'')+(window.NEX_LOCAL_RULE_NOTE?.('item:'+String(item.source||'')+'|'+item.name,escape)||'')+'</div></article>';
  }).join(''):'<div class="nex-item-empty">'+(selectedSource==='Itens Homebrew'?'Nenhum item homebrew nesta categoria. Cadastre um na biblioteca Homebrew.':'Nenhum item encontrado nesta categoria.')+'</div>';
 }
-function open(){lastFocus=document.activeElement;selectedSource='Itens';selected='Armas';selectedCursed='Todos';search.value='';render();modal.hidden=false;document.body.classList.add('nex-item-modal-open');search.focus();}
-function close(){modal.hidden=true;document.body.classList.remove('nex-item-modal-open');lastFocus?.focus?.();}
+function open(options={}){lastFocus=document.activeElement;markerAdded=typeof options?.onAdded==='function'?options.onAdded:null;markerAccepts=typeof options?.accepts==='function'?options.accepts:null;selectedSource='Itens';selected=Object.hasOwn(mapCategory,options?.section)?options.section:'Armas';selectedCursed='Todos';search.value='';render();modal.hidden=false;document.body.classList.add('nex-item-modal-open');search.focus();}
+function close(){markerAdded=null;markerAccepts=null;modal.hidden=true;document.body.classList.remove('nex-item-modal-open');lastFocus?.focus?.();}
 function add(index){
  const item=renderedItems[index];if(!item)return;
  const skillControl=results.querySelector('[data-item-index="'+index+'"] [data-accessory-skill]');
@@ -280,8 +280,11 @@ function add(index){
  const contained=window.D20XContainedRitual?.normalize(item.containedRitual);if(contained)nexInfo.containedRitual=contained;
  const gd=item.grenadeDefinition;if(gd){const support=gd.itemTag==='Suporte';Object.assign(nexInfo,{tag:gd.itemTag,baseTier:gd.itemTier||'0',tier:gd.itemTier||'0',damage:support?'':gd.cursedExplosiveDamage||'',secondary:support?'':gd.cursedExplosiveSecondary||'',secondaryDamage:support?'':gd.cursedExplosiveSecondary||'',secondaryType:gd.cursedExplosiveSecondaryType||'Normal',range:(support?gd.supportRange:gd.cursedExplosiveRange)||'',image:gd.image||'',effectBonuses:[]});}
  if(!window.NEX_CARRY?.canAddItem({name:item.name,category:mapCategory[item.section],quantity:1,spaces:item.spaces,nexInfo})){toast('Este item está bloqueado pelo limite de carga ou de categoria da patente.');render();return;}
- state.items.push({...(gd?{nexSheetExplosive:true,nexMeusBebesDefinition:{...gd,effectBonuses:[]}}:{}),id:'nexitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),name:norm(item.name)==='soqueira'?'Soco Inglês (Soqueira)':item.name,quantity:1,category:mapCategory[item.section],spaces:item.spaces,description:nexInfo.description,nexInfo,detail:[item.description,...item.stats.map(m=>m.join(': '))].filter(Boolean).join(' · ').slice(0,2000)});
+ const record={...(gd?{nexSheetExplosive:true,nexMeusBebesDefinition:{...gd,effectBonuses:[]}}:{}),id:'nexitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),name:norm(item.name)==='soqueira'?'Soco Inglês (Soqueira)':item.name,quantity:1,category:mapCategory[item.section],spaces:item.spaces,description:nexInfo.description,nexInfo,detail:[item.description,...item.stats.map(m=>m.join(': '))].filter(Boolean).join(' · ').slice(0,2000)};
+ if(markerAccepts&&!markerAccepts(record)){toast('Este equipamento não é compatível com o marcador.');return;}
+ state.items.push(record);
  renderInventory();save();render();toast(item.name+' adicionado ao inventário.');
+ if(markerAdded?.(record)===true)close();
 }
 modal.addEventListener('click',event=>{
  if(event.target===modal){close();return;}
