@@ -1854,11 +1854,11 @@ function consumeSeal(s){
  if(n(item.quantity??1)>1)item.quantity=n(item.quantity)-1;else state.items=items().filter(i=>i!==item);
  return true;
 }
-function activateStoredSeal(s){
+function activateStoredSeal(s,version='Normal'){
  if(!s)return false;
  if(d20xConditionActionBlocked()){toast('Ação indisponível pela condição ativa.');return false;}
  if(typeof window.NEX_RITUAL_TOOLS?.openSeal!=='function'){toast('Atualize a página para usar a conjuração por selo.');return false;}
- return window.NEX_RITUAL_TOOLS.openSeal(s.id);
+ return window.NEX_RITUAL_TOOLS.openSeal(s.id,version);
 }
 const payCost=x=>x?d20xConditionCost(x):0,available=()=>n(state.peCurrent)+n(state.temporaryResources?.pe);
 function spend(x){if(available()<x)return false;const temp=Math.min(x,n(state.temporaryResources?.pe));if(temp)state.temporaryResources.pe-=temp;state.peCurrent=n(state.peCurrent)-(x-temp);return true;}
@@ -1996,12 +1996,13 @@ function sync(){
 function syncInventory(){
  const list=document.getElementById('inventoryList');if(!list)return;
  for(const card of list.querySelectorAll('[data-item-id]')){
-  const s=seals().find(s=>s.id===String(card.dataset.itemId));if(!s)continue;const old=card.querySelector('[data-d20x-seal-panel]'),sig=JSON.stringify([sealOwnKnown(s),sealSupreme(s),sealUseDT(s),s.quantity]);if(old?.dataset.sealSignature===sig)continue;old?.remove();
+  const s=seals().find(s=>s.id===String(card.dataset.itemId));if(!s)continue;const old=card.querySelector('[data-d20x-seal-panel]'),versions=window.NEX_RITUAL_TOOLS?.sealVersions?.(s.id)||['Normal'],sig=JSON.stringify([sealOwnKnown(s),sealSupreme(s),sealUseDT(s),s.quantity,versions]);if(old?.dataset.sealSignature===sig)continue;old?.remove();
   const host=card.querySelector('.nex-ref-body,.nex-item-card-body,.nexv16-detail')||card;
   const panel=document.createElement('div');panel.className='d20x-seal-inventory';panel.dataset.d20xSealPanel=s.id;panel.dataset.sealSignature=sig;
   const known=sealOwnKnown(s),supreme=sealSupreme(s);
-  panel.innerHTML=row(txt(s.name,s.circle+'º círculo'+(s.element?' · '+s.element:'')),btn('inventoryUseSeal','Usar selo',false,false,'data-ar-id="'+esc(s.id)+'"'))+
-   note((supreme?'Sem teste de uso · resistência +5':known?'Ritual conhecido · sem teste adicional':'Ocultismo · DT '+sealUseDT(s))+' · conjuração pela janela de rituais.');
+  const action=btn('inventoryUseSeal','Usar selo',false,false,'data-ar-id="'+esc(s.id)+'"');
+  panel.innerHTML=versions.length>1?row(txt(s.name,s.circle+'º círculo'+(s.element?' · '+s.element:'')),'')+row('<label class="d20x-seal-version">Versão<select data-ar-seal-version aria-label="Versão do selo">'+versions.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>',action):row(txt(s.name,s.circle+'º círculo'+(s.element?' · '+s.element:'')),action);
+  panel.innerHTML+=note(supreme?'Selo Supremo · sem teste de uso · resistência +5':known?'Ritual conhecido · sem teste adicional':'Ocultismo · DT '+sealUseDT(s));
   const actions=host.querySelector('.nex-ref-actions,.nex-item-card-buttons,.actions');if(actions)actions.before(panel);else host.append(panel);
  }
 }
@@ -2023,6 +2024,10 @@ function setup(){
  '#inventoryList .d20x-seal-inventory .d20x-ar-row{display:flex;gap:8px;align-items:center;justify-content:space-between}'+
  '#inventoryList .d20x-seal-inventory .d20x-ar-copy{display:grid;gap:3px;min-width:0}'+
  '#inventoryList .d20x-seal-inventory small{color:#bcb4b9;font-size:11px}'+
+ '#inventoryList .d20x-seal-inventory .d20x-seal-version{display:grid;gap:4px;flex:1;min-width:0;font-size:11px;color:#bcb4b9}'+
+ '#inventoryList .d20x-seal-inventory .d20x-seal-version select{width:100%;min-width:0;height:32px;box-sizing:border-box;border:1px solid #42363c;background:#171619;color:#eee;border-radius:4px;padding:4px 8px}'+
+ '#inventoryList .d20x-seal-inventory .d20x-ar-row:has(.d20x-seal-version){align-items:flex-end}'+
+ '#inventoryList .d20x-seal-inventory .d20x-ar-row:has(.d20x-seal-version) button{height:32px}'+
  '#inventoryList .d20x-seal-inventory .d20x-ar-primary{background:#a92837!important;border-color:#a92837!important;color:#fff!important;flex-shrink:0;white-space:nowrap}'+
  '#n16AbilityList .d20x-ar-line{height:1px;background:#383036;margin:2px 0}'+
  '.d20x-ar-outcome{border-top:1px solid #524049;margin-top:8px;padding:8px 0;color:#e5a4af;font-weight:600;font-size:12px}'+
@@ -2032,7 +2037,7 @@ function setup(){
  root.addEventListener('change',e=>{const el=e.target.closest?.('[data-ar-field]'),p=el?.closest('[data-ar-panel]');if(!p)return;draft(p.dataset.arPanel)[el.dataset.arField]=el.value;paint(p);if(isCreationPanel(p.dataset.arPanel))sync();});
  // The native skill-roll capture handler handles the synthetic click; don't execute the ability again.
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ar-action]');if(!b||b.hasAttribute('data-nex-skill-roll')||b.disabled)return;
-  if(b.dataset.arAction==='inventoryUseSeal'&&b.closest('[data-d20x-seal-panel]')){e.preventDefault();e.stopImmediatePropagation();const s=seals().find(s=>s.id===b.dataset.arId);activateStoredSeal(s);return;}
+  if(b.dataset.arAction==='inventoryUseSeal'&&b.closest('[data-d20x-seal-panel]')){e.preventDefault();e.stopImmediatePropagation();const s=seals().find(s=>s.id===b.dataset.arId);activateStoredSeal(s,b.closest('[data-d20x-seal-panel]')?.querySelector('[data-ar-seal-version]')?.value||'Normal');return;}
   const p=b.closest('[data-ar-panel]');if(!p)return;e.preventDefault();e.stopImmediatePropagation();action(e,b,p);
  },true);
  let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});}).observe(root,{childList:true,subtree:true});
