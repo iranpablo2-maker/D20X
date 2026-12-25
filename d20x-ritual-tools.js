@@ -423,6 +423,7 @@ style.textContent+=`
 #nexTkPanel .tk-exorc-prepared-effect{margin:0!important;color:#c5bdc3}
 #nexTkPanel .tk-exorc-prepared button:focus-visible,#nexTkPanel .tk-exorc-quick button:focus-visible{outline:2px solid #ef8591;outline-offset:1px}
 `;
+style.textContent+="\n#nexTkCastDialog:has(>form.tk-cast-standard){box-sizing:border-box;width:min(520px,calc(100vw - 24px));max-height:90vh;padding:16px;background:#151416;border-color:#75434a;overflow-x:hidden}\n#nexTkCastDialog>.tk-cast-head{display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:0 0 7px}\n#nexTkCastDialog>.tk-cast-head h3{flex:1;min-width:0;margin:0!important;overflow-wrap:anywhere;color:#fff;font-size:15px;line-height:1.35;letter-spacing:0;text-transform:none}\n#nexTkCastDialog>.tk-cast-head button{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;padding:0!important;background:#251e20;border-color:#564145}\n#nexTkCastDialog:has(>form.tk-cast-standard)>.tk-sub{font-size:11px;color:#bfaeb1;margin:0 0 13px}\n#nexTkCastDialog form.tk-cast-standard{display:flex;flex-direction:column;gap:10px;margin:0}\n#nexTkCastDialog form.tk-cast-standard [hidden]{display:none!important}\n#nexTkCastDialog .tk-cast-standard .tk-modal-fields{margin:0;gap:8px;align-items:start}\n#nexTkCastDialog .tk-cast-standard .tk-modal-fields>label{min-width:0;display:grid;gap:5px;color:#ddd}\n#nexTkCastDialog .tk-cast-standard .tk-modal-fields>label[hidden]{display:none!important}\n#nexTkCastDialog .tk-cast-standard .tk-modal-fields>label:only-child{grid-column:1/-1}\n#nexTkCastDialog .tk-cast-standard .tk-cast-adjustments .tk-modal-fields>label:first-child:not(:only-child){grid-column:auto}\n#nexTkCastDialog .tk-cast-standard .tk-cast-effects:not(:has(#tkHealLine:not([hidden])))>#tkDamageLine,#nexTkCastDialog .tk-cast-standard .tk-cast-effects:not(:has(#tkDamageLine:not([hidden])))>#tkHealLine{grid-column:1/-1}\n#nexTkCastDialog .tk-cast-standard :is(input:not([type=checkbox]):not([type=hidden]),select,textarea){box-sizing:border-box;min-width:0;max-width:100%;background:#1c1b1e!important;border:1px solid #484348!important;border-radius:5px;padding:8px;color:#fff}\n#nexTkCastDialog .tk-cast-standard :is(input:not([type=checkbox]):not([type=hidden]),select){min-height:36px}\n#nexTkCastDialog .tk-cast-standard :is(#tkBuffLine,#tkBuffDiceLine){display:grid;gap:5px}\n#nexTkCastDialog .tk-cast-standard .tk-cast-check{display:flex;align-items:center;gap:7px;color:#ddd}\n#nexTkCastDialog .tk-cast-standard .tk-cast-check input{margin:0;accent-color:#a92837}\n#nexTkCastDialog .tk-cast-standard .tk-cast-effect-title{margin:3px 0 0;padding:11px 0 0;border-top:1px solid #393438;color:#fff;font-size:13px;letter-spacing:0;text-transform:none}\n#nexTkCastDialog .tk-cast-adjustments{border:1px solid #3e3539;background:#1a181b;border-radius:5px;padding:9px 10px}\n#nexTkCastDialog .tk-cast-adjustments summary{cursor:pointer;color:#dbabb1;font-size:12px;font-weight:600}\n#nexTkCastDialog .tk-cast-adjustments[open] summary{margin-bottom:10px}\n#nexTkCastDialog .tk-cast-standard .tk-foot{margin:0;padding-top:9px;border-top:1px solid #3c3438;gap:8px}\n#nexTkCastDialog .tk-cast-standard .tk-foot button{min-height:36px}\n#nexTkCastDialog .tk-cast-standard .tk-foot button[type=submit]{background:#a92837;border-color:#b3424c;flex:1;font-weight:600}\n#nexTkCastDialog .tk-cast-standard .tk-foot button[type=button]{background:#242024;border-color:#4c4145}\n#nexTkCastDialog .tk-cast-standard :is(.tk-sub,.tk-warning){margin:0;font-size:11px;line-height:1.4}\n#nexTkCastDialog .tk-cast-standard .tk-resistance-panel{margin-top:0}\n@media(max-width:380px){#nexTkCastDialog:has(>form.tk-cast-standard){padding:12px}#nexTkCastDialog .tk-cast-standard .tk-modal-fields{grid-template-columns:1fr}}\n";
 document.head.append(style);
 function top(){
  if(!canCast()){host.innerHTML='';if(modal.open&&typeof modal.close==='function')modal.close();return;}
@@ -1118,19 +1119,20 @@ function openCast(rid,requestedVersion='Normal',conduitMode='',seal=null){
  const options=['Normal'].concat(!seal||seal.known?(hasEnhance(d.discente)||Boolean(d.discenteDice)?['Discente']:[]).concat(hasEnhance(d.verdadeiro)||Boolean(d.verdadeiroDice)?['Verdadeiro']:[]):[]);
  if(!options.includes(requestedVersion)){toast('Essa versão não está disponível para o ritual.');return;}
  const isActive=!isConduitFear(r)&&['round','scene','sustain','long'].includes(durationSpec(castDuration(r,d,requestedVersion)).kind);
- modal.innerHTML='<div class="tk-row"><h3>'+ (seal?'Conjurar selo: ':'Conjurar: ')+esc(r.name)+'</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">✕</button></div>'+
+ modal.innerHTML='<div class="tk-cast-head"><h3>'+ (seal?'Conjurar selo: ':'Conjurar: ')+esc(r.name)+'</h3><button type="button" data-tk-modal-close="1" aria-label="Fechar">✕</button></div>'+
  '<p class="tk-sub">Círculo '+esc(r.circle)+' · '+esc(r.element)+' · Duração: '+esc(d.duration||'não informada')+'</p>'+
- '<form id="tkCastForm"><div class="tk-modal-fields">'+
- '<label>Versão<select id="tkCastVersion">'+options.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>'+
- (!seal||seal.known?'<label>PE adicional por ajustes<input id="tkCastExtra" type="number" min="0" max="99" step="1" value="0"></label>':'')+
+ '<form id="tkCastForm" class="tk-cast-standard"><div class="tk-modal-fields tk-cast-version">'+
+ '<label>Versão<select id="tkCastVersion">'+options.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label></div>'+
+ '<details class="tk-cast-adjustments" id="tkCastAdjustments" '+(/sustentad/i.test(d.duration||'')?'open':'')+'><summary>Ajustes de conjuração</summary><div class="tk-modal-fields">'+
+ (!seal||seal.known?'<label>'+(state.d20xNoSanity===true?'PD':'PE')+' adicional por ajustes<input id="tkCastExtra" type="number" min="0" max="99" step="1" value="0"></label>':'')+
  '<label>Bônus extra no teste de conjuração<input id="tkTOBonus" type="number" min="-99" max="99" step="1" value="0"></label>'+
- '<label>Custo de sustentação (PE/rodada)<input id="tkCastUpkeep" type="number" min="0" max="99" step="1" value="'+(/sustentad/i.test(d.duration||'')?'1':'0')+'"></label>'+
- '</div>'+(!seal||seal.known?castPowerFields(r):'')+(!seal?conduitTransferFields(r):'')+'<label><input id="tkCastActive" type="checkbox" '+(isActive?'checked':'')+'>Manter ativo e acompanhar rodadas</label>'+
- '<h3>Teste de conjuração + efeito do ritual</h3>'+
- '<div class="tk-modal-fields"><label>Tipo de efeito<select id="tkEffectType"><option>Dano</option><option>Cura</option><option>Buff</option><option>Dano + Cura</option></select></label>'+
+ '<label>Sustentação ('+(state.d20xNoSanity===true?'PD':'PE')+'/rodada)<input id="tkCastUpkeep" type="number" min="0" max="99" step="1" value="'+(/sustentad/i.test(d.duration||'')?'1':'0')+'"></label>'+
+ '</div></details>'+(!seal||seal.known?castPowerFields(r):'')+(!seal?conduitTransferFields(r):'')+'<label class="tk-cast-check"><input id="tkCastActive" type="checkbox" '+(isActive?'checked':'')+'>Manter ativo e acompanhar rodadas</label>'+
+ '<h3 class="tk-cast-effect-title">Efeito do ritual</h3>'+
+ '<div class="tk-modal-fields tk-cast-effects"><label>Tipo de efeito<select id="tkEffectType"><option>Dano</option><option>Cura</option><option>Buff</option><option>Dano + Cura</option></select></label>'+
  '<label id="tkDamageLine">Dados de dano<input id="tkDamageDice" placeholder="Ex.: 3d6, 2d8+2" maxlength="24"></label>'+
  '<label id="tkHealLine">Dados de cura<input id="tkHealDice" placeholder="Ex.: 3d8+3" maxlength="24"></label></div>'+
- '<label id="tkHalfLine"><input type="checkbox" id="tkHealHalf">Cura igual à metade do dano rolado</label>'+ 
+ '<label id="tkHalfLine" class="tk-cast-check"><input type="checkbox" id="tkHealHalf">Cura igual à metade do dano rolado</label>'+ 
  '<label id="tkBuffDiceLine">Dados de bônus (opcional)<input id="tkBuffDice" placeholder="Ex.: 1d6, 2d6+2" maxlength="24"></label>'+
  '<label id="tkBuffLine">Buff / suporte (efeito para aplicar)<textarea id="tkBuffText" rows="3" maxlength="500" style="width:100%;background:#120f18;color:#fff;border:1px solid #6a4649"></textarea></label>'+
  (seal?.supreme?'<section class="tk-resistance-panel tk-seal-supreme" aria-label="Selo Supremo"><strong>Selo Supremo</strong><div id="tkSupremeDamage" hidden></div><div id="tkSupremeDT" hidden></div><div>Ativação do selo <b>Dispensada</b></div><div id="tkSupremeForms" hidden>Formas avançadas <b>Sem custo adicional</b></div></section>':'')+
@@ -1195,7 +1197,7 @@ function preview(){
  const missingCost=v.v!=='Normal'&&enhancePrice(v.enhance)===null&&(v.seal?v.manualExtra===0:v.extra===0);
  if(turnBlocked)note+=' BLOQUEADO: excede os PE restantes neste turno.';
  if(peBlocked)note+=' PE insuficientes.';
- if(missingCost)note+=' Informe o PE adicional desta versão.';
+ if(missingCost){note+=' Informe o '+resource+' adicional desta versão.';const adjustments=modal.querySelector('#tkCastAdjustments');if(adjustments)adjustments.open=true;}
  if(missingDice)note+=' Informe os dados do efeito (ex.: 2d6+2).';
  if(effect.type==='Buff')note+=' O buff será registrado para aplicar no alvo; não altera automaticamente os atributos da ficha.';
  if(modal.classList.contains('tk-conduit-simple')){
