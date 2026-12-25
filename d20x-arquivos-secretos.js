@@ -2098,7 +2098,13 @@ function markerChange(el){
  else return;markerRefresh();
 }
 function markerReset(){delete bank().d20xMaledictMarker;delete bank().d20xMarkerEnergyWeapon;delete bank().d20xMarkerControl;delete markerRound().d20xMarkerBlock;delete markerRound().d20xMarkerLepida;delete markerRound().d20xMarkerAttacked;delete markerScene().d20xMarkerReflected;delete markerScene().d20xMarkerErosiveTurns;}
-window.D20X_MARKER={context:markerContext,passives:markerPassives,weapon:markerWeaponEffects,attack:markerAttackFinished,cost:()=>payCost(2),available,spend,validRitual:(markerId,ritual)=>{const c=markerContext();return c?.id==='conjuracao'&&c.m.markerId===markerId&&window.D20XContainedRitual.key(c.m.ritual)===window.D20XContainedRitual.key(ritual);}};
+function markerEquipmentChanged(){
+ if(!markerNow())return;
+ const d=bank().d20xMarkerControl,prepared=String(d?.item||bank().d20xMarkerEnergyWeapon||'');
+ if(prepared&&!markerEquipment().some(i=>String(i.id)===prepared)){markerClearPending();if(d)delete d.item;}
+ syncMarker();
+}
+window.D20X_MARKER={context:markerContext,passives:markerPassives,weapon:markerWeaponEffects,attack:markerAttackFinished,refreshEquipment:markerEquipmentChanged,cost:()=>payCost(2),available,spend,validRitual:(markerId,ritual)=>{const c=markerContext();return c?.id==='conjuracao'&&c.m.markerId===markerId&&window.D20XContainedRitual.key(c.m.ritual)===window.D20XContainedRitual.key(ritual);}};
 window.D20X_MARKER_ENERGY={pending:()=>{const c=markerContext();return c?.id==='energetica'&&markerPending(c.item.id)?String(c.item.id):'';},cost:()=>payCost(2),available,spend,consume:markerClearPending};
 function applyMarkerToOther(destination,marker){
  const {agent,roster}=destination,source=roster.agents.find(a=>a.id===roster.active);
