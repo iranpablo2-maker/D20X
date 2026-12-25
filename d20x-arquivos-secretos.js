@@ -1926,7 +1926,7 @@ function rollTest(button,name,bonus=0,bonusDie=0,extraDice=0,cost=0){
  const last=state.nexLastSkillRoll,oldPE=state.peCurrent,oldTemp=state.temporaryResources?.pe;
  spend(cost);
  if(bonus||bonusDie||extraDice)state.nexAutoPending={id:'d20xArchivesDirect',name,skill:'Ocultismo',kind:'skill',bonus,bonusDie,extraDice,cost:0,used:false,resource:'pe'};
- button.dataset.nexSkillRoll='Ocultismo';try{button.click();}finally{delete button.dataset.nexSkillRoll;}
+ const native=document.querySelector('#skillsList [data-nex-skill-roll="Ocultismo"]');if(native&&native!==button){native.click();}else{button.dataset.nexSkillRoll='Ocultismo';try{button.click();}finally{delete button.dataset.nexSkillRoll;}}
  const r=state.nexLastSkillRoll;if(!r||r===last||r.name!=='Ocultismo'||!arr(r.rolls).length){state.peCurrent=oldPE;if(state.temporaryResources&&oldTemp!=null)state.temporaryResources.pe=oldTemp;if(state.nexAutoPending?.id==='d20xArchivesDirect')state.nexAutoPending=null;return toast('Não foi possível rolar Ocultismo.'),null;}
  return (r.lower?Math.min(...r.rolls):Math.max(...r.rolls))+Number(r.bonus||0);
 }
@@ -2195,14 +2195,21 @@ function action(e,b,p){
   loseMental(loss);
   let otherMarker=null;
   if(success){if(rep||mode==='transfer')applyCurse(target,c,rep);else if(mode==='marker'){const created={...c,markerId:'marker-'+id(),sourceItem:source.name,recipient:'self',...(c.id==='conjuracao'&&Number(window.D20XContainedRitual.itemRitual(source)?.circle)===1?{ritual:window.D20XContainedRitual.itemRitual(source)}:{}),grantedBy:String(state.name||'Personagem')};if(recipient.self){bank().d20xMaledictMarker=created;delete bank().d20xMarkerEnergyWeapon;delete bank().d20xMarkerControl;toast('Marcador paranormal criado.');}else otherMarker=created;}else if(ritual)state.rituals=[...arr(state.rituals),{...ritual,id:'ritual-maledict-'+id(),note:ritual.note||ritual.description||ritual.effect||'',extra:0,d20xMaledictLearned:true}];
-   if(!rep){if(n(source.quantity)>1)source.quantity=n(source.quantity)-1;else state.items=items().filter(i=>i!==source);}
+   if(!rep){const current=items().find(i=>String(i.id)===String(source.id));if(current&&n(current.quantity)>1)current.quantity=n(current.quantity)-1;else state.items=items().filter(i=>String(i.id)!==String(source.id));}
   }else if(!rep)bank().d20xMaledictFailed=[...failed(),String(source.id)];
   const message=(success?'Sucesso':'Falha')+' · '+total+' / DT '+targetDT+' · −'+loss+' '+resource;
   delete bank().d20xMaledictLast;delete bank().d20xMaledictReproLast;
   if(otherMarker){try{applyMarkerToOther(recipient,otherMarker);toast('Marcador paranormal criado na ficha de '+(recipient.agent.data?.name||'destino')+'.');}catch(error){console.error('Marcador paranormal: gravação não confirmada',error);toast('Não foi possível confirmar o marcador na ficha de destino. Verifique as fichas.');return;}}
-  // Keep the skill roll anchored; append mental-loss dice rather than replacing the popup.
-  const body=document.getElementById('nex25RollBody');if(body){const out=document.createElement('div');out.className='d20x-ar-outcome';out.textContent='Perda de '+resource+': '+loss+' ('+values.length+'d'+faces+'+'+fixed+')';if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()&&typeof d20xGraphicRollDice==='function')out.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,undefined,faces));body.append(out);}
-  result(name,values.length+'d'+faces+'+'+fixed,'Perda de '+resource,loss,{values,faces:values.map(()=>faces),inline:true});
+  // Grava o resultado, inclusive o marcador, antes de qualquer atualização visual.
+  // Uma falha do popup de dados nunca deve impedir a gravação da recompensa.
+  const createdOwnMarker=success&&!rep&&mode==='marker'&&recipient?.self;
+  save();
+  if(createdOwnMarker)syncMarker({reveal:true});
+  try{
+   const body=document.getElementById('nex25RollBody');if(body){const out=document.createElement('div');out.className='d20x-ar-outcome';out.textContent='Perda de '+resource+': '+loss+' ('+values.length+'d'+faces+'+'+fixed+')';if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()&&typeof d20xGraphicRollDice==='function')out.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,undefined,faces));body.append(out);}
+   result(name,values.length+'d'+faces+'+'+fixed,'Perda de '+resource,loss,{values,faces:values.map(()=>faces),inline:true});
+  }catch(error){console.warn('Resultado visual da maldição',error);}
+  if(createdOwnMarker)toast('Marcador paranormal criado nas Habilidades.');
  }else return;
  save();if(typeof renderInventory==='function'&&['comprehend','reproduce','mission','createSeal'].includes(which))renderInventory();if(typeof renderAttacks==='function'&&['comprehend','reproduce','mission'].includes(which))renderAttacks();if(typeof nex12RenderRitualList==='function'&&which==='comprehend')nex12RenderRitualList();renderStats();sync();
 }
@@ -2215,13 +2222,30 @@ function visibleTrailDescription(name){
 }
 function malSignature(){return JSON.stringify([available(),mental(),has(M,99),memory(),failed(),bank().d20xMaledictMarker,bank().d20xMarkerEnergyWeapon,bank().d20xMaledictLast,bank().d20xMaledictReproLast,arr(state.nexAutoMissionUses?.d20xReproduced),items().map(i=>[i.id,i.name,i.quantity,i.equipped,tier(i),curses(i),i.nexInfo?.baseTier,window.D20XContainedRitual.itemRitual(i)]),arr(state.rituals).map(r=>window.D20XContainedRitual.key(r))]);}
 function paint(p){p.innerHTML=visibleTrailDescription(p.dataset.arPanel)+html(p.dataset.arPanel,draft(p.dataset.arPanel));if(isCreationPanel(p.dataset.arPanel))p.dataset.sealSignature=sealSignature(p.dataset.arPanel);if(stages[p.dataset.arPanel]?.[0]===M)p.dataset.malSignature=malSignature();}
-function sync(){
+function syncMarker({reveal=false}={}){
  const root=document.getElementById('n16AbilityList');if(!root)return;
- const marker=bank().d20xMaledictMarker,standalone=root.querySelector('[data-d20x-received-marker]');
- if(!marker){standalone?.remove();}else{
-  const signature=JSON.stringify([marker,bank().d20xMarkerControl,bank().d20xMarkerEnergyWeapon,available(),resource(),markerEquipment().map(i=>[i.id,i.name]),state.nexAutoRoundUses,state.nexAutoSceneUses,state.nexLastSkillRoll]);
-  if(standalone?.dataset.markerSignature!==signature){standalone?.remove();const section=document.createElement('section');section.className='d20x-ar-panel d20x-mal-section';section.dataset.d20xReceivedMarker='1';section.dataset.markerSignature=signature;section.innerHTML='<strong class="d20x-mal-title">Marcador paranormal</strong>'+markerDetails(marker);root.prepend(section);}
+ // O catálogo inteiro é reconstruído ao rolar perícias, mudar filtros ou salvar.
+ // O marcador vive ao lado da lista, dentro da mesma aba, sem ser destruído pelo catálogo.
+ const marker=state.nexAutoChoices?.d20xMaledictMarker;
+ let host=document.getElementById('d20xMarkerAbilities');
+ root.querySelector('[data-d20x-received-marker]')?.remove();
+ if(!marker){host?.remove();return;}
+ if(!host){host=document.createElement('div');host.id='d20xMarkerAbilities';root.before(host);}
+ else if(host.nextElementSibling!==root)root.before(host);
+ let card=host.querySelector('[data-d20x-received-marker]');
+ let signature;
+ try{signature=JSON.stringify([marker,bank().d20xMarkerControl,bank().d20xMarkerEnergyWeapon,available(),resource(),markerEquipment().map(i=>[i.id,i.name]),state.nexAutoRoundUses,state.nexAutoSceneUses,state.nexLastSkillRoll]);}
+ catch(error){console.warn('Marcador: atualização de estado',error);signature=JSON.stringify(marker);}
+ if(card?.dataset.markerSignature!==signature){
+  const section=document.createElement('section');section.className='d20x-ar-panel d20x-mal-section';section.dataset.d20xReceivedMarker='1';
+  try{section.innerHTML='<strong class="d20x-mal-title">Marcador Paranormal</strong>'+markerDetails(marker);section.dataset.markerSignature=signature;}
+  catch(error){console.warn('Marcador: controles indisponíveis',error);section.innerHTML='<strong class="d20x-mal-title">Marcador Paranormal</strong>'+row(txt(marker.name||'Maldição',marker.element||''),btn('clearMarker','Remover',false,true))+note('Marcador registrado. Os controles serão carregados ao atualizar a ficha.');}
+  host.replaceChildren(section);card=section;
  }
+ if(reveal)queueMicrotask(()=>document.getElementById('d20xMarkerAbilities')?.scrollIntoView?.({block:'nearest',behavior:'smooth'}));
+}
+function sync(){
+ const root=document.getElementById('n16AbilityList');if(!root)return;syncMarker();
  for(const entry of root.querySelectorAll('[data-nex-ability-id]')){
   const [name,source='']=entry.dataset.nexAbilityId.split('|'),stage=stages[name];
   if(name==='Criar Selo'){if(/homebrew/i.test(source)||!canCreateSeal())continue;}
@@ -2281,9 +2305,11 @@ function setup(){
  '@media(max-width:420px){#n16AbilityList .d20x-ar-row{flex-wrap:wrap}#n16AbilityList .d20x-ar-row>.d20x-ar-field{min-width:110px}}';
  style.textContent+="\n#n16AbilityList .d20x-mal-section{display:grid;gap:8px;padding:10px;border:1px solid #393438;background:#181619;border-radius:5px}\n#n16AbilityList .d20x-mal-title{font-size:12px;color:#e0a2aa}\n#n16AbilityList .d20x-mal-risk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#n16AbilityList .d20x-mal-risk>div{display:grid;gap:4px;padding:8px;border:1px solid #3c363a;border-radius:4px;background:#151416}\n#n16AbilityList .d20x-mal-risk small{font-size:11px;color:#bcb4b9}\n#n16AbilityList .d20x-mal-risk strong{font-size:12px}\n#n16AbilityList .d20x-mal-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n#n16AbilityList .d20x-mal-buttons>.btn{width:100%;min-width:0}\n#n16AbilityList .d20x-mal-section .d20x-ar-row:has(>.d20x-ar-field){align-items:flex-end}\n#n16AbilityList .d20x-mal-result{border:1px solid #51424a;background:#1b191c;border-radius:4px;padding:8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}\n#n16AbilityList .d20x-mal-result.success{color:#a9d6b1;border-color:#3f5b44}\n#n16AbilityList .d20x-mal-result.failure{color:#ef9ba7;border-color:#70414b}\n";
  style.textContent+="\n#n16AbilityList .d20x-mal-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 5px}\n#n16AbilityList .d20x-mal-check{display:flex!important;align-items:center;gap:6px;color:#ddd;font-size:12px;cursor:pointer}\n#n16AbilityList .d20x-mal-check input{width:14px!important;height:14px!important;min-height:0!important;flex:0 0 14px;margin:0;accent-color:#a92837}\n#n16AbilityList .d20x-mal-loss{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#bcb4b9;padding:5px 0;font-size:11px}\n#n16AbilityList .d20x-mal-loss b{color:#e8e4e6;font-weight:600}\n#n16AbilityList .d20x-mal-section{padding:8px 9px;gap:7px}\n";
+ style.textContent=style.textContent.replace(/#n16AbilityList/g,':is(#n16AbilityList,#d20xMarkerAbilities)')+'\n#d20xMarkerAbilities{display:block;margin:0 0 9px}#d20xMarkerAbilities>[data-d20x-received-marker]{border:1px solid #45373d;border-radius:5px;background:#191719;padding:10px}';
  document.head.append(style);
  const root=document.getElementById('n16AbilityList');if(!root)return;
- root.addEventListener('change',e=>{const markerField=e.target.closest?.('[data-marker-option]');if(markerField){markerChange(markerField);return;}const el=e.target.closest?.('[data-ar-field]'),p=el?.closest('[data-ar-panel]');if(!p)return;draft(p.dataset.arPanel)[el.dataset.arField]=el.type==='checkbox'?(el.checked?'1':'0'):el.value;paint(p);if(isCreationPanel(p.dataset.arPanel))sync();});
+ document.addEventListener('change',e=>{const markerField=e.target.closest?.('#d20xMarkerAbilities [data-marker-option]');if(markerField)markerChange(markerField);});
+ root.addEventListener('change',e=>{const el=e.target.closest?.('[data-ar-field]'),p=el?.closest('[data-ar-panel]');if(!p)return;draft(p.dataset.arPanel)[el.dataset.arField]=el.type==='checkbox'?(el.checked?'1':'0'):el.value;paint(p);if(isCreationPanel(p.dataset.arPanel))sync();});
  // The native skill-roll capture handler handles the synthetic click; don't execute the ability again.
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ar-action]');if(!b||b.hasAttribute('data-nex-skill-roll')||b.disabled)return;
   if(b.dataset.arAction==='inventoryUseSeal'&&b.closest('[data-d20x-seal-panel]')){e.preventDefault();e.stopImmediatePropagation();const s=seals().find(s=>s.id===b.dataset.arId);activateStoredSeal(s,b.closest('[data-d20x-seal-panel]')?.querySelector('[data-ar-seal-version]')?.value||'Normal');return;}
