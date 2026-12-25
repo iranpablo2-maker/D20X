@@ -1819,10 +1819,49 @@ const C='Criptologista do Oculto',M='Maledictólogo',levels=[10,40,65,99],stages
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[],n=x=>Math.max(0,Number(x)||0),id=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const has=(t,l)=>nexTrailIs('Ocultista',t,l),pd=()=>state.d20xNoSanity===true&&state.autoRules!==false,mental=()=>pd()?'PD':'SAN';
-const bank=()=>state.nexAutoChoices||(state.nexAutoChoices={}),memory=()=>arr(bank().d20xMaledictMemory),failed=()=>arr(bank().d20xMaledictFailed),seals=()=>arr(state.nexAutoSeals),items=()=>arr(state.items);
+const bank=()=>state.nexAutoChoices||(state.nexAutoChoices={}),memory=()=>arr(bank().d20xMaledictMemory),failed=()=>arr(bank().d20xMaledictFailed),items=()=>arr(state.items),sealData=i=>i?.d20xSeal||i?.nexInfo?.d20xSeal,seals=()=>items().filter(i=>sealData(i)&&n(i.quantity??1)>0).map(i=>({...sealData(i),id:String(i.id),quantity:n(i.quantity??1),item:i}));
 const mission=()=>state.nexAutoMissionUses||(state.nexAutoMissionUses={});
 const directSeal=()=>nexHasDirectPower('Criar Selo'),cap=()=>n(state.attributes?.pre)*(has(C,10)&&directSeal()?2:1),quota=()=>has(C,10)?2+levels.slice(1).filter(l=>has(C,l)).length:1;
 const produced=()=>n(state.nexAutoInterludeUses?.selos),ritualCost=r=>({1:1,2:3,3:6,4:10}[Number(r?.circle)]||1)+n(r?.extra);
+const canCreateSeal=()=>nexHasSheetPower('Criar Selo'),sealCount=()=>seals().reduce((sum,s)=>sum+s.quantity,0),sealCircle=r=>Math.max(1,Math.min(4,Number(r?.circle)||1));
+function sealRecord(r,old=null){
+ const circle=sealCircle(r),name=String(old?.name||r.name||'Ritual'),cost=n(old?.cost??ritualCost(r)),element=String(r.element||old?.element||''),tier=['0','I','II','III','IV'][circle];
+ const d={name,ritualId:String(old?.ritualId??r.id??''),cost,circle,element,catalogKey:r.catalogKey||old?.catalogKey||'',execution:r.execution||old?.execution||'',range:r.range||'',target:r.target||'',duration:r.duration||'',resistance:r.resistance||'',creatorSupreme:old?.creatorSupreme??has(C,99),creatorCaligrafia:old?.creatorCaligrafia??has(C,40)};
+ const label='Selo · '+name,description='Selo paranormal de '+circle+'º círculo'+(element?' · '+element:'')+'. Consumido ao ativar o ritual. Custo base armazenado: '+cost+' PE.';
+ return {id:String(old?.id||'selo-'+id()),name:label,category:'Item Amaldiçoado',quantity:1,spaces:1,equipped:false,detail:'Categoria: '+tier+' · '+name,description,d20xSeal:d,
+  nexInfo:{name:label,category:'Item Amaldiçoado',tier,baseTier:tier,spaces:1,description,d20xSeal:d}};
+}
+function migrateSeals(){
+ const old=arr(state.nexAutoSeals);if(!old.length)return false;
+ state.items=items();const ids=new Set(state.items.map(i=>String(i.id)));
+ for(const s of old){if(!s||!s.name||ids.has(String(s.id)))continue;const r=arr(state.rituals).find(r=>String(r.id)===String(s.ritualId)||r.name===s.name)||{name:s.name,circle:s.circle||({1:1,3:2,6:3,10:4}[Number(s.cost)]||1),element:s.element};
+  const item=sealRecord(r,s);state.items.push(item);ids.add(item.id);}
+ state.nexAutoSeals=[];return true;
+}
+const sealOwnKnown=s=>arr(state.rituals).some(r=>r.name===s.name&&(!s.element||r.element===s.element)&&Number(r.circle)===Number(s.circle));
+const sealUseDT=s=>((s.creatorCaligrafia||has(C,40))?10:20)+n(s.cost),sealSupreme=s=>!!s.creatorSupreme||has(C,99);
+function canStoreSeal(record){return typeof window.NEX_CARRY?.canAddItem!=='function'||window.NEX_CARRY.canAddItem(record);}
+function createStoredSeal(r){
+ const cost=payCost(ritualCost(r)),record=sealRecord(r);
+ if(!canCreateSeal()||sealCount()>=cap()||produced()>=quota())return 'Limite de selos atingido.';
+ if(!canStoreSeal(record))return 'Inventário sem espaço ou limite da categoria atingido.';
+ if(!spend(cost))return 'Recurso insuficiente.';
+ state.items=[...items(),record];state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:produced()+1};return '';
+}
+function consumeSeal(s){
+ const item=items().find(i=>String(i.id)===String(s.id)&&sealData(i));
+ if(!item||n(item.quantity??1)<1)return false;
+ if(n(item.quantity??1)>1)item.quantity=n(item.quantity)-1;else state.items=items().filter(i=>i!==item);
+ return true;
+}
+function activateStoredSeal(s,b){
+ if(!s||d20xConditionActionBlocked())return false;
+ const supreme=sealSupreme(s),known=sealOwnKnown(s),dt=10+n(maxValues().peLimit)+n(state.attributes?.pre)+(supreme?5:0);
+ if(!known&&!supreme){const target=sealUseDT(s),test=rollTest(b,'Selo · '+s.name);if(test===null)return false;if(test<target){toast('Falha · '+test+' / DT '+target+' · selo preservado.');return false;}}
+ if(!consumeSeal(s))return false;
+ result('Selo · '+s.name,'DT de resistência',supreme?'Selo consumido · +3 dados de dano (se aplicável) · resolver efeito e custo do paranormal':'Selo consumido · ritual normal sem pagar novamente o custo base · resolver efeito e custo do paranormal na mesa',dt,undefined);
+ toast('Selo consumido: '+s.name+'.');return true;
+}
 const payCost=x=>x?d20xConditionCost(x):0,available=()=>n(state.peCurrent)+n(state.temporaryResources?.pe);
 function spend(x){if(available()<x)return false;const temp=Math.min(x,n(state.temporaryResources?.pe));if(temp)state.temporaryResources.pe-=temp;state.peCurrent=n(state.peCurrent)-(x-temp);return true;}
 function loseMental(loss){const k=pd()?'pe':'san',f=k+'Current',temp=Math.min(loss,n(state.temporaryResources?.[k]));if(temp)state.temporaryResources[k]-=temp;state[f]=Math.max(0,n(state[f])-(loss-temp));}
@@ -1871,13 +1910,13 @@ const findItem=x=>items().find(i=>String(i.id)===String(x));
 function ritualOptions(){return [...none,...(typeof NEX12_RITUALS!=='undefined'?NEX12_RITUALS:[]).map(r=>[r[0],r[0]])];}
 function html(name,d){
  const supreme=has(C,99),sealDT=10+n(maxValues().peLimit)+n(state.attributes?.pre)+(supreme?5:0);
- if(name==='Método Intuitivo'){
-  const opts=arr(state.rituals).map(r=>[String(r.id),r.name+' · '+ritualCost(r)+' PE']),r=arr(state.rituals).find(x=>String(x.id)===selected(d,'ritual',opts)),cost=r?payCost(ritualCost(r)):0;
-  return row(txt('Criar Selo','Poder concedido'),btn('resetSeals','↻',false,true,'title="Nova ação de interlúdio" aria-label="Nova ação de interlúdio"'))+
-   row(txt('Selos ativos',seals().length+' / '+cap()),txt('Produção por ação',produced()+' / '+quota()))+
-   row(field('Ritual','ritual',opts.length?opts:[['','Nenhum ritual conhecido']],d.ritual),btn('createSeal','Criar · '+cost+' PE',!r||seals().length>=cap()||produced()>=quota()||available()<cost))+
-   seals().map(s=>row(txt(s.name,'Selo preparado · '+s.cost+' PE'),'<div class="d20x-ar-actions">'+btn('useSeal','Usar',false,false,'data-ar-id="'+esc(s.id)+'"')+btn('discardSeal','×',false,true,'data-ar-id="'+esc(s.id)+'" aria-label="Remover selo"')+'</div>')).join('')+
-   (seals().length?note('DT de resistência '+sealDT+(supreme?' · sem teste de uso':'')+'. Resolva o efeito do ritual com o mestre.'):'');
+ if(name==='Método Intuitivo'||name==='Criar Selo'){
+  const opts=arr(state.rituals).filter(r=>r?.name).map(r=>[String(r.id),r.name+' · '+ritualCost(r)+' PE']),r=arr(state.rituals).find(x=>String(x.id)===selected(d,'ritual',opts)),cost=r?payCost(ritualCost(r)):0;
+  const candidate=r?sealRecord(r,{id:'preview'}):null,full=!!candidate&&!canStoreSeal(candidate);
+  return (name==='Método Intuitivo'?note('Poder concedido: Criar Selo'):'')+row(txt('Selos ativos',sealCount()+' / '+cap()),'<div class="d20x-ar-counter">'+txt('Produção por ação',produced()+' / '+quota())+btn('resetSeals','↻',false,true,'title="Nova ação de interlúdio" aria-label="Nova ação de interlúdio"')+'</div>')+
+   row(field('Ritual conhecido','ritual',opts.length?opts:[['','Nenhum ritual conhecido']],d.ritual),btn('createSeal','Criar · '+cost+' PE',!r||sealCount()>=cap()||produced()>=quota()||available()<cost||full))+
+   (full?note('Inventário sem espaço ou limite da categoria atingido.'):note('O selo criado vai direto para Itens Amaldiçoados.'))+
+   (seals().length?row(note('Selos disponíveis no inventário: '+sealCount()),btn('openSeals','Ver inventário',false,true)): '');
  }
  if(name==='Caligrafia Eficiente'){const options=seals().map(s=>[String(s.id),s.name]),s=seals().find(x=>String(x.id)===selected(d,'seal',options));return row(txt('+5 Ocultismo','Identificar rituais'),btn('identifyRitual','Rolar'))+(s?row(field('Selo próprio','seal',options,d.seal),'<strong>DT '+(10+n(s.cost))+'</strong>'):row(txt('Usar selo próprio','DT 10 + custo do ritual'),'<strong>DT variável</strong>'))+note('Teste de uso apenas quando o ritual não for conhecido.');}
  if(name==='Decifrar à Distância')return row(txt('+5 Ocultismo','Compreender linguagens paranormais'),btn('decode','Rolar'))+note('Selo legível em alcance curto · não precisa empunhar nem ler em voz alta.');
@@ -1910,14 +1949,12 @@ function html(name,d){
  return '';
 }
 function action(e,b,p){
- const name=p.dataset.arPanel,d=draft(name),which=b.dataset.arAction,stage=stages[name];if(!stage||!has(...stage))return;
- if(!['resetSeals','discardSeal','mission','clearMarker'].includes(which)&&d20xConditionActionBlocked())return toast('Ação indisponível pela condição ativa.');
- const cost=payCost(3),findSeal=()=>seals().find(s=>String(s.id)===b.dataset.arId);
+ const name=p.dataset.arPanel,d=draft(name),which=b.dataset.arAction,stage=stages[name];if(name==='Criar Selo'?!canCreateSeal():!stage||!has(...stage))return;
+ if(!['resetSeals','openSeals','discardSeal','mission','clearMarker'].includes(which)&&d20xConditionActionBlocked())return toast('Ação indisponível pela condição ativa.');
+ const cost=payCost(3);
  if(which==='resetSeals'){state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:0};}
- else if(which==='createSeal'){const r=arr(state.rituals).find(v=>String(v.id)===d.ritual);if(!r||seals().length>=cap()||produced()>=quota()||!spend(payCost(ritualCost(r))))return toast('Limite ou recurso insuficiente.');state.nexAutoSeals=[...seals(),{id:'selo-'+id(),name:r.name,ritualId:String(r.id),cost:ritualCost(r)}];state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:produced()+1};}
- else if(which==='discardSeal'||which==='useSeal'){const s=findSeal();if(!s)return;if(which==='useSeal'){const known=arr(state.rituals).some(r=>String(r.id)===String(s.ritualId)||r.name===s.name),supreme=has(C,99);if(!known&&!supreme&&!has(C,40))return toast('Resolva o teste de uso do selo conforme a regra base antes de registrar; remova o selo após resolução.');if(!known&&!supreme&&has(C,40)){const test=rollTest(b,name),target=10+n(s.cost);if(test===null)return;if(test<target){toast('Falha · '+test+' / DT '+target);return;}}
-   result('Selo · '+s.name,'DT de resistência',supreme?'Sem teste de uso · +3 dados de dano (se aplicável)':'Efeito do ritual resolvido na mesa',10+n(maxValues().peLimit)+n(state.attributes?.pre)+(supreme?5:0));}
-  state.nexAutoSeals=seals().filter(v=>v!==s);}
+ else if(which==='openSeals'){document.querySelector('.tabs [data-tab="inventory"],[data-tab="inventory"]')?.click();const search=document.getElementById('n16InventorySearch');if(search&&search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));}document.querySelector('#n16ItemFilters [data-n16-category="Item Amaldiçoado"]')?.click();syncInventory();const first=document.querySelector('#inventoryList [data-d20x-seal-panel]')?.closest('details');if(first){first.open=true;first.scrollIntoView({block:'nearest'});}return;}
+ else if(which==='createSeal'){const r=arr(state.rituals).find(v=>String(v.id)===d.ritual);if(!r)return toast('Escolha um ritual conhecido.');const error=createStoredSeal(r);if(error)return toast(error);toast('Selo criado e guardado no inventário.');}
  else if(which==='sealDamage'){const faces=Number(d.die);if(![4,6,8,10,12,20].includes(faces))return;const values=[rollDie(faces),rollDie(faces),rollDie(faces)];result(name,'3d'+faces,'Dano adicional do selo',values.reduce((a,b)=>a+b,0),{values,faces:values.map(()=>faces)});}
  else if(['identifyRitual','decode','identifyMacabra','identifyComplete'].includes(which)){const mac=which.startsWith('identify')&&which!=='identifyRitual';if(rollTest(b,name,mac?0:5,mac?10:0,which==='identifyComplete'?-1:0,mac?payCost(1):0)===null)return;}
  else if(which==='memorize'){const s=findItem(d.source),c=curses(s).find(x=>x.id===d.curse);if(!c||memory().some(x=>x.id===c.id)||!spend(cost))return;bank().d20xMaledictMemory=[...memory(),{...c}];toast('Maldição memorizada.');}
@@ -1939,14 +1976,18 @@ function action(e,b,p){
   const body=document.getElementById('nex25RollBody');if(body){const out=document.createElement('div');out.className='d20x-ar-outcome';out.textContent=message+' ('+values.length+'d'+faces+'+'+fixed+')';if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()&&typeof d20xGraphicRollDice==='function')out.insertAdjacentHTML('beforeend',d20xGraphicRollDice(values,undefined,faces));body.append(out);}
   result(name,values.length+'d'+faces+'+'+fixed,message,loss,{values,faces:values.map(()=>faces),inline:true});
  }else return;
- save();if(typeof renderInventory==='function'&&['comprehend','reproduce','mission'].includes(which))renderInventory();if(typeof renderAttacks==='function'&&['comprehend','reproduce','mission'].includes(which))renderAttacks();if(typeof nex12RenderRitualList==='function'&&which==='comprehend')nex12RenderRitualList();renderStats();sync();
+ save();if(typeof renderInventory==='function'&&['comprehend','reproduce','mission','createSeal'].includes(which))renderInventory();if(typeof renderAttacks==='function'&&['comprehend','reproduce','mission'].includes(which))renderAttacks();if(typeof nex12RenderRitualList==='function'&&which==='comprehend')nex12RenderRitualList();renderStats();sync();
 }
-function paint(p){p.innerHTML=html(p.dataset.arPanel,draft(p.dataset.arPanel));}
+const isCreationPanel=name=>name==='Criar Selo'||name==='Método Intuitivo';
+function sealSignature(name){const d=draft(name),r=arr(state.rituals).find(r=>String(r.id)===String(d.ritual));return JSON.stringify([sealCount(),cap(),produced(),quota(),available(),r?.id,r?.name,r?ritualCost(r):0,r?canStoreSeal(sealRecord(r,{id:'preview'})):false,arr(state.rituals).map(r=>[r.id,r.name,r.circle,r.extra])]);}
+function paint(p){p.innerHTML=html(p.dataset.arPanel,draft(p.dataset.arPanel));if(isCreationPanel(p.dataset.arPanel))p.dataset.sealSignature=sealSignature(p.dataset.arPanel);}
 function sync(){
  const root=document.getElementById('n16AbilityList');if(!root)return;
  for(const entry of root.querySelectorAll('[data-nex-ability-id]')){
-  const [name,source='']=entry.dataset.nexAbilityId.split('|');if(name==='Criar Selo'&&has(C,10)&&!source.includes('Homebrew')){const control=entry.querySelector('.nex-auto-effect');if(control){const message=document.createElement('small');message.textContent='Gerencie os selos em Método Intuitivo. Limite simultâneo dobrado.';control.replaceWith(message);}continue;}const stage=stages[name];if(!stage||!source.startsWith('Trilha: '+stage[0])||!has(...stage))continue;
-  const detail=entry.querySelector('.nexv16-detail');if(!detail||detail.querySelector('[data-ar-panel]'))continue;
+  const [name,source='']=entry.dataset.nexAbilityId.split('|'),stage=stages[name];
+  if(name==='Criar Selo'){if(/homebrew/i.test(source)||!canCreateSeal())continue;}
+  else if(!stage||!source.startsWith('Trilha: '+stage[0])||!has(...stage))continue;
+  const detail=entry.querySelector('.nexv16-detail');if(!detail)continue;const existing=detail.querySelector('[data-ar-panel]');if(existing){if(isCreationPanel(name)&&existing.dataset.sealSignature!==sealSignature(name))paint(existing);continue;}
   detail.querySelectorAll('.nex-auto-effect').forEach(x=>x.remove());
   const desc=detail.querySelector('.nex-ability-description');let more=detail.querySelector('.nex-ability-extra');
   if(!more){more=document.createElement('details');more.className='nex-ability-extra';const s=document.createElement('summary');s.textContent='Mais informações';more.append(s);}
@@ -1954,6 +1995,18 @@ function sync(){
   if(!detail.contains(more))detail.append(more);
   const pub=[...detail.children].find(x=>x.classList.contains('hint')&&x.textContent.trim().startsWith('Fonte:'));if(pub)more.append(pub);
   const p=document.createElement('div');p.className='d20x-ar-panel';p.dataset.arPanel=name;paint(p);detail.insertBefore(p,more.parentElement===detail?more:null);
+ }
+}
+function syncInventory(){
+ const list=document.getElementById('inventoryList');if(!list)return;
+ for(const card of list.querySelectorAll('[data-item-id]')){
+  const s=seals().find(s=>s.id===String(card.dataset.itemId));if(!s||card.querySelector('[data-d20x-seal-panel]'))continue;
+  const host=card.querySelector('.nex-ref-body,.nex-item-card-body,.nexv16-detail')||card;
+  const panel=document.createElement('div');panel.className='d20x-seal-inventory';panel.dataset.d20xSealPanel=s.id;
+  const known=sealOwnKnown(s),supreme=sealSupreme(s);
+  panel.innerHTML=row(txt(s.name,s.circle+'º círculo'+(s.element?' · '+s.element:'')),btn('inventoryUseSeal',known||supreme?'Usar selo':'Testar · DT '+sealUseDT(s),false,false,'data-ar-id="'+esc(s.id)+'"'))+
+   note((supreme?'Sem teste de uso · resistência +5':known?'Ritual conhecido · sem teste adicional':'Ocultismo · DT '+sealUseDT(s))+' · consumível de uso único. Efeito e custo paranormal resolvidos na mesa.');
+  const actions=host.querySelector('.nex-ref-actions,.nex-item-card-buttons,.actions');if(actions)actions.before(panel);else host.append(panel);
  }
 }
 function setup(){
@@ -1969,7 +2022,12 @@ function setup(){
  '#n16AbilityList .d20x-ar-field select,#n16AbilityList .d20x-ar-field input{width:100%;min-width:0;min-height:32px;padding:5px 8px;background:#171619;border:1px solid #42363c;border-radius:4px;color:#eee}'+
  '#n16AbilityList .d20x-ar-panel .btn{min-height:31px;padding:5px 10px;white-space:nowrap;font-size:11px;flex:0 0 auto}'+
  '#n16AbilityList .d20x-ar-primary:not(:disabled){background:#a92837!important;border-color:#a92837!important;color:#fff!important}'+
- '#n16AbilityList .d20x-ar-actions{display:flex;gap:5px;align-items:center}'+
+ '#n16AbilityList .d20x-ar-actions,#n16AbilityList .d20x-ar-counter{display:flex;gap:7px;align-items:center}'+
+ '#inventoryList .d20x-seal-inventory{display:grid;gap:5px;padding:9px;margin:6px 0 0;border-top:1px solid #42363c;color:#eee;font-size:12px}'+
+ '#inventoryList .d20x-seal-inventory .d20x-ar-row{display:flex;gap:8px;align-items:center;justify-content:space-between}'+
+ '#inventoryList .d20x-seal-inventory .d20x-ar-copy{display:grid;gap:3px;min-width:0}'+
+ '#inventoryList .d20x-seal-inventory small{color:#bcb4b9;font-size:11px}'+
+ '#inventoryList .d20x-seal-inventory .d20x-ar-primary{background:#a92837!important;border-color:#a92837!important;color:#fff!important;flex-shrink:0;white-space:nowrap}'+
  '#n16AbilityList .d20x-ar-line{height:1px;background:#383036;margin:2px 0}'+
  '.d20x-ar-outcome{border-top:1px solid #524049;margin-top:8px;padding:8px 0;color:#e5a4af;font-weight:600;font-size:12px}'+
  '@media(max-width:420px){#n16AbilityList .d20x-ar-row{flex-wrap:wrap}#n16AbilityList .d20x-ar-row>.d20x-ar-field{min-width:110px}}';
@@ -1977,10 +2035,15 @@ function setup(){
  const root=document.getElementById('n16AbilityList');if(!root)return;
  root.addEventListener('change',e=>{const el=e.target.closest?.('[data-ar-field]'),p=el?.closest('[data-ar-panel]');if(!p)return;draft(p.dataset.arPanel)[el.dataset.arField]=el.value;paint(p);});
  // The native skill-roll capture handler handles the synthetic click; don't execute the ability again.
- document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ar-action]'),p=b?.closest('[data-ar-panel]');if(!p||b.hasAttribute('data-nex-skill-roll')||b.disabled)return;e.preventDefault();e.stopImmediatePropagation();action(e,b,p);},true);
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ar-action]');if(!b||b.hasAttribute('data-nex-skill-roll')||b.disabled)return;
+  if(b.dataset.arAction==='inventoryUseSeal'&&b.closest('[data-d20x-seal-panel]')){e.preventDefault();e.stopImmediatePropagation();const s=seals().find(s=>s.id===b.dataset.arId);if(activateStoredSeal(s,b)){save();renderInventory();renderStats();syncInventory();}return;}
+  const p=b.closest('[data-ar-panel]');if(!p)return;e.preventDefault();e.stopImmediatePropagation();action(e,b,p);
+ },true);
  let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});}).observe(root,{childList:true,subtree:true});
- const prev=renderStats;renderStats=function(...args){const changed=clearExpired();const r=prev.apply(this,args);if(changed){save();if(typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();}sync();return r;};
- sync();
+ const inv=document.getElementById('inventoryList');if(inv){let invQueued=false;new MutationObserver(()=>{if(invQueued)return;invQueued=true;queueMicrotask(()=>{invQueued=false;syncInventory();sync();});}).observe(inv,{childList:true,subtree:true});}
+ const prev=renderStats;renderStats=function(...args){const migrated=migrateSeals(),changed=clearExpired();const r=prev.apply(this,args);if(changed||migrated){save();if(typeof renderInventory==='function')renderInventory();if(changed&&typeof renderAttacks==='function')renderAttacks();}sync();syncInventory();return r;};
+ const priorInventory=renderInventory;renderInventory=function(...args){const migrated=migrateSeals();const r=priorInventory.apply(this,args);if(migrated)save();syncInventory();sync();return r;};
+ if(migrateSeals()){save();renderInventory();}sync();syncInventory();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
