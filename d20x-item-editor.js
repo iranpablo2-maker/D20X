@@ -1288,7 +1288,65 @@ function cfControls(n,weapons){
  const choices=(key,label,opts,selected)=>pick(key,label,opts,opts.findIndex(x=>String(x.id??x)===String(selected)));
  const skills=Object.keys(state.skills||{}).sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const roundUsed=()=>status('Usado nesta rodada');
+ const elements=['Sangue','Morte','Conhecimento','Energia'];
+ const elemental=()=>choices('element','Elemento',elements,C.ritualElement);
+ const rituals=(state.rituals||[]).filter(x=>x.id&&window.NEX_TRAIL_RITUAL_AVAILABLE?.(x)!==false);
+ const active=state.ritualToolkit?.active||[];
+ const opts=list=>list.map(x=>({id:x.id,label:x.name+(x.version&&x.version!=='Normal'?' · '+x.version:'')}));
+ const cast=(list=rituals,label='Conjurar')=>list.length?pick('ritual','Ritual',opts(list))+act('ocCast',label):note('Nenhum ritual compatível aprendido.');
+ const match=rituals.filter(x=>x.element===C.ritualElement);
+ const pre=nexB150Attribute('pre');
+ const intelOrPre=()=>pick('mental','Bônus',[{id:'int',label:'Intelecto +'+int},{id:'pre',label:'Presença +'+pre}]);
+ const nonattack=skills.filter(x=>!['Luta','Pontaria'].includes(x));
+ const locked=Math.max(0,Number(state.ritualToolkit?.flageloLockedPV)||0);
  switch(n){
+ case 'Camuflar Ocultismo':return act('sigil',s.ocHidden?'Revelar sigilos':'Ocultar sigilos · ação livre',0,false,true)+cast(rituals,'Conjurar camuflado · +2 '+unit);
+ case 'Envolto em Mistério':return pick('skill','Perícia',['Enganação','Intimidação'])+act('mystery','Rolar com +5')+note('Contra pessoas sem treinamento em Ocultismo.');
+ case 'Especialista em Elemento':return elemental()+act('element','Aplicar elemento')+(C.ritualElement?status(C.ritualElement+' · +2 na DT de resistência'):'');
+ case 'Mestre em Elemento':return cfHas('Especialista em Elemento')&&C.ritualElement?status(C.ritualElement+' · −1 '+unit)+cast(match):note('Escolha o elemento em Especialista em Elemento.');
+ case 'Ritual Predileto':return rituals.length?choices('ritual','Ritual',opts(rituals),C.favoriteRitual)+act('favorite','Definir como predileto')+(rituals.some(x=>String(x.id)===C.favoriteRitual)?status(rituals.find(x=>String(x.id)===C.favoriteRitual).name+' · −1 '+unit):''):note('Aprenda um ritual para escolher seu predileto.');
+ case 'Ritual Potente':case 'Ritual Intenso':return status('+'+(n==='Ritual Potente'?int:pre)+' em dano e cura · total dos poderes +'+nexRitualPotentBonus())+cast();
+ case 'Tatuagem Ritualística':return status('−1 '+unit+' nos rituais pessoais que têm você como alvo')+cast(rituals.map(x=>window.NEX_RITUAL_TOOLS?.ritualInfo?.(x)||x).filter(x=>/pessoal/i.test(x.range||'')&&/^(você|voce|o conjurador|si mesmo)$/i.test(String(x.target||'').trim())));
+ case 'Domínio Esotérico':return cast(rituals,'Conjurar com catalisadores');
+ case 'Barreira do Oculto':case 'Grão-Mestre em Elemento':{
+  const barrier=n==='Barreira do Oculto';
+  if(!cfHas('Especialista em Elemento')||!C.ritualElement)return note('Escolha o elemento em Especialista em Elemento.');
+  if(!barrier&&!cfHas('Mestre em Elemento'))return note('Requer Mestre em Elemento.');
+  if(state.nex<(barrier?30:60))return note('Requer NEX '+(barrier?30:60)+'%.');
+  return status(C.ritualElement+(barrier&&r.barreiraDefense?' · +'+r.barreiraDefense+' Defesa nesta rodada':''))+cast(match,barrier?'Conjurar com barreira':'Conjurar com efeito adicional');
+ }
+ case 'Fluxo de Poder':{
+  const list=opts(active.filter(x=>Number(x.upkeep)>0));
+  return list.length<2?note('Mantenha dois rituais sustentados para usar este poder.'):pair(pick('a','Primeiro ritual',list),pick('b','Segundo ritual',list,1))+act('flux','Avançar 1 rodada dos dois');
+ }
+ case 'Reter Ritual de Combate':{
+  const list=opts(active.filter(x=>!x.retained&&!/instant[aâ]ne/i.test(x.duration||'')));
+  return list.length?pick('active','Ritual ativo',list)+pair(act('line','Saiu da linha de efeito'),act('condition','Condição',1)):note('Nenhum ritual ativo para reter.');
+ }
+ case 'Guiado pelo Paranormal':return s.guiadoParanormal?used():skill('Busca de pistas','Investigação')+act('guide','Investigar',2);
+ case 'Identificação Paranormal':return act('identify','Rolar Ocultismo com +10');
+ case 'Improvisar Componentes':return s.improvisarComponentes?used():pick('element','Elemento',elements)+act('improvise','Rolar Investigação · DT 15');
+ case 'Intuição Paranormal':return pair(skill('Perícia','Investigação'),intelOrPre())+act('intuition','Facilitar investigação');
+ case 'Deixe os Sussurros Guiarem':return s.sussurros?status('Ativo · +2 em investigação')+pair(skill('Perícia','Investigação'),'<label>DT do teste<input type="number" data-cf-field="dt" min="0" max="150" value="15"></label>')+act('whisperTest','Investigar com +2')+note('Falha neste teste custa 1 SAN. Para outras falhas, registre a perda manualmente.'):act('whispers','Ativar na cena',2);
+ case 'Estalos Macabros':return pick('target','Alvo',['Pessoa ou animal','Outro'])+act('snapOcc','Rolar Ocultismo',1);
+ case 'Minha Dor me Impulsiona':return cfWounded()?pick('skill','Perícia',['Acrobacia','Atletismo','Furtividade'])+act('pain','Rolar com +1d6',1):note('Disponível após perder pelo menos 5 PV.');
+ case 'Nos Olhos do Monstro':return s.b50Olhos?status(s.ocMonster||'Criatura observada')+choices('skill','Teste contra a criatura',nonattack,'Ocultismo')+act('monsterTest','Rolar com +5'):field('monster','Criatura observada')+act('monster','Observar',3);
+ case 'Olhar Sinistro':return status('Ocultismo · Presença')+act('coerce','Coagir com Ocultismo');
+ case 'Sentido Premonitório':return !s.premonitorio?act('predict','Antecipar a rodada',3):(r.ocPrediction?status('Ativo nesta rodada'):act('keepPrediction','Manter nesta rodada',1))+act('endPrediction','Encerrar',0,false,true);
+ case 'Sincronia Paranormal':{
+  const left=Number(r.b50SincroniaLeft||0);
+  if(!s.b50Sincronia)return act('sync','Vincular aliados',2);
+  return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(field('ally','Aliado'),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+(r.ocGiven||[]).map(note).join('')+act('unsync','Encerrar vínculo',0,false,true);
+ }
+ case 'Traçado Conjuratório':return !s.tracado?act('trace','Traçar e entrar no símbolo',1):(C.insideTrace?status('+2 Ocultismo, resistências e DT dos rituais'):status('Fora do símbolo'))+act('step',C.insideTrace?'Sair do símbolo':'Entrar no símbolo');
+ case 'Saúde Sobrenatural':return s.saude?used():act('health','Receber '+10*pre+' PV temporários',3);
+ case 'Acostumado à Maldição de Elemento':return choices('element','Elemento protegido',elements,C.maldicaoElemento)+act('curse','Definir elemento')+(C.maldicaoElemento?status(C.maldicaoElemento+' · 0 SAN por falha no preço da maldição'):'');
+ case 'Flagelo Bem Aproveitado':return nexTrailIs('Ocultista','Flagelador',10)?status('1 PV por '+unit+' substituído')+act('flag','Conjurar com PV'):note('Requer Poder do Flagelo.');
+ case 'Recuperação Flagelante':{
+  const uses=Number(state.nexAutoInterludeUses?.ocRecovery||0),limit=cfRecoveryLimit();
+  return status('Usos no interlúdio · '+uses+'/'+limit+' · '+locked+' PV vinculados')+(locked&&uses<limit?'<label>Cura recebida de outra fonte<input type="number" min="1" max="'+locked+'" value="1" data-cf-field="amount"></label>'+act('recoverLocked','Aplicar cura recebida'):'')+(uses?act('refreshRecovery','Novo interlúdio',0,false,true):'');
+ }
+ case 'Explorador da Névoa':return s.nevoa?status(s.nevoaDiscount?'Ativo · −1 '+unit+' nos rituais': 'Membrana normal · usado nesta cena'):pick('membrane','Estado informado pelo mestre',['Normal','Danificada ou pior'])+act('mist','Examinar a Membrana',2);
  case 'Balística Avançada':return status('Armas de fogo · +2 no dano')+weapon(weapons.filter(w=>w.fire),act('attack','Rolar ataque'));
  case 'Ninja Urbano':return status('Armas táticas corpo a corpo e de disparo · +2 no dano')+weapon(weapons.filter(w=>!w.hand&&!w.fire&&/t[aá]tic/i.test(detail(find(w.id)).proficiency)),act('attack','Rolar ataque'));
  case 'Conhecimento Aplicado':return choices('skill','Perícia',skills.filter(x=>!['Luta','Pontaria'].includes(x)),'Investigação')+act('intSkill','Rolar com Intelecto',cfKnowledgeCost());
@@ -1397,9 +1455,15 @@ function cfControls(n,weapons){
  default:return null;
  }
 }
+const occultPowers=new Set(["Camuflar Ocultismo", "Criar Selo", "Envolto em Mistério", "Especialista em Elemento", "Ferramentas Paranormais", "Fluxo de Poder", "Guiado pelo Paranormal", "Identificação Paranormal", "Improvisar Componentes", "Intuição Paranormal", "Mestre em Elemento", "Ritual Potente", "Ritual Predileto", "Tatuagem Ritualística", "Transcender", "Treinamento em Perícia", "Deixe os Sussurros Guiarem", "Domínio Esotérico", "Estalos Macabros", "Minha Dor me Impulsiona", "Nos Olhos do Monstro", "Olhar Sinistro", "Sentido Premonitório", "Sincronia Paranormal", "Traçado Conjuratório", "Ritual Intenso", "Saúde Sobrenatural", "Acostumado à Maldição de Elemento", "Dominar Habilidade Ritualística", "Flagelo Bem Aproveitado", "Recuperação Flagelante", "Explorador da Névoa", "Sinestesia Paranormal", "Barreira do Oculto", "Reter Ritual de Combate", "Grão-Mestre em Elemento"]);
+const cfWounded=()=>Number(maxValues().pv)-Number(state.temporaryResources?.pv||0)-Number(state.pvCurrent)>=5;
+function cfRecoveryLimit(){
+ const rows=[...(state.powers||[]),...(state.n16?.abilities||[])].filter(x=>x.name==='Recuperação Flagelante'&&!x.homebrew);
+ return Math.min(3,Math.max(1,new Set(rows.map((x,i)=>x.id||i)).size));
+}
 const specialistPowers=new Set(["Artista Marcial", "Balística Avançada", "Conhecimento Aplicado", "Hacker", "Mãos Rápidas", "Mochila de Utilidades", "Movimento Tático", "Na Trilha Certa", "Nerd", "Ninja Urbano", "Pensamento Ágil", "Perito em Explosivos", "Primeira Impressão", "Transcender", "Treinamento em Perícia", "Acolher o Terror", "Contatos Oportunos", "Disfarce Sutil", "Esconderijo Desesperado", "Especialista Diletante", "Flashback", "Leitura Fria", "Mãos Firmes", "Plano de Fuga", "Remoer Memórias", "Resistir à Pressão", "Uma Última Olhada", "Médico da Salvação", "Resgatar da Morte", "Veterano da Equipe de Trauma"]);
 const cfKnowledgeCost=()=>nexTrailIs('Especialista','Bibliotecário',10)?1:2;
-const cfEligible=n=>state.class==='Combatente'?cfPowers.has(n):state.class==='Especialista'&&(specialistPowers.has(n)||cfPowers.has(n));
+const cfEligible=n=>state.class==='Ocultista'?occultPowers.has(n):state.class==='Combatente'?cfPowers.has(n):state.class==='Especialista'&&(specialistPowers.has(n)||cfPowers.has(n));
 function cfUpdateCost(box){
  const steps=Number(box.querySelector('[data-cf-field="steps"]')?.value);
  const dice=Number(box.querySelector('[data-cf-field="dice"]')?.value);
@@ -1411,7 +1475,11 @@ function cfUpdateCost(box){
  if(dice){label('heal','Curar',dice);label('healMove','Curar como movimento',dice+3);}
 }
 function cfRender(){
- if(!fighterList||!['Combatente','Especialista'].includes(state.class))return;
+ if(!fighterList||!['Combatente','Especialista','Ocultista'].includes(state.class))return;
+ if(state.class==='Ocultista'&&cfHas('Recuperação Flagelante')){
+  const text=fighterList.querySelector('.d20x-flagelo-lock small');
+  if(text)text.textContent='Recuperação por descanso ou Recuperação Flagelante.';
+ }
  let weapons;
  for(const entry of fighterList.querySelectorAll('details[data-nex-ability-id]')){
   const [n,source]=entry.dataset.nexAbilityId.split('|');
@@ -1472,14 +1540,14 @@ function cfSequence(title,hits,hammer){
 }
 function cfAction(e){
  const btn=e.target.closest?.('button[data-cf]'),box=btn?.closest('.cf-tools'),entry=box?.closest('[data-nex-ability-id]');
- if(!entry||!fighterList.contains(entry)||!['Combatente','Especialista'].includes(state.class)||btn.disabled)return;
+ if(!entry||!fighterList.contains(entry)||!['Combatente','Especialista','Ocultista'].includes(state.class)||btn.disabled)return;
  const n=entry.dataset.nexAbilityId.split('|')[0],action=btn.dataset.cf;
  if(!cfEligible(n)||!cfHas(n))return;
  e.preventDefault();e.stopImmediatePropagation();
  hideWeaponRoll();
  const val=key=>box.querySelector('[data-cf-field="'+key+'"]')?.value;
  const r=state.nexAutoRoundUses??={},s=state.nexAutoSceneUses??={},c=state.nexAutoChoices??={},k=cfKey(n);
- const finish=()=>{renderStats();renderAttacks();save();};
+ const finish=()=>{renderStats();renderAttacks();save();if(state.class==='Ocultista')window.NEX_RITUAL_TOOLS?.refresh?.();};
  const pay=cost=>{
   const amount=cfCost(cost);
   if(!amount)return true;
@@ -1498,6 +1566,9 @@ function cfAction(e){
   if(prev&&prev.skill===name&&prev.kind==='skill')return toast('Use ou cancele o teste preparado de '+name+' antes de ativar este poder.');
   if(!pay(cost))return;
   const effect={id:onceScene||'specialistTest',kind:'skill',name:n,skill:name,bonus,extraDice,attributeOverride,onceScene:!!onceScene,cost:0};
+  if(action==='pain')effect.bonusDie=6;
+  if(action==='whisperTest'){effect.id='b50SussurrosTeste';effect.b50DT=Number(val('dt'));}
+  if(action==='improvise')effect.name+=' · '+val('element');
   state.nexAutoPending=effect;
   try{trigger.click();}
   finally{
@@ -1509,10 +1580,70 @@ function cfAction(e){
   if(!result||result===old||result.name!==name)return;
   const total=(result.lower?Math.min(...result.rolls):Math.max(...result.rolls))+result.bonus;
   const popup=by('nex25RollBody')?.querySelector('.nex25-roll-title');
-  if(popup)popup.textContent=n+' · '+name+(action==='nerd'?(total>=20?' · Sucesso':' · Falha'):'');
+  if(popup)popup.textContent=effect.name+' · '+name+(action==='nerd'?(total>=20?' · Sucesso':' · Falha'):'');
   return true;
  };
  switch(action){
+ case 'ocCast':return window.NEX_RITUAL_TOOLS?.openPowerCast(val('ritual'),n);
+ case 'flux':return window.NEX_RITUAL_TOOLS?.sustainPair(val('a'),val('b'));
+ case 'condition':case 'line':return window.NEX_RITUAL_TOOLS?.retainCast(val('active'),action==='condition');
+ case 'flag':return window.NEX_RITUAL_TOOLS?.openConduit('flagelo');
+ case 'sigil':s.ocHidden=!s.ocHidden;record(s.ocHidden?'Sigilos ocultos.':'Sigilos visíveis.');break;
+ case 'element':case 'curse':{
+  if(!['Sangue','Morte','Conhecimento','Energia'].includes(val('element')))return;
+  c[action==='element'?'ritualElement':'maldicaoElemento']=val('element');break;
+ }
+ case 'favorite':if(!(state.rituals||[]).some(x=>String(x.id)===val('ritual')))return;c.favoriteRitual=val('ritual');break;
+ case 'mystery':if(['Enganação','Intimidação'].includes(skill))test(skill,0,5);break;
+ case 'identify':test('Ocultismo',0,10);break;
+ case 'guide':if(!s.guiadoParanormal)test(skill,2,0,0,'','guiadoParanormal');break;
+ case 'improvise':if(!s.improvisarComponentes)test('Investigação',0,0,0,'','improvisarComponentes');break;
+ case 'intuition':test(skill,0,nexB150Attribute(val('mental')==='pre'?'pre':'int'));break;
+ case 'whispers':if(!s.sussurros&&pay(2))s.sussurros=true;break;
+ case 'whisperTest':if(!s.sussurros||!val('dt')||!Number.isInteger(+val('dt'))||+val('dt')<0||+val('dt')>150)return toast('Informe uma DT válida.');test(skill,0,2);break;
+ case 'snapOcc':test('Ocultismo',1,val('target')==='Pessoa ou animal'?5:0);break;
+ case 'coerce':test('Ocultismo');break;
+ case 'pain':if(cfWounded()&&['Acrobacia','Atletismo','Furtividade'].includes(skill))test(skill,1);break;
+ case 'monster':if(!input('monster'))return toast('Informe a criatura observada.');if(s.b50Olhos||!pay(3))return;s.b50Olhos=true;s.ocMonster=input('monster');break;
+ case 'monsterTest':if(s.b50Olhos&&!['Luta','Pontaria'].includes(skill))test(skill,0,5);break;
+ case 'predict':if(s.premonitorio||!pay(3))return;s.premonitorio=true;r.ocPrediction=true;break;
+ case 'keepPrediction':if(!s.premonitorio||r.ocPrediction||!pay(1))return;r.ocPrediction=true;break;
+ case 'endPrediction':delete s.premonitorio;delete r.ocPrediction;break;
+ case 'sync':case 'maintain':{
+  const start=action==='sync';
+  if(start?!!s.b50Sincronia:(!s.b50Sincronia||r.b50SincroniaPaid))return;
+  if(!pay(start?2:1))return;
+  s.b50Sincronia=true;r.b50SincroniaPaid=true;r.b50SincroniaLeft=Math.max(0,nexB150Attribute('pre'));r.ocGiven=[];break;
+ }
+ case 'give':{
+  const qty=Number(val('qty')),ally=input('ally');
+  if(!ally)return toast('Informe o aliado.');
+  if(!s.b50Sincronia||!r.b50SincroniaPaid||!Number.isInteger(qty)||qty<1||qty>r.b50SincroniaLeft)return;
+  r.b50SincroniaLeft-=qty;const line=ally+' · +'+qty+'d20 em INT ou PRE';
+  (r.ocGiven??=[]).push(line);record(line,qty);break;
+ }
+ case 'unsync':delete s.b50Sincronia;delete r.b50SincroniaPaid;delete r.b50SincroniaLeft;delete r.ocGiven;break;
+ case 'trace':if(s.tracado||!pay(1))return;s.tracado=true;c.insideTrace=true;break;
+ case 'step':if(s.tracado)c.insideTrace=!c.insideTrace;break;
+ case 'health':{
+  if(s.saude||!pay(3))return;
+  const hp=10*Math.max(0,nexB150Attribute('pre'));nexAbilityTempGrant('pv',hp,true);s.saude=true;record('+'+hp+' PV temporários até o fim da cena.',hp);break;
+ }
+ case 'recoverLocked':{
+  const amount=Number(val('amount')),inter=state.nexAutoInterludeUses??={},locked=Number(state.ritualToolkit?.flageloLockedPV||0);
+  if(!nexTrailIs('Ocultista','Flagelador',10)||Number(inter.ocRecovery||0)>=cfRecoveryLimit())return;
+  if(!Number.isInteger(amount)||amount<1||amount>locked)return toast('Informe a cura recebida, até '+locked+' PV.');
+  state.ritualToolkit.flageloLockedPV-=amount;inter.ocRecovery=Number(inter.ocRecovery||0)+1;
+  window.NEX_TEMP_RESOURCE_CHANGE('pv',amount);record('Cura aplicada · '+amount+' PV.',amount);break;
+ }
+ case 'refreshRecovery':if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.ocRecovery;break;
+ case 'mist':{
+  const damaged=val('membrane')!=='Normal';
+  if(s.nevoa)return;
+  if(damaged&&Number(state.sanCurrent)<1)return toast('SAN insuficiente.');
+  if(!pay(2))return;
+  if(damaged)state.sanCurrent--;s.nevoa=true;s.nevoaDiscount=damaged;break;
+ }
  case 'intSkill':if(!['Luta','Pontaria'].includes(skill))test(skill,cfKnowledgeCost(),0,0,'int');break;
  case 'tech':test('Tecnologia',0,5);break;
  case 'crime':test('Crime',1);break;
