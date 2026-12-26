@@ -1282,7 +1282,49 @@ function cfControls(n,weapons){
  const attribute=()=>pick('attr','Atributo',[{id:'for',label:'Força'},{id:'agi',label:'Agilidade'}]);
  const used=()=>status('Usado nesta cena');
  const melee=weapons.filter(w=>w.melee),range=weapons.filter(w=>!w.melee);
+ const C=state.nexAutoChoices||{},int=nexB150Attribute('int');
+ const field=(key,label,placeholder='Nome')=>'<label>'+safe(label)+'<input type="text" maxlength="80" data-cf-field="'+key+'" placeholder="'+safe(placeholder)+'"></label>';
+ const choices=(key,label,opts,selected)=>pick(key,label,opts,opts.findIndex(x=>String(x.id??x)===String(selected)));
+ const skills=Object.keys(state.skills||{}).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const roundUsed=()=>status('Usado nesta rodada');
  switch(n){
+ case 'Balística Avançada':return status('Armas de fogo · +2 no dano')+weapon(weapons.filter(w=>w.fire),act('attack','Rolar ataque'));
+ case 'Ninja Urbano':return status('Armas táticas corpo a corpo e de disparo · +2 no dano')+weapon(weapons.filter(w=>!w.hand&&!w.fire&&/t[aá]tic/i.test(detail(find(w.id)).proficiency)),act('attack','Rolar ataque'));
+ case 'Conhecimento Aplicado':return choices('skill','Perícia',skills.filter(x=>!['Luta','Pontaria'].includes(x)),'Investigação')+act('intSkill','Rolar com Intelecto',cfKnowledgeCost());
+ case 'Hacker':return act('tech','Rolar Tecnologia com +5');
+ case 'Mãos Rápidas':return act('crime','Rolar Crime como ação livre',1);
+ case 'Mochila de Utilidades':{
+  const items=(state.items||[]).filter(i=>nexItemChoiceEligible('utilidadesItem',i)&&Number(i.quantity??1)>0);
+  const current=items.find(i=>nexItemSelected('utilidadesItem',i));
+  return items.length?choices('item','Item beneficiado',items.map(i=>({id:i.id,label:i.name})),C.utilidadesItem)+
+    (current?status(current.name+' · '+nexItemEffectiveSpaces(current)+' espaço(s) por unidade · categoria −I'):'')+
+    pair(act('bag','Aplicar redução'),current?act('clearBag','Remover redução',0,false,true):''):note('Adicione um item que não seja uma arma ao inventário.');
+ }
+ case 'Movimento Tático':return r.movimentoTatico?status('Ativo até o fim do turno · sem penalidade de escalada ou terreno difícil'):act('move','Ativar até o fim do turno',1);
+ case 'Na Trilha Certa':return pair(skill('Próximo teste','Investigação'),pick('steps','Pistas consecutivas',Array.from({length:20},(_,i)=>String(i+1))))+act('clueDice','Rolar com +1d20',1);
+ case 'Nerd':return s.nerd?used():act('nerd','Rolar Atualidades · DT 20',2);
+ case 'Pensamento Ágil':return r.pensamentoAgil?roundUsed():skill('Perícia de busca','Investigação')+act('search','Procurar outra pista',2);
+ case 'Perito em Explosivos':return status('+'+int+' na DT · até '+int+' alvo(s) excluído(s)')+'<label>DT original<input type="number" min="0" max="150" data-cf-field="dt" value="15"></label>'+act('blast','Calcular DT final');
+ case 'Primeira Impressão':return s.firstImpression?used():pick('skill','Primeiro teste social',['Diplomacia','Enganação','Intimidação','Intuição'])+act('social','Rolar com +2d20');
+ case 'Acolher o Terror':return state.nexAutoSessionUses?.acolherTerror?status('Uso extra registrado nesta sessão'):act('fear','Usar Entregar-se ao Medo · uso extra');
+ case 'Contatos Oportunos':return C.contatos?status('Aliado da missão · '+C.contatos)+act('dismiss','Dispensar aliado',0,false,true):field('contact','Aliado aprovado pelo mestre','Nome ou tipo de aliado')+act('recruit','Recrutar no interlúdio');
+ case 'Disfarce Sutil':return pair(act('disguise','Sem kit',1),act('kit','Com kit · +5',1));
+ case 'Esconderijo Desesperado':return act('hide','Rolar Furtividade')+note('Sem penalidade por movimento normal. Se passar, reduza a visibilidade em 2.');
+ case 'Leitura Fria':return state.nexAutoInterludeUses?.leituraFria?status('Usado neste interlúdio')+act('readReset','Novo interlúdio',0,false,true):
+  pair(field('npc','NPC observado'),pick('omissions','Respostas omitidas',['0','1','2','3']))+act('read','Registrar leitura')+note('Cada resposta omitida concede 2 '+unit+' temporários até o fim da missão.');
+ case 'Mãos Firmes':return act('steady','Rolar Furtividade com +1d20',2);
+ case 'Plano de Fuga':return act('obstacle','Criar obstáculos com INT')+(s.b50PlanoAuto?status('Sucesso automático já usado na cena'):act('autoEscape','Sucesso automático',2));
+ case 'Remoer Memórias':return s.remoerMemorias?used():act('memory','Rolar Intelecto · DT 15',2);
+ case 'Resistir à Pressão':return C.cfPressure||s.pressao?status(r.pressaoBonus?'Rodada extra · +2 nas perícias':'Usado nesta investigação')+act('newCase','Nova investigação',0,false,true):act('pressure','Adicionar rodada com +2',5);
+ case 'Uma Última Olhada':return s.ultimaOlhada?used():act('last','Adicionar última rodada',2);
+ case 'Resgatar da Morte':{
+  const treated=s.resgatarTargets||[];
+  return (treated.length?note('Atendidos nesta cena · '+treated.join(', ')):'')+(Number(state.skills?.Medicina?.training||0)<10?note('Requer Medicina veterana.'):field('target','Personagem atendido')+act('aid','Primeiros socorros · sucesso automático',2));
+ }
+ case 'Médico da Salvação':return nexTrailIs('Especialista','Médico de Campo',10)?status('Paramédico · d12 de cura')+
+  pair(pick('dice','Cura',Array.from({length:state.nex>=99?4:state.nex>=65?3:state.nex>=40?2:1},(_,i)=>({id:i+2,label:(i+2)+'d12'}))),pick('patient','Alvo',['Aliado','Eu']))+
+  act('heal','Curar',2)+(r.medicoSalvacao?status('Ação de movimento já usada'):act('healMove','Curar como movimento',5)):note('Requer Paramédico.');
+ case 'Veterano da Equipe de Trauma':return nexTrailIs('Especialista','Médico de Campo',40)?status('Até 3 condições por atendimento')+act('trauma','Abrir Equipe de Trauma'):note('Requer Equipe de Trauma.');
  case 'Armamento Pesado':return status('Proficiência automática · Armas pesadas');
  case 'Proteção Pesada':return status('Proficiência automática · Proteções pesadas');
  case 'Artista Marcial':return status('Ataque desarmado · '+(state.nex>=70?'1d10':state.nex>=35?'1d8':'1d6'))+attribute()+act('unarmed','Rolar ataque desarmado');
@@ -1352,14 +1394,28 @@ function cfControls(n,weapons){
  default:return null;
  }
 }
+const specialistPowers=new Set(["Artista Marcial", "Balística Avançada", "Conhecimento Aplicado", "Hacker", "Mãos Rápidas", "Mochila de Utilidades", "Movimento Tático", "Na Trilha Certa", "Nerd", "Ninja Urbano", "Pensamento Ágil", "Perito em Explosivos", "Primeira Impressão", "Transcender", "Treinamento em Perícia", "Acolher o Terror", "Contatos Oportunos", "Disfarce Sutil", "Esconderijo Desesperado", "Especialista Diletante", "Flashback", "Leitura Fria", "Mãos Firmes", "Plano de Fuga", "Remoer Memórias", "Resistir à Pressão", "Uma Última Olhada", "Médico da Salvação", "Resgatar da Morte", "Veterano da Equipe de Trauma"]);
+const cfKnowledgeCost=()=>nexTrailIs('Especialista','Bibliotecário',10)?1:2;
+const cfEligible=n=>state.class==='Combatente'?cfPowers.has(n):state.class==='Especialista'&&(specialistPowers.has(n)||cfPowers.has(n));
+function cfUpdateCost(box){
+ const steps=Number(box.querySelector('[data-cf-field="steps"]')?.value);
+ const dice=Number(box.querySelector('[data-cf-field="dice"]')?.value);
+ const label=(key,text,base)=>{
+  const button=box.querySelector('[data-cf="'+key+'"]');
+  if(button)button.textContent=text+' · '+cfCost(base)+' '+cfUnit();
+ };
+ if(steps)label('clueDice','Rolar com +'+steps+'d20',steps);
+ if(dice){label('heal','Curar',dice);label('healMove','Curar como movimento',dice+3);}
+}
 function cfRender(){
- if(!fighterList||state.class!=='Combatente')return;
+ if(!fighterList||!['Combatente','Especialista'].includes(state.class))return;
  let weapons;
  for(const entry of fighterList.querySelectorAll('details[data-nex-ability-id]')){
   const [n,source]=entry.dataset.nexAbilityId.split('|');
-  if(!cfPowers.has(n)||/homebrew|^Trilha:|^Origem:/i.test(source)||!cfHas(n))continue;
+  if(!cfEligible(n)||/homebrew|^Trilha:|^Origem:/i.test(source)||!cfHas(n))continue;
   const body=entry.querySelector(':scope>.nexv16-detail');
   if(!body||body.querySelector('.cf-tools'))continue;
+  if(state.nexAutoPending?.name===n&&body.querySelector('[data-nex-auto-cancel]'))continue;
   const html=cfControls(n,weapons??=cfWeapons());
   if(html==null)continue; // Native acquisition, resource and inventory controls.
   const box=document.createElement('div');box.className='cf-tools';box.innerHTML=html;
@@ -1369,6 +1425,7 @@ function cfRender(){
    const id=saved[sel.dataset.cfField];
    if([...sel.options].some(o=>o.value===id))sel.value=id;
   }
+  cfUpdateCost(box);
   const desc=body.querySelector('.nex-ability-description');
   if(desc)desc.after(box);else body.prepend(box);
  }
@@ -1411,9 +1468,9 @@ function cfSequence(title,hits,hammer){
 }
 function cfAction(e){
  const btn=e.target.closest?.('button[data-cf]'),box=btn?.closest('.cf-tools'),entry=box?.closest('[data-nex-ability-id]');
- if(!entry||!fighterList.contains(entry)||state.class!=='Combatente'||btn.disabled)return;
+ if(!entry||!fighterList.contains(entry)||!['Combatente','Especialista'].includes(state.class)||btn.disabled)return;
  const n=entry.dataset.nexAbilityId.split('|')[0],action=btn.dataset.cf;
- if(!cfPowers.has(n)||!cfHas(n))return;
+ if(!cfEligible(n)||!cfHas(n))return;
  e.preventDefault();e.stopImmediatePropagation();
  hideWeaponRoll();
  const val=key=>box.querySelector('[data-cf-field="'+key+'"]')?.value;
@@ -1427,9 +1484,100 @@ function cfAction(e){
   if(fromTemp)state.temporaryResources.pe-=fromTemp;
   state.peCurrent-=amount-fromTemp;return true;
  };
- const record=(text,v=1)=>{logResult(n,'Poder de Combatente',text,v);toast(text);};
+ const record=(text,v=1)=>{logResult(n,'Poder de '+state.class,text,v);toast(text);};
  const skill=val('skill'),attr=val('attr');
+ const input=key=>String(val(key)||'').trim().replace(/\s+/g,' ').slice(0,80);
+ const test=(name,cost=0,bonus=0,extraDice=0,attributeOverride='',onceScene='')=>{
+  const trigger=[...document.querySelectorAll('button[data-nex-skill-roll]')].find(b=>b.dataset.nexSkillRoll===name&&b.classList.contains('nex-skill-dice-button'));
+  if(!trigger||!state.skills[name])return toast('Perícia indisponível.');
+  const prev=state.nexAutoPending,old=state.nexLastSkillRoll,pe=state.peCurrent,temp=state.temporaryResources?.pe;
+  if(prev&&prev.skill===name&&prev.kind==='skill')return toast('Use ou cancele o teste preparado de '+name+' antes de ativar este poder.');
+  if(!pay(cost))return;
+  const effect={id:onceScene||'specialistTest',kind:'skill',name:n,skill:name,bonus,extraDice,attributeOverride,onceScene:!!onceScene,cost:0};
+  state.nexAutoPending=effect;
+  try{trigger.click();}
+  finally{
+   if(state.nexAutoPending===effect||!state.nexAutoPending)state.nexAutoPending=prev;
+   if(state.nexLastSkillRoll===old){state.peCurrent=pe;if(temp!=null)state.temporaryResources.pe=temp;}
+   save();
+  }
+  const result=state.nexLastSkillRoll;
+  if(!result||result===old||result.name!==name)return;
+  const total=(result.lower?Math.min(...result.rolls):Math.max(...result.rolls))+result.bonus;
+  const popup=by('nex25RollBody')?.querySelector('.nex25-roll-title');
+  if(popup)popup.textContent=n+' · '+name+(action==='nerd'?(total>=20?' · Sucesso':' · Falha'):'');
+  return true;
+ };
  switch(action){
+ case 'intSkill':if(!['Luta','Pontaria'].includes(skill))test(skill,cfKnowledgeCost(),0,0,'int');break;
+ case 'tech':test('Tecnologia',0,5);break;
+ case 'crime':test('Crime',1);break;
+ case 'bag':case 'clearBag':{
+  const item=state.items.find(i=>String(i.id)===val('item')&&nexItemChoiceEligible('utilidadesItem',i));
+  if(action==='bag'&&!item)return;
+  c.utilidadesItem=action==='bag'?String(item.id):'';renderInventory();break;
+ }
+ case 'move':if(r.movimentoTatico||!pay(1))return;r.movimentoTatico=true;record('Movimento Tático ativo até o fim do turno.');break;
+ case 'clueDice':{const count=Number(val('steps'));if(Number.isInteger(count)&&count>=1&&count<=20)test(skill,count,0,count);break;}
+ case 'nerd':if(!s.nerd)test('Atualidades',2,0,0,'','nerd');break;
+ case 'search':if(!r.pensamentoAgil&&test(skill,2))state.nexAutoRoundUses.pensamentoAgil=true;break;
+ case 'blast':{
+  const base=Number(val('dt')),int=nexB150Attribute('int');
+  if(!val('dt')||!Number.isInteger(base)||base<0||base>150)return toast('Informe uma DT entre 0 e 150.');
+  cfResult(n,'DT de resistência',base+' + '+int+' · até '+int+' alvos excluídos',base+int);break;
+ }
+ case 'social':if(!s.firstImpression)test(skill);break;
+ case 'fear':state.nexAutoSessionUses={...state.nexAutoSessionUses,acolherTerror:true};record('Uso extra registrado nesta sessão.');break;
+ case 'recruit':if(!input('contact')||c.contatos)return toast('Informe o aliado aprovado pelo mestre.');c.contatos=input('contact');break;
+ case 'dismiss':c.contatos='';break;
+ case 'disguise':case 'kit':test('Enganação',1,action==='kit'?5:0);break;
+ case 'hide':test('Furtividade');break;
+ case 'readReset':delete state.nexAutoInterludeUses.leituraFria;break;
+ case 'read':{
+  const npc=input('npc').toLocaleLowerCase('pt-BR'),count=Number(val('omissions'));
+  if(!npc)return toast('Informe o NPC observado.');
+  if(state.nexAutoInterludeUses?.leituraFria||state.nexAutoReadNPCs?.includes(npc))return toast('NPC já observado nesta missão.');
+  if(!Number.isInteger(count)||count<0||count>3)return;
+  (state.nexAutoReadNPCs??=[]).push(npc);
+  (state.nexAutoInterludeUses??={}).leituraFria=true;
+  state.nexAutoMissionTempBase??=Number(state.temporaryResources?.pe||0);
+  nexAbilityTempGrant('pe',2*count);record('Leitura Fria · +'+2*count+' '+cfUnit()+' temporários',2*count);break;
+ }
+ case 'steady':test('Furtividade',2,0,1);break;
+ case 'obstacle':test('Atletismo',0,0,0,'int');break;
+ case 'autoEscape':if(s.b50PlanoAuto||!pay(2))return;s.b50PlanoAuto=true;record('Criar obstáculos · sucesso automático.');break;
+ case 'memory':{
+  if(s.remoerMemorias||!pay(2))return;
+  s.remoerMemorias=true;
+  const count=nexB150Attribute('int'),dice=Array.from({length:count>0?count:2-count},weaponD20),chosen=count>0?Math.max(...dice):Math.min(...dice);
+  cfResult(n+' · '+(chosen>=15?'Sucesso':'Falha'),'INT · DT 15',dice.join(', '),chosen,{values:dice,faces:20,chosen},chosen);break;
+ }
+ case 'pressure':if(c.cfPressure||s.pressao||!pay(5))return;c.cfPressure=true;s.pressao=true;r.pressaoBonus=true;record('Rodada extra · +2 nas perícias. Os aliados aplicam o bônus nas próprias fichas.');break;
+ case 'newCase':delete c.cfPressure;delete s.pressao;delete r.pressaoBonus;break;
+ case 'last':if(s.ultimaOlhada||!pay(2))return;s.ultimaOlhada=true;record('Rodada extra de investigação registrada.');break;
+ case 'aid':{
+  const target=input('target').toLocaleLowerCase('pt-BR');
+  if(!target||s.resgatarTargets?.includes(target))return toast('Informe um personagem ainda não atendido nesta cena.');
+  if(Number(state.skills?.Medicina?.training||0)<10||!pay(2))return;
+  (s.resgatarTargets??=[]).push(target);record('Primeiros socorros em '+input('target')+' · sucesso automático.');break;
+ }
+ case 'heal':case 'healMove':{
+  const move=action==='healMove',count=Number(val('dice')),self=val('patient')==='Eu';
+  if(!nexTrailIs('Especialista','Médico de Campo',10)||move&&r.medicoSalvacao||!Number.isInteger(count)||count<2||count>(state.nex>=99?5:state.nex>=65?4:state.nex>=40?3:2))return;
+  if(!pay(count+(move?3:0)))return;
+  const bonus=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes.int)||0):0;
+  const roll=weaponDice(count+'d12'+(bonus?'+'+bonus:''));
+  if(move)r.medicoSalvacao=true;
+  if(self)window.NEX_TEMP_RESOURCE_CHANGE('pv',roll.total);
+  else if(nexTrailIs('Especialista','Médico de Campo',65))r.b189RescueDefense=true;
+  cfResult('Paramédico · Cura',roll.expression,roll.detail,roll.total,roll);break;
+ }
+ case 'trauma':{
+  const target=fighterList.querySelector('[data-nex-ability-id^="Equipe de Trauma|Trilha:"]');
+  if(!target)return toast('Equipe de Trauma indisponível.');
+  if(target.hidden)by("d20xAbilityFilters")?.querySelector('[data-d20x-ability-filter="all"]')?.click();
+  target.open=true;target.scrollIntoView({block:'center'});return;
+ }
  case 'ally':{
   const base=Number(val('base'));if(!val('base')||!Number.isInteger(base)||base<0||base>150)return toast('Informe o valor do aliado.');
   cfResult(n,'Aliado',base+' + 5',base+5);break;
@@ -1538,11 +1686,19 @@ function cfAction(e){
  finish();
 }
 if(fighterList){
+ // Paramédico and its upgrade share a single movement action each round.
+ fighterList.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-nex-auto-paramedic]');
+  if(b&&state.nexAutoRoundUses?.medicoSalvacao&&b.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-move]')?.checked){
+   e.preventDefault();e.stopImmediatePropagation();toast('Ação de movimento já usada nesta rodada.');
+  }
+ },true);
  new MutationObserver(cfRender).observe(fighterList,{childList:true});
  fighterList.addEventListener('click',cfAction,true);
  fighterList.addEventListener('change',e=>{
   const target=e.target.closest('select[data-cf-field]');if(!target)return;
   const box=target.closest('.cf-tools');
+  cfUpdateCost(box);
   if(!cfSelections.has(state))cfSelections.set(state,new Map());
   const saveSelection=()=>cfSelections.get(state).set(box.closest('[data-nex-ability-id]').dataset.nexAbilityId,Object.fromEntries([...box.querySelectorAll('select')].map(s=>[s.dataset.cfField,s.value])));
   if(target.dataset.cfField!=='first')return saveSelection();
