@@ -785,6 +785,11 @@ function weaponData(item,ammoOverride){
  const d=detail(item),marker=window.D20X_MARKER?.weapon?.(item.id)||null;
  const distance=/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(d.kind||''));
  const effects=typeof window.NEX_B100_WEAPON==='function'?window.NEX_B100_WEAPON(item,d):{};
+ if(state.origin==='Operário'&&item.category==='Arma'&&state.nexAutoChoices?.workWeapon===item.name&&
+    ['Armas simples','Armas táticas'].includes(window.NEX_WEAPON_PROFICIENCY?.({...d,section:'Armas'})?.required)){
+  effects.workWeapon=true;
+  for(const k of ['attackBonus','flatDamage','margin'])effects[k]=(Number(effects[k])||0)+1;
+ }
  const scene=state.nexAutoSceneUses||{};
  if(scene['b189:Ácido Corrosivo']&&nexHasSheetPower('Ácido Corrosivo')){
   const hand=item.id===unarmedId||item.id===brassId,acid=scene.ppAcid===String(item.id);
@@ -1096,9 +1101,9 @@ function rollEquippedWeapon(button,power=null){
  if(power?.action!=='hammer'&&typeof window.NEX_TRAIL_LAST_MELEE==='function')window.NEX_TRAIL_LAST_MELEE(w.effects.melee,totalDamage);
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
- const improvementBonus=itemBonus-preparedDamage;
+ const improvementBonus=itemBonus-preparedDamage-(w.effects.workWeapon?1:0);
  const otherOriginBonus=originBonus-eliteBonus;
- const damageDetail=damage.detail+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(otherOriginBonus?' + bônus '+otherOriginBonus:'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
+ const damageDetail=damage.detail+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
  const secondaryDetail=secondary?secondary.detail:'';
  if(packRoll){rainSpend(w.ammo,packCount);if(packInput)packInput.value='0';}
  if(pendingMatches)nexAutoAttackCommit(prepared,'both');
@@ -1329,6 +1334,14 @@ fighterStyle.textContent=`
 #n16AbilityList .cf-tools button.cf-alt{background:#302b31}
 #n16AbilityList .cf-tools button:disabled{opacity:.58;cursor:default}
 #n16AbilityList .cf-tools .cf-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:7px}
+#n16AbilityList .origin-actions{min-width:0;gap:8px!important}
+#sheetScreen #n16AbilityList .nex-auto-effect.origin-skill{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+#sheetScreen #n16AbilityList .origin-skill .actions{display:block!important;width:100%!important}
+#n16AbilityList .origin-actions :is(input,select){max-width:100%;min-width:0}
+#n16AbilityList .origin-actions .origin-buttons{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;width:100%;grid-column:1/-1}
+#n16AbilityList .origin-actions .origin-buttons button{height:auto!important;min-height:34px;white-space:normal!important;padding:7px 10px!important;font:700 12px Arial;color:white!important;background:#a92837!important;border:0!important;border-radius:5px;cursor:pointer;width:100%}
+#n16AbilityList .origin-actions .origin-buttons button.origin-prepare{background:#302b31!important}
+#n16AbilityList .origin-actions .origin-buttons button:disabled{opacity:.55}
 #nexWeaponRollPopup .cf-hit{padding:8px 0;border-top:1px solid #433940}
 #nexWeaponRollPopup .cf-hit h4{margin:0 0 5px;font-size:13px;color:#ffadb5}
 `;
@@ -1824,6 +1837,95 @@ function hammerMissing(){
  if(state.d20xTestSheet)return [];
  return [nexB150Attribute('for')<2?'FOR 2':'',!generalTrained('Luta')?'Luta treinada':'',!cfHas('Artista Marcial')?'Artista Marcial':''].filter(Boolean);
 }
+function workWeapons(){
+ return [...new Set([...(window.NEX_ITEM_CATALOG?.items||[]).filter(i=>i.section==='Armas'&&!i.missingParameters),
+  ...(state.items||[]).filter(i=>i.category==='Arma').map(i=>({...detail(i),section:'Armas'}))]
+  .filter(i=>['Armas simples','Armas táticas'].includes(window.NEX_WEAPON_PROFICIENCY?.(i)?.required))
+  .map(i=>i.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+}
+function originPanel(entry,n){
+ const body=entry.querySelector(':scope>.nexv16-detail');
+ if(!body||body.dataset.originReady)return;
+ body.dataset.originReady='1';
+ const origin=state.origin,desc=body.querySelector('.nex-ability-description');
+ const panel=document.createElement('div');panel.className='cf-tools';
+ const status=text=>{const el=document.createElement('strong');el.textContent=text;panel.append(el)};
+ const select=(label,values,current)=>{
+  const row=document.createElement('label'),field=document.createElement('select');
+  row.textContent=label;field.add(new Option('Selecione',''));
+  for(const v of values)field.add(new Option(v,v,false,v===current));
+  row.append(field);panel.append(row);return field;
+ };
+ const refresh=()=>{renderStats();renderAttacks();save();window.NEX_REFRESH_RESISTANCES?.()};
+ const passive=body.querySelector(':scope>p.hint');
+ if(passive?.textContent.startsWith('Origem automática:')){
+  const choices=state.nexAutoChoices||{};
+  if(origin==='Exorcizado')status(choices.exorcizadoElement?'RD 10 · '+choices.exorcizadoElement:'Escolha um elemento para receber RD 10');
+  else if(origin==='Experimento')status('RD 2'+(choices.experimentoSkill?' · +2 em '+choices.experimentoSkill:' · escolha uma perícia física para receber +2'));
+  else status(passive.textContent.replace('Origem automática:','Automático ·'));
+  passive.remove();
+ }
+ if(origin==='Teórico da Conspiração')status('RD mental · '+Math.max(0,Number(state.attributes.int)||0));
+ if(origin==='Operário'){
+  const current=state.nexAutoChoices?.workWeapon;
+  const field=select('Arma de trabalho',workWeapons(),current);
+  if(field.value)status('Proficiência · +1 no ataque, no dano e na margem de ameaça');
+  field.onchange=()=>{
+   if(state.origin!==origin)return;
+   (state.nexAutoChoices??={}).workWeapon=field.value;refresh();
+  };
+  const add=document.createElement('button');add.type='button';add.textContent='Abrir catálogo de armas';
+  add.onclick=()=>window.NEX_ITEM_CATALOG.open({section:'Armas'});panel.append(add);
+ }
+ if(origin==='Cultista Arrependido'){
+  const granted=state.powers?.find(p=>p.source==='origin-cultista');
+  if(granted)status('Poder escolhido · '+granted.name);
+  else if(Number(state.nex)>0){
+   const field=select('Poder paranormal',[...ppPowers].filter(x=>!cfHas(x)).sort((a,b)=>a.localeCompare(b,'pt-BR')));
+   const add=document.createElement('button');add.type='button';add.textContent='Aprender poder';
+   add.onclick=()=>{
+    if(state.origin!==origin||state.powers?.some(p=>p.source==='origin-cultista'))return;
+    if(!field.value||cfHas(field.value))return toast('Escolha um poder paranormal disponível.');
+    (state.powers??=[]).push({id:crypto.randomUUID(),name:field.value,nex:5,source:'origin-cultista'});refresh();
+   };panel.append(add);
+  }
+ }
+ for(const box of body.querySelectorAll(':scope>.nex-auto-effect')){
+  box.classList.add('origin-actions');
+  const activate=box.querySelector('[data-nex-auto-activate]'),field=box.querySelector('[data-nex-auto-skill]');
+  if(!activate||!field)continue;
+  box.classList.add('origin-skill');
+  const cost=activate.textContent.match(/\d+\s*(?:PE|PD|SAN)/i)?.[0];
+  const roll=document.createElement('button');roll.type='button';roll.className='origin-roll';
+  roll.disabled=activate.disabled;
+  const label=()=>{roll.textContent='Rolar '+field.value+(cost?' · '+cost:'')};
+  label();field.addEventListener('change',label);
+  activate.textContent='Preparar';activate.title='Aplicar no próximo teste da perícia selecionada';activate.classList.add('origin-prepare');
+  const row=document.createElement('div');row.className='origin-buttons';activate.before(row);row.append(roll,activate);
+  const note=box.querySelector(':scope>small');
+  if(note&&/^O efeito ser[aá] usado/i.test(note.textContent))note.remove();
+  roll.onclick=()=>{
+   if(state.origin!==origin||state.nexAutoPending)return;
+   const skill=field.value,id=activate.dataset.nexAutoActivate;
+   activate.click();
+   const pending=state.nexAutoPending;
+   if(pending?.id===id&&pending.kind==='skill'&&pending.skill===skill)rollOriginSkill(pending);
+  };
+ }
+ const pending=state.nexAutoPending;
+ if(pending?.kind==='skill'&&pending.name===n){
+  const btn=document.createElement('button');btn.type='button';btn.textContent='Rolar '+pending.skill;
+  btn.onclick=()=>rollOriginSkill(pending);panel.append(btn);
+ }
+ if(panel.childElementCount){if(desc)desc.after(panel);else body.prepend(panel)}
+}
+function rollOriginSkill(effect){
+ if(state.nexAutoPending!==effect)return;
+ const die=[...document.querySelectorAll('.nex-skill-dice-button[data-nex-skill-roll]')].find(b=>b.dataset.nexSkillRoll===effect.skill);
+ if(!die)return toast('Teste preparado para '+effect.skill+'.');
+ die.click();
+}
+
 function cfRender(){
  if(!fighterList)return;
  const scene=state.nexAutoSceneUses;
@@ -1843,7 +1945,12 @@ function cfRender(){
  let weapons;
  for(const entry of fighterList.querySelectorAll('details[data-nex-ability-id]')){
   const [n,source]=entry.dataset.nexAbilityId.split('|');
-  if(!cfEligible(n)||/homebrew|^Trilha:|^Origem:/i.test(source)||!cfHas(n))continue;
+  if(source==='Origem: '+state.origin){
+   const official=NEX12_ORIGIN_MAP[state.origin]||Object.values(NEX_EXTRA_ORIGINS).flat().find(x=>x.name===state.origin);
+   if(official&&official.ability===n)originPanel(entry,n);
+   continue;
+  }
+  if(!cfEligible(n)||/homebrew|^Trilha:/i.test(source)||(/^Origem:/i.test(source)&&source!=='Origem: Cultista Arrependido · Poder Paranormal')||!cfHas(n))continue;
   const body=entry.querySelector(':scope>.nexv16-detail');
   if(!body||body.querySelector('.cf-tools'))continue;
   if(state.nexAutoPending?.name===n&&body.querySelector('[data-nex-auto-cancel]'))continue;
