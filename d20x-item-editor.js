@@ -1847,3 +1847,84 @@ if(fighterList){
 
 window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
 })();
+
+// Resistências derivadas da ficha. Nunca gravar efeitos temporários nas linhas manuais.
+(()=>{
+ function install(){
+  const panel=document.getElementById('nexDefAutoResLabels'),base=window.NEX_OFFICIAL_RESISTANCES;
+  if(!panel||typeof base!=='function'||panel.dataset.rdReady)return;
+  panel.dataset.rdReady='1';
+  const norm=v=>String(v||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  window.NEX_OFFICIAL_RESISTANCES=function(...args){
+   const rows=[...base.apply(this,args)];
+   const add=(source,bonus,...types)=>{for(const kind of types)rows.push({source,bonus,kind});};
+   const equipped=(state.items||[]).filter(i=>i?.equipped&&Number(i.quantity??1)>0);
+   const armor=equipped.filter(i=>i.category==='Proteção'&&!norm(i.name).includes('escudo'));
+   const active=armor.find(i=>String(i.id)===String(state.nexDefenseSelect?.inventoryArmorId))||armor[0];
+   for(const i of equipped){
+    if(armor.includes(i)&&i!==active)continue;
+    const info={...i,...i.nexInfo,category:i.category};
+    const calc=window.NEX_ITEM_MODS?.calculate?.(info);
+    const name=norm(i.name);
+    if(i.category==='Proteção'&&!i.homebrew&&!info.homebrew){
+     if(name==='escudo balistico led')add(i.name,10,'Balístico');
+     if(name==='armadura de guevara'){
+      add(i.name,5,'Balístico','Impacto','Perfuração');
+      add(i.name,10,'Sangue');
+     }else if(i===active&&calc?.modifiers.includes('blindada')){
+      add('Proteção pesada · Blindada',5,'Balístico','Corte','Impacto','Perfuração');
+     }
+    }
+    for(const c of calc?.curses||[]){
+     const kind={escudo_mental:'Mental',profetica:'Conhecimento'}[c.id];
+     if(kind&&!rows.some(r=>r.source==='Marcador · '+c.name))add(c.name+' · '+i.name,10,kind);
+    }
+   }
+   for(const a of state.ritualToolkit?.active||[]){
+    if(norm(a.name)==='protecao contra rituais'&&a.element==='Medo'&&!a.homebrew)
+     add('Ritual · '+a.name,5,'Paranormal');
+   }
+   return rows;
+  };
+  const style=document.createElement('style');
+  style.textContent=`
+   #sheetScreen .n193-defense-line:has(#nexDefAutoResLabels[data-rd-ready]) #d20xInquebravelRD{display:none!important}
+   #sheetScreen #nexDefAutoResLabels[data-rd-ready]:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;max-width:100%}
+   #sheetScreen #nexDefAutoResLabels[data-rd-ready][hidden]{display:none!important}
+   #sheetScreen #nexDefAutoResLabels .rd-entry{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;padding:7px 9px;border:1px solid #433036;border-left:3px solid #a92837;border-radius:4px;background:#1c181b;text-align:left;line-height:1.35;overflow-wrap:anywhere}
+   #sheetScreen #nexDefAutoResLabels .rd-entry b{color:#fff;font-size:13px;border-right:1px solid #59454b}
+   #sheetScreen #nexDefAutoResLabels .rd-entry strong{display:block;color:#f7f4f5;font-size:12px}
+   #sheetScreen #nexDefAutoResLabels .rd-entry small{display:block;color:#c9b9bf;font-size:11px;margin-top:2px}
+  `;
+  document.head.append(style);
+  function group(){
+   const rows=JSON.parse(panel.dataset.resSignature||'[]');
+   const blindada=rows.some(r=>r.source==='Proteção pesada · Blindada');
+   const groups=new Map();
+   for(const r of rows){
+    let {kind,bonus,source}=r;
+    if(blindada&&source==='Proteção pesada')continue;
+    if(/^(Trilha: )?Inabalável$/.test(source)){
+     source='Inabalável';kind='Mental e paranormal';
+    }
+    if(kind==='Outro')kind='Geral';
+    if(source==='Itens equipados')source='Cinética · Equipamento';
+    source=source.replace(/^(Poder|Trilha|Origem|Condição): /,'').replace(/ · RD geral$/,'');
+    const key=JSON.stringify([source,bonus]);
+    if(!groups.has(key))groups.set(key,{source,bonus,types:new Set()});
+    groups.get(key).types.add(kind);
+   }
+   const frag=document.createDocumentFragment();
+   for(const {source,bonus,types} of groups.values()){
+    const row=document.createElement('div'),value=document.createElement('b'),body=document.createElement('div'),label=document.createElement('strong'),note=document.createElement('small');
+    row.className='rd-entry';value.textContent='RD '+bonus;
+    label.textContent=[...types].join(', ');note.textContent=source;
+    body.append(label,note);row.append(value,body);frag.append(row);
+   }
+   panel.replaceChildren(frag);
+  }
+  new MutationObserver(group).observe(panel,{attributes:true,attributeFilter:['data-res-signature']});
+  window.NEX_REFRESH_RESISTANCES?.();group();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
