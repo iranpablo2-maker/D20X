@@ -809,8 +809,23 @@ renderAttacks=function(){
  container.innerHTML=cards;
  list.prepend(container);
 };
+// Ability buttons may trigger a weapon button inside the hidden Combat tab.
+let weaponTrigger=null,weaponOrigin=null;
+window.addEventListener('click',event=>{
+ const button=event.target.closest?.('button,[role="button"]');
+ if(!button||weaponRollPanel.contains(button))return;
+ const rect=button.getBoundingClientRect();
+ if(rect.width&&rect.height&&rect.bottom>0&&rect.top<innerHeight)
+  weaponTrigger={rect,time:performance.now(),event};
+},true);
 function positionWeaponRoll(anchor){
- const gap=12,rect=anchor.getBoundingClientRect();
+ const gap=12,source=anchor.getBoundingClientRect();
+ if(weaponOrigin?.anchor!==anchor||weaponOrigin.content!==weaponRollPanel.firstElementChild){
+  const visible=source.width&&source.height&&source.bottom>0&&source.top<innerHeight;
+  const trigger=weaponTrigger&&performance.now()-weaponTrigger.time<600?weaponTrigger:null;
+  weaponOrigin={anchor,content:weaponRollPanel.firstElementChild,rect:visible?source:trigger?.rect,event:trigger?.event};
+ }
+ const rect=weaponOrigin.rect;
  const vw=document.documentElement.clientWidth, vh=document.documentElement.clientHeight;
  weaponRollPanel.style.maxWidth=Math.max(0,vw-gap*2)+'px';
  weaponRollPanel.style.maxHeight=Math.max(0,Math.min(vh-gap*2,Math.max(250,Math.round(vh*.72))))+'px';
@@ -818,8 +833,17 @@ function positionWeaponRoll(anchor){
  weaponRollPanel.style.right='auto';
  const width=weaponRollPanel.getBoundingClientRect().width;
  const height=weaponRollPanel.getBoundingClientRect().height;
- weaponRollPanel.style.left=Math.max(gap,Math.min(vw-width-gap,rect.right-width-24))+'px';
- weaponRollPanel.style.top=Math.max(gap,Math.min(vh-height-gap,rect.bottom+9))+'px';
+ const right=vw-width-gap,bottom=vh-height-gap;
+ let x=right,y=bottom;
+ if(rect){
+  x=rect.right-width;
+  if(rect.bottom+9<=bottom)y=rect.bottom+9;
+  else if(rect.top-height-9>=gap)y=rect.top-height-9;
+  else if(rect.left-width-9>=gap){x=rect.left-width-9;y=rect.top;}
+  else if(rect.right+9<=right){x=rect.right+9;y=rect.top;}
+ }
+ weaponRollPanel.style.left=Math.max(gap,Math.min(right,x))+'px';
+ weaponRollPanel.style.top=Math.max(gap,Math.min(bottom,y))+'px';
 }
 function weaponVisual(label,g,isDamage=false){if(!g?.values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return;let visuals=weaponRollPanel.querySelector('.nex-weapon-roll-visuals');if(!visuals){visuals=document.createElement('div');visuals.className='nex-weapon-roll-visuals';weaponRollPanel.appendChild(visuals);}visuals.insertAdjacentHTML('beforeend','<div class="d20x-roll-group'+(isDamage?' is-damage':'')+'"><small>'+safe(label)+'</small>'+d20xGraphicRollDice(g.values,g.chosen,g.faces)+'</div>');}
 function hideWeaponRoll(){weaponRollPanel.hidden=true;}
@@ -872,7 +896,7 @@ document.addEventListener('click',e=>{
  }
  const button=e.target.closest('[data-nex-weapon-roll]');
  if(!button){
-  if(!weaponRollPanel.hidden&&!e.target.closest('#nexWeaponRollPopup'))hideWeaponRoll();
+  if(!weaponRollPanel.hidden&&weaponOrigin?.event!==e&&!e.target.closest('#nexWeaponRollPopup'))hideWeaponRoll();
   return;
  }
  e.preventDefault();
