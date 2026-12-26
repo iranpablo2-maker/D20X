@@ -617,7 +617,7 @@ renderInventory=function(){
  }
  if((state.items||[]).some(isOldCoronhada)){state.items=state.items.filter(i=>!isOldCoronhada(i));save();}
  const result=priorRender.apply(this,arguments);
- enhance();return result;
+ enhance();queueMicrotask(refreshCombatCards);return result;
 };
 document.addEventListener('toggle',event=>{
  const details=event.target;
@@ -760,11 +760,12 @@ function rainUpdate(box,reset=false){
  for(const key of ['rain','track','untrack','units'])if(btn(key))btn(key).hidden=true;
  field('packs').parentElement.hidden=true;
  ammo.parentElement.hidden=!preferred;
+ btn('rainAmmo').hidden=!!preferred;
  if(!preferred){hint.textContent='Adicione '+(d?.ammo||'munição compatível')+' ao inventário.';return;}
  ammo.value=String(preferred.id);
  const c=state.nexAutoChoices||{},remaining=c.b189InventoryDuration?.[ammo.value],units=c.rainUnits?.[ammo.value],duration=ammoTurns(preferred);
  const active=remaining||units;
- const available=Number(preferred.quantity)-(active?1:0);
+ const available=Number(preferred.quantity);
  hint.textContent=remaining?'Pacote em uso · '+remaining+' de '+duration+' cenas restantes':units?'Pacote em uso · '+units+' de 30 unidades':duration+' cenas por pacote · 30 unidades na contagem opcional';
  btn('track').hidden=!!active;btn('untrack').hidden=!active;btn('units').hidden=!!remaining;
  btn('track').textContent='Iniciar pacote · '+duration+' cenas';
@@ -776,7 +777,8 @@ function rainUpdate(box,reset=false){
  packs.max=String(Math.min(25,available));packs.parentElement.hidden=false;
  if(reset||+packs.value>+packs.max)packs.value='1';
  btn('rain').hidden=false;
- btn('rain').textContent='Atacar com +'+2*Number(packs.value)+'d'+faces;
+ const current=active&&Number(packs.value)===available;
+ btn('rain').textContent=(current?'Descartar pacote em uso e atacar · +':'Atacar com +')+2*Number(packs.value)+'d'+faces;
 }
 const investigationEvents=['','','Indício traumático','Atenção inesperada','Lembrança opressiva','Momento de tensão','Sem evento','Sem evento','Sem evento','Distração','Ferimento','Complicação','Auxílio inesperado'];
 function weaponData(item,ammoOverride){
@@ -969,7 +971,7 @@ document.addEventListener('click',e=>{
  rollEquippedWeapon(button);
 });
 function rollEquippedWeapon(button,power=null){
- const item=power?.blade||find(button.dataset.nexWeaponRoll);
+ const item=power?.item||power?.blade||find(button.dataset.nexWeaponRoll);
  if(!item||!item.equipped)return;
  const c=combatConsumable(item);
  if(c){
@@ -1017,11 +1019,12 @@ function rollEquippedWeapon(button,power=null){
  if((item.id===unarmedId||item.id===brassId)&&w.d.damageType!=='Químico'&&cfHas('Artista Marcial'))w.d.damageType='Impacto';
  const packInput=button.closest('.nex-combat-equipped')?.querySelector('[data-nex-ability-pack-count]');
  const packCount=power?.action==="rain"?power.packs:packInput?Number(packInput.value):0;
- if(!Number.isInteger(packCount)||packCount<0||packCount>25||(packCount>0&&(!w.ammo||!nexHasSheetPower('Chuva de Balas')||!/fogo/i.test(String(w.d.kind||''))||!rainStock().includes(w.ammo)||!rainMatches(w.d,w.ammo)||packCount>Number(w.ammo.quantity)-((state.nexAutoChoices?.b189InventoryDuration?.[w.ammo.id]||state.nexAutoChoices?.rainUnits?.[w.ammo.id])?1:0)))){toast('Confira a munição compatível e os pacotes disponíveis para descarte.');return;}
+ if(!Number.isInteger(packCount)||packCount<0||packCount>25||(packCount>0&&(!w.ammo||!nexHasSheetPower('Chuva de Balas')||!/fogo/i.test(String(w.d.kind||''))||!rainStock().includes(w.ammo)||!rainMatches(w.d,w.ammo)||packCount>Number(w.ammo.quantity)))){toast('Confira a munição compatível e os pacotes disponíveis para descarte.');return;}
  const packFaces=String(w.damageExpression||'').match(/^\s*\d*d(\d+)/i)?.[1];
  const packRoll=packCount>0&&packFaces?weaponDice((packCount*2)+'d'+packFaces,1):null;
  if(packCount>0&&!packRoll){toast('Fórmula de dados adicionais do RPG inválida.');return;}
- const energyRequested=!!button.closest('.nex-combat-equipped')?.querySelector('[data-nex-energy-active]')?.checked;
+ const energyOwner=power?.item?[...document.querySelectorAll('[data-equipped-weapon]')].find(x=>x.dataset.equippedWeapon===String(item.id)):button.closest('.nex-combat-equipped');
+ const energyRequested=!!energyOwner?.querySelector('[data-nex-energy-active]')?.checked;
  const markerApi=window.D20X_MARKER_ENERGY,markerEnergy=markerApi?.pending?.()===String(item.id);
  const hasEnergy=markerEnergy||w.d.curses?.some(x=>x.id==='energetica')&&energyRequested;
  const markerOptional=!!w.marker?.pending&&['antielemento','consumidora','erosiva'].includes(w.marker.id),markerCost=markerOptional?Number(w.marker.cost)||0:0,markerCore=window.D20X_MARKER;
@@ -1747,7 +1750,12 @@ function cfControls(n,weapons,originSource,recordId){
   return event?status('Sucesso automático · '+event.total+' · '+event.name)+note('Usado nesta cena de investigação.')+act('resetInvestigation','Nova investigação',0,false,true):act('automatic','Facilitar investigação · evento extra 2d6');
  }
  case 'Valentão':return act('strength',state.nexAutoChoices?.valentaoForce?'Usar Presença em Intimidação':'Usar Força em Intimidação',0,false,true)+(s.cfScare?used():act('scare','Assustar como ação livre',1));
- case 'Marteladas':return !cfHas('Artista Marcial')||nexB150Attribute('for')<2||!generalTrained('Luta')?note('Requer FOR 2, Luta treinada e Artista Marcial.'):act('hammer','Rolar três golpes',3)+note('Fortitude DT '+(10+Number(maxValues().peLimit)+nexB150Attribute('for'))+' reduz o dano total à metade.');
+ case 'Marteladas':{
+  const missing=hammerMissing();
+  const dt=10+Number(maxValues().peLimit)+nexB150Attribute('for');
+  return (missing.length?note('Requisitos pendentes · '+missing.join(', ')):status('Fortitude DT '+dt+' · metade do dano em caso de sucesso'))+
+   act('hammer','Rolar três golpes',3);
+ }
  case 'Vitalidade Sofrida':return status('Automático · PV recalculados pelo NEX');
  case 'Combatente Esforçado':return status('Automático · +1 '+unit+' por incremento de NEX');
  case 'Aura de Confiança':case 'Parede de Carne':return '<label>'+ (n==='Parede de Carne'?'Defesa do aliado':'Resultado do aliado')+'<input data-cf-field="base" type="number" min="0" max="150" value="10"></label>'+act('ally','Calcular com +5');
@@ -1757,9 +1765,10 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Apego Angustiado':return s[k]?act('release','Encerrar efeito')+'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="novaRodada">Encerrar rodada · −2 SAN</button></div>':act('hold','Permanecer consciente',0,Number(state.pvCurrent)>0)+note('Disponível enquanto estiver morrendo.');
  case 'Chuva de Balas':{
   const guns=weapons.filter(cfIsFirearm);
-  if(!rainStock().length)return note('Adicione munição de arma de fogo ao inventário.');
-  return (guns.length?pick('weapon','Arma de fogo',guns):note('Equipe uma arma de fogo para atacar.'))+
-   pick('ammo','Munição',rainStock().map(i=>({id:i.id,label:i.name})))+'<small data-rain-status></small>'+
+  const stored=state.items.filter(i=>!i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0&&/fogo/i.test(detail(i).kind)).map(i=>({id:String(i.id),label:i.name}));
+  if(!rainStock().length)return note('Adicione munição de arma de fogo ao inventário.')+act('rainAmmo','Adicionar munição');
+  return (guns.length?pick('weapon','Arma de fogo',guns):stored.length?pick('storedGun','Arma guardada',stored)+act('rainEquip','Equipar arma de fogo'):note('Equipe uma arma de fogo para atacar.')+act('rainGun','Adicionar arma'))+
+   pick('ammo','Munição',rainStock().map(i=>({id:i.id,label:i.name})))+'<small data-rain-status></small>'+act('rainAmmo','Adicionar munição',0,false,true)+
    pair(act('track','Iniciar pacote',0,false,true),act('units','Contar por unidade',0,false,true))+act('untrack','Cancelar contagem',0,false,true)+
    '<label hidden>Pacotes a descartar<input data-cf-field="packs" type="number" min="1" step="1" value="1"></label>'+(guns.length?act('rain','Atacar'):'');
  }
@@ -1799,6 +1808,21 @@ function cfUpdateCost(box){
  };
  if(steps)label('clueDice','Rolar com +'+steps+'d20',steps);
  if(dice){label('heal','Curar',dice);label('healMove','Curar como movimento',dice+3);}
+}
+function refreshCombatCards(){
+ if(!fighterList)return;
+ let changed=false;
+ for(const card of fighterList.querySelectorAll('details[data-nex-ability-id]')){
+  const n=card.dataset.nexAbilityId.split('|')[0];
+  if(n!=='Chuva de Balas'&&n!=='Marteladas')continue;
+  const panel=card.querySelector('.cf-tools');
+  if(panel){panel.remove();changed=true;}
+ }
+ if(changed)cfRender();
+}
+function hammerMissing(){
+ if(state.d20xTestSheet)return [];
+ return [nexB150Attribute('for')<2?'FOR 2':'',!generalTrained('Luta')?'Luta treinada':'',!cfHas('Artista Marcial')?'Artista Marcial':''].filter(Boolean);
 }
 function cfRender(){
  if(!fighterList)return;
@@ -2343,6 +2367,8 @@ function cfAction(e){
  case 'endDefense':s.paranoiaDefense=false;break;
  case 'hold':if(Number(state.pvCurrent)>0)return;s[k]=true;break;
  case 'release':delete s[k];break;
+ case 'rainAmmo':case 'rainGun':return window.NEX_ITEM_CATALOG.open({section:action==='rainAmmo'?'Munições':'Armas'});
+ case 'rainEquip':return equipItem(val('storedGun'),true);
  case 'track':case 'units':case 'untrack':{
   const id=val('ammo'),i=rainStock().find(x=>String(x.id)===id);
   if(!i)return;
@@ -2420,8 +2446,9 @@ function cfAction(e){
   if(selected.some(w=>!w))return toast('Equipe a arma antes de atacar.');
   if(dual&&(ids[0]===ids[1]||!selected[0].light||selected.some(w=>w.two||w.hand)))return toast('Escolha duas armas diferentes, sendo uma leve.');
   if(['opportunity','riposte'].includes(action)&&!selected[0].melee)return;
-  if(state.nexAutoRoundUses.b100Impact)return toast('Resolva o Disparo Impactante preparado primeiro.');
-  const buttons=ids.map(id=>[...document.querySelectorAll('[data-nex-weapon-roll]')].find(b=>b.dataset.nexWeaponRoll===id));
+  if(state.nexAutoRoundUses.b100Impact&&!(hammer||action==='rain'&&state.nexAutoRoundUses.b100Impact.item!==ids[0]))return toast('Resolva o Disparo Impactante preparado primeiro.');
+  const direct=hammer||action==='rain';
+  const buttons=ids.map(id=>direct?btn:[...document.querySelectorAll('[data-nex-weapon-roll]')].find(b=>b.dataset.nexWeaponRoll===id));
   if(buttons.some(b=>!b))return toast('Arma indisponível no combate.');
   if(action==='rain'&&!(Number(val('packs'))>=1))return toast('Escolha ao menos um pacote.');
 
@@ -2439,7 +2466,7 @@ function cfAction(e){
   for(const button of buttons){
    const ammoOverride=action==='rain'?rainStock().find(i=>String(i.id)===val('ammo')):null;
    if(action==='rain'&&(!ammoOverride||!cfIsFirearm(selected[0])))return toast('Confira a arma e a munição.');
-   const result=rollEquippedWeapon(button,{name:n,action,attr,ammoOverride,packs:Number(val('packs'))});
+   const result=rollEquippedWeapon(button,{item:direct?find(ids[hits.length]):null,name:n,action,attr,ammoOverride,packs:Number(val('packs'))});
    if(!result)break;
    hits.push(result);
   }
