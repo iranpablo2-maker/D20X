@@ -1897,7 +1897,7 @@ function cfSequence(title,hits,hammer,anchor){
  const content=document.createElement('div');content.className='weapon-results';
  if(hammer){
   const sum=hits.reduce((v,x)=>v+x.total,0),dt=10+Number(maxValues().peLimit)+nexB150Attribute('for');
-  content.innerHTML='<div class="nex-weapon-roll-stats">'+[[sum,'Dano total'],[Math.floor(sum/2),'Sucesso · Fortitude DT '+dt]].map(([v,l])=>'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+v+'</div><div class="nex-weapon-roll-label">'+l+'</div></div>').join('')+'</div>';
+  content.innerHTML='<div class="nex-weapon-roll-stats">'+[[Math.floor(sum/2),'Sucesso · Fortitude&nbsp;DT&nbsp;'+dt],[sum,'Dano total']].map(([v,l])=>'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+v+'</div><div class="nex-weapon-roll-label">'+l+'</div></div>').join('')+'</div>';
   window.NEX_TRAIL_LAST_MELEE?.(true,sum);
   logResult(title,'Dano combinado',hits.map(x=>x.total).join(' + '),sum);
  }
