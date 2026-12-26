@@ -1262,6 +1262,7 @@ const cfAvailable=()=>Number(state.peCurrent||0)+Number(state.temporaryResources
 const cfHas=n=>nexHasSheetPower(n);
 const cfKey=n=>'b189:'+n;
 const cfItems=()=>[...(state.items||[]).filter(i=>i.equipped&&Number(i.quantity??1)>0&&detail(i).category==='Arma'&&!combatConsumable(i)),brassAttack()||unarmedItem];
+const cfIsFirearm=w=>w?.fire&&!w.hand&&!w.melee;
 function cfWeapons(){
  return cfItems().map(i=>{
   const d=detail(i),id=String(i.id),hand=id===unarmedId||id===brassId;
@@ -1345,7 +1346,9 @@ function cfControls(n,weapons){
  case 'Segurar o Gatilho':{
   const seq=r.cfChain;
   if(seq?.ended)return status('Sequência encerrada nesta rodada');
-  if(!seq)return weapon(weapons,act('begin','Rolar primeiro ataque'));
+  const guns=weapons.filter(cfIsFirearm);
+  if(!seq)return guns.length?pick('weapon','Arma de fogo',guns)+act('begin','Rolar primeiro ataque'):note('Equipe uma arma de fogo para usar Segurar o Gatilho.');
+  if(!guns.some(w=>w.id===seq.id))return note('A arma de fogo da sequência não está equipada.')+act('stop','Encerrar sequência',0,false,true);
   const cost=2*seq.count,over=seq.spent+cfCost(cost)>maxValues().peLimit;
   return status(seq.name+' · '+seq.count+' ataque(s)')+(over?note('Limite de '+unit+' atingido para esta sequência.'):act('repeat','Acertei · atacar novamente',cost))+act('stop','Errei ou encerrei a sequência',0,false,true);
  }
@@ -1427,6 +1430,7 @@ function cfRender(){
   }
   cfUpdateCost(box);
   const desc=body.querySelector('.nex-ability-description');
+  if(n==='Segurar o Gatilho'&&desc)desc.textContent='Após acertar um ataque com uma arma de fogo, você pode atacar novamente com a mesma arma e contra o mesmo alvo. Cada ataque extra custa 2 PE por ataque já realizado no turno. A sequência termina quando você erra ou atinge o limite de PE. Requisito: NEX 60%.'.replace(/\bPE\b/g,cfUnit());
   if(desc)desc.after(box);else body.prepend(box);
  }
 }
@@ -1648,6 +1652,7 @@ function cfAction(e){
   const weapons=cfWeapons(),unarmed=weapons.find(w=>w.hand)?.id;
   const ids=dual?[val('first'),val('second')]:hammer?[unarmed,unarmed,unarmed]:[action==='unarmed'?unarmed:repeat?seq.id:val('weapon')];
   const selected=ids.map(id=>weapons.find(w=>w.id===id));
+  if(n==='Segurar o Gatilho'&&!cfIsFirearm(selected[0]))return toast('Segurar o Gatilho exige uma arma de fogo equipada.');
   if(selected.some(w=>!w))return toast('Equipe a arma antes de atacar.');
   if(dual&&(ids[0]===ids[1]||!selected[0].light||selected.some(w=>w.two||w.hand)))return toast('Escolha duas armas diferentes, sendo uma leve.');
   if(['opportunity','riposte'].includes(action)&&!selected[0].melee)return;
