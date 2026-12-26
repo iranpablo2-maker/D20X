@@ -1526,6 +1526,12 @@ for(const ritual of window.NEX_SAH.rituals){
    group.hidden=!rows.some(r=>!r.card.hidden);
   }
   for(const group of list.querySelectorAll(':scope > .d20x-granted-trail-group'))if(!group.querySelector('[data-nex-ability-id]'))group.remove();
+  // Reapply after each render, new grant and filter-related DOM update.
+  if(window.D20XSheetStandard?.placeGrantedGroupsLast)window.D20XSheetStandard.placeGrantedGroupsLast(list);
+  else{
+   const children=Array.from(list.children),groups=children.filter(el=>el.matches('[data-d20x-grant-group],.d20x-granted-trail-group,.d20x-multi-ability-group'));
+   if(groups.length&&!children.slice(-groups.length).every((el,i)=>el===groups[i]))list.append(...groups);
+  }
  }
  function setup(){
   const list=document.getElementById('n16AbilityList');if(!list)return;
