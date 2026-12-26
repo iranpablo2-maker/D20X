@@ -122,6 +122,7 @@ function weaponTraining(item){
  const tacticalFirearm=cls==='Especialista'&&powers.includes('balistica avancada')&&firearm;
  const tacticalOther=cls==='Especialista'&&powers.includes('ninja urbano')&&!firearm;
  for(const x of state.nexDefenseSelect?.extraProficiencies||[])names.add(x);
+ if(required==='Armas táticas'&&state.origin==='Operário'&&item.name&&item.name===state.nexAutoChoices?.workWeapon)return {required,allowed:true};
  const allowed=required==='Armas táticas'
    ? names.has(required)||tacticalFirearm||tacticalOther
    : (required?names.has(required):false);
