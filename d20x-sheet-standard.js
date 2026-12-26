@@ -7,7 +7,7 @@
   modules:Object.freeze(['creation','resources','combat','inventory','abilities','allies','conditions','dice','homebrew','settings','responsive']),
   dice:Object.freeze({notificationMs:5000,replacePrevious:true,natural20:'#75ed9e',natural1:'#ff737d'}),
   resources:Object.freeze({spending:'available-balance',periodLimits:'informational',automaticPeriodLocks:false}),
-  abilityPresentation:Object.freeze({description:'visible-before-controls',supplementaryDetails:'after-controls'}),
+  abilityPresentation:Object.freeze({description:'visible-before-controls',supplementaryDetails:'after-controls',grantedGroups:'after-all-abilities'}),
   rules:Object.freeze({source:'system-specific',preserveAttributes:true,preserveSkills:true,preserveProgression:true,preserveDiceMechanics:true})
  });
  const available=(value)=>Math.max(0,Number(value)||0);
@@ -101,7 +101,16 @@
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startRanges,{once:true});else startRanges();
  const apply=()=>{const root=document.querySelector('#sheetScreen, #editor');if(root)root.dataset.d20xSheetStandard=standard.reference;};
- window.D20XSheetStandard=Object.freeze({config:standard,canSpend,available,apply,syncRange});
+ // Granted ability sections always follow ordinary abilities, including after live updates.
+ // Move existing nodes (not copies), and only when needed to avoid observer loops.
+ const grantedGroupSelector='[data-d20x-grant-group],.d20x-granted-trail-group,.d20x-multi-ability-group';
+ function placeGrantedGroupsLast(root){
+  if(!root)return false;
+  const children=Array.from(root.children),groups=children.filter(el=>el.matches(grantedGroupSelector));
+  if(!groups.length||children.slice(-groups.length).every((el,i)=>el===groups[i]))return false;
+  root.append(...groups);return true;
+ }
+ window.D20XSheetStandard=Object.freeze({config:standard,canSpend,available,apply,syncRange,placeGrantedGroupsLast});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
 
  // Shared ability-field actions: align to the control, not to the label above it.
@@ -282,9 +291,9 @@ html body :is(#sheetScreen,#editor) :is(.argus-row,.u-roll-row):has(>button)>:is
  }
  function refreshAbilityDescriptions(){
   const origin=document.getElementById('originDescription');if(origin)standardOriginDescription(origin);
-  const ordem=document.getElementById('n16AbilityList');if(ordem)standardOrdemDescriptions(ordem);
-  const argus=document.getElementById('argusPowers');if(argus)standardArgusDescriptions(argus);
-  const universal=document.getElementById('uAbilities');if(universal)standardUniversalDescriptions(universal);
+  const ordem=document.getElementById('n16AbilityList');if(ordem){standardOrdemDescriptions(ordem);placeGrantedGroupsLast(ordem);}
+  const argus=document.getElementById('argusPowers');if(argus){standardArgusDescriptions(argus);placeGrantedGroupsLast(argus);}
+  const universal=document.getElementById('uAbilities');if(universal){standardUniversalDescriptions(universal);placeGrantedGroupsLast(universal);}
  }
  function startAbilityDescriptions(){
   let queued=false;const refresh=()=>{queued=false;refreshAbilityDescriptions();};refresh();
