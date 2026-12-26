@@ -228,7 +228,91 @@
   body.replaceChildren(...content);
   box.scrollTop=0;
  }
+ // Keep the visible origin even if a skill redraws the sheet or clicks a
+ // second, hidden combat button. Map embedded sheet clicks into the parent.
+ let latest=null;
+ function remember(rect){
+  latest={...rect,time:performance.now()};
+  try{
+   const frame=window.frameElement;
+   if(!frame||!frame.offsetWidth||!frame.offsetHeight)return;
+   const f=frame.getBoundingClientRect(),sx=f.width/frame.offsetWidth,sy=f.height/frame.offsetHeight;
+   parent.NEX_DICE_UI?.rememberOrigin?.({
+    left:f.left+(frame.clientLeft+rect.left)*sx,right:f.left+(frame.clientLeft+rect.right)*sx,
+    top:f.top+(frame.clientTop+rect.top)*sy,bottom:f.top+(frame.clientTop+rect.bottom)*sy
+   });
+  }catch(_){/* Cross-origin frames keep their local position. */}
+ }
+ function recordTrigger(e){
+  if(!e.isTrusted&&latest&&performance.now()-latest.time<600)return;
+  const button=e.target.closest?.('button,[role="button"],[data-nex-roll-expression],[data-nex-attr-roll],[data-nex-skill-roll],input[type="button"],a,[onclick]');
+  const r=button?.getBoundingClientRect();
+  if(r?.width&&r.height&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth){
+   remember({left:r.left,right:r.right,top:r.top,bottom:r.bottom});
+  }else if(e.isTrusted&&e.detail&&e.type==='click'){
+   remember({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY});
+  }
+ }
+ window.addEventListener('pointerdown',recordTrigger,true);
+ window.addEventListener('click',recordTrigger,true);
+ theme.textContent+=`
+ body :is(#nex-roll20-stack,#nex25RollPopup,#nexAttributeRollPopup,#nexWeaponRollPopup,#d20xGenericGraphicResult,#uRollDialog,#nexTkCastDialog).dx-anchored.dx-anchored.dx-anchored{
+ position:fixed!important;inset:var(--dx-y) auto auto var(--dx-x)!important;margin:0!important;transform:none!important;translate:none!important;
+ max-height:var(--dx-room)!important;max-width:calc(100vw - 24px)!important;box-sizing:border-box!important;overflow-y:auto!important}
+ #nex-roll20-stack.dx-anchored .nex-roll20-toast.dx-card{max-height:var(--dx-room)!important;flex-shrink:0}
+ `;
+ const origins=new WeakMap();
+ function position(box){
+  const r=origins.get(box);
+  if(!r||!box.isConnected||!box.offsetWidth)return;
+  const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;
+  const gap=9,edge=12,below=r.bottom+gap,room=vh-edge-below;
+  const above=r.top-gap-edge;
+  // Prefer below, with scrolling for long lists. Flip only at the bottom edge.
+  const flip=room<Math.min(175,box.scrollHeight+2)&&above>room;
+  const height=Math.max(1,Math.min(vh*.76,Math.max(Math.min(145,vh-2*edge),flip?above:room)));
+  box.style.setProperty('--dx-room',height+'px');
+  const x=Math.max(edge,Math.min((r.left+r.right-box.offsetWidth)/2,vw-box.offsetWidth-edge));
+  const y=Math.max(edge,Math.min(flip?r.top-gap-box.offsetHeight:below,vh-edge-box.offsetHeight));
+  box.style.setProperty('--dx-x',Math.round(x)+'px');
+  box.style.setProperty('--dx-y',Math.round(y)+'px');
+ }
+ function anchorResult(box){
+  if(!latest||performance.now()-latest.time>1200){
+   origins.delete(box);box.classList.remove('dx-anchored');return;
+  }
+  origins.set(box,latest);
+  box.classList.add('dx-anchored');
+  position(box);
+ }
+ function watchPositions(){
+  const selectors='#nex-roll20-stack,#nexTkCastDialog,#uRollDialog';
+  const seen=new WeakSet();
+  function watch(box){
+   if(!box.matches?.(selectors)||seen.has(box))return;
+   seen.add(box);
+   const update=()=>{
+    if(box.id==='nexTkCastDialog'&&!box.querySelector('.tk-roll-content,.tk-roll-effect-show,.tk-lamina-dice,.tk-intu-hits,.d20x-roll-group')&&!box.classList.contains('nex-tk-result-compact')){
+     origins.delete(box);box.classList.remove('dx-anchored');return;
+    }
+    if(box.id==='nex-roll20-stack'&&!box.firstElementChild)return;
+    anchorResult(box);
+   };
+   const universal=box.id==='uRollDialog';
+   new MutationObserver(update).observe(box,{childList:!universal,attributes:true,attributeFilter:['open']});
+   if(universal)new MutationObserver(update).observe(box.querySelector('#uRollChoices')||box,{childList:true});
+  }
+  document.querySelectorAll(selectors).forEach(watch);
+  new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)if(n.nodeType===1)watch(n);}).observe(document.body,{childList:true});
+  document.addEventListener('toggle',e=>{
+   if(e.target.tagName==='DETAILS'){
+    const box=e.target.closest('.dx-anchored');if(box)position(box);
+   }
+  },true);
+  window.addEventListener('resize',()=>document.querySelectorAll('.dx-anchored').forEach(position));
+ }
  function fit(box){
+  if(origins.has(box)){position(box);return;}
   if(box.hidden||!box.offsetWidth)return;
   const r=box.getBoundingClientRect();
   box.style.left=Math.max(8,Math.min(r.left,innerWidth-r.width-8))+'px';
@@ -238,11 +322,12 @@
   // Argus appends all spell and attack groups synchronously after showResult.
   queueMicrotask(()=>{
    if(!box.isConnected)return;
+   const stack=box.parentElement;
    if(box.classList.contains('d20x-argus-support-roll')){
     box.classList.add('dx-card');box.querySelector(':scope>strong:last-of-type')?.classList.add('dx-title');
     const stats=box.querySelector(':scope>strong:last-of-type + div');
     if(stats){stats.classList.add('dx-stats');stats.style.padding='9px 0';}
-    return;
+    anchorResult(stack);return;
    }
    const cells=[...box.querySelectorAll('.d20x-argus-result-groups>div')];
    const rows=cells.length?cells.map(c=>({
@@ -253,7 +338,7 @@
    const critical=breakdown.textContent.match(/CRÍTICO \([^)]+\)/)?.[0];
    const body=part('div','');
    renderCard(box,body,heading.textContent,rows,caption||critical);
-   box.replaceChildren(close,body);
+   box.replaceChildren(close,body);anchorResult(stack);
    if(!box.classList.contains('d20x-argus-roll'))animateResult(body.querySelector('.dx-stats b'));
   });
  }
@@ -262,6 +347,7 @@
  function formatPanel(box,body){
   const find=s=>body.querySelector(s),text=s=>find(s)?.textContent||'';
   if(box.id==='nexWeaponRollPopup'){
+   if(!find('.dx-more'))anchorResult(box);
    if(find('.weapon-results,.dx-more'))return;
    const lines=[...body.querySelectorAll(':scope>.nex-weapon-roll-detail')];
    if(lines.length&&find('.nex-weapon-roll-visuals')){
@@ -280,9 +366,11 @@
   const close=find('.d20x-generic-close');
   renderCard(box,body,title,[{label,value:num.textContent,color:getComputedStyle(num).color,formula,detail,dice}]);
   if(close)body.prepend(close);
+  anchorResult(box);
   if(box.id!=='d20xGenericGraphicResult')fit(box);
  }
  function watchPanels(){
+  watchPositions();
   const panels={nex25RollPopup:'#nex25RollBody',nexAttributeRollPopup:'#nexAttributeRollPopupBody',d20xGenericGraphicResult:'',nexWeaponRollPopup:''};
   const watched=new WeakSet();
   function connect(box){
@@ -299,7 +387,7 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchPanels,{once:true});else watchPanels();
 
- const api={renderCard,roll,showResult,parse,icon,button:(expression,label='Rolar',pool)=>{
+ const api={rememberOrigin:remember,renderCard,roll,showResult,parse,icon,button:(expression,label='Rolar',pool)=>{
   if(!parse(expression))return '';
   return '<button type="button" class="nex-roll20-btn" data-nex-roll-expression="'+escape(expression)+'" data-nex-roll-title="'+escape(label)+'"'+(typeof pool==='boolean'?' data-nex-roll-pool="'+pool+'"':'')+'>'+icon+'<span>'+escape(label)+'</span></button>';
  }};
