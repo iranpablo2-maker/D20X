@@ -2792,11 +2792,7 @@ window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
   delete saved[to];
   const pending=state.nexAutoPending;
   if(pending&&(pending.kind==='attack'||classNames.has(pending.name)||['perito','ecletico','ataqueEspecial'].includes(pending.id))){
-   if(!pending.used&&pending.cost>0){
-    const field=pending.resource==='san'?'sanCurrent':'peCurrent';
-    state[field]=Number(state[field]||0)+Number(pending.cost);
-   }
-   state.nexAutoPending=null;
+   refund(pending);
   }
   const active=new Set(('b100Aim b100Sneak b100Defensive b100Impact b100FavoriteOptions cfChain sentidoTatico b100Multi b189Prepared b189RescueDefense b50Sincronia b50SincroniaLeft b50SincroniaPaid b50PlanoAuto b50Sucesso b50Olhos b150AvatarTemp acelerarRitual barreiraDefense pressaoBonus pressao palavrasDevocao ocGiven ocPrediction ocHidden ocMonster premonitorio tracado laminaMalditaItem laminaBuff droneCommand droneReading hunterPreyTarget ratoBiblioteca ratoRevisar metodo eloquencia medicoSalvacao esquivaTatica movimentoTatico incansavel nevoa nevoaDiscount paranoiaDefense paranoiaSkill paranoiaUsed saude sussurros').split(' '));
   for(const bag of [state.nexAutoRoundUses,state.nexAutoSceneUses]){
@@ -2806,6 +2802,10 @@ window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
   const sheet=state;
   queueMicrotask(()=>{
    if(sheet!==state||state.class!==to)return;
+   refreshAfterSwitch();
+  });
+ }
+ function refreshAfterSwitch(){
    for(const i of state.items||[]){
     if(i.category==='Arma'&&i.equipped){
      const d=window.NEX_ITEM_EDITOR.weaponDetails(i);
@@ -2815,7 +2815,131 @@ window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
     }
    }
    renderFields();nex12RenderRitualList();nex12UpdateTabVisibility();window.NEX_REFRESH_RESISTANCES?.();save();
+ }
+ // Only stash permanent selections. An active effect must end when its source leaves.
+ const trailChoices={
+  'Aniquilador':'favoriteItem','Caçador':'hunterPrey','Bibliotecário':'forcaSaberSkill',
+  'Muambeiro':'laboratorioProgress laboratorioProf','Piloto de Drone':'droneProfile droneSkill',
+  'Graduado':'grimoireIds saberAmpliado','Possuído':'possPP possTrail',
+  'Lâmina Paranormal':'laminaLinkedRitual laminaCastRitual laminaCastMovement',
+  'Maledictólogo':'maldicaoElemento','Médico de Campo':'b189RescueLoad'
+ };
+ const originChoices={
+  'Operário':'workWeapon','Engenheiro':'engenheiroItem','Criminoso':'crimeItem',
+  'Experimento':'experimentoSkill','Exorcizado':'exorcizadoElement','Colegial':'colegialNear',
+  'Amigo dos Animais':'animalSkill animalLost','Jovem Místico':'starNumbers',
+  'Treinado pela Hell Hunters':'b100Arsenal','Inventor Paranormal':'inventorRitual',
+  'Ferido por Ritual':'maculaRitual maculaElement','Chef do Outro Lado':'chefMeals b100Chef',
+  'Ufólogo':'teoriaBonus'
+ };
+ const effectKeys={
+  'Aniquilador':'b100FavoriteOptions','Agente Secreto':'b100Multi','Caçador':'hunterPreyTarget estudarFraquezas',
+  'Atirador de Elite':'b100Impact b100Aim','Infiltrador':'b100Sneak b189Prepared',
+  'Negociador':'eloquencia','Médico de Campo':'b189RescueDefense medicoSalvacao',
+  'Bibliotecário':'ratoBiblioteca ratoRevisar','Piloto de Drone':'droneReading droneCommand',
+  'Lâmina Paranormal':'laminaBuff laminaMalditaItem','Conduíte':'acelerarRitual',
+  'Influencer Paranormal':'registrarParanormal','Jovem Místico':'estrelas estrelasBonus',
+  'Exorcizado':'restouContato','Mercenário':'posicaoCombate','Cobaia Sobrevivente':'forcasEnfrentar','Astronauta':'extremo'
+ };
+ function refund(pending){
+  if(!pending.used&&pending.cost>0){
+   const field=pending.resource==='san'?'sanCurrent':'peCurrent';
+   state[field]=Number(state[field]||0)+Number(pending.cost);
+  }
+  state.nexAutoPending=null;
+ }
+ function originPowers(prev,next,names){
+  const grants=state.powers.filter(x=>x.source==='origin-cultista');
+  if(grants.length){
+   prev.powers=grants;
+   state.powers=state.powers.filter(x=>x.source!=='origin-cultista');
+   for(const g of grants){
+    names.add(g.name);
+    const key=state.nexAutoLearnedPower?.[g.id];
+    if(key){
+     prev.known=state.rituals.filter(r=>r.catalogKey===key);
+     state.rituals=state.rituals.filter(r=>r.catalogKey!==key);
+    }
+    if(!nexHasSheetPower(g.name)){
+     const effects={'Arma de Sangue':'ppBlade','Ácido Corrosivo':'ppAcid','Sangue Vivo':'sangueVivo','Transmissão de Poder':'transmittedPower','Instrumento Elétrico de Combate':'ppDevice'};
+     if(state.nexAutoSceneUses)delete state.nexAutoSceneUses[effects[g.name]];
+    }
+   }
+  }
+  for(const g of next.powers||[])if(!nexHasSheetPower(g.name))state.powers.push(g);
+  for(const r of next.known||[])if(!state.rituals.some(x=>x.catalogKey===r.catalogKey))state.rituals.push(r);
+ }
+ function changePath(e){
+  const el=e.target,origin=el.id==='origin';
+  if(!origin&&(!['n19TrailSelect','trailSelect'].includes(el.id)||e.type!=='change'))return;
+  const sheet=state,cls=state.class,from=(origin?state.origin:state.trailByClass?.[cls])||'',to=el.value;
+  if(from===to||el.disabled)return;
+  const saved=state.d20xPathChoices??={},prefix=origin?'origin:':'trail:'+cls+':';
+  const prev={},next=saved[prefix+to]||{},choices=state.nexAutoChoices??={};
+  const fields=origin?originChoices:trailChoices;
+  prev.choices={};
+  for(const k of (Object.hasOwn(fields,from)?fields[from]:'').split(' ')){
+   if(k&&Object.hasOwn(choices,k)){prev.choices[k]=choices[k];delete choices[k]}
+  }
+  Object.assign(choices,next.choices||{});
+  const names=new Set();
+  if(origin){
+   names.add(nex12Orig()?.ability);
+   const required=cls==='Ocultista'?['Ocultismo','Vontade']:cls==='Combatente'?[state.wCombatAttack,state.wCombatDefense]:[];
+   const other=Object.values(state.nexAutoTrainingApplied||{}).flat();
+   for(const skill of state.originSkillGrants||[]){
+    const row=state.skills[skill],base=state.originSkillBaseline?.[skill];
+    if(row?.training===5&&base!=null&&!required.includes(skill)&&!other.includes(skill))row.training=Number(base)||0;
+   }
+   state.originSkillGrants=[];state.originSkillBaseline={};
+   prev.skills=state.originSkillChoices||[];
+   state.originSkillChoices=next.skills||[];
+   if(from==='Cultista Arrependido'||to==='Cultista Arrependido')originPowers(prev,next,names);
+  }else{
+   for(const [name] of nexTrailAbilities(cls,from)||[])names.add(name);
+   if(from==='Graduado'&&state.graduado){prev.grad=state.graduado;delete state.graduado}
+   if(next.grad)state.graduado=next.grad;
+   if(cls==='Ocultista'){
+    const flag=({'Graduado':'gradGrant','Lâmina Paranormal':'laminaGranted','Conduíte':'conduitGranted','Intuitivo':'intuGranted','Flagelador':'flageloGranted'})[from];
+    if(flag)state.rituals=state.rituals.filter(r=>!r[flag]);
+    if(from==='Intuitivo'&&state.ritualToolkit)delete state.ritualToolkit.intuitivoActive;
+   }
+   if(from.startsWith('Monstruoso')&&choices.b150Avatar?.[cls]){
+    prev.avatar={...choices.b150Avatar[cls],active:false};delete choices.b150Avatar[cls];
+   }
+   if(next.avatar)(choices.b150Avatar??={})[cls]=next.avatar;
+   delete state.nexTrailLastMelee;delete state.nexTrailForcaPending;delete state.nexTrailForcaExtra;
+   if(from==='Incursor')delete state.nexAutoTaticaReserve;
+  }
+  if(from)saved[prefix+from]=prev;
+  delete saved[prefix+to];
+  const pending=state.nexAutoPending;
+  if(pending&&pending.name&&names.has(pending.name))refund(pending);
+  const active=(Object.hasOwn(effectKeys,from)?effectKeys[from]:'').split(' ');
+  for(const bag of [state.nexAutoRoundUses,state.nexAutoSceneUses]){
+   for(const key of Object.keys(bag||{}))if(active.includes(key)||names.has(key.replace(/^b\d+:/,'')))delete bag[key];
+  }
+  if(!origin)queueMicrotask(()=>{
+   if(state===sheet&&state.trailByClass?.[cls]===to)refreshAfterSwitch();
   });
  }
+ // Run after the sheet's own change listeners so they cannot discard supplement skills.
+ window.addEventListener('change',e=>{
+  if(e.target.id!=='origin')return;
+  const sheet=state,to=e.target.value;
+  queueMicrotask(()=>{
+   if(state!==sheet||state.origin!==to)return;
+   const skills=nex12Orig()?.skills||[];
+   state.originSkillGrants??=[];state.originSkillBaseline??={};
+   for(const skill of skills){
+    if(!state.skills[skill]||state.originSkillGrants.includes(skill))continue;
+    state.originSkillBaseline[skill]=Number(state.skills[skill].training)||0;
+    state.skills[skill].training=Math.max(5,state.originSkillBaseline[skill]);
+    state.originSkillGrants.push(skill);
+   }
+   refreshAfterSwitch();
+  });
+ });
+ for(const type of ['input','change'])window.addEventListener(type,changePath,true);
  for(const type of ['input','change'])window.addEventListener(type,switchClass,true);
 })();
