@@ -2706,3 +2706,116 @@ window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
+
+// Keep class choices with this character, outside the lists used by rolls and bonuses.
+(function(){
+ 'use strict';
+ const classes=['Combatente','Especialista','Ocultista'];
+ function switchClass(event){
+  const control=event.target;
+  if(!control.matches?.('#class[data-field="class"],#ordemTestClass'))return;
+  if(control.id==='ordemTestClass'&&(!state.d20xTestSheet||event.type!=='change'))return;
+  const from=state.class,to=control.value;
+  if(from===to||!classes.includes(from)||!classes.includes(to)||control.disabled)return;
+  const catalog=window.NEX_B50_CLASS_CATALOG?.()||[];
+  const records=new Map(catalog.map(x=>[x.key,x.cat]));
+  const classNames=new Set(catalog.filter(x=>x.classPower).map(x=>x.name));
+  for(const cls of classes){
+   for(const [name] of N19_CLASS_ABILITIES[cls]||[])classNames.add(name);
+   for(const stages of Object.values(N19_TRAIL_ABILITIES[cls]||{}))
+    for(const [name] of stages)classNames.add(name);
+  }
+  function owner(p){
+   const key=p.catalogKey||'',src=p.source||'';
+   if(/^(general|origin|paranormal):/.test(key)||/^Origem:|^origin-cultista|^Poder Paranormal/.test(src))return;
+   if(records.has(key))return records.get(key);
+   const explicit=key.match(/^(?:power|trail):([^:]+):/)||src.match(/^(?:Poder de |Classe: |Poder Geral · |Trilha Homebrew · )(Combatente|Especialista|Ocultista)\b/);
+   if(explicit)return explicit[1];
+   if(classes.includes(p.className))return p.className;
+   if(p.homebrew||key||/^Poder Geral/.test(src))return;
+   if(src.startsWith('Trilha: '))return classes.find(c=>N19_TRAIL_ABILITIES[c]?.[src.slice(8).split(' · ')[0]]);
+   const matches=catalog.filter(x=>x.name===p.name);
+   if(matches.length&&matches.every(x=>x.classPower))return matches.find(x=>x.cat===from)?.cat||matches[0].cat;
+  }
+  const saved=state.d20xClassLoadouts??={};
+  const slot=cls=>saved[cls]??={};
+  const prev=slot(from),next=slot(to);
+  function move(list,key){
+   if(!Array.isArray(list))return;
+   const keep=list.filter(p=>{
+    const cls=owner(p);
+    if(!classes.includes(cls)||cls===to)return true;
+    (slot(cls)[key]??=[]).push(p);classNames.add(p.name);return false;
+   });
+   for(const p of next[key]||[])if(!keep.some(x=>p.id&&x.id===p.id||p.catalogKey&&x.catalogKey===p.catalogKey))keep.push(p);
+   list.splice(0,list.length,...keep);
+  }
+  move(state.n16?.abilities,'abilities');move(state.powers,'powers');
+  // Only the class minimum is attributable to the class. Keep origin and higher training.
+  if(!state.d20xTestSheet){
+   const required=cls=>cls==='Ocultista'?['Ocultismo','Vontade']:cls==='Combatente'?
+    [state.wCombatAttack,state.wCombatDefense].filter(Boolean):[];
+   const origin=new Set(state.originSkillGrants||nex12Orig()?.skills||[]);
+   const other=new Set(Object.values(state.nexAutoTrainingApplied||{}).flat());
+   const baseline=state.d20xClassSkillBaseline||{};
+   for(const name of required(from)){
+    const skill=state.skills?.[name];
+    if(skill?.training===5&&!origin.has(name)&&!other.has(name))skill.training=baseline[name]||0;
+   }
+   state.d20xClassSkillBaseline={};
+   for(const name of required(to)){
+    const skill=state.skills?.[name];
+    if(!skill)continue;
+    state.d20xClassSkillBaseline[name]=Number(skill.training)||0;
+    skill.training=Math.max(5,Number(skill.training)||0);
+   }
+  }
+  const choices=state.nexAutoChoices??={};
+  const keys='peritoSkill1 peritoSkill2 specialAttack specialTier favoriteItem favoriteRitual ritualElement prestezaAttr b100TrailGrants grimoireIds saberAmpliado possTrail possPP forcaSaberSkill hunterPrey droneProfile droneSkill sinestesiaAttrs b189RescueLoad'.split(' ');
+  prev.choices={};
+  for(const k of keys)if(Object.hasOwn(choices,k)){prev.choices[k]=choices[k];delete choices[k]}
+  Object.assign(choices,next.choices||{});
+  if(from==='Ocultista'){
+   if(state.graduado){prev.graduado=state.graduado;delete state.graduado}
+   const shared=new Set([...Object.values(state.nexAutoLearnedPower||{}),choices.maculaRitual,choices.inventorRitual].filter(Boolean));
+   prev.rituals=[];
+   state.rituals=(state.rituals||[]).filter(r=>{
+    if(r.gradGrant||r.conduitGranted||r.laminaGranted||r.intuGranted||r.flageloGranted)return false;
+    if(state.d20xTestSheet||shared.has(r.catalogKey)||shared.has(r.id)||shared.has(r.name)||/^Origem:/.test(r.source||''))return true;
+    prev.rituals.push(r);return false;
+   });
+  }
+  if(to==='Ocultista'){
+   if(next.graduado)state.graduado=next.graduado;
+   for(const r of next.rituals||[])if(!state.rituals.some(x=>x.name===r.name&&x.element===r.element))state.rituals.push(r);
+  }
+  delete saved[to];
+  const pending=state.nexAutoPending;
+  if(pending&&(pending.kind==='attack'||classNames.has(pending.name)||['perito','ecletico','ataqueEspecial'].includes(pending.id))){
+   if(!pending.used&&pending.cost>0){
+    const field=pending.resource==='san'?'sanCurrent':'peCurrent';
+    state[field]=Number(state[field]||0)+Number(pending.cost);
+   }
+   state.nexAutoPending=null;
+  }
+  const active=new Set(('b100Aim b100Sneak b100Defensive b100Impact b100FavoriteOptions cfChain sentidoTatico b100Multi b189Prepared b189RescueDefense b50Sincronia b50SincroniaLeft b50SincroniaPaid b50PlanoAuto b50Sucesso b50Olhos b150AvatarTemp acelerarRitual barreiraDefense pressaoBonus pressao palavrasDevocao ocGiven ocPrediction ocHidden ocMonster premonitorio tracado laminaMalditaItem laminaBuff droneCommand droneReading hunterPreyTarget ratoBiblioteca ratoRevisar metodo eloquencia medicoSalvacao esquivaTatica movimentoTatico incansavel nevoa nevoaDiscount paranoiaDefense paranoiaSkill paranoiaUsed saude sussurros').split(' '));
+  for(const bag of [state.nexAutoRoundUses,state.nexAutoSceneUses]){
+   for(const k of Object.keys(bag||{}))if(active.has(k)||classNames.has(k.replace(/^b\d+:/,'')))delete bag[k];
+  }
+  for(const k of ['nexTrailForcaExtra','nexTrailForcaPending','nexTrailLastMelee','nexAutoTaticaReserve'])delete state[k];
+  const sheet=state;
+  queueMicrotask(()=>{
+   if(sheet!==state||state.class!==to)return;
+   for(const i of state.items||[]){
+    if(i.category==='Arma'&&i.equipped){
+     const d=window.NEX_ITEM_EDITOR.weaponDetails(i);
+     const check=window.NEX_WEAPON_PROFICIENCY?.({...d,section:'Armas'});
+     const sniper=nexTrailIs('Especialista','Atirador de Elite',10)&&/longa/i.test(d.ammo||d.ammunition||'');
+     if(check?.required&&!check.allowed&&!sniper)i.equipped=false;
+    }
+   }
+   renderFields();nex12RenderRitualList();nex12UpdateTabVisibility();window.NEX_REFRESH_RESISTANCES?.();save();
+  });
+ }
+ for(const type of ['input','change'])window.addEventListener(type,switchClass,true);
+})();
