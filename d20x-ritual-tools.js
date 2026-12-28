@@ -328,7 +328,7 @@ function computeEffect(fields,allowPowers=true,extraDamageDice=0){
   if(!result.damage)return null;
   if(extraDamageDice>0){const dice=Array.from({length:extraDamageDice},()=>die(result.damage.faces));result.damage.rolls.push(...dice);result.damage.total+=dice.reduce((a,b)=>a+b,0)*(result.damage.multiplier||1);result.damage.expression+=' + '+extraDamageDice+'d'+result.damage.faces+' (Selo Supremo)';}
   const bonus=allowPowers&&typeof nexRitualPotentBonus==='function'?nexRitualPotentBonus():0;
-  if(bonus){result.damage.total+=bonus;result.damage.expression+=' + '+bonus+' (Ritual Potente)';}
+  if(bonus){result.damage.total+=bonus;result.damage.expression+=window.NEX_RITUAL_PASSIVE_ROWS?.().map(([name,value])=>' + '+value+' ('+name+')').join('')||' + '+bonus+' (Bônus ritual)';}
  }
  if(['Cura','Dano + Cura'].includes(fields.type)){
   if(fields.type==='Dano + Cura'&&fields.healFromDamage){
@@ -337,7 +337,7 @@ function computeEffect(fields,allowPowers=true,extraDamageDice=0){
    result.healing=fields.healDice?rollSimpleDice(fields.healDice):{expression:'Conforme efeito do ritual',rolls:[],bonus:0,total:'—'};
    if(!result.healing)return null;
    const bonus=allowPowers&&typeof nexRitualPotentBonus==='function'?nexRitualPotentBonus():0;
-   if(bonus&&typeof result.healing.total==='number'){result.healing.total+=bonus;result.healing.expression+=' + '+bonus+' (Ritual Potente)';}
+   if(bonus&&typeof result.healing.total==='number'){result.healing.total+=bonus;result.healing.expression+=window.NEX_RITUAL_PASSIVE_ROWS?.().map(([name,value])=>' + '+value+' ('+name+')').join('')||' + '+bonus+' (Bônus ritual)';}
   }
  }
  return result;
