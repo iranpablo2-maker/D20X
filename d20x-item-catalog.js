@@ -99,32 +99,63 @@ for(const item of items){
  if(key && !item.description)item.description=bookDescriptions[key];
  item.description=window.NEX_ITEM_DESCRIBE?.(item)||item.description||'';
 }
+// Classificações de jogo da tabela de equipamentos já cadastrados.
+// A informação estruturada evita confundir a descrição ou o nome com proficiência.
+const specialistWeaponClasses={
+ 'Baioneta':['Tática','Corpo a corpo','Leve'],
+ 'Faca Tática':['Tática','Corpo a corpo','Leve'],
+ 'Gancho de Carne':['Tática','Corpo a corpo','Leve'],
+ 'Bastão Policial':['Tática','Corpo a corpo','Uma mão'],
+ 'Picareta':['Tática','Corpo a corpo','Uma mão'],
+ 'Shuriken':['Tática','Arremesso','Leve'],
+ 'Pregador Pneumático':['Simples','Disparo','Uma mão'],
+ 'Estilingue':['Simples','Disparo','Duas mãos'],
+ 'Revólver Compacto':['Simples','Fogo','Leve'],
+ 'Pistola Pesada':['Tática','Fogo','Uma mão'],
+ 'Espingarda de Cano Duplo':['Tática','Fogo','Duas mãos'],
+ 'Espingarda Serrada':['Tática','Fogo','Uma mão'],
+ 'Rifle de Atirador Designado':['Tática','Fogo','Duas mãos']
+};
+for(const item of items){
+ if(item.section!=='Armas')continue;
+ const data=specialistWeaponClasses[item.name];
+ if(data&&!/homebrew|personalizado/i.test(item.source||'')){
+  item.subtitle=data.join(' · ');
+  item.stats=[...(item.stats||[]).filter(x=>norm(x[0])!=='proficiencia'),['Proficiência','Armas '+({Tática:'táticas',Simples:'simples',Pesada:'pesadas'}[data[0]])]];
+ }
+}
 items.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
 // Proficiências aplicadas ao catálogo; também usadas pelo inventário ao equipar armas.
 function weaponTraining(item){
  if(!item||!['Armas','Arma'].includes(String(item.section||item.category||'')))return {required:'',allowed:true};
  const normalized=s=>norm(s||'').replace(/[\u0300-\u036f]/g,'');
  const model=item.sourceMonth?null:(window.NEX_BASE_WEAPONS||[]).find(x=>norm(x.name)===norm(item.name));
- const meta=[item.nexInfo?.proficiency,item.proficiency,
+ const fields=[item.nexInfo?.proficiency,item.proficiency,
  (item.stats||[]).find(x=>norm(x[0])==='proficiencia')?.[1],
- model?.subtitle,item.subtitle,item.description].filter(Boolean).join(' · ');
- const text=normalized(meta);
- const required=/(?:^|\W)(?:armas? )?pesad[ao]s?(?:\W|$)/.test(text)?'Armas pesadas':
- /(?:^|\W)(?:armas? )?tatic[ao]s?(?:\W|$)/.test(text)?'Armas táticas':
- /(?:^|\W)(?:armas? )?simples(?:\W|$)/.test(text)?'Armas simples':'';
- const powers=[...(Array.isArray(state.powers)?state.powers:[]),...(Array.isArray(state.n16?.abilities)?state.n16.abilities:[])].map(x=>norm(x?.name));
+ item.subtitle?.split('·')[0],model?.subtitle?.split('·')[0]];
+ const proficiency=value=>{
+  const token=normalized(value).trim();
+  if(/^(?:armas? )?pesad[ao]s?$/.test(token))return 'Armas pesadas';
+  if(/^(?:armas? )?tatic[ao]s?$/.test(token))return 'Armas táticas';
+  if(/^(?:armas? )?simples$/.test(token))return 'Armas simples';
+  return '';
+ };
+ const legacy=normalized([item.description,item.subtitle].filter(Boolean).join(' · '));
+ const required=fields.map(proficiency).find(Boolean)||proficiency(legacy.match(/\barmas? (?:pesad[ao]s?|tatic[ao]s?|simples)\b/)?.[0])||proficiency(legacy.match(/\b(?:pesad[ao]s?|tatic[ao]s?|simples)\b/)?.[0])||'';
+ const has=name=>typeof nexHasSheetPower==='function'&&nexHasSheetPower(name);
  const names=new Set(['Armas simples']);
  const cls=String(state.class||'');
  if(cls==='Combatente')names.add('Armas táticas');
- if(cls==='Combatente'&&powers.includes('armamento pesado'))names.add('Armas pesadas');
- // Cada poder concede apenas o grupo de armas indicado, não todas as armas táticas.
- const firearm=/(?:arma(?:s)? de fogo|pistola|revolver|rifle|fuzil|submetralhadora|espingarda|metralhadora)/.test(text);
- const tacticalFirearm=cls==='Especialista'&&powers.includes('balistica avancada')&&firearm;
- const tacticalOther=cls==='Especialista'&&powers.includes('ninja urbano')&&!firearm;
+ if(has('Armamento Pesado'))names.add('Armas pesadas');
+ const kind=normalized(item.nexInfo?.kind||item.kind||item.subtitle?.split('·')[1]||model?.subtitle?.split('·')[1]);
+ const firearm=/\bfogo\b/.test(kind);
+ const other=/corpo\s*(?:a|-)\s*corpo|disparo/.test(kind);
+ const tacticalFirearm=has('Balística Avançada')&&firearm;
+ const tacticalOther=has('Ninja Urbano')&&!firearm&&other;
  for(const x of state.nexDefenseSelect?.extraProficiencies||[])names.add(x);
  if(required==='Armas táticas'&&state.origin==='Operário'&&item.name&&item.name===state.nexAutoChoices?.workWeapon)return {required,allowed:true};
  const ammo=item.nexInfo?.ammo||item.ammo||item.ammunition||(item.stats||[]).find(x=>norm(x[0])==='municao')?.[1];
- if(required==='Armas táticas'&&/longa/i.test(ammo||'')&&typeof nexTrailIs==='function'&&nexTrailIs('Especialista','Atirador de Elite',10))return {required,allowed:true};
+ if(required==='Armas táticas'&&firearm&&/longa/i.test(ammo||'')&&typeof nexTrailIs==='function'&&nexTrailIs('Especialista','Atirador de Elite',10))return {required,allowed:true};
  const allowed=required==='Armas táticas'
    ? names.has(required)||tacticalFirearm||tacticalOther
    : (required?names.has(required):false);
