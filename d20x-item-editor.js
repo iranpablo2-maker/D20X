@@ -781,6 +781,15 @@ function rainUpdate(box,reset=false){
  btn('rain').textContent=(current?'Descartar pacote em uso e atacar · +':'Atacar com +')+2*Number(packs.value)+'d'+faces;
 }
 const investigationEvents=['','','Indício traumático','Atenção inesperada','Lembrança opressiva','Momento de tensão','Sem evento','Sem evento','Sem evento','Distração','Ferimento','Complicação','Auxílio inesperado'];
+// The combat engine already includes these in flatDamage. Only identify their source here.
+function passiveDamageRows(d,effects){
+ const rows=[],kind=String(d.kind||''),fire=/fogo/i.test(kind);
+ const ranged=!effects.melee&&/disparo|fogo|dist[aâ]ncia|arremesso/i.test(kind);
+ if(fire&&nexHasSheetPower('Balística Avançada'))rows.push(['Balística Avançada',2]);
+ if(!fire&&/t[aá]tic/i.test(d.proficiency)&&(effects.melee||ranged)&&nexHasSheetPower('Ninja Urbano'))rows.push(['Ninja Urbano',2]);
+ if(ranged&&nexHasSheetPower('Tiro Certeiro')&&Number(state.attributes.agi)>0)rows.push(['Tiro Certeiro',Number(state.attributes.agi)]);
+ return rows;
+}
 function weaponData(item,ammoOverride){
  const d=detail(item),marker=window.D20X_MARKER?.weapon?.(item.id)||null;
  const distance=/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(d.kind||''));
@@ -856,6 +865,7 @@ renderAttacks=function(){
    '</div>'+
    '<div class="nex-combat-weapon-details" '+(collapsed?'hidden':'')+'>'+
      '<div class="nex-combat-weapon-summary">Dano: <b>'+safe(w.damageExpression||damage||'—')+'</b>　Crítico: <b>'+safe(w.threshold)+'–20 ×'+safe(w.multiplier)+'</b></div>'+
+    passiveDamageRows(d,w.effects).map(([name,v])=>'<div class="passive-damage">'+safe(name)+' · +'+v+' no dano</div>').join('')+
     (w.ammoInfo?'<div><span class="nex-combat-stat-label">Munição:</span> <b>'+safe(w.ammoInfo.name)+(w.extraDamage?' · +'+safe(w.extraDamage):'')+'</b></div>':'')+
     (w.ammo&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Chuva de Balas')&&Number(w.ammo.quantity)>0&&/fogo/i.test(String(d.kind||''))?'<label class="nex-energy-option">Chuva de Balas · pacotes a descartar <input type="number" min="0" max="'+Math.min(25,Math.trunc(Number(w.ammo.quantity)))+'" value="0" step="1" data-nex-ability-pack-count></label><small>Pacotes no inventário · '+safe(w.ammo.quantity)+' · +2 dados por pacote descartado</small>':'')+
     '<div><span class="nex-combat-stat-label">Ataque Bônus:</span> <b>'+safe((bonus>=0?'+':'')+bonus)+'</b> ('+safe(w.skillName)+')</div>'+
@@ -1101,9 +1111,10 @@ function rollEquippedWeapon(button,power=null){
  if(power?.action!=='hammer'&&typeof window.NEX_TRAIL_LAST_MELEE==='function')window.NEX_TRAIL_LAST_MELEE(w.effects.melee,totalDamage);
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
- const improvementBonus=itemBonus-preparedDamage-(w.effects.workWeapon?1:0);
+ const passives=passiveDamageRows(w.d,w.effects);
+ const improvementBonus=itemBonus-preparedDamage-(w.effects.workWeapon?1:0)-passives.reduce((total,[,v])=>total+v,0);
  const otherOriginBonus=originBonus-eliteBonus;
- const damageDetail=damage.detail+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
+ const damageDetail=damage.detail+passives.map(([name,v])=>' + '+v+' ('+name+')').join('')+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
  const secondaryDetail=secondary?secondary.detail:'';
  if(packRoll){rainSpend(w.ammo,packCount);if(packInput)packInput.value='0';}
  if(pendingMatches)nexAutoAttackCommit(prepared,'both');
@@ -1139,6 +1150,7 @@ function rollEquippedWeapon(button,power=null){
  '<div class="nex-weapon-roll-detail">'+
  (power?'<div>'+safe(power.name)+(power.action==='break'?' · +2 dados de dano':power.action==='riposte'?' · +5 no ataque':'')+'</div>':'')+
  (natural===1?'<div style="font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
+ passives.map(([name,v])=>'<div class="passive-damage">'+safe(name)+' · +'+v+' no dano</div>').join('')+
  namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+
  (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+(pending.extraDice?' · '+safe('+'+pending.extraDice+'d20'):'')+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.scale===2?'Potência Máxima · '+prepared.p.name:prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
@@ -1519,7 +1531,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Afortunado':return status(C.luckEnabled?'Repetição de 1 ativa'+(aff?' · inclui d20':' · exceto d20'):'Repetição desativada')+act('ppLuck',C.luckEnabled?'Desativar':'Ativar repetição automática');
    case 'Campo Protetor':return (r.ppShield?status('Esquiva +5 nesta rodada'):act('ppShield','Esquivar com +5',1))+(aff&&r.ppShield?act('ppReflex','Reflexos com +5')+note('Se o sucesso reduziria o dano à metade, ignore o dano.'):'');
    case 'Causalidade Fortuita':return !aff&&s.causalidadeFound?status('Pista encontrada nesta cena'):pair(skill('Buscar pista','Investigação'),num('dt','DT original'))+act('ppClue','Rolar com DT −5')+(!aff?act('ppFound','Registrar pista encontrada',0,false,true):'');
-   case 'Golpe de Sorte':return status('+1 na margem de ameaça'+(aff?' · +1 no multiplicador':''))+weapon(weapons,act('attack','Atacar'));
+   case 'Golpe de Sorte':return status('Ativo · +1 na margem de ameaça'+(aff?' · +1 no multiplicador':''));
    case 'Manipular Entropia':return field('pool','Dados do outro ser','Ex. 8 13 17')+field('indices',aff?'Posições a repetir':'Posição a repetir',aff?'Ex. 1 3':'Ex. 1')+act('ppEntropy','Repetir dados',2);
    case 'Encarar a Morte':return status(C.actionScene?'Limite de ação · +'+(aff?3:1)+' '+unit:'Fora de cena de ação')+act('ppAction',C.actionScene?'Encerrar cena de ação':'Iniciar cena de ação');
    case 'Escapar da Morte':return s.escaparPV?used():Number(state.pvCurrent)>0?(aff?act('ppAvoid','Evitar dano letal antes de aplicá-lo')+note('Para dano massivo, aplique o dano e use o poder com 0 PV.'):note('Disponível ao chegar a 0 PV sem dano massivo.')):act('ppEscape',aff?'Ficar com 1 PV · dano massivo':'Ficar com 1 PV');
@@ -1630,10 +1642,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Ruído de Comunicação':return field('target','Alvo')+numberField('modifier','Modificador em dados',1,-20,20)+act('noise','Inverter sinal',4)+(s.generalNoise||[]).map(note).join('');
    case 'Muito Sorrateiro':return status('+3 Furtividade')+act('sneak','Rolar Furtividade')+(s[k]!=null?status('Visibilidade inicial · −'+s[k]):act('visibility','Reduzir visibilidade · 1d4'));
    case 'Especialista Esotérico':return cfHas('Domínio Esotérico')?cast(rituals,'Conjurar com até 3 catalisadores'):note('Requer Domínio Esotérico.');
-   case 'Especialista em Armas Improvisadas':{
-    const list=weapons.filter(w=>{const d=detail(find(w.id)||{});return /improvisad/i.test([d.kind,w.label].join(' '));});
-    return list.length?status('+1 dado do dano da arma')+weapon(list,act('attack','Atacar')):note('Equipe uma arma improvisada para aplicar o dado adicional.');
-   }
+   case 'Especialista em Armas Improvisadas':return status('Ativo · +1 dado de dano com armas improvisadas');
    default:if(grant&&!['Pai de Pet'].includes(n))return trained+standard;
   }
  }
@@ -1685,8 +1694,8 @@ function cfControls(n,weapons,originSource,recordId){
   return status('Usos no interlúdio · '+uses+'/'+limit+' · '+locked+' PV vinculados')+(locked&&uses<limit?'<label>Cura recebida de outra fonte<input type="number" min="1" max="'+locked+'" value="1" data-cf-field="amount"></label>'+act('recoverLocked','Aplicar cura recebida'):'')+(uses?act('refreshRecovery','Novo interlúdio',0,false,true):'');
  }
  case 'Explorador da Névoa':return s.nevoa?status(s.nevoaDiscount?'Ativo · −1 '+unit+' nos rituais': 'Membrana normal · usado nesta cena'):pick('membrane','Estado informado pelo mestre',['Normal','Danificada ou pior'])+act('mist','Examinar a Membrana',2);
- case 'Balística Avançada':return status('Armas de fogo · +2 no dano')+weapon(weapons.filter(w=>w.fire),act('attack','Rolar ataque'));
- case 'Ninja Urbano':return status('Armas táticas corpo a corpo e de disparo · +2 no dano')+weapon(weapons.filter(w=>!w.hand&&!w.fire&&/t[aá]tic/i.test(detail(find(w.id)).proficiency)),act('attack','Rolar ataque'));
+ case 'Balística Avançada':return status('Ativo · +2 no dano com armas de fogo');
+ case 'Ninja Urbano':return status('Ativo · +2 no dano com armas táticas corpo a corpo e de disparo');
  case 'Conhecimento Aplicado':return choices('skill','Perícia',skills.filter(x=>!['Luta','Pontaria'].includes(x)),'Investigação')+act('intSkill','Rolar com Intelecto',cfKnowledgeCost());
  case 'Hacker':return act('tech','Rolar Tecnologia com +5');
  case 'Mãos Rápidas':return act('crime','Rolar Crime como ação livre',1);
@@ -1734,7 +1743,7 @@ function cfControls(n,weapons,originSource,recordId){
  }
  case 'Combate Defensivo':return (r.b100Defensive?status('Ativo · +5 Defesa e −1d20 nos ataques'):note('Até a próxima rodada.'))+act('defend',r.b100Defensive?'Encerrar postura':'Ativar postura');
  case 'Golpe Demolidor':return weapon(weapons,act('break','Rolar ataque e dano',1));
- case 'Golpe Pesado':return status('Automático · +1 dado de dano corpo a corpo')+weapon(melee.filter(w=>!w.hand),act('attack','Rolar ataque'));
+ case 'Golpe Pesado':return status('Ativo · +1 dado de dano com armas corpo a corpo');
  case 'Incansável':return s.incansavel?used():pair(attribute(),skill())+act('investigate','Investigar',2);
  case 'Presteza Atlética':return pair(attribute(),skill())+act('assist','Facilitar investigação',1)+note('Em caso de sucesso, o próximo aliado recebe também +1d20.');
  case 'Reflexos Defensivos':return status('Automático · +2 Defesa, Fortitude, Reflexos e Vontade');
@@ -1750,7 +1759,7 @@ function cfControls(n,weapons,originSource,recordId){
  }
  case 'Sentido Tático':return s.sentidoTatico?status('Ativo · +'+nexSceneTacticalBonus()+' na Defesa e resistências até o fim da cena'):act('tactical','Ativar até o fim da cena',2);
  case 'Tanque de Guerra':return nexB100HeavyProtection()?status('Ativo · +2 Defesa e RD 2'):note('Equipe uma proteção pesada para receber o bônus.');
- case 'Tiro Certeiro':return status('Automático · +'+Math.max(0,Number(state.attributes.agi)||0)+' de dano por Agilidade')+weapon(range.filter(w=>!/arremesso/i.test(detail(find(w.id)).kind)),act('attack','Rolar ataque'));
+ case 'Tiro Certeiro':return status('Ativo · +'+Math.max(0,Number(state.attributes.agi)||0)+' no dano à distância por Agilidade');
  case 'Tiro de Cobertura':return act('cover','Rolar Pontaria',1)+note('Compare com a Vontade do alvo. Se vencer, ele não se desloca e sofre −5 nos ataques até seu próximo turno.');
  case 'Caminho para Forca':return pair(act('sacrifice','Sacrifício',1),act('draw','Chamar atenção',1));
  case 'Ciente das Cicatrizes':return pick('skill','Buscar pistas',['Luta','Pontaria'])+(cfHas('Análise Combativa')?status('Análise Combativa · +5'): '')+act('clues','Investigar');
@@ -1926,8 +1935,14 @@ function rollOriginSkill(effect){
  die.click();
 }
 
+let passiveStamp='';
 function cfRender(){
  if(!fighterList)return;
+ const current=['Balística Avançada','Ninja Urbano','Golpe Pesado','Golpe de Sorte','Especialista em Armas Improvisadas','Tiro Certeiro'].map(n=>Number(cfHas(n))).join('')+'|'+state.attributes.agi+'|'+ppAffinity('Golpe de Sorte');
+ if(current!==passiveStamp){
+  passiveStamp=current;
+  renderAttacks();
+ }
  const scene=state.nexAutoSceneUses;
  if((scene?.sangueVivo||scene?.ppLoans?.length)&&!ppWounded()){
   if(scene.sangueVivo)delete scene.sangueVivo;
