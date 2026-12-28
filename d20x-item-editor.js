@@ -801,6 +801,13 @@ const hasOriginEffect=origin=>state.origin===origin||hasFlashbackOrigin(origin);
 const oldOriginPassive=nexOfficialPassiveBonuses;
 nexOfficialPassiveBonuses=function(){
  const b=oldOriginPassive.apply(this,arguments),nex=Math.max(0,Number(state.nex)||0);
+ // The inventory engine combines attribute capacity in groups of five. A flat
+ // slot bonus must not be multiplied by five, including the FOR-zero minimum.
+ if(nexHasSheetPower('Inventário Organizado')&&nexB150Attribute('int')>0){
+  const base=Math.max(0,Number(state.attributes.for)||0)+b.extraLoadAttributes;
+  b.bonusLoad=(nexB150Attribute('int')+(base===0?2:0))/5;
+ }
+ if(nexHasSheetPower('Observador'))b.bonusIntuicao=nexB150Attribute('int');
  if(hasFlashbackOrigin('Desgarrado'))b.originPv+=Math.floor(nex/5);
  if(hasFlashbackOrigin('Universitário'))b.originPe+=1+(nex>=15?Math.floor((nex-15)/10)+1:0);
  if(hasFlashbackOrigin('Vítima'))b.originSan+=Math.floor(nex/5);
@@ -810,6 +817,11 @@ nexOfficialPassiveBonuses=function(){
  if(hasFlashbackOrigin('Profetizado'))b.originProfetizado+=2;
  return b;
 };
+window.NEX_RITUAL_PASSIVE_ROWS=()=>[
+ ['Ritual Potente',nexHasSheetPower('Ritual Potente')?nexB150Attribute('int'):0],
+ ['Ritual Intenso',nexHasSheetPower('Ritual Intenso')?nexB150Attribute('pre'):0]
+].filter(([,bonus])=>bonus>0);
+nexRitualPotentBonus=()=>window.NEX_RITUAL_PASSIVE_ROWS().reduce((sum,[,bonus])=>sum+bonus,0);
 const oldOriginDamage=nexOfficialAttackDamageBonus;
 nexOfficialAttackDamageBonus=function(a){
  return oldOriginDamage.apply(this,arguments)+(hasFlashbackOrigin('Lutador')&&a?.attackKind==='melee'?2:0)+(hasFlashbackOrigin('Militar')&&['firearm','longFirearm'].includes(a?.attackKind)?2:0);
@@ -817,6 +829,14 @@ nexOfficialAttackDamageBonus=function(a){
 const oldOriginResistance=nexOfficialResistances;
 nexOfficialResistances=function(){
  const rows=oldOriginResistance.apply(this,arguments);
+ if(state.origin==='Transtornado Arrependido'){
+  const blood=new Set(['Anatomia Insana','Arma de Sangue','Sangue de Ferro','Sangue Fervente','Sangue Vivo','Ferro Maculado','Placas Sanguinolentas','Ácido Corrosivo','Sangue Corrosivo','Sangue Prazeroso',
+   ...(window.NEX_SAH?.paranormal||[]).filter(x=>x.element==='Sangue').map(x=>x.name)]);
+  const known=[...(state.powers||[]),...(state.n16?.abilities||[])].filter(x=>!x.homebrew&&!String(x.catalogKey||'').startsWith('homebrew:')&&(norm(x.element)==='sangue'||blood.has(x.name)));
+  const count=new Set(known.map(x=>x.name)).size+(state.rituals||[]).filter(x=>norm(x.element)==='sangue').length;
+  const row=rows.find(x=>x.source==='Origem: Transtornado Arrependido'&&x.kind==='Mental');
+  if(row)row.bonus=2+Math.floor(count/2);
+ }
  if(hasFlashbackOrigin('Teórico da Conspiração'))rows.push({kind:'Mental',bonus:Math.max(0,Number(state.attributes.int)||0),source:'Flashback: Eu Já Sabia'});
  if(hasFlashbackOrigin('Experimento'))rows.push({kind:'Outro',bonus:2,source:'Flashback: Mutação'});
  return rows;
@@ -836,6 +856,15 @@ if(typeof oldB100Weapon==='function'){
    const oldEligible=!/fogo/i.test(kind)&&/t[aá]tic/i.test(d.proficiency)&&(e.melee||/disparo|dist[aâ]ncia|arremesso/i.test(kind));
    e.flatDamage=(Number(e.flatDamage)||0)-(oldEligible?2:0)+(ninjaDamageEligible({...d,name:d.name||item.name},e)?2:0);
   }
+  const ranged=!e.melee&&/disparo|fogo|dist[aâ]ncia|arremesso/i.test(kind);
+  const unarmed=/^(?:desarmado|ataque desarmado|golpe desarmado)$/i.test(String(d.name||item.name||'').trim());
+  if(unarmed&&nexHasSheetPower('Golpe Pesado'))e.extraDice=Math.max(0,e.extraDice-1);
+  if(ranged&&nexHasSheetPower('Tiro Certeiro')){
+   const raw=Math.max(0,Number(state.attributes.agi)||0),effective=/arremesso/i.test(kind)?0:nexB150Attribute('agi');
+   e.flatDamage+=effective-raw;
+  }
+  // Ordinary unaimed ranged attacks receive the passive bonus without pressing a power button.
+  if(ranged&&nexHasSheetPower('Tiro Intuitivo')&&!e.aimed&&!e.intuitive){e.margin+=2;e.intuitive=true;}
   return e;
  };
  window.NEX_B100_WEAPON=corrected;nexB100WeaponEffects=corrected;
@@ -846,7 +875,7 @@ function passiveDamageRows(d,effects){
  const ranged=!effects.melee&&/disparo|fogo|dist[aâ]ncia|arremesso/i.test(kind);
  if(fire&&nexHasSheetPower('Balística Avançada'))rows.push(['Balística Avançada',2]);
  if(ninjaDamageEligible(d,effects)&&nexHasSheetPower('Ninja Urbano'))rows.push(['Ninja Urbano',2]);
- if(ranged&&nexHasSheetPower('Tiro Certeiro')&&Number(state.attributes.agi)>0)rows.push(['Tiro Certeiro',Number(state.attributes.agi)]);
+ if(ranged&&!/arremesso/i.test(kind)&&nexHasSheetPower('Tiro Certeiro')&&nexB150Attribute('agi')>0)rows.push(['Tiro Certeiro',nexB150Attribute('agi')]);
  return rows;
 }
 function weaponData(item,ammoOverride){
@@ -868,7 +897,6 @@ function weaponData(item,ammoOverride){
   if(acid||hand&&!scene.ppAcid)d.damageType='Químico';
  }
  if(item.id===brassId)d.name='Soco (Soco Inglês)';
- if((item.id===unarmedId||item.id===brassId)&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Golpe Pesado'))effects.extraDice=Math.max(0,(Number(effects.extraDice)||0)-1);
  const skillName=effects.skillOverride||(effects.melee?'Luta':distance?'Pontaria':'Luta');
  const skill=state.skills?.[skillName]||{};
  const attribute=['agi','for','int','pre','vig'].includes(skill.attr)?skill.attr:(skillName==='Artes'?'pre':distance?'agi':'for');
@@ -1464,7 +1492,25 @@ nexOfficialExtraSkillRows=function(name){
  if(!Number(state.skills[name]?.training)&&!['Luta','Pontaria'].includes(name)&&nexFocusSelectedSkills().includes(name)&&generalTrained(name))rows.push({name:'Foco em Perícia',value:1});
  return rows;
 };
-const generalSpeed=()=>d20xConditionSpeed(d20xAgeSpeed(Math.max(0,Number(state.speed)||0)+(cfHas('Atlético')?3:0)));
+const oldAgeSpeed=d20xAgeSpeed;
+d20xAgeSpeed=function(n){
+ return Math.max(0,oldAgeSpeed(n)+(cfHas('Atlético')?3:0)+(cfHas('Correria Desesperada')?3:0));
+};
+const generalSpeed=()=>d20xConditionSpeed(d20xAgeSpeed(Math.max(0,Number(state.speed)||0)));
+// A third equipped outfit grants benefits only with Mochileiro. Keep inventory intact.
+const oldItemBonuses=nexItemBonuses;
+nexItemBonuses=function(){
+ const items=state.items||[],limit=cfHas('Mochileiro')?3:2;
+ let outfits=0;
+ const eligible=items.filter(i=>!i.equipped||norm(i.name).trim()!=='vestimenta'||++outfits<=limit);
+ if(eligible.length===items.length)return oldItemBonuses.apply(this,arguments);
+ return window.NEX_ITEM_MODS?.equippedBonuses?.(eligible)||oldItemBonuses.apply(this,arguments);
+};
+const oldConditionDice=d20xConditionDiceRows;
+d20xConditionDiceRows=function(name,attr){
+ if(name==='Furtividade'&&cfHas('Engolir o Choro'))return [];
+ return oldConditionDice.apply(this,arguments);
+};
 const generalId=entry=>entry.querySelector('[data-n16-remove-ability]')?.dataset.n16RemoveAbility||entry.querySelector('[data-n16-remove-power]')?.dataset.n16RemovePower;
 const generalEnhancement=(choice,except)=>[...(state.n16?.abilities||[]),...(state.powers||[])].filter(x=>x.id&&x.id!==except&&x.name==='<Habilidade> Aprimorada'&&norm(state.nexAutoEnhancements?.[x.id])===norm(choice)).length>=2?5:2;
 const generalTrained=name=>state.skills[name]&&(Number(state.skills[name].training)>0||nexOfficialGrantedSkillBonus(name,0)>=5);
@@ -1491,11 +1537,19 @@ nexItemEffectiveSpaces=function(i){
 const ppBaseCondition=d20xConditionSet;
 d20xConditionSet=function(){
  const result=ppBaseCondition();
+ if(cfHas('Apego Angustiado')&&result.has('Morrendo')&&Array.isArray(state.d20xConditions)){
+  const original=state.d20xConditions;
+  try{
+   state.d20xConditions=original.filter(x=>x?.name!=='Morrendo');
+   const independent=ppBaseCondition();
+   for(const name of ['Inconsciente','Indefeso','Desprevenido'])if(!independent.has(name))result.delete(name);
+  }finally{state.d20xConditions=original;}
+ }
  if((result.has('Desprevenido')||result.has('Flanqueado'))&&ppAffinity('Instintos Sanguinários')){result.delete('Desprevenido');result.delete('Flanqueado');}
  if(result.has('Envenenado')&&ppAffinity('Sangue de Ferro'))result.delete('Envenenado');
  if(result.has('Doente')&&ppAffinity('Sangue de Ferro'))result.delete('Doente');
  const s=state.nexAutoSceneUses;
- if(s?.ppJump){result.add('Alquebrado');result.add('Frustrado');if(s.ppStun>0)result.add('Pasmo');}
+ if(s?.ppJump&&cfHas('Salto de Dados')){result.add('Alquebrado');result.add('Frustrado');if(s.ppStun>0)result.add('Pasmo');}
  return result;
 };
 const ppBaseAttr=nexB150Attribute;
@@ -1529,6 +1583,14 @@ nexOfficialSkillRows=function(name){
 document.addEventListener('click',e=>{
  if(e.target.closest?.('[data-nex-auto-new-scene]')&&state.nexAutoChoices)state.nexAutoChoices.actionScene=false;
  if(!e.target.closest?.('[data-nex-auto-new-round]'))return;
+ if(cfHas('Apego Angustiado')){
+  const conditions=d20xConditionSet();
+  if(conditions.has('Morrendo')&&!conditions.has('Inconsciente')&&!state.d20xNoSanity){
+   const loss=Math.min(2,Math.max(0,Number(state.sanCurrent)||0));state.sanCurrent-=loss;
+   if(loss)logResult('Apego Angustiado','SAN','Custo de rodada',loss);
+  }
+  if(state.nexAutoSceneUses)delete state.nexAutoSceneUses['b189:Apego Angustiado'];
+ }
  const s=state.nexAutoSceneUses;
  if(s?.ppStun>0)s.ppStun--;
 },true);
@@ -1713,7 +1775,7 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Especialista em Elemento':return automatic('element','element','Elemento',elements,C.ritualElement)+(C.ritualElement?status('Ativo · '+C.ritualElement+' · +2 na DT de resistência'):'');
  case 'Mestre em Elemento':return cfHas('Especialista em Elemento')&&C.ritualElement?status('Ativo · '+C.ritualElement+' · −1 '+unit):note('Escolha o elemento em Especialista em Elemento.');
  case 'Ritual Predileto':return rituals.length?automatic('favorite','ritual','Ritual',opts(rituals),C.favoriteRitual)+(rituals.some(x=>String(x.id)===C.favoriteRitual)?status('Ativo · '+rituals.find(x=>String(x.id)===C.favoriteRitual).name+' · −1 '+unit):''):note('Aprenda um ritual para escolher seu predileto.');
- case 'Ritual Potente':case 'Ritual Intenso':return status('Ativo · +'+(n==='Ritual Potente'?Math.max(0,Number(state.attributes.int)||0):Math.max(0,Number(state.attributes.pre)||0))+' em dano e cura');
+ case 'Ritual Potente':case 'Ritual Intenso':return status('Ativo · +'+(n==='Ritual Potente'?nexB150Attribute('int'):nexB150Attribute('pre'))+' em dano e cura');
  case 'Tatuagem Ritualística':return status('Ativo · −1 '+unit+' nos rituais pessoais que têm você como alvo');
  case 'Domínio Esotérico':return cast(rituals,'Conjurar com catalisadores');
  case 'Barreira do Oculto':case 'Grão-Mestre em Elemento':{
@@ -1824,7 +1886,7 @@ function cfControls(n,weapons,originSource,recordId){
  }
  case 'Sentido Tático':return s.sentidoTatico?status('Ativo · +'+nexSceneTacticalBonus()+' na Defesa e resistências até o fim da cena'):act('tactical','Ativar até o fim da cena',2);
  case 'Tanque de Guerra':return nexB100HeavyProtection()?status('Ativo · +2 Defesa e RD 2'):note('Equipe uma proteção pesada para receber o bônus.');
- case 'Tiro Certeiro':return status('Ativo · +'+Math.max(0,Number(state.attributes.agi)||0)+' no dano à distância por Agilidade');
+ case 'Tiro Certeiro':return status('Ativo · +'+nexB150Attribute('agi')+' no dano com armas de disparo');
  case 'Tiro de Cobertura':return act('cover','Rolar Pontaria',1)+note('Compare com a Vontade do alvo. Se vencer, ele não se desloca e sofre −5 nos ataques até seu próximo turno.');
  case 'Caminho para Forca':return pair(act('sacrifice','Sacrifício',1),act('draw','Chamar atenção',1));
  case 'Ciente das Cicatrizes':return pick('skill','Buscar pistas',['Luta','Pontaria'])+(cfHas('Análise Combativa')?status('Análise Combativa · +5'): '')+act('clues','Investigar');
@@ -1849,7 +1911,7 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Guardião da Tropa':return pick('outcome','Efeito redirecionado',[{id:'full',label:'Completo'},{id:'partial',label:'Falhou ou foi parcial · recuperar 1 SAN'}])+act('redirect','Redirecionar para mim',2)+note('Resolva o efeito recebido na ficha.');
  case 'Sacrificar os Joelhos':return s.b50Sucesso?used():act('knees','Sucesso em Esforço Extra',2);
  case 'Paranoia Defensiva':return s.paranoiaUsed?(s.paranoiaDefense?act('endDefense','Encerrar +5 Defesa'):s.paranoiaSkill?status('+5 no próximo teste'):used()):pair(act('defense','+5 Defesa',3),act('check','+5 em perícia',3))+note('Cada aliado presente escolhe seu próprio benefício.');
- case 'Apego Angustiado':return s[k]?act('release','Encerrar efeito')+'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="novaRodada">Encerrar rodada · −2 SAN</button></div>':act('hold','Permanecer consciente',0,Number(state.pvCurrent)>0)+note('Disponível enquanto estiver morrendo.');
+ case 'Apego Angustiado':return status(d20xConditionSet().has('Morrendo')&&!d20xConditionSet().has('Inconsciente')?'Ativo · Consciente · −2 SAN ao encerrar rodada':'Ativo · Morrendo não causa inconsciência')+note('O custo é registrado automaticamente ao encerrar a rodada, se a condição estiver ativa.');
  case 'Chuva de Balas':{
   const guns=weapons.filter(cfIsFirearm);
   const stored=state.items.filter(i=>!i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0&&/fogo/i.test(detail(i).kind)).map(i=>({id:String(i.id),label:i.name}));
@@ -1867,7 +1929,7 @@ function cfControls(n,weapons,originSource,recordId){
   return reserve==null?act('stock','Rolar pacotes de munição'):status('Reserva sem peso · '+reserve+' pacote(s)')+act('consumePack','Usar um pacote',0,!reserve)+act('interlude','Novo interlúdio',0,false,true);
  }
  case 'Ripostar Ousado':return r[k]?status('+5 Defesa contra o ataque recebido')+weapon(melee,act('riposte','Inimigo errou · contra-atacar com +5'))+act('hit','Inimigo acertou',0,false,true):act('guard','Reagir · +5 Defesa',2);
- case 'Tiro Intuitivo':return weapon(range,pair(act('snap','Atirar sem mirar'),act('enhanced','Potencializar e atirar',2)));
+ case 'Tiro Intuitivo':return status('Ativo · +2 na margem sem mirar')+weapon(range,act('enhanced','Potencializar e atirar',2));
  case 'Tática de Abordagem':{
   const pool=Number(state.nexAutoTaticaReserve||0);
   if(!pool)return act('plan','Rolar Tática · DT 25');
@@ -2136,7 +2198,7 @@ function cfRender(){
  reconcileTraining();
  if(cfHas('Afortunado'))(state.nexAutoChoices??={}).luckEnabled=true;
  else if(state.nexAutoChoices?.luckEnabled)delete state.nexAutoChoices.luckEnabled;
- const current=['Artista Marcial','Balística Avançada','Ninja Urbano','Golpe Pesado','Golpe de Sorte','Especialista em Armas Improvisadas','Tiro Certeiro','Perito em Explosivos','Flashback'].map(n=>Number(cfHas(n))).join('')+'|'+state.attributes.agi+'|'+state.attributes.int+'|'+state.class+'|'+state.trailByClass?.[state.class]+'|'+ppAffinity('Golpe de Sorte');
+ const current=['Artista Marcial','Balística Avançada','Ninja Urbano','Golpe Pesado','Golpe de Sorte','Especialista em Armas Improvisadas','Tiro Certeiro','Tiro Intuitivo','Perito em Explosivos','Flashback','Mochileiro'].map(n=>Number(cfHas(n))).join('')+'|'+state.attributes.agi+'|'+state.attributes.int+'|'+state.class+'|'+state.trailByClass?.[state.class]+'|'+state.nex+'|'+ppAffinity('Golpe de Sorte');
  if(current!==passiveStamp){
   passiveStamp=current;
   renderAttacks();
@@ -2219,6 +2281,7 @@ function cfTest(title,skill,attr,bonus=0,extra=0,ignore=false){
  const cond=d20xConditionDiceRows(skill,key).filter(x=>!ignore||x.value>0);
  const pool=nexB150Attribute(key)+(key==='pre'?Number(nexItemBonuses().presence||0):0)+nexOfficialExtraSkillDie(skill)+nexSkillRowsTotal(cond)+extra;
  const dice=Array.from({length:Math.min(40,pool<=0?2-pool:pool)},weaponD20);
+ if(nexPowerAffinity('Afortunado')){const i=dice.indexOf(1);if(i>=0)dice[i]=weaponD20();}
  const chosen=pool<=0?Math.min(...dice):Math.max(...dice);
  const hb=nexHomebrewBonuses(),trained=Number(rec.training||0);
  const paranoia=state.nexAutoSceneUses?.paranoiaSkill&&cfHas('Paranoia Defensiva');
