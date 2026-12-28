@@ -123,6 +123,8 @@ function weaponTraining(item){
  const tacticalOther=cls==='Especialista'&&powers.includes('ninja urbano')&&!firearm;
  for(const x of state.nexDefenseSelect?.extraProficiencies||[])names.add(x);
  if(required==='Armas táticas'&&state.origin==='Operário'&&item.name&&item.name===state.nexAutoChoices?.workWeapon)return {required,allowed:true};
+ const ammo=item.nexInfo?.ammo||item.ammo||item.ammunition||(item.stats||[]).find(x=>norm(x[0])==='municao')?.[1];
+ if(required==='Armas táticas'&&/longa/i.test(ammo||'')&&typeof nexTrailIs==='function'&&nexTrailIs('Especialista','Atirador de Elite',10))return {required,allowed:true};
  const allowed=required==='Armas táticas'
    ? names.has(required)||tacticalFirearm||tacticalOther
    : (required?names.has(required):false);
