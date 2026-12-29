@@ -331,7 +331,7 @@ function computeEffect(fields,allowPowers=true,extraDamageDice=0){
  if(['Dano','Dano + Cura'].includes(fields.type)){
   result.damage=rollSimpleDice(fields.damageDice);
   if(!result.damage)return null;
-  if(extraDamageDice>0){const dice=Array.from({length:extraDamageDice},()=>die(result.damage.faces));result.damage.rolls.push(...dice);result.damage.total+=dice.reduce((a,b)=>a+b,0)*(result.damage.multiplier||1);result.damage.expression+=' + '+extraDamageDice+'d'+result.damage.faces+' (Selo Supremo)';}
+  if(extraDamageDice>0){const dice=Array.from({length:extraDamageDice},()=>die(result.damage.faces));result.damage.rolls.push(...dice);result.damage.total+=dice.reduce((a,b)=>a+b,0)*(result.damage.multiplier||1);result.damage.expression+=' + '+extraDamageDice+'d'+result.damage.faces+' (Selo Supremo)';result.damage.extraDice=extraDamageDice;}
   const bonus=allowPowers&&typeof nexRitualPotentBonus==='function'?nexRitualPotentBonus():0;
   if(bonus){result.damage.total+=bonus;const sources=window.NEX_RITUAL_PASSIVE_ROWS?.()||[];result.damage.powerModifiers=sources.length?sources:[['Bônus ritual',bonus]];result.damage.expression+=result.damage.powerModifiers.map(([name,value])=>' + '+value+' ('+name+')').join('');}
  }
@@ -1296,10 +1296,14 @@ function resolveResistanceRoll(){
  const chosen=pool===0?Math.min(...values):Math.max(...values);
  const total=chosen+bonus,dt=Number(modal.querySelector('[data-tk-roll-resistance]')?.dataset.tkTargetDt);
  if(!Number.isFinite(dt))return;
- output.textContent='Dados: ['+values.join(', ')+'] · '+chosen+' + '+bonus+' = '+total+' / DT '+dt+' · '+(total>=dt?'Passou na resistência':'Falhou na resistência')+'. Confira o efeito da resistência na descrição do ritual.';
- output.insertAdjacentHTML('beforeend',ritualVisual('Resistência',values,20,chosen));
+ const note='DT '+dt+' · '+(total>=dt?'Sucesso':'Falha')+' na resistência. Confira o efeito na descrição do ritual.';
+ if(window.NEX_DICE_UI?.renderCard){const template=document.createElement('template');if(d20xDiceVisualEnabled())template.innerHTML=d20xGraphicRollDice(values,chosen,20);window.NEX_DICE_UI.renderCard(output,output,'Resistência',[{label:'Teste',value:total,formula:values.length+'d20 ('+(pool===0?'menor':'maior')+')',detail:'['+values.join(', ')+'] → '+chosen+' '+(bonus>=0?'+':'−')+Math.abs(bonus)+' = '+total,dice:template.content.firstElementChild,graphics:{values,chosen,faces:20},modifiers:{base:chosen,points:bonus?[{name:bonus<0?'Penalidade':'Bônus',value:bonus}]:[]}}],note);}else output.textContent=note+' · Resultado '+total;
 }
-function ritualVisual(label,values,faces,chosen){if(!values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return '';return '<div class="d20x-roll-group"><small>'+esc(label)+'</small>'+d20xGraphicRollDice(values,chosen,faces)+'</div>';}
+function ritualVisual(label,values,faces,chosen,base,formula=''){
+ if(!values?.length)return '';
+ const result=base??chosen??values.reduce((sum,x)=>sum+x,0),dice=typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled()?d20xGraphicRollDice(values,chosen,faces):'<div class="dx-dice-text">'+esc(values.join(' · '))+'</div>';
+ return '<div class="dx-row d20x-roll-group"><div><b>'+esc(label)+'</b><small>'+esc(formula||values.length+'d'+faces)+'</small></div>'+dice+'<strong>'+esc(result)+'</strong></div>';
+}
 function castingResultHTML(m,check,sanity,effect){
  const rows=[];
  if(check)rows.push('<p><strong>Teste de '+esc(check.skill||'Ocultismo')+':</strong> ['+esc(check.rolls.join(', '))+'] → '+check.chosen+' + '+check.training+' treino + '+check.bonus+' bônus = <strong>'+check.total+'</strong> · DT '+check.dt+' ('+(check.passed?'Sucesso':'Falha')+')</p>');
@@ -1315,11 +1319,14 @@ function castingResultHTML(m,check,sanity,effect){
  rows.push('<p class="tk-sub">Falhar no teste de conjuração não impede a conjuração básica, mas pode causar perda de Sanidade. Confira os efeitos e resistências com o mestre.</p>');
  if(m.powerOptions?.notes?.length)rows.push('<p><strong>Poderes de conjuração:</strong> '+esc(m.powerOptions.notes.join(' · '))+'</p>');
  const infoRows=rows.join('')+(m.skipTargetResistance?'':renderResistanceRoll(m.r,m.targetDT));
- const graphics=ritualVisual('Ativação do selo',m.sealActivation?.rolls,20,m.sealActivation?.chosen)+ritualVisual('Teste de '+(check?.skill||'Ocultismo'),check?.rolls,20,check?.chosen)+ritualVisual('Dano',effect.damage?.rolls,effect.damage?.faces)+ritualVisual('Cura',effect.healing?.rolls,effect.healing?.faces)+ritualVisual('Bônus',effect.buff?.rolls,effect.buff?.faces);
+ const effectVisual=(name,roll)=>ritualVisual(name,roll?.rolls,roll?.faces,undefined,roll?.rolls?.reduce((sum,x)=>sum+x,0)*(roll?.multiplier||1));
+ const graphics=ritualVisual('Ativação do selo',m.sealActivation?.rolls,20,m.sealActivation?.chosen)+ritualVisual('Teste de '+(check?.skill||'Ocultismo'),check?.rolls,20,check?.chosen)+effectVisual('Dano',effect.damage)+effectVisual('Cura',effect.healing)+effectVisual('Bônus',effect.buff);
  const bonusRows=[];
  const addModifiers=(prefix,mods,unit='')=>{for(const {name,value} of mods||[]){if(!Number.isFinite(value)||!value)continue;bonusRows.push('<div class="dx-modifier'+(value<0?' is-negative':'')+'"><span>'+esc(prefix+' · '+name)+'</span><strong>'+(value<0?'−':'+')+Math.abs(value)+unit+'</strong></div>');}};
+ if(m.sealActivation){const a=m.sealActivation;addModifiers('Ativação do selo',a.rollModifiers||[{name:'Treinamento',value:a.training},{name:'Bônus',value:a.bonus}]);addModifiers('Ativação do selo',a.diceModifiers,'d20');}
  if(check){addModifiers('Teste',check.rollModifiers||[{name:'Treinamento',value:check.training},{name:'Bônus',value:check.bonus}]);addModifiers('Teste',check.diceModifiers,'d20');}
  for(const [label,roll] of [['Dano',effect.damage],['Cura',effect.healing],['Efeito',effect.buff]])if(roll){addModifiers(label,[{name:'Bônus da fórmula',value:(Number(roll.bonus)||0)*(Number(roll.multiplier)||1)},...(roll.powerModifiers||[]).map(([name,value])=>({name,value}))]);}
+ if(effect.damage?.extraDice)addModifiers('Dano',[{name:'Selo Supremo',value:effect.damage.extraDice}],'d'+effect.damage.faces);
  const bonusSummary=bonusRows.length?'<div class="dx-modifiers"><div class="dx-modifiers-title">Bônus e penalidades</div>'+bonusRows.join('')+'</div>':'';
  const details=info(m.r);
  const effectSummary=effect.publicSummary||conciseRitualEffect(details.description||details.note||effect.buffText);
@@ -1334,23 +1341,13 @@ function castingResultHTML(m,check,sanity,effect){
   '<p>'+esc(effectSummary)+'</p>'+
   (castingParameters?'<p class="tk-roll-casting-params">'+castingParameters+'</p>':'')+
   '</div>';
- if(effect.damage||effect.healing||effect.type==='Buff'){
-  const toValue=check?check.total:'—',toLabel=check?'TESTE DE '+(check.skill||'Ocultismo').toUpperCase():'SEM TESTE DE OCULTISMO';
-  const secondValue=effect.damage?effect.damage.total:effect.healing?effect.healing.total:effect.buff?'+'+effect.buff.total:effect.damageBonusFormula||'✓';
-  const secondLabel=effect.damage?'DANO':effect.healing?'CURA':effect.damageBonusFormula?'BÔNUS DE DANO':effect.buff?'BÔNUS':'EFEITO';
-  return '<div class="tk-roll-result">'+
-   '<header class="tk-roll-header"><strong>'+esc(m.r.name)+'</strong><button type="button" data-tk-modal-close="1" aria-label="Fechar resultado">×</button></header>'+
-   '<div class="tk-roll-content"><div class="tk-roll-symbol" aria-hidden="true"><svg viewBox="0 0 36 36" width="38" height="38"><path fill="#c6101f" d="M18 0 35.5 9v18L18 36 .5 27V9Z"/></svg></div>'+
-   '<div class="tk-roll-stat"><strong>'+esc(toValue)+'</strong><span>'+toLabel+'</span></div>'+
-   '<div class="tk-roll-divider" aria-hidden="true"></div>'+
-   '<div class="tk-roll-stat"><strong>'+esc(secondValue)+'</strong><span>'+secondLabel+'</span></div></div>'+
-   graphics+bonusSummary+publicEffect+
-   '<details class="tk-roll-more"><summary>Detalhes da conjuração</summary><div class="tk-roll-more-body">'+infoRows+'</div></details>'+
-   '</div>';
- }
- return '<div class="tk-row"><h3>Conjuração concluída</h3><button type="button" data-tk-modal-close="1">✕</button></div>'+
- '<p><strong>'+esc(m.r.name)+'</strong> · '+esc(m.v)+'</p>'+graphics+bonusSummary+publicEffect+infoRows+
- '<div class="tk-foot"><button type="button" data-tk-modal-close="1">Fechar resultado</button></div>';
+ const stats=[[check?check.total:'—',check?'Teste de '+(check.skill||'Ocultismo'):'Sem teste de Ocultismo']];
+ if(effect.damage)stats.push([effect.damage.total,'Dano']);if(effect.healing)stats.push([effect.healing.total,'Cura']);if(effect.buff)stats.push(['+'+effect.buff.total,effect.damageBonusFormula?'Bônus de dano':'Bônus']);if(stats.length===1)stats.push([effect.damageBonusFormula||'✓',effect.damageBonusFormula?'Bônus de dano':'Efeito']);
+ return '<div class="tk-roll-result">'+
+  '<header class="tk-roll-header"><strong>'+esc(m.r.name)+'</strong><button type="button" data-tk-modal-close="1" aria-label="Fechar resultado">×</button></header>'+
+  '<div class="tk-roll-content dx-stats">'+stats.map(([value,label])=>'<div class="tk-roll-stat"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>').join('')+'</div>'+
+  graphics+bonusSummary+publicEffect+
+  '<details class="tk-roll-more"><summary>Detalhes da rolagem</summary><div class="tk-roll-more-body">'+infoRows+'</div></details></div>';
 }
 function confirmCast(){
  if(castCommitted)return;
@@ -1385,7 +1382,7 @@ function confirmCast(){
  castCommitted=true;
  if(seal&&!seal.marker&&!seal.known&&!seal.supreme){
   const activation=occultismRoll(seal.activationDT-20,0);m.sealActivation=activation;
-  if(!activation.passed){addHistory('Ativação de selo falhou',{name:r.name,version:v,cost:0,to:activation,note:'Selo preservado'});update();modal.classList.add('nex-tk-result-compact');modal.innerHTML='<div class="tk-roll-result"><header class="tk-roll-header"><strong>'+esc(r.name)+'</strong><button type="button" data-tk-modal-close="1">×</button></header><p>Falha na ativação · '+activation.total+' / DT '+activation.dt+'</p>'+ritualVisual('Ocultismo',activation.rolls,20,activation.chosen)+'<p>O selo permaneceu no inventário.</p></div>';return;}
+  if(!activation.passed){addHistory('Ativação de selo falhou',{name:r.name,version:v,cost:0,to:activation,note:'Selo preservado'});update();modal.classList.add('nex-tk-result-compact');modal.innerHTML='<button type="button" class="d20x-generic-close" data-tk-modal-close="1" aria-label="Fechar resultado">×</button><div class="tk-roll-result"></div>';const body=modal.querySelector('.tk-roll-result'),template=document.createElement('template');if(d20xDiceVisualEnabled())template.innerHTML=d20xGraphicRollDice(activation.rolls,activation.chosen,20);window.NEX_DICE_UI.renderCard(modal,body,r.name,[{label:'Ativação do selo',value:activation.total,formula:activation.rolls.length+'d20',detail:'DT '+activation.dt+' · Falha',dice:template.content.firstElementChild,graphics:{values:activation.rolls,chosen:activation.chosen,faces:20},modifiers:{base:activation.chosen,points:activation.rollModifiers,dice:activation.diceModifiers}}],'Falha na ativação · DT '+activation.dt+' · O selo permaneceu no inventário.');return;}
  }
  const effect=computeEffect(powerOptions.para?.damageDice?{...fields,damageDice:powerOptions.para.damageDice}:fields,!seal||seal.known,seal?.supreme?3:0);
  if(!effect){castCommitted=false;toast('Dados do bônus inválidos.');return;}
@@ -1425,7 +1422,7 @@ function confirmCast(){
  update();if(seal&&typeof renderInventory==='function')renderInventory();
  if(mode==='book')window.D20XGrad?.refresh();
  if(transfer)save();
- modal.classList.remove('tk-conduit-simple');modal.classList.toggle('nex-tk-result-compact',Boolean(effect.damage));
+ modal.classList.remove('tk-conduit-simple');modal.classList.add('nex-tk-result-compact');
  modal.innerHTML=castingResultHTML(m,check,sanity,effect);
  castingId='';sealCasting=null;
  toast((seal?.marker?'Conjuração do marcador registrada':seal?'Selo utilizado':'Conjuração registrada')+(split.paidPE||split.paidPV?': '+[split.paidPE?split.paidPE+(state.d20xNoSanity===true?' PD':' PE'):'',split.paidPV?split.paidPV+' PV':''].filter(Boolean).join(' + ')+' descontados.':'.'));
