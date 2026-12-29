@@ -3601,3 +3601,51 @@ const observer=new MutationObserver(mutations=>{
 observer.observe(list,{childList:true,subtree:true});
 organize();
 })();
+
+// Ordem alfabética só na apresentação: não alterar a ordem de aquisição ou os dados da ficha.
+(()=>{
+const collator=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
+const list=document.getElementById('n16AbilityList');
+const catalog=document.getElementById('n215List');
+const groupSelector='[data-d20x-grant-group],.d20x-granted-trail-group,.d20x-multi-ability-group';
+const abilitySelector='details[data-nex-ability-id]';
+const abilityName=card=>card.dataset.nexAbilityId.split('|')[0].trim();
+const catalogName=card=>{
+ const span=card.querySelector('summary>span');
+ return span?Array.from(span.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim():card.querySelector('summary')?.textContent.trim()||'';
+};
+function sortCards(parent,selector,name){
+ const children=Array.from(parent.children);
+ const cards=children.filter(el=>el.matches(selector));
+ const ordered=cards.slice().sort((a,b)=>collator.compare(name(a),name(b)));
+ if(cards.every((card,i)=>card===ordered[i]))return;
+ let i=0;
+ const target=children.map(child=>child.matches(selector)?ordered[i++]:child);
+ // Mover apenas os cartões, preservando os cabeçalhos, grupos, campos e eventos existentes.
+ // moveBefore também preserva foco e estado dos controles nos navegadores compatíveis.
+ let anchor=null;
+ for(let j=target.length-1;j>=0;j--){
+  const child=target[j];
+  if(child.matches(selector)&&child.nextElementSibling!==anchor){
+   if(typeof parent.moveBefore==='function')parent.moveBefore(child,anchor);
+   else parent.insertBefore(child,anchor);
+  }
+  anchor=child;
+ }
+}
+function sortList(){
+ sortCards(list,abilitySelector,abilityName);
+ for(const group of list.querySelectorAll(groupSelector))sortCards(group,abilitySelector,abilityName);
+}
+if(list){
+ new MutationObserver(records=>{
+  if(records.some(r=>r.target===list||r.target.nodeType===Node.ELEMENT_NODE&&r.target.matches(groupSelector)))sortList();
+ }).observe(list,{childList:true,subtree:true});
+ sortList();
+}
+if(catalog){
+ const sortCatalog=()=>sortCards(catalog,'.n215-row',catalogName);
+ new MutationObserver(sortCatalog).observe(catalog,{childList:true});
+ sortCatalog();
+}
+})();
