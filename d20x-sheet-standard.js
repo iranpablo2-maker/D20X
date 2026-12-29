@@ -43,13 +43,20 @@
  `;
 
  acquisitionStyle.textContent += `
- html body button.d20x-acquisition.d20x-acquisition:is(#n215AddAbility,#nexRitualAddButton,#addItem,#argusAddItem,#d20xOpenConditionCatalog,.argus-power-toolbar > button.argus-power-add,.argus-spell-add):not(:disabled):not([aria-disabled="true"]):not([data-acquisition-owned="true"]){width:88px!important;min-width:88px!important;max-width:88px!important;flex:0 0 88px!important;color:#fff!important}
- html body button.d20x-acquisition.d20x-acquisition:is(#n215AddAbility,#nexRitualAddButton,#addItem,#argusAddItem,#d20xOpenConditionCatalog,.argus-power-toolbar > button.argus-power-add,.argus-spell-add):not(:disabled):not([aria-disabled="true"]):not([data-acquisition-owned="true"])::after{content:'Adicionar'!important;font:700 12px/1 Arial,sans-serif!important;color:#fff!important;white-space:nowrap!important}
+ html body button.d20x-acquisition.d20x-acquisition:is(#n215AddAbility,#nexRitualAddButton,#addItem,#argusAddItem,#d20xOpenConditionCatalog,#d20xAddAlly,.argus-power-toolbar > button.argus-power-add,.argus-spell-add):not(:disabled):not([aria-disabled="true"]):not([data-acquisition-owned="true"]){width:88px!important;min-width:88px!important;max-width:88px!important;flex:0 0 88px!important;color:#fff!important}
+ html body button.d20x-acquisition.d20x-acquisition:is(#n215AddAbility,#nexRitualAddButton,#addItem,#argusAddItem,#d20xOpenConditionCatalog,#d20xAddAlly,.argus-power-toolbar > button.argus-power-add,.argus-spell-add):not(:disabled):not([aria-disabled="true"]):not([data-acquisition-owned="true"])::after{content:'Adicionar'!important;font:700 12px/1 Arial,sans-serif!important;color:#fff!important;white-space:nowrap!important}
  `;
 
  acquisitionStyle.textContent += `
  html body button.n215-add.d20x-acquisition,html body button.nex-item-plus.d20x-acquisition,html body .argus-power-catalog button.argus-power-add.d20x-acquisition{width:32px!important;min-width:32px!important;max-width:32px!important;flex:0 0 32px!important}
  html body button.n215-add.d20x-acquisition:not(:disabled):not([data-acquisition-owned="true"])::after,html body button.nex-item-plus.d20x-acquisition:not(:disabled):not([data-acquisition-owned="true"])::after,html body .argus-power-catalog button.argus-power-add.d20x-acquisition:not(:disabled):not([data-acquisition-owned="true"])::after{content:'+'!important;font:700 18px/1 Arial,sans-serif!important}
+ `;
+ // Ajustes exclusivos dos controles de Extras da ficha de Ordem.
+ acquisitionStyle.textContent += `
+ html body #sheetScreen #interludio .d20x-interlude-compact button[data-d20x-rest="reset"]{background:transparent!important;border:0!important;box-shadow:none!important;color:#ef6975!important;padding:4px 0!important}
+ html body #sheetScreen #interludio .d20x-interlude-compact button[data-d20x-rest="reset"]:hover{background:transparent!important;text-decoration:underline}
+ html body #sheetScreen #interludio .d20x-interlude-compact button[data-d20x-rest="reset"]:focus-visible{outline:2px solid #ef6975!important;outline-offset:3px}
+ html body #sheetScreen #d20x-allies #d20xAddAlly:not(:disabled){background:#a92837!important;border-color:#a92837!important;color:#fff!important}
  `;
  document.head.append(acquisitionStyle);
  const acquisitionSelector='button.n215-add, button.nex-item-plus, .argus-power-catalog button.argus-power-add, #sheetScreen button.argus-power-add, #sheetScreen button.argus-spell-add, #editor button[data-u-add], #sheetScreen button, #editor button, dialog button';
