@@ -132,8 +132,8 @@ function calculate(item){
 function equippedBonuses(items){
  const output={defense:0,presence:0,presenceTestBonus:0,damageReduction:0,skills:{}};
  for(const item of Array.isArray(items)?items:[]){
-  if(!item?.equipped)continue;
-  const d={...item,...(item.nexInfo||{}),category:item.category};
+  if(!item?.equipped||!(Number(item.quantity??1)>0))continue;
+  const d={...item,...(item.nexInfo||{}),name:item.name,category:item.category};
   const calc=calculate({...d,baseTier:d.baseTier||d.tier||'0'});
   output.defense+=calc.defenseBonus;
   output.presence+=calc.presenceBonus;
