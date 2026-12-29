@@ -131,6 +131,8 @@ function detail(item){
    merged.description=window.NEX_ITEM_DESCRIBE?.(model)||model.description||old;
   }
  }
+ if(Number.isFinite(item.arcItemPV))merged.description+=' · Integridade do item: '+item.arcItemPV+(item.arcItemPVMax?' / '+item.arcItemPVMax:'')+' PV.';
+ if(item.arcQuaseMod)merged.description+=' · Quase Novo: modificação temporária até o próximo interlúdio.';
  if(isSoqueira(item))Object.assign(merged,{description:'Soco inglês (soqueira): +1 no dano desarmado. Aceita modificações e maldições de armas corpo a corpo.'});
  if(isCrowbar(item))Object.assign(merged,{proficiency:'Armas Simples',kind:'Corpo a corpo',wield:'Uma ou duas mãos',damage:item.d20xCrowbarGrip==='2'?'1d8':'1d6',critical:'20',multiplier:'2',damageType:'Impacto',range:'Corpo a corpo',tier:'0',description:'Ferramenta que funciona como bastão em combate: 1d6 com uma mão ou 1d8 com duas mãos.'});
  const rules=window.NEX_ITEM_MODS;
@@ -1188,7 +1190,7 @@ function rollEquippedWeapon(button,power=null){
  const item=power?.item||power?.blade||find(button.dataset.nexWeaponRoll);
  if(!item||!item.equipped)return;
  // Apenas o clique normal na aba de combate; os fluxos de poderes mantêm sua validação existente.
- if(!power){
+ if(!power||['arcMatar','arcArena'].includes(power.action)){
   const issue=stock(item)===0?'Item sem estoque.':combatProficiencyIssue(item);
   if(issue){toast(issue);return;}
   const blocked=combatConditionIssue();if(blocked){toast('Condição ativa · '+blocked);return;}
@@ -1205,10 +1207,12 @@ function rollEquippedWeapon(button,power=null){
   const effectRoll=c.effectDice?weaponDice(c.effectDice,1):null;
   if((c.damage&&!roll)||(c.secondary&&!secondaryRoll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
   const failure=item.nexBlasterImprovised?weaponDice('1d100',1):null;
-  const consumableRows=[weaponCardRow('Agilidade',{values:agiRolls,faces:20,chosen:agiResult,total:agiResult,detail:'['+agiRolls.join(', ')+'] → '+agiResult},agiRolls.length+'d20 ('+(agi<=0?'menor':'maior')+')',{modifiers:{base:agiResult,points:[],dice:conditionRows}}),weaponCardRow('Dano',roll,(c.type?c.type+' · ':'')+(roll?.expression||'')),weaponCardRow('Dano secundário',secondaryRoll,(c.secondaryType||'Normal')+' · '+(secondaryRoll?.expression||'')),weaponCardRow(c.effectLabel||'Efeito',effectRoll,effectRoll?.expression),weaponCardRow('Falha do improviso',failure,failure?.expression,{rowOnly:true})];
-  const note=[failure?(failure.total<=25?'Falha do improviso: efeito no personagem.':'Sucesso do improviso: uso normal.'):'',explosiveBonusText(c),doubled&&(roll||secondaryRoll)?'Memória Muscular: dados de dano ×2.':'',roll&&secondaryRoll?'Dano total (antes das resistências): '+(roll.total+secondaryRoll.total):''].filter(Boolean).join(' · ');
+  const arcExercise=(roll||secondaryRoll)&&arcExerciseReady()?weaponDice('1d8'):null;
+  const consumableRows=[weaponCardRow('Agilidade',{values:agiRolls,faces:20,chosen:agiResult,total:agiResult,detail:'['+agiRolls.join(', ')+'] → '+agiResult},agiRolls.length+'d20 ('+(agi<=0?'menor':'maior')+')',{modifiers:{base:agiResult,points:[],dice:conditionRows}}),weaponCardRow('Dano',roll,(c.type?c.type+' · ':'')+(roll?.expression||'')),weaponCardRow('Dano secundário',secondaryRoll,(c.secondaryType||'Normal')+' · '+(secondaryRoll?.expression||'')),weaponCardRow(c.effectLabel||'Efeito',effectRoll,effectRoll?.expression),weaponCardRow('Falha do improviso',failure,failure?.expression,{rowOnly:true}),weaponCardRow('Treinamento Militarizado',arcExercise,'1d8 · dano extra')];
+  const note=[failure?(failure.total<=25?'Falha do improviso: efeito no personagem.':'Sucesso do improviso: uso normal.'):'',explosiveBonusText(c),doubled&&(roll||secondaryRoll)?'Memória Muscular: dados de dano ×2.':'',(roll&&secondaryRoll||arcExercise)?'Dano total (antes das resistências): '+((roll?.total||0)+(secondaryRoll?.total||0)+(arcExercise?.total||0)):''].filter(Boolean).join(' · ');
   const notes=[...(c.support?[['Efeito',c.supportName],['Alcance',c.range],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration]].filter(([,v])=>v).map(([k,v])=>k+': '+v):[]),String(c.effect||'').trim()];
   weaponStandardCard(c.name,consumableRows,note,button,notes);
+  if(arcExercise){arcConsumeExercise();logResult('Treinamento Militarizado',arcExercise.expression,arcExercise.detail,arcExercise.total);save();queueMicrotask(()=>{renderStats();window.d20xGradRest?.();});}
   if(typeof logResult==='function'){
    if(failure)logResult('O Calor do Momento','1d100',failure.total<=25?'Falha: efeito no personagem':'Sucesso: uso normal',failure.total);
    logResult(c.name+' — Agilidade',agiRolls.length+'d20',agiRolls.join(', ')+' → '+agiResult,agiResult);
@@ -1305,14 +1309,15 @@ function rollEquippedWeapon(button,power=null){
  const eliteBonus=eliteActive&&eliteEligible?Math.max(0,Number(state.attributes?.int)||0):0;
  const eliteLabel=eliteActive&&eliteEligible?'Mira de Elite: +'+eliteBonus+' (Intelecto)':'';
  const originBonus=(typeof nexOfficialAttackDamageBonus==='function'?nexOfficialAttackDamageBonus({attackKind:w.effects.melee?'melee':/fogo/i.test(String(w.d.kind||''))?(longAmmo?'longFirearm':'firearm'):''}):0)+(state.origin==='Ex-Militar'&&typeof nex12Orig==='function'?Number(nex12Orig()?.damage)||0:0);
+ const arcExercise=arcExerciseReady()?weaponDice('1d8'):null;
  const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+(Number(w.hb?.dano)||0)+preparedDamage+arcDamage;
  const arcSneak=cfHas('Assassinato Furtivo')&&w.effects.sneakDice;
  const arcSneakExtra=arcSneak?(state.nexAutoSceneUses?.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0;
- const sneak=w.effects.sneakDice?weaponDice((w.effects.sneakDice+arcSneakExtra)+'d'+(arcSneak&&state.nexAutoRoundUses?.arcFurtivo?8:6),1):null;
+ const sneak=w.effects.sneakDice?weaponDice((w.effects.sneakDice+arcSneakExtra)+'d6',1):null;
   const sneakAbilityName=sneak&&state.nexAutoSceneUses?.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?'Ataque Furtivo · Assassinar':'Ataque Furtivo';
  if(sneak){damage.total+=sneak.total;damage.detail+=' + '+sneak.detail;}
  const primaryDamageType=hasEnergy?'Energia':String(w.d.damageType||'Normal'),secondaryDamageType=hasEnergy?'Energia':String(w.d.secondaryType||'Normal');
- const totalDamage=damage.total+(ironRoll?.total||0)+(scarRoll?.total||0)+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(markerDamage?markerDamage.total:0)+(packRoll?packRoll.total:0)+(laminaExtra?laminaExtra.total:0)+originBonus+itemBonus;
+ const totalDamage=damage.total+(ironRoll?.total||0)+(scarRoll?.total||0)+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(markerDamage?markerDamage.total:0)+(packRoll?packRoll.total:0)+(laminaExtra?laminaExtra.total:0)+(arcExercise?.total||0)+originBonus+itemBonus;
  if(power?.action!=='hammer'&&typeof window.NEX_TRAIL_LAST_MELEE==='function')window.NEX_TRAIL_LAST_MELEE(w.effects.melee,totalDamage);
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
@@ -1344,7 +1349,7 @@ function rollEquippedWeapon(button,power=null){
  if(w.marker){markerCore?.attack?.(item.id,{prepared:markerOptional||markerEnergy,natural,critical,attack});}
  if(hasEnergy||w.marker){save();if(typeof renderStats==='function')renderStats();queueMicrotask(()=>renderAttacks());}
  const damagePoints=[{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage},{name:'Especialista em Matar',value:arcDamage}];
- const additionalDamageRows=[[secondary,'Dano secundário'],[extra,'Adicional'],[curseExtra,'Maldição'],[ironRoll,'Ferro Maculado'],[scarRoll,'Cicatrizes Expostas'],[markerDamage,w.marker?.name],[laminaExtra,'Amaldiçoar Arma'],[packRoll,'Chuva de Balas'],[sneak,sneakAbilityName]];
+ const additionalDamageRows=[[arcExercise,'Treinamento Militarizado'],[secondary,'Dano secundário'],[extra,'Adicional'],[curseExtra,'Maldição'],[ironRoll,'Ferro Maculado'],[scarRoll,'Cicatrizes Expostas'],[markerDamage,w.marker?.name],[laminaExtra,'Amaldiçoar Arma'],[packRoll,'Chuva de Balas'],[sneak,sneakAbilityName]];
  const damageMods=[...damagePoints.map(x=>({...x,name:'Dano · '+x.name})),...additionalDamageRows.filter(([r])=>r&&weaponFlat(r)).map(([r,name])=>({name:name+' · Bônus da fórmula',value:weaponFlat(r)}))];
  const damageDice=[],damageFaces=w.damageExpression.match(/^\d*d(\d+)/i)?.[1],unit=damageFaces?'d'+damageFaces:'';
  if(unit){
@@ -1389,6 +1394,7 @@ function rollEquippedWeapon(button,power=null){
  (markerDamage?resultRow(w.marker.name,(w.marker.id==='lancinante'?'Sangue':'Morte')+' · '+markerDamage.expression,markerDamage,markerDamage.total-weaponFlat(markerDamage)):'')+
  (laminaExtra?resultRow('Amaldiçoar Arma',w.effects.laminaBuff.element,laminaExtra,laminaExtra.total-weaponFlat(laminaExtra)):'')+
  resultRow(sneakAbilityName,'Dano adicional',sneak,sneak?sneak.total-weaponFlat(sneak):undefined)+
+ resultRow('Treinamento Militarizado','1d8 · dano extra',arcExercise,arcExercise?.total)+
  resultRow('Chuva de Balas',packCount+' pct. · '+packRoll?.expression,packRoll,packRoll?packRoll.total-weaponFlat(packRoll):undefined)+
  weaponModifiers+
  '<details><summary>Detalhes da rolagem</summary><div>'+safe(w.skillName)+': '+safe(detailAttack)+'</div>'+
@@ -1419,6 +1425,25 @@ function rollEquippedWeapon(button,power=null){
   if(extra)logResult(w.d.name+' — dano adicional',extra.expression,extra.detail,extra.total);
   if(laminaExtra)logResult(w.d.name+' — Amaldiçoar Arma ('+w.effects.laminaBuff.element+')',laminaExtra.expression,laminaExtra.detail,laminaExtra.total);
   if(curseExtra)logResult(w.d.name+' — dano de maldição',curseExtra.expression,curseExtra.detail,curseExtra.total);
+ }
+ if(arcExercise){arcConsumeExercise();logResult('Treinamento Militarizado',arcExercise.expression,arcExercise.detail,arcExercise.total);save();queueMicrotask(()=>{renderStats();window.d20xGradRest?.();});}
+ if(cfHas('Golpes de Arena')&&w.effects.melee&&power?.action!=='hammer'){
+  (state.nexAutoRoundUses??={}).arcLastMelee={name:w.d.name||item.name,natural,attack,target:power?.arcTarget||'',used:false};save();queueMicrotask(()=>renderStats());
+ }
+ if(arcSneak&&sneak&&natural!==1){
+  const panel=weaponRollPanel,body=panel.querySelector('.weapon-results'),row=[...body.querySelectorAll('.weapon-line')].find(x=>x.querySelector('b')?.textContent===sneakAbilityName);
+  const upgrade=document.createElement('button');upgrade.type='button';upgrade.className='btn primary sm';upgrade.textContent='Confirmar acerto · dados furtivos d8 · '+cfCost(2)+' '+cfUnit();
+  upgrade.dataset.arcSneakUpgrade='1';body.append(upgrade);
+  upgrade.addEventListener('click',()=>{if(!cfHas('Assassinato Furtivo')||upgrade.disabled)return;
+   const cost=cfCost(2);if(cfAvailable()<cost)return toast(cfUnit()+' insuficientes.');
+   const temp=Math.min(Number(state.temporaryResources?.pe||0),cost);if(temp)state.temporaryResources.pe-=temp;state.peCurrent-=cost-temp;
+   const revised=weaponDice((w.effects.sneakDice+arcSneakExtra)+'d8'),total=totalDamage-sneak.total+revised.total;
+   const value=body.querySelector('.nex-weapon-roll-column:nth-child(2) .nex-weapon-roll-value');if(value)value.textContent=total;
+   if(row){const sub=row.querySelector('small');if(sub)sub.textContent=revised.expression;const faces=row.children[1];if(faces)faces.innerHTML=showDice?d20xGraphicRollDice(revised.values,revised.chosen,revised.faces):safe(revised.values.join(' · '));const strong=row.querySelector('strong');if(strong)strong.textContent=revised.total;}
+   upgrade.disabled=true;upgrade.textContent='Assassinato Furtivo · '+revised.expression+' · dano total '+total;
+   const details=body.querySelector('details');if(details){const corrected=document.createElement('div');corrected.textContent='Assassinato Furtivo: '+revised.expression+' '+revised.detail+' · dano total corrigido '+total;details.append(corrected);}
+   logResult('Assassinato Furtivo',revised.expression,'Substituição do dano furtivo · '+revised.detail+' · dano total corrigido',total);save();renderStats();positionWeaponRoll(button);
+  });
  }
  if(!power&&nexHasSheetPower('Segurar o Gatilho')&&/fogo/i.test(String(w.d.kind||''))&&!w.effects.melee){
   (state.nexAutoRoundUses??={}).cfLastFirearm={id:String(item.id),name:w.d.name||item.name,natural};
@@ -1602,7 +1627,63 @@ const cfUnit=()=>state.d20xNoSanity&&state.autoRules!==false?'PD':'PE';
 const cfAvailable=()=>Number(state.peCurrent||0)+Number(state.temporaryResources?.pe||0);
 const cfHas=n=>nexHasSheetPower(n);
 const arcBaseRitualDT=nexEnhancedRitualDT;
-nexEnhancedRitualDT=function(ritual){return arcBaseRitualDT(ritual)+(cfHas('Liturgia de Fortalecimento Ritualístico')&&String(state.nexAutoChoices?.arcLiturgia||'')===String(ritual?.id||'')&&ritual?.id?2:0);};
+const arcLiturgias=()=>state.nexAutoInterludeUses?.arcLiturgias||[];
+nexEnhancedRitualDT=function(ritual){return arcBaseRitualDT(ritual)+(cfHas('Liturgia de Fortalecimento Ritualístico')&&ritual?.id&&arcLiturgias().includes(String(ritual.id))?2:0);};
+const arcPrep=()=>state.nexAutoMissionUses??={};
+const arcExerciseReady=()=>cfHas('Treinamento Militarizado')&&Number(arcPrep().d20xExercise)>0&&arcPrep().d20xExerciseArmed===true;
+function arcConsumeExercise(){const p=arcPrep();p.d20xExercise=Math.max(0,Number(p.d20xExercise||0)-1);p.d20xExerciseArmed=false;}
+function arcAction(label,kind='other',extra={}){const r=state.d20xInterlude??={actions:[],quality:'1'};(r.actions??=[]).push({kind,label,...extra});}
+const arcTier=value=>({'0':0,'I':1,'II':2,'III':3,'IV':4,'1':1,'2':2,'3':3,'4':4})[String(value??'').trim().toUpperCase()];
+const arcOperational=()=> (window.NEX_ITEM_CATALOG?.items||[]).filter(x=>['Armas','Munições','Proteções','Geral'].includes(x.section)&&!x.missingParameters&&!/paranormal|amaldiçoad|homebrew/i.test([x.section,x.subtitle,x.source].join(' '))&&Number.isFinite(Number(x.spaces))&&x.spaces!==null&&arcTier(stat(x,'Categoria'))!==undefined);
+const arcMeds=()=>arcOperational().filter(x=>['cicatrizante','antibiotico','antidoto','antiemetico','antihistaminico','anti-inflamatorio','antitermico','broncodilatador','coagulante'].includes(norm(x.name)));
+const arcCatalogId=x=>String((window.NEX_ITEM_CATALOG?.items||[]).indexOf(x));
+const arcItemLabel=x=>x.name+' · cat. '+stat(x,'Categoria')+' · '+x.spaces+' espaço(s)';
+const arcKits=()=>state.items.filter(i=>stock(i)>0&&(/^kit (de |para )?medicina$|^kit de per[ií]cia.*medicina/i.test(i.name)||/^kit de per[ií]cia/i.test(i.name)&&i.nexInfo?.accessorySkill==='Medicina'));
+const arcRecords=()=>state.items.filter(i=>stock(i)>0&&!i.nexMeusBebes&&!i.ppBlood);
+const arcExchangeItems=()=>arcRecords().filter(i=>arcTier(detail(i).tier)!==undefined);
+function arcCompatibleExchange(old,model){const d=detail(old);return arcTier(stat(model,'Categoria'))<=arcTier(d.tier)&&Number(model.spaces)<=Number(d.effectiveSpaces??d.spaces);}
+function arcMakeItem(model){
+ const category=Object.keys(sec).find(k=>sec[k]===model.section)||'Geral',id='arcitem_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+ return {id,name:model.name,category,quantity:1,spaces:Number(model.spaces),equipped:false,description:model.description||'',detail:(model.stats||[]).map(x=>x.join(': ')).join(' · '),nexInfo:{tier:stat(model,'Categoria'),baseTier:stat(model,'Categoria'),spaces:Number(model.spaces),catalogSource:model.source||'',catalogSection:model.section}};
+}
+function arcRemoveUnit(item){if(stock(item)>1){item.quantity=stock(item)-1;return;}state.items=state.items.filter(x=>x!==item);clearAmmoLink(item.id);}
+function arcModOptions(item){
+ if(!item||item.arcQuaseMod)return [];
+ const d=detail(item),rules=window.NEX_ITEM_MODS,max=arcTier(d.tier);
+ if(!rules||max===undefined||max>=4)return [];
+ return rules.options(d).improvements.filter(m=>!d.modifiers?.includes(m.id)&&!m.incompatible?.some(id=>d.modifiers?.includes(id))&&!rules.improvements.some(t=>d.modifiers?.includes(t.id)&&t.incompatible?.includes(m.id))).filter(m=>{
+  const draft={...d,baseTier:d.baseTier||d.tier,modifiers:[...(d.modifiers||[]),m.id]},calc=rules.calculate(draft);
+  return !calc.conflicting&&!calc.overLimit&&arcTier(calc.effectiveTier)!==undefined&&window.NEX_CARRY?.canUpdate(item,calc.effectiveSpaces??d.spaces,stock(item),arcTier(calc.effectiveTier),item.name);
+ });
+}
+function arcApplyMod(item,id){
+ if(!id)return true;if(!arcModOptions(item).some(x=>x.id===id))return false;
+ const d=detail(item);item.nexInfo={...item.nexInfo,baseTier:d.baseTier||d.tier,spaces:d.spaces,modifiers:[...(d.modifiers||[]),id]};item.arcQuaseMod=id;const next=detail(item);item.nexInfo.tier=next.tier;item.spaces=next.effectiveSpaces??next.spaces;return true;
+}
+function arcExpireMods(){let changed=false;for(const item of state.items||[])if(item.arcQuaseMod){if(item.nexInfo){item.nexInfo.modifiers=(item.nexInfo.modifiers||[]).filter(x=>x!==item.arcQuaseMod);}delete item.arcQuaseMod;const d=detail(item);item.nexInfo.tier=d.tier;item.spaces=d.effectiveSpaces??d.spaces;changed=true;}return changed;}
+const arcNight=()=>state.nexAutoInterludeUses?.arcNightmare;
+const arcNightPowerList=()=>[...ppPowers].filter(name=>{const sah=(window.NEX_SAH?.paranormal||[]).find(x=>x.name===name),arc=(window.NEX_ARQUIVOS?.powers||[]).find(x=>x.name===name&&x.category==='Paranormal'),desc=arc?.description||window.NEX_POWER_DETAILS?.[name]||sah?.description||'';return !window.D20X_POWER_REQUIREMENT_TEXT?.(desc+(sah?.prerequisite?' Requisito: '+sah.prerequisite+'.':''));}).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+const arcNightRituals=()=> (window.NEX_RITUAL_CATALOG?.()||[]).filter(x=>x.source!=='Homebrew'&&Number(x.circle)<= (Number(state.nex)>=85?4:Number(state.nex)>=55?3:Number(state.nex)>=25?2:1)&&!window.NEX_TRAIL_RITUAL_REQUIREMENT?.(x));
+function arcNightRoll(){
+ const roll=weaponDice('1d100'),bad=roll.total<=50,loss=bad?weaponDice('1d4'):null;
+ if(loss)state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-loss.total);
+ const night={result:roll.total,bad,loss:loss?.total||0,used:false},inter=state.nexAutoInterludeUses??={};
+ const old=inter.arcNightmare;if(old?.bad&&!old.used){if(bad)(inter.arcNightmares??=[]).push(night);}else inter.arcNightmare=night;
+ cfResult('Terrores Noturnos',roll.expression,bad?'Pesadelo · descanso precário · −'+loss.total+' SAN':'Bons sonhos · descanso conforme o conforto',roll.total,roll);return night;
+}
+function arcRemoveNightRitual(){if(!(state.rituals||[]).some(r=>r.arcNightmare))return false;state.rituals=state.rituals.filter(r=>!r.arcNightmare);return true;}
+function arcFinishNight(night){
+ night.used=true;arcRemoveNightRitual();const inter=state.nexAutoInterludeUses;
+ if(inter?.arcNightmares?.length)inter.arcNightmare=inter.arcNightmares.shift();
+}
+function arcCheckNightRitual(){
+ const night=arcNight();if(!night?.ritualId||night.used)return false;
+ const history=state.ritualToolkit?.history||[],fresh=history.filter(h=>!(night.historyBeforeIds||[]).includes(h.id));
+ if(!fresh.some(h=>/^Conjura/.test(h.type)&&String(h.ritualId)===String(night.ritualId)))return false;
+ arcFinishNight(night);save();return true;
+}
+let arcSkillExercise=null;
+
 const cfKey=n=>'b189:'+n;
 const cfItems=()=>[...(state.items||[]).filter(i=>i.equipped&&Number(i.quantity??1)>0&&detail(i).category==='Arma'&&!combatConsumable(i)),brassAttack()||unarmedItem];
 const cfIsFirearm=w=>w?.fire&&!w.hand&&!w.melee;
@@ -1632,10 +1713,11 @@ const generalTests={
 };
 const arcBaseSkillRows=nexOfficialSkillRows;
 nexOfficialSkillRows=function(name,...args){
- const rows=arcBaseSkillRows(name,...args);
- const attr=state.skills?.[name]?.attr||SKILL_DATA.find(x=>x[0]===name)?.[1];
+ const rows=[...arcBaseSkillRows(name,...args)],pending=state.nexAutoPending;
+ const attr=((pending?.skill===name||pending?.replaceWith===name)?pending.attributeOverride:'')||(cfHas('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[name])||(name==='Ocultismo'&&cfHas('Olhar Sinistro')?'pre':name==='Vontade'&&nexOfficialPassiveBonuses().rational?'int':state.skills?.[name]?.attr)||SKILL_DATA.find(x=>x[0]===name)?.[1];
  const value=Number(state.nexAutoSceneUses?.arcAnalise||0);
- if(value&&cfHas('Análise Conturbada')&&['int','pre'].includes(attr))return [...rows,{name:'Análise Conturbada',value}];
+ if(value&&cfHas('Análise Conturbada')&&['int','pre'].includes(attr))rows.push({name:'Análise Conturbada',value});
+ if(arcSkillExercise?.owner===state&&arcSkillExercise.name===name)rows.push({name:'Treinamento Militarizado · 1d8',value:arcSkillExercise.roll});
  return rows;
 };
 const tacticalRecords=()=>[...(state.n16?.abilities||[]),...(state.powers||[])].filter(p=>p.name==='Sentido Tático'&&!p.homebrew&&!/^homebrew:/.test(p.catalogKey||''));
@@ -1812,7 +1894,7 @@ window.D20X_OCCULT_COUNT=n=>ocRecords(n).length;
 const ocElements=['Sangue','Morte','Conhecimento','Energia'];
 const ocCurseElements=()=>ocElements.filter(e=>(state.rituals||[]).some(r=>r.element===e&&Number(r.circle)>=2));
 function occultRequirement(n){
- const req={'Ritual Potente':{int:2},'Domínio Esotérico':{int:3},'Minha Dor me Impulsiona':{vig:2},'Olhar Sinistro':{pre:1},'Sincronia Paranormal':{pre:2},'Ritual Intenso':{pre:2},'Saúde Sobrenatural':{int:2,pre:2},'Acostumado à Maldição de Elemento':{int:2},'Dominar Habilidade Ritualística':{int:3},'Reter Ritual de Combate':{int:2}}[n]||{};
+ const req={'Ritual Potente':{int:2},'Domínio Esotérico':{int:3},'Minha Dor me Impulsiona':{vig:2},'Olhar Sinistro':{pre:1},'Sincronia Paranormal':{pre:2},'Ritual Intenso':{pre:2},'Saúde Sobrenatural':{int:2,pre:2},'Acostumado à Maldição de Elemento':{int:2},'Dominar Habilidade Ritualística':{int:3},'Reter Ritual de Combate':{int:2},'Liturgia de Fortalecimento Ritualístico':{int:2,pre:2}}[n]||{};
  for(const [k,v] of Object.entries(req))if(Number(state.attributes?.[k]||0)<v)return k.toUpperCase()+' '+v;
  const level={'Fluxo de Poder':60,'Mestre em Elemento':45,'Barreira do Oculto':30,'Grão-Mestre em Elemento':60}[n];
  if(level&&Number(state.nex)<level)return 'NEX '+level+'%';
@@ -1986,24 +2068,57 @@ function cfControls(n,weapons,originSource,recordId){
  const locked=Math.max(0,Number(state.ritualToolkit?.flageloLockedPV)||0);
  switch(n){
  case 'Predador Perfeito':return r[k]?roundUsed():act('arcPredador','Ação padrão adicional',5)+note('Use apenas para causar dano.');
- case 'Golpes de Arena':return note('Após acertar um ataque corpo a corpo, contra o mesmo alvo.')+weapon(melee,act('arcArena','Rolar ataque adicional',2))+act('arcManobra','Registrar manobra adicional',2);
- case 'Treinamento Militarizado':return note('Ao exercitar-se no interlúdio, registre o bônus para um teste ou dano. Não acumule bônus de exercício na mesma rolagem.')+act('arcExercicio','Rolar exercício · 1d8');
- case 'Assassinato Furtivo':return status('Ativo · +1 dado de Ataque Furtivo')+note('Se acertar, pode gastar 2 PE para trocar os dados furtivos por d8.')+(r.arcFurtivo?status('Dados d8 preparados para Ataque Furtivo'):act('arcFurtivo','Preparar dados d8',2));
+ case 'Golpes de Arena':{
+  const last=r.arcLastMelee;
+  if(!last||last.natural===1||last.used)return note('Realize um ataque corpo a corpo e confirme o acerto no resultado.');
+  return status('Último ataque: '+last.name+' · '+last.attack)+field('target','Mesmo alvo','Nome do alvo atingido')+note('Confirme que o ataque acertou antes de usar.')+weapon(melee,act('arcArena','Confirmar acerto e atacar',2))+pick('maneuver','Manobra',['Agarrar','Derrubar','Desarmar','Empurrar','Quebrar'])+act('arcManobra','Confirmar acerto e rolar manobra',2);
+ }
+ case 'Treinamento Militarizado':{
+  const count=Number(arcPrep().d20xExercise||0);
+  return status('Reserva · '+count+' × 1d8')+note('Exercitar-se no interlúdio: d8 em vez de d6. Ative uma reserva para o próximo teste físico ou dano.')+(count?act('arcExerciseArm',arcPrep().d20xExerciseArmed?'Desativar próximo bônus':'Ativar próximo bônus')+act('arcExercicio','Gastar 1 reserva e rolar dano extra · 1d8',0,false,true):'');
+ }
+ case 'Assassinato Furtivo':return status('Ativo · +1 dado de Ataque Furtivo')+note('No resultado de um Ataque Furtivo que acertou, confirme o acerto para trocar os dados furtivos por d8 pagando 2 '+unit+'.');
  case 'Especialista em Matar':{
   const max=Number(state.nex)>=85?4:Number(state.nex)>=55?3:Number(state.nex)>=25?2:1;
   const splits=[];for(let i=1;i<=max;i++)for(let a=0;a<=i;a++)splits.push({id:a+':'+(i-a),label:'Ataque +'+4*a+' · Dano +'+4*(i-a)+' · '+cfCost(i+1)+' '+unit});
   return pick('split','Distribuir bônus',splits)+weapon(weapons,act('arcMatar','Rolar ataque'));
  }
- case 'Análise Conturbada':return s.arcAnalise?status('Ativo · +'+s.arcAnalise+' em testes de INT e PRE · até o fim da cena'):act('arcAnalise','Rolar 1d6 e aplicar na ficha')+note('Os outros participantes voluntários rolam separadamente.');
- case 'Profissão Perigo':return note('A troca do item é manual no inventário, mantendo categoria e espaços iguais ou menores.')+(state.nexAutoMissionUses?.arcProfissao?status('Usado nesta missão'):act('arcProfissao','Registrar troca',4));
- case 'Quase Novo':return note('Na manutenção, aplique +10 PV ao item e registre a modificação temporária no editor do inventário.');
- case 'Farmacêutico de Campo':return note('Controle a fabricação, a categoria do medicamento e os três usos de cada kit no inventário. O material e a Profissão adequada devem ser conferidos pelo jogador.');
+ case 'Análise Conturbada':return (s.arcAnalise?status('Ativo · +'+s.arcAnalise+' em testes de INT e PRE · até o fim da cena'):act('arcAnalise','Rolar 1d6 e aplicar na ficha'))+field('target','Aliado voluntário')+act('arcAnaliseAlly','Rolar efeito para aliado',0,false,true)+(s.arcAnaliseAllies||[]).map(x=>note(x.name+' · +'+x.value+' em INT/PRE · −'+x.value+' SAN')).join('');
+ case 'Profissão Perigo':{
+  if(state.nexAutoMissionUses?.arcProfissao)return status('Usado nesta missão');
+  const items=arcExchangeItems(),old=items[0],list=old?arcOperational().filter(x=>arcCompatibleExchange(old,x)):[];
+  return items.length?pick('arcOld','Sacrificar 1 unidade',items.map(x=>({id:x.id,label:x.name+' · '+detail(x).tier+' · '+(detail(x).effectiveSpaces??detail(x).spaces)+' espaço(s)'})))+pick('arcNew','Novo item',list.map(x=>({id:arcCatalogId(x),label:arcItemLabel(x)})))+act('arcProfissao','Trocar item',4):note('Adicione equipamento ao inventário.');
+ }
+ case 'Quase Novo':{
+  const items=arcRecords(),item=items[0];
+  return items.length?pick('arcRepair','Equipamento',items.map(x=>({id:x.id,label:x.name})))+
+  '<label>PV após reparo normal<input data-cf-field="arcPV" type="number" min="0" max="9999" value="'+(item?.arcItemPV??0)+'"></label><label>PV máximos do item (0 = não informado)<input data-cf-field="arcMaxPV" type="number" min="0" max="9999" value="'+(item?.arcItemPVMax??0)+'"></label>'+
+  pick('arcMod','Modificação temporária',[{id:'',label:'Nenhuma'},...arcModOptions(item).map(x=>({id:x.id,label:x.name}))])+act('arcQuase','Realizar manutenção · +10 PV')+(items.filter(x=>x.arcQuaseMod||Number.isFinite(x.arcItemPV)).map(x=>note(x.name+' · '+(x.arcItemPV??'—')+' PV'+(x.arcQuaseMod?' · '+(window.NEX_ITEM_MODS.improvements.find(m=>m.id===x.arcQuaseMod)?.name||x.arcQuaseMod)+' até o próximo interlúdio':''))).join('')):note('Adicione equipamento ao inventário.');
+ }
+ case 'Farmacêutico de Campo':{
+  const kits=arcKits(),meds=arcMeds(),count=Number(state.nexAutoInterludeUses?.arcPharma||0);
+  if(!kits.length)return note('É necessário um kit de Medicina no inventário.');
+  return pick('arcKit','Kit de Medicina',kits.map(x=>({id:x.id,label:x.name+' · '+(x.arcKitUses||0)+'/3 usos'})))+pick('arcMed','Medicamento',meds.map(x=>({id:arcCatalogId(x),label:arcItemLabel(x)+' · '+cfCost(2+2*arcTier(stat(x,'Categoria')))+' '+unit})))+note(count?'Fabricação adicional: gasta uma ação de interlúdio.':'Primeira fabricação deste interlúdio: sem gastar ação.')+act('arcPharma','Fabricar medicamento');
+ }
  case 'Liturgia de Fortalecimento Ritualístico':{
   if(int<2||pre<2)return note('Requer INT 2 e PRE 2.');
-  const selected=rituals.find(x=>String(x.id)===String(C.arcLiturgia));
-  return (selected?status(selected.name+' · +2 na DT até o próximo interlúdio')+act('arcLiturgiaReset','Encerrar no novo interlúdio',0,false,true):'')+(rituals.length?pick('ritual','Ritual',opts(rituals))+act('arcLiturgia','Fortalecer ritual',2):note('Aprenda um ritual.'));
+  const selected=rituals.filter(x=>arcLiturgias().includes(String(x.id))),available=rituals.filter(x=>!arcLiturgias().includes(String(x.id)));
+  return selected.map(x=>status(x.name+' · +2 na DT até o próximo interlúdio')).join('')+(available.length?pick('ritual','Ritual',opts(available))+act('arcLiturgia','Fortalecer ritual',2):!rituals.length?note('Aprenda um ritual.'):'');
  }
- case 'Terrores Noturnos':return note('Em caso de pesadelo, selecione com o mestre um poder ou ritual elegível para uso único; aplique a condição de descanso precária.')+(state.nexAutoInterludeUses?.arcTerrores?status(state.nexAutoInterludeUses.arcTerrores)+act('arcTerroresReset','Novo interlúdio',0,false,true):act('arcTerrores','Rolar sono · 1d100'));
+ case 'Terrores Noturnos':{
+  const night=arcNight();if(!night)return note('O teste de 1d100 acontece ao dormir no interlúdio.');
+  if(!night.bad)return status('Bons sonhos · '+night.result);
+  if(night.used)return status('Uso do pesadelo consumido · −'+night.loss+' SAN');
+  if(night.ritualId)return status('Ritual escolhido: '+night.name+' · conjure uma vez até o próximo interlúdio')+act('arcNightCast','Conjurar ritual');
+  if(night.power){
+   const desc=window.NEX_POWER_DESCRIPTION_BY_NAME?.[night.power.toLocaleLowerCase('pt-BR')]||'';
+   if(night.power==='Surto Temporal')return status(night.power)+note(desc)+act('arcNightUsePower','Ganhar ação padrão adicional',3);
+   if(night.power==='Potencial Reaproveitado')return status(night.power)+note(desc)+act('arcNightUsePower','Confirme sucesso na resistência · +2 '+unit+' temporários');
+   if(night.power==='Anatomia Insana')return status(night.power)+note(desc)+act('arcNightUsePower','Rolar proteção contra crítico ou ataque furtivo · 1d4');
+   return status('Poder escolhido: '+night.power)+note(desc)+'<label>Custo desta ativação conforme a regra (PE/PD)<input type="number" data-cf-field="arcNightCost" min="0" max="99" value="0"></label>'+act('arcNightUsePower','Registrar uso único e descontar custo')+note('Efeitos contextuais são resolvidos com o mestre.');
+  }
+  return status('Pesadelo · −'+night.loss+' SAN · descanso precário')+pick('arcNightRitual','Ritual elegível',arcNightRituals().map(x=>({id:x.key,label:x.name+' · '+x.element+' · '+x.circle+'º círculo'})))+act('arcNightRitual','Escolher ritual')+pick('arcNightPower','Ou poder paranormal',arcNightPowerList())+note('Confira os pré-requisitos do poder antes de confirmar a escolha.')+act('arcNightPower','Escolher poder');
+ }
  }
  if(ppPowers.has(n)){
   const aff=ppAffinity(n),last=ppLast(),resists=['Fortitude','Reflexos','Vontade'];
@@ -2353,6 +2468,11 @@ const specialistPowers=new Set(["Artista Marcial", "Balística Avançada", "Conh
 const cfKnowledgeCost=()=>nexTrailIs('Especialista','Bibliotecário',10)?1:2;
 const cfEligible=n=>nexGrantedClassPowers().some(p=>p.name===n)||['Chuva de Balas','Sem Tempo, Irmão','Marteladas'].includes(n)||ppPowers.has(n)||generalPowers.has(n)?true:state.class==='Ocultista'?occultPowers.has(n):state.class==='Combatente'?cfPowers.has(n):state.class==='Especialista'&&(specialistPowers.has(n)||cfPowers.has(n));
 function cfUpdateCost(box){
+ const update=(key,rows)=>{const e=box.querySelector('[data-cf-field="'+key+'"]');if(!e)return;const current=e.value; e.replaceChildren(...rows.map(x=>new Option(x.label,x.id)));if(rows.some(x=>String(x.id)===current))e.value=current;};
+ const old=find(box.querySelector('[data-cf-field="arcOld"]')?.value);
+ if(old)update('arcNew',arcOperational().filter(x=>arcCompatibleExchange(old,x)).map(x=>({id:arcCatalogId(x),label:arcItemLabel(x)})));
+ const repair=find(box.querySelector('[data-cf-field="arcRepair"]')?.value);
+ if(repair)update('arcMod',[{id:'',label:'Nenhuma'},...arcModOptions(repair).map(x=>({id:x.id,label:x.name}))]);
  if(box.querySelector('[data-rain-status]'))rainUpdate(box);
  const steps=Number(box.querySelector('[data-cf-field="steps"]')?.value);
  const dice=Number(box.querySelector('[data-cf-field="dice"]')?.value);
@@ -2628,7 +2748,47 @@ function syncValentao(){
  if(cfHas('Valentão'))(state.nexAutoChoices??={}).valentaoForce=intimidationAttribute()==='for';
  else if(state.nexAutoChoices)delete state.nexAutoChoices.valentaoForce;
 }
+function arcRestDisplay(){
+ const enabled=cfHas('Treinamento Militarizado'),ex=by('d20xRestExerciseText'),section=document.querySelector('[data-rest-section="exercise"]'),benefit=section?.querySelector('summary .d20x-rest-benefit'),desc=section?.querySelector('.d20x-interlude-action-body p'),checkbox=by('d20xRestExerciseUse');
+ if(ex){const text='Exercitar-se · '+Number(arcPrep().d20xExercise||0)+' × 1d'+(enabled?8:6);if(ex.textContent!==text)ex.textContent=text;}
+ if(benefit&&benefit.textContent!=='+1d'+(enabled?8:6))benefit.textContent='+1d'+(enabled?8:6);
+ const text=enabled?'Prepare 1d8 para um teste físico ou uma rolagem de dano.':'Prepare um bônus de 1d6 para um teste físico elegível. Ative a reserva quando quiser utilizá-la.';
+ if(desc&&desc.textContent!==text)desc.textContent=text;
+ if(checkbox?.nextSibling?.nodeType===3){const label=enabled?' Usar no próximo teste físico ou dano':' Usar no próximo teste físico elegível';if(checkbox.nextSibling.textContent!==label)checkbox.nextSibling.textContent=label;}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('button');if(!b)return;
+ if(b.dataset.d20xRest==='reset'){
+  arcExpireMods();arcRemoveNightRitual();delete (state.nexAutoChoices??={}).arcLiturgia;
+  queueMicrotask(()=>{renderInventory();window.NEX_RITUAL_TOOLS?.refresh?.();arcRestDisplay();});
+ }
+ if(b.dataset.d20xRest==='sleep'&&cfHas('Terrores Noturnos')){
+  const rest=state.d20xInterlude??={actions:[],quality:'1'},quality=rest.quality,night=arcNightRoll();
+  if(night.bad)rest.quality='0.5';
+  queueMicrotask(()=>{rest.quality=quality;save();window.d20xGradRest?.();renderStats();});
+ }
+ if(b.dataset.d20xRest==='maintenanceConfirm'&&cfHas('Quase Novo')){
+  // Native maintenance remains available; register the bonus on the selected item.
+  const item=find(by('d20xRestMaintenanceItem')?.value);
+  if(item){const current=Number(item.arcItemPV||0),max=Number(item.arcItemPVMax||0);item.arcItemPV=max?Math.min(max,current+10):current+10;
+   queueMicrotask(()=>{renderInventory();save();});}
+ }
+ if(b.dataset.d20xRest==='exercise')queueMicrotask(arcRestDisplay);
+ const name=b.dataset.nexSkillRoll;if(!name||!arcExerciseReady()||arcSkillExercise)return;
+ const pending=state.nexAutoPending,calculation=pending?.skill===name&&pending.replaceWith||name;
+ const a=(pending?.skill===name?pending.attributeOverride:'')||(cfHas('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[calculation])||(calculation==='Ocultismo'&&cfHas('Olhar Sinistro')?'pre':calculation==='Vontade'&&nexOfficialPassiveBonuses().rational?'int':state.skills?.[calculation]?.attr)||SKILL_DATA.find(x=>x[0]===calculation)?.[1];
+ if(!['agi','for','vig'].includes(a))return;
+ const prev=state.nexLastSkillRoll,owner=state;arcSkillExercise={owner,name:calculation,roll:weaponDice('1d8').total};arcPrep().d20xExerciseArmed=false;
+ queueMicrotask(()=>{if(state===owner){if(state.nexLastSkillRoll!==prev&&state.nexLastSkillRoll?.name===name)arcConsumeExercise();else arcPrep().d20xExerciseArmed=true;save();window.d20xGradRest?.();arcRestDisplay();}arcSkillExercise=null;});
+},true);
+const arcRestNode=by('d20xRestExerciseText');
+if(arcRestNode)new MutationObserver(arcRestDisplay).observe(arcRestNode,{childList:true,characterData:true,subtree:true});
 function cfRender(){
+ arcCheckNightRitual();arcRestDisplay();
+ if(!cfHas('Quase Novo')&&arcExpireMods())save();
+ if(!cfHas('Terrores Noturnos')){if(arcRemoveNightRitual())save();if(state.nexAutoInterludeUses){delete state.nexAutoInterludeUses.arcNightmare;delete state.nexAutoInterludeUses.arcNightmares;}}
+ if(!cfHas('Liturgia de Fortalecimento Ritualístico')&&state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.arcLiturgias;
+ if(!cfHas('Análise Conturbada')&&state.nexAutoSceneUses){delete state.nexAutoSceneUses.arcAnalise;delete state.nexAutoSceneUses.arcAnaliseAllies;}
  syncValentao();
  if(contactReconcile())save();
  if(state.nexAutoSceneUses&&!classTactical())delete state.nexAutoSceneUses.sentidoTatico;
@@ -2737,6 +2897,7 @@ function cfTest(title,skill,attr,bonus=0,extra=0,ignore=false){
   {name:'Bônus manual',value:Number(rec.other||0)},{name:'Equipamentos',value:Number(nexItemBonuses().skills[skill]||0)},
   ...nexSkillNamedModifiers(skill,trained),{name:'Homebrew',value:Number(hb.pericia||0)+Number(hb[({Iniciativa:'iniciativa',Fortitude:'fortitude',Reflexos:'reflexos',Vontade:'vontade'})[skill]]||0)},
   {name:title,value:bonus}];
+ if(arcExerciseReady()&&['agi','for','vig'].includes(key)){const roll=weaponDice('1d8');points.push({name:'Treinamento Militarizado · 1d8',value:roll.total});arcConsumeExercise();save();window.d20xGradRest?.();}
  const mod=nexSkillRowsTotal(points),total=chosen+mod;
  const breakdown=nexSkillRowsText(points.filter(x=>x.value));
  const diceBreakdown=nexSkillRowsText(diceMods.filter(x=>x.value),'d20');
@@ -3023,28 +3184,67 @@ function cfAction(e){
  }
  
  case 'arcPredador':if(!r[k]&&pay(5)){r[k]=true;record('Ação padrão extra para causar dano registrada.');}break;
- case 'arcManobra':if(pay(2))record('Manobra adicional contra o mesmo alvo registrada.');break;
- case 'arcExercicio':{const roll=weaponDice('1d8');cfResult(n,roll.expression,'Bônus de exercício · '+roll.detail,roll.total,roll);break;}
- case 'arcFurtivo':if(!r.arcFurtivo&&pay(2))r.arcFurtivo=true;break;
- case 'arcAnalise':{
-  if(s.arcAnalise)return;
-  const roll=weaponDice('1d6');s.arcAnalise=roll.total;
-  window.NEX_TEMP_RESOURCE_CHANGE('san',-roll.total);
-  cfResult(n,roll.expression,'Bônus em INT/PRE e perda de SAN: '+roll.total,roll.total,roll);break;
+ case 'arcManobra':{
+  const last=r.arcLastMelee,t=input('target');if(!last||last.natural===1||last.used||!t||last.target&&last.target!==t)return toast('Confirme o acerto e o mesmo alvo.');
+  if(!pay(2))return;last.used=true;cfTest(n+' · '+val('maneuver')+' · '+t,'Luta');break;
  }
- case 'arcProfissao':if(!state.nexAutoMissionUses?.arcProfissao&&pay(4)){(state.nexAutoMissionUses??={}).arcProfissao=true;record('Troca registrada. Atualize os itens no inventário.');}break;
+ case 'arcExerciseArm':if(cfHas('Treinamento Militarizado')&&Number(arcPrep().d20xExercise)>0)arcPrep().d20xExerciseArmed=!arcPrep().d20xExerciseArmed;break;
+ case 'arcExercicio':{
+  if(!cfHas('Treinamento Militarizado')||!Number(arcPrep().d20xExercise))return;
+  const roll=weaponDice('1d8');arcConsumeExercise();cfResult(n,roll.expression,'Bônus de exercício · '+roll.detail,roll.total,roll);break;
+ }
+ case 'arcAnalise':case 'arcAnaliseAlly':{
+  const t=input('target');if(action==='arcAnalise'&&s.arcAnalise||action==='arcAnaliseAlly'&&(!t||(s.arcAnaliseAllies||[]).some(x=>x.name.toLowerCase()===t.toLowerCase())))return;
+  const roll=weaponDice('1d6');
+  if(action==='arcAnalise'){s.arcAnalise=roll.total;state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-roll.total);}
+  else (s.arcAnaliseAllies??=[]).push({name:t,value:roll.total});
+  cfResult(n+(action==='arcAnaliseAlly'?' · '+t:''),roll.expression,'Bônus em INT/PRE e perda de SAN: '+roll.total,roll.total,roll);break;
+ }
+ case 'arcProfissao':{
+  if(state.nexAutoMissionUses?.arcProfissao)return;
+  const old=arcExchangeItems().find(x=>String(x.id)===val('arcOld')),model=arcOperational().find(x=>arcCatalogId(x)===val('arcNew'));
+  if(!old||!model||!arcCompatibleExchange(old,model))return toast('O item novo deve ter categoria e espaços iguais ou menores.');
+  if(!pay(4))return;
+  arcRemoveUnit(old);state.items.push(arcMakeItem(model));(state.nexAutoMissionUses??={}).arcProfissao=true;renderInventory();record('1 unidade de '+old.name+' trocada por '+model.name+'.');break;
+ }
+ case 'arcQuase':{
+  const item=arcRecords().find(x=>String(x.id)===val('arcRepair')),pv=Number(val('arcPV')),max=Number(val('arcMaxPV')),mod=val('arcMod')||'';
+  if(!item||!Number.isInteger(pv)||pv<0||!Number.isInteger(max)||max<0||max&&pv>max)return toast('Informe os PV do item após o reparo normal.');
+  if(mod&&!arcApplyMod(item,mod))return toast('Modificação incompatível ou categoria indisponível.');
+  item.arcItemPVMax=max;item.arcItemPV=max?Math.min(max,pv+10):pv+10;
+  arcAction('Quase Novo · '+item.name,'maintenance',{itemId:String(item.id)});renderInventory();window.d20xGradRest?.();record(item.name+' · '+item.arcItemPV+' PV após manutenção.');break;
+ }
+ case 'arcPharma':{
+  const kit=arcKits().find(x=>String(x.id)===val('arcKit')),model=arcMeds().find(x=>arcCatalogId(x)===val('arcMed'));if(!kit||!model)return toast('Escolha kit e medicamento.');
+  const item=arcMakeItem(model);if(!window.NEX_CARRY?.canAddItem(item))return toast('Espaço ou categoria indisponível no inventário.');
+  if(!pay(2+2*arcTier(stat(model,'Categoria'))))return;
+  const inter=state.nexAutoInterludeUses??={},count=Number(inter.arcPharma||0);if(count)arcAction('Farmacêutico de Campo · '+model.name);
+  inter.arcPharma=count+1;kit.arcKitUses=Number(kit.arcKitUses||0)+1;
+  if(kit.arcKitUses>=3){kit.arcKitUses=0;arcRemoveUnit(kit);}
+  state.items.push(item);renderInventory();window.d20xGradRest?.();record(model.name+' criado.');break;
+ }
  case 'arcLiturgia':{
-  const id=val('ritual');if(!state.rituals.some(x=>String(x.id)===id)||nexB150Attribute('int')<2||nexB150Attribute('pre')<2||!pay(2))return;
-  c.arcLiturgia=id;record('DT do ritual aumentada em +2 até o próximo interlúdio.');break;
+  const id=val('ritual');if(!state.rituals.some(x=>String(x.id)===id)||arcLiturgias().includes(id)||nexB150Attribute('int')<2||nexB150Attribute('pre')<2||!pay(2))return;
+  const inter=state.nexAutoInterludeUses??={};(inter.arcLiturgias??=[]).push(id);arcAction('Liturgia · '+state.rituals.find(x=>String(x.id)===id).name);window.d20xGradRest?.();record('DT do ritual aumentada em +2 até o próximo interlúdio.');break;
  }
- case 'arcLiturgiaReset':delete c.arcLiturgia;break;
- case 'arcTerroresReset':if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.arcTerrores;break;
- case 'arcTerrores':{
-  const inter=state.nexAutoInterludeUses??={};if(inter.arcTerrores)return;
-  const roll=weaponDice('1d100'),bad=roll.total<=50,loss=bad?weaponDice('1d4'):null;
-  if(loss)window.NEX_TEMP_RESOURCE_CHANGE('san',-loss.total);
-  inter.arcTerrores=bad?'Pesadelo · descanso precário · −'+loss.total+' SAN':'Bons sonhos · descanso normal';
-  cfResult(n,roll.expression,inter.arcTerrores,roll.total,roll);break;
+ case 'arcNightRitual':{
+  const night=arcNight(),model=arcNightRituals().find(x=>x.key===val('arcNightRitual'));if(!night?.bad||night.used||night.name||night.power||!model)return;
+  const known=state.rituals.find(x=>x.name===model.name&&x.element===model.element),id=known?.id||'arc-night-'+Date.now();
+  if(!known)state.rituals.push({...model,id,catalogKey:model.key,arcNightmare:true,note:model.description||'',extra:0});
+  Object.assign(night,{name:model.name,ritualId:id,historyBeforeIds:(state.ritualToolkit?.history||[]).map(h=>h.id)});record('Ritual escolhido para uma única conjuração.');break;
+ }
+ case 'arcNightCast':{const night=arcNight();if(night?.bad&&!night.used&&night.ritualId)window.NEX_RITUAL_TOOLS?.openPowerCast?.(String(night.ritualId),'Terrores Noturnos');break;}
+ case 'arcNightPower':{const night=arcNight(),name=val('arcNightPower');if(!night?.bad||night.used||night.name||night.power||!arcNightPowerList().includes(name))return;night.power=name;record('Poder escolhido para um único uso.');break;}
+ case 'arcNightUsePower':{
+  const night=arcNight();if(!night?.bad||night.used||!night.power)return;
+  const name=night.power,cost=name==='Surto Temporal'?3:['Potencial Reaproveitado','Anatomia Insana'].includes(name)?0:Number(val('arcNightCost'));
+  if(name==='Surto Temporal'&&s.surtoTemporal||name==='Potencial Reaproveitado'&&r.reaproveitado)return toast('Poder já usado no limite desta cena ou rodada.');
+  if(!Number.isInteger(cost)||cost<0||cost>99||!pay(cost))return;
+  if(name==='Potencial Reaproveitado'){nexAbilityTempGrant('pe',2,true);r.reaproveitado=true;record('+2 '+cfUnit()+' temporários.');}
+  else if(name==='Surto Temporal'){s.surtoTemporal=r.surtoTemporal=true;record('Ação padrão extra registrada.');}
+  else if(name==='Anatomia Insana'){const roll=weaponDice('1d4');cfResult(name,roll.expression,roll.total%2===0?'Dano adicional ignorado':'Dano adicional mantido',roll.total,roll);}
+  else record(name==='Surto Temporal'?'Ação padrão extra registrada.':'Uso único registrado: '+name+'.');
+  arcFinishNight(night);break;
  }
  case 'generalTest':{
   const [list,bonus,cost,,more,attr]=generalTests[n],which=list.length===1?list[0]:skill;
@@ -3380,6 +3580,8 @@ function cfAction(e){
   const split=action==='arcMatar'?String(val('split')||'').split(':').map(Number):null;
   const max=Number(state.nex)>=85?4:Number(state.nex)>=55?3:Number(state.nex)>=25?2:1;
   if(split&&(split.length!==2||split.some(x=>!Number.isInteger(x)||x<0)||split[0]+split[1]<1||split[0]+split[1]>max))return;
+  const arena=action==='arcArena',lastArena=arena?r.arcLastMelee:null,arenaTarget=arena?input('target'):'';
+  if(arena&&(!lastArena||lastArena.used||lastArena.natural===1||!arenaTarget||lastArena.target&&lastArena.target!==arenaTarget))return toast('Confirme o acerto e o mesmo alvo.');
   const cost=split?split[0]+split[1]+1:repeat?2*seq.count:({opportunity:1,break:1,hammer:3,enhanced:2,arcArena:2})[action]||0;
   if(repeat&&seq.spent+cfCost(cost)>maxValues().peLimit)return toast('Limite de '+cfUnit()+' atingido.');
   const weapons=cfWeapons(),unarmed=weapons.find(w=>w.hand)?.id;
@@ -3409,7 +3611,7 @@ function cfAction(e){
   for(const button of buttons){
    const ammoOverride=action==='rain'?rainStock().find(i=>String(i.id)===val('ammo')):null;
    if(action==='rain'&&(!ammoOverride||!cfIsFirearm(selected[0])))return toast('Confira a arma e a munição.');
-   const result=rollEquippedWeapon(button,{item:direct?find(ids[hits.length]):null,name:n,action,attr,ammoOverride,packs:Number(val('packs')),arcAttack:split?split[0]*4:0,arcDamage:split?split[1]*4:0});
+   const result=rollEquippedWeapon(button,{item:direct?find(ids[hits.length]):null,name:n,action,attr,ammoOverride,packs:Number(val('packs')),arcAttack:split?split[0]*4:0,arcDamage:split?split[1]*4:0,arcTarget:arenaTarget});
    if(!result)break;
    hits.push(result);
   }
@@ -3418,6 +3620,7 @@ function cfAction(e){
    if(old===undefined)delete r[k];else r[k]=old;
    return;
   }
+  if(arena&&lastArena)lastArena.used=true;
   if(hits.length!==ids.length)toast('Ataque incompleto. Confira os efeitos da arma.');
   if(hits.length>1)cfSequence(n,hits,hammer,btn);
   if(action==='riposte')delete state.nexAutoRoundUses[k];
@@ -4158,6 +4361,7 @@ function requirementText(detail,slot=Number(state.nex)){
  }
  return '';
 }
+window.D20X_POWER_REQUIREMENT_TEXT=requirementText;
 function checkGrant(key){
  const row=(window.NEX_B50_CLASS_CATALOG?.()||[]).find(x=>x.key===key);
  if(!row||row.cat===state.class||!(row.classPower||row.general))return 'Escolha um poder de outra classe ou geral';
