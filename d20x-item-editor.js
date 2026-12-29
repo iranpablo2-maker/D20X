@@ -847,6 +847,17 @@ const ninjaDamageEligible=(d,effects)=>!/(?:^|\b)fogo(?:\b|$)|arremesso/i.test(S
  (effects.melee||/disparo/i.test(String(d.kind||'')));
 const hasFlashbackOrigin=origin=>state.origin!==origin&&state.nexAutoChoices?.flashbackOrigin===origin&&nexHasSheetPower('Flashback');
 const hasOriginEffect=origin=>state.origin===origin||hasFlashbackOrigin(origin);
+const flashbackProficiency=window.NEX_WEAPON_PROFICIENCY;
+if(typeof flashbackProficiency==='function')window.NEX_WEAPON_PROFICIENCY=function(item){
+ const result=flashbackProficiency.apply(this,arguments);
+ if(hasFlashbackOrigin('Operário')&&result.required==='Armas táticas'&&item?.name===state.nexAutoChoices?.workWeapon)return {...result,allowed:true};
+ return result;
+};
+const flashbackMaxValues=maxValues;
+maxValues=function(...args){
+ const result=flashbackMaxValues.apply(this,args);
+ return hasFlashbackOrigin('Universitário')?{...result,peLimit:Number(result.peLimit||0)+1}:result;
+};
 const oldOriginPassive=nexOfficialPassiveBonuses;
 nexOfficialPassiveBonuses=function(){
  const b=oldOriginPassive.apply(this,arguments),nex=Math.max(0,Number(state.nex)||0);
@@ -931,7 +942,7 @@ function weaponData(item,ammoOverride){
  const d=detail(item),marker=window.D20X_MARKER?.weapon?.(item.id)||null;
  const distance=/disparo|fogo|dist[aâ]ncia|arremesso/i.test(String(d.kind||''));
  const effects=typeof window.NEX_B100_WEAPON==='function'?window.NEX_B100_WEAPON(item,d):{};
- if(state.origin==='Operário'&&item.category==='Arma'&&state.nexAutoChoices?.workWeapon===item.name&&
+ if(hasOriginEffect('Operário')&&item.category==='Arma'&&state.nexAutoChoices?.workWeapon===item.name&&
     ['Armas simples','Armas táticas'].includes(window.NEX_WEAPON_PROFICIENCY?.({...d,section:'Armas'})?.required)){
   effects.workWeapon=true;
   for(const k of ['attackBonus','flatDamage','margin'])effects[k]=(Number(effects[k])||0)+1;
@@ -1712,9 +1723,23 @@ document.addEventListener('click',e=>{
  if(s?.ppStun>0)s.ppStun--;
 },true);
 
+// Requisitos verificáveis dos poderes de Especialista (sem alterar outras classes).
+const specTraining=(name)=>Math.max(Number(state.skills?.[name]?.training||0),Number(nexOfficialGrantedSkillBonus(name,0)||0));
+function specRequirement(n){
+ const r={ 'Conhecimento Aplicado':['int',2], 'Mãos Rápidas':['agi',3], 'Disfarce Sutil':['pre',2], 'Remoer Memórias':['int',1] }[n];
+ if(r&&Number(state.attributes?.[r[0]]||0)<r[1])return r[0].toUpperCase()+' '+r[1];
+ const skill={ 'Hacker':'Tecnologia','Mãos Rápidas':'Crime','Movimento Tático':'Atletismo','Contatos Oportunos':'Crime','Disfarce Sutil':'Enganação','Leitura Fria':'Intuição','Mãos Firmes':'Furtividade','Resistir à Pressão':'Investigação','Resgatar da Morte':'Medicina' }[n];
+ if(skill&&specTraining(skill)<(n==='Resgatar da Morte'?10:5))return skill+(n==='Resgatar da Morte'?' veterana':' treinada');
+ if(n==='Especialista Diletante'&&Number(state.nex)<30)return 'NEX 30%';
+ if(n==='Médico da Salvação'&&!nexTrailIs('Especialista','Médico de Campo',10))return 'Paramédico';
+ if(n==='Veterano da Equipe de Trauma'&&!nexTrailIs('Especialista','Médico de Campo',40))return 'Paramédico e Equipe de Trauma';
+ return '';
+}
+window.D20X_SPECIALIST_REQUIREMENT=specRequirement;
 function cfControls(n,weapons,originSource,recordId){
  const r=state.nexAutoRoundUses||{},s=state.nexAutoSceneUses||{},k=cfKey(n),unit=cfUnit();
  const note=t=>'<small>'+safe(t)+'</small>',status=t=>'<strong>'+safe(t)+'</strong>';
+ if(state.class==='Especialista'&&specRequirement(n))return note('Requer '+specRequirement(n)+'.');
  const act=(key,label,cost=0,off=false,alt=false)=>'<button type="button" data-cf="'+key+'"'+(alt?' class="cf-alt"':'')+(off?' disabled':'')+'>'+safe(label+(cost?' · '+cfCost(cost)+' '+unit:''))+'</button>';
  const pick=(key,label,list,index=0)=>'<label>'+safe(label)+'<select data-cf-field="'+key+'">'+list.map((x,i)=>'<option value="'+safe(x.id??x)+'"'+(i===index?' selected':'')+'>'+safe(x.label??x)+'</option>').join('')+'</select></label>';
  const pair=(a,b)=>'<div class="cf-pair">'+a+b+'</div>';
@@ -1957,16 +1982,19 @@ function cfControls(n,weapons,originSource,recordId){
   return automatic('flashback','origin','Origem adicional',list,selected?current:'')+(selected?status('Ativo · '+NEX12_ORIGIN_MAP[current].ability):'');
  }
  case 'Acolher o Terror':return status('Ativo · +1 uso por sessão')+(state.nexAutoSessionUses?.acolherTerror?status('Uso extra registrado nesta sessão'):act('fear','Usar Entregar-se ao Medo · uso extra'));
- case 'Contatos Oportunos':return C.contatos?status('Aliado da missão · '+C.contatos)+act('dismiss','Dispensar aliado',0,false,true):field('contact','Aliado aprovado pelo mestre','Nome ou tipo de aliado')+act('recruit','Recrutar no interlúdio');
+ case 'Contatos Oportunos':return C.contatos?status('Aliado da missão · '+C.contatos)+act('dismiss','Dispensar aliado',0,false,true)+act('specMission','Nova missão',0,false,true):field('contact','Aliado aprovado pelo mestre','Nome ou tipo de aliado')+act('recruit','Recrutar no interlúdio');
  case 'Disfarce Sutil':return pair(act('disguise','Sem kit',1),act('kit','Com kit · +5',1));
- case 'Esconderijo Desesperado':return status('Ativo · sem penalidade de Furtividade por movimento normal')+act('hide','Rolar Furtividade')+note('Em cena de furtividade, sucesso ao esconder-se reduz a visibilidade em 2.');
- case 'Leitura Fria':return state.nexAutoInterludeUses?.leituraFria?status('Usado neste interlúdio')+act('readReset','Novo interlúdio',0,false,true):
-  pair(field('npc','NPC observado'),pick('omissions','Respostas omitidas',['0','1','2','3']))+act('read','Registrar leitura')+note('Cada resposta omitida concede 2 '+unit+' temporários até o fim da missão.');
+ case 'Esconderijo Desesperado':return status('Ativo · sem penalidade de Furtividade por movimento normal')+
+  pair('<label>DT para esconder-se<input type="number" min="0" max="150" data-cf-field="dt" placeholder="DT"></label>','<label>Visibilidade atual<input type="number" min="0" max="150" data-cf-field="visibility" value="'+safe(s.specVisibility??'')+'" placeholder="Opcional"></label>')+
+  act('hide','Rolar Furtividade')+(s.specHideResult?status(s.specHideResult):'')+note('Informe DT e visibilidade da cena para calcular a redução de 2 no sucesso.');
+ case 'Leitura Fria':return (state.nexAutoInterludeUses?.leituraFria?status('Usado neste interlúdio')+act('readReset','Novo interlúdio',0,false,true):
+  pair(field('npc','NPC observado'),pick('omissions','Respostas omitidas',['0','1','2','3']))+act('read','Registrar leitura')+note('Faça três perguntas. Cada resposta omitida concede 2 '+unit+' temporários até o fim da missão.'))+
+  ((state.nexAutoReadNPCs||[]).length?act('specMission','Nova missão',0,false,true):'');
  case 'Mãos Firmes':return act('steady','Rolar Furtividade com +1d20',2);
  case 'Plano de Fuga':return status('Ativo · Intelecto em Criar Obstáculos')+act('obstacle','Criar obstáculos com INT')+(s.b50PlanoAuto?status('Sucesso automático já usado na cena'):act('autoEscape','Sucesso automático',2));
  case 'Remoer Memórias':return s.remoerMemorias?used():act('memory','Rolar Intelecto · DT 15',2);
  case 'Resistir à Pressão':return C.cfPressure||s.pressao?status(r.pressaoBonus?'Rodada extra · +2 nas perícias':'Usado nesta investigação')+act('newCase','Nova investigação',0,false,true):act('pressure','Adicionar rodada com +2',5);
- case 'Uma Última Olhada':return s.ultimaOlhada?used():act('last','Adicionar última rodada',2);
+ case 'Uma Última Olhada':return s.ultimaOlhada?used():note('Use somente na última rodada da cena de investigação.')+act('last','Adicionar última rodada',2);
  case 'Resgatar da Morte':{
   const treated=s.resgatarTargets||[];
   return (treated.length?note('Atendidos nesta cena · '+treated.join(', ')):'')+(Number(state.skills?.Medicina?.training||0)<10?note('Requer Medicina veterana.'):field('target','Personagem atendido')+act('aid','Primeiros socorros · sucesso automático',2));
@@ -2185,6 +2213,67 @@ function originPanel(entry,n){
  }
  if(panel.childElementCount){if(desc)desc.after(panel);else body.prepend(panel)}
 }
+// A origem de Flashback não é a origem principal; seus testes precisam de controles próprios.
+function flashbackSkillPanel(entry,n,origin){
+ if(!hasFlashbackOrigin(origin))return;
+ const itemKey={Engenheiro:'engenheiroItem',Criminoso:'crimeItem',Operário:'workWeapon'}[origin];
+ if(itemKey){
+  const body=entry.querySelector(':scope>.nexv16-detail');if(!body||body.querySelector('[data-flashback-item]'))return;
+  const box=document.createElement('div');box.className='cf-tools';box.dataset.flashbackItem='1';
+  const select=document.createElement('select');select.add(new Option('Selecione',''));
+  const items=itemKey==='workWeapon'?workWeapons().map(n=>({id:n,name:n})):(state.items||[]).filter(i=>nexItemChoiceEligible(itemKey,i));
+  for(const item of items)select.add(new Option(item.name,String(item.id)));
+  select.value=state.nexAutoChoices?.[itemKey]||'';
+  const label=document.createElement('label');label.textContent=itemKey==='workWeapon'?'Arma de trabalho':'Item beneficiado';label.append(select);box.append(label);
+  if(select.value){const status=document.createElement('strong');status.textContent=itemKey==='workWeapon'?'Ativo · Proficiência e +1 ataque, dano e margem':itemKey==='crimeItem'?'Ativo · Não ocupa limite de patente':'Ativo · Categoria −I';box.append(status);}
+  select.onchange=()=>{if(!hasFlashbackOrigin(origin))return;(state.nexAutoChoices??={})[itemKey]=select.value;renderInventory();renderStats();renderAttacks();save();};
+  const desc=body.querySelector('.nex-ability-description');if(desc)desc.after(box);else body.prepend(box);
+  return;
+ }
+ const attrs=name=>state.skills?.[name]?.attr||SKILL_DATA.find(x=>x[0]===name)?.[1];
+ const all=Object.keys(state.skills||{});
+ const spec={
+  'Acadêmico':{cost:2,bonus:5,skills:all.filter(k=>attrs(k)==='int')},
+  'Atleta':{cost:2,bonus:5,skills:all.filter(k=>['agi','for'].includes(attrs(k))&&!['Luta','Pontaria'].includes(k))},
+  'Executivo':{cost:2,bonus:5,skills:all,note:'Somente revisão de documentos ou testes estendidos.'},
+  'Investigador':{cost:1,bonus:5,skills:all,onceScene:true,note:'Somente na busca de pistas.'},
+  'Trabalhador Rural':{cost:2,bonus:5,skills:['Adestramento','Sobrevivência']},
+  'Religioso':{cost:0,bonus:5,skills:['Religião'],note:'Somente para acalmar alguém.'},
+  'T.I.':{cost:2,bonus:0,skills:all,replaceWith:'Tecnologia',note:'Com internet e autorização do mestre.'},
+  'Trambiqueiro':{cost:2,bonus:0,skills:all,replaceWith:'Enganação',onceScene:true}
+ }[origin];
+ if(!spec)return;
+ const body=entry.querySelector(':scope>.nexv16-detail');
+ if(!body||body.querySelector('[data-flashback-skill]'))return;
+ const box=document.createElement('div');box.className='cf-tools';box.dataset.flashbackSkill='1';
+ const id='flashbackSkill:'+origin,used=()=>spec.onceScene&&state.nexAutoSceneUses?.[id];
+ const label=document.createElement('label');label.textContent='Perícia';
+ const select=document.createElement('select');for(const skill of spec.skills.sort((a,b)=>a.localeCompare(b,'pt-BR')))select.add(new Option(skill,skill));
+ label.append(select);
+ const button=document.createElement('button');button.type='button';button.textContent=used()?'Usado nesta cena':'Rolar com '+(spec.bonus?'+'+spec.bonus:spec.replaceWith)+(spec.cost?' · '+cfCost(spec.cost)+' '+cfUnit():'');
+ button.disabled=!!used()||!spec.skills.length;
+ box.append(label,button);
+ if(spec.note){const note=document.createElement('small');note.textContent=spec.note;box.append(note);}
+ button.onclick=()=>{
+  if(!hasFlashbackOrigin(origin)||used()||!spec.skills.includes(select.value)||state.nexAutoPending)return;
+  const cost=cfCost(spec.cost);if(cfAvailable()<cost)return toast(cfUnit()+' insuficientes.');
+  const trigger=[...document.querySelectorAll('.nex-skill-dice-button[data-nex-skill-roll]')].find(b=>b.dataset.nexSkillRoll===select.value);
+  if(!trigger)return;
+  const before=state.nexLastSkillRoll,pe=state.peCurrent,tmp=Number(state.temporaryResources?.pe||0),fromTemp=Math.min(cost,tmp);
+  if(fromTemp)state.temporaryResources.pe-=fromTemp;
+  state.peCurrent-=cost-fromTemp;
+  const pending={id,kind:'skill',name:n,skill:select.value,cost:0,bonus:spec.bonus,extraDice:0,replaceWith:spec.replaceWith,onceScene:!!spec.onceScene};
+  state.nexAutoPending=pending;trigger.click();
+  if(state.nexLastSkillRoll===before){state.peCurrent=pe;if(state.temporaryResources)state.temporaryResources.pe=tmp;if(state.nexAutoPending===pending)state.nexAutoPending=null;}
+  save();renderStats();
+ };
+ if(origin==='Religioso'){
+  const heal=document.createElement('button');heal.type='button';heal.textContent='Recuperar SAN após sucesso';
+  heal.onclick=()=>{if(!hasFlashbackOrigin(origin))return;const result=weaponDice('1d6+'+nexB150Attribute('pre'));cfResult(n,'Recuperação de SAN',result.detail,result.total,result);};
+  box.append(heal);
+ }
+ const desc=body.querySelector('.nex-ability-description');if(desc)desc.after(box);else body.prepend(box);
+}
 function rollOriginSkill(effect){
  if(state.nexAutoPending!==effect)return;
  const die=[...document.querySelectorAll('.nex-skill-dice-button[data-nex-skill-roll]')].find(b=>b.dataset.nexSkillRoll===effect.skill);
@@ -2322,6 +2411,7 @@ function cfRender(){
     },label=labels[origin];
     if(label){const el=document.createElement('div');el.className='cf-tools flashback-passive';el.textContent='Ativo · '+label;body.querySelector('.nex-ability-description')?.after(el);}
    }
+   flashbackSkillPanel(entry,n,source.slice('Origem adicional (Flashback): '.length));
    continue;
   }
   if(source==='Origem: '+state.origin){
@@ -2420,6 +2510,7 @@ function cfAction(e){
  if(!entry||!fighterList.contains(entry)||btn.disabled)return;
  const n=entry.dataset.nexAbilityId.split('|')[0],action=btn.dataset.passiveChoice||btn.dataset.cf;
  if(!cfEligible(n)||!cfHas(n))return;
+ if(state.class==='Especialista'&&specRequirement(n))return toast('Requer '+specRequirement(n)+'.');
  e.preventDefault();e.stopImmediatePropagation();
  hideWeaponRoll();
  const val=key=>box.querySelector('[data-cf-field="'+key+'"]')?.value;
@@ -2808,8 +2899,21 @@ function cfAction(e){
  case 'fear':if(state.nexAutoSessionUses?.acolherTerror)return;state.nexAutoSessionUses={...state.nexAutoSessionUses,acolherTerror:true};record('Uso extra registrado nesta sessão.');break;
  case 'recruit':if(!input('contact')||c.contatos)return toast('Informe o aliado aprovado pelo mestre.');c.contatos=input('contact');break;
  case 'dismiss':c.contatos='';break;
+ case 'specMission':{
+  c.contatos='';state.nexAutoReadNPCs=[];if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.leituraFria;
+  if(state.nexAutoMissionTempBase!==undefined&&state.temporaryResources)state.temporaryResources.pe=Math.min(Number(state.temporaryResources.pe||0),Number(state.nexAutoMissionTempBase||0));
+  delete state.nexAutoMissionTempBase;record('Nova missão · aliado dispensado e reservas de Leitura Fria encerradas.');break;
+ }
  case 'disguise':case 'kit':test('Enganação',1,action==='kit'?5:0);break;
- case 'hide':test('Furtividade');break;
+ case 'hide':{
+  const dt=val('dt'),visibility=val('visibility');
+  if((dt!==''||visibility!=='')&&(!integer('dt',0,150)||!integer('visibility',0,150)))return toast('Informe a DT e a visibilidade da cena.');
+  if(test('Furtividade')&&dt!==''&&visibility!==''){
+   const result=state.nexLastSkillRoll,chosen=result.lower?Math.min(...result.rolls):Math.max(...result.rolls);
+   const success=chosen+result.bonus>=Number(dt),initial=Number(visibility),final=success?Math.max(0,initial-2):initial;
+   const scene=state.nexAutoSceneUses??={};scene.specVisibility=final;scene.specHideResult=(success?'Sucesso':'Falha')+' · Visibilidade '+initial+' → '+final;toast(scene.specHideResult);
+  }break;
+ }
  case 'readReset':delete state.nexAutoInterludeUses.leituraFria;break;
  case 'read':{
   const npc=input('npc').toLocaleLowerCase('pt-BR'),count=Number(val('omissions'));
@@ -2832,7 +2936,7 @@ function cfAction(e){
  }
  case 'pressure':if(c.cfPressure||s.pressao||!pay(5))return;c.cfPressure=true;s.pressao=true;r.pressaoBonus=true;record('Rodada extra · +2 nas perícias. Os aliados aplicam o bônus nas próprias fichas.');break;
  case 'newCase':delete c.cfPressure;delete s.pressao;delete r.pressaoBonus;break;
- case 'last':if(s.ultimaOlhada||!pay(2))return;s.ultimaOlhada=true;record('Rodada extra de investigação registrada.');break;
+ case 'last':if(s.ultimaOlhada||!pay(2))return;s.ultimaOlhada=true;record('Última rodada de investigação · +1 rodada registrada.');break;
  case 'aid':{
   const target=input('target').toLocaleLowerCase('pt-BR');
   if(!target||s.resgatarTargets?.includes(target))return toast('Informe um personagem ainda não atendido nesta cena.');
@@ -3648,4 +3752,120 @@ if(catalog){
  new MutationObserver(sortCatalog).observe(catalog,{childList:true});
  sortCatalog();
 }
+})();
+
+// Aquisições de Especialista: validar requisitos conhecidos no catálogo e permitir escolhas repetíveis.
+(()=>{
+const list=document.getElementById('n215List'),overlay=document.getElementById('n215Overlay'),abilities=document.getElementById('n16AbilityList');
+if(!list||!overlay||!abilities)return;
+const safeSkill=n=>Math.max(Number(state.skills?.[n]?.training||0),Number(nexOfficialGrantedSkillBonus(n,0)||0));
+const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const arc=key=>(window.NEX_ARQUIVOS?.powers||[]).find(p=>'arquivos:'+p.month+':'+p.name===key);
+const baseElements={
+ Conhecimento:['Expansão de Conhecimento','Percepção Paranormal','Precognição','Visão do Oculto'],
+ Energia:['Afortunado','Campo Protetor','Causalidade Fortuita','Golpe de Sorte','Manipular Entropia'],
+ Morte:['Encarar a Morte','Escapar da Morte','Potencial Aprimorado','Potencial Reaproveitado','Surto Temporal'],
+ Sangue:['Anatomia Insana','Arma de Sangue','Sangue de Ferro','Sangue Fervente','Sangue Vivo']
+};
+function powerElement(p){
+ if(p.name==='Resistir a Elemento')return state.nexAutoChoices?.resistElement||p.element;
+ return p.element||(window.NEX_SAH?.paranormal||[]).find(x=>x.name===p.name)?.element||arc(p.catalogKey)?.element||Object.keys(baseElements).find(e=>baseElements[e].includes(p.name))||'';
+}
+function requirementText(detail,slot=Number(state.nex)){
+ const txt=String(detail||'');
+ // Somente requisitos explícitos; não tratar custos ou efeitos da descrição como exigências.
+ const clauses=[...txt.matchAll(/(?:[Pp]ré-requisito[s]?|[Rr]equisito[s]?|[Ee]xige|[Rr]equer)\s*(?::\s*)?([^.!?\n;]+)/g)]
+  .map(m=>m[1]).filter(x=>!/^de classe|^do personagem/i.test(x));
+ for(const raw of clauses){
+  const c=normal(raw);
+  for(const m of c.matchAll(/\b(int|agi|for|pre|vig)\s+(\d+)\b/g))if(Number(state.attributes?.[m[1]]||0)<+m[2])return m[1].toUpperCase()+' '+m[2];
+  const nx=c.match(/nex\s*(\d+)\s*%/);if(nx&&slot<+nx[1])return 'NEX '+nx[1]+'%';
+  for(const e of Object.keys(baseElements)){
+   const match=c.match(new RegExp('\\b'+normal(e)+'\\s+(\\d+)\\b'));
+   if(!match)continue;
+   const powers=(state.powers||[]).filter(p=>!p.homebrew&&(!p.nex||Number(p.nex)<=slot)&&powerElement(p)===e);
+   if(powers.length<+match[1])return e+' '+match[1];
+  }
+  if(/treinad|veteran|expert|treinamento/.test(c)){
+   const ks=Object.keys(state.skills||{}).filter(k=>c.includes(normal(k)));
+   const rank=/expert/.test(c)?15:/veteran/.test(c)?10:5;
+   if(ks.length&&(/\bou\b/.test(c)?ks.every(k=>safeSkill(k)<rank):ks.some(k=>safeSkill(k)<rank)))return ks.join(/\bou\b/.test(c)?' ou ':' e ')+' '+(rank===15?'expert':rank===10?'veterana':'treinada');
+  }
+  if(/^proteção pesada$/i.test(raw.trim())&&!nexHasSheetPower('Proteção Pesada'))return 'Proteção Pesada';
+ }
+ return '';
+}
+function checkGrant(key){
+ const row=(window.NEX_B50_CLASS_CATALOG?.()||[]).find(x=>x.key===key);
+ if(!row||row.cat===state.class||!(row.classPower||row.general))return 'Escolha um poder de outra classe ou geral';
+ if(row.general&&Number(state.nex)<Math.max(15,row.minNex||0))return 'NEX '+Math.max(15,row.minNex||0)+'%';
+ if(row.general&&row.attr){
+  if(['agi','for','pre','vig','int'].includes(row.attr)&&Number(state.attributes?.[row.attr]||0)<Number(row.threshold))return row.attr.toUpperCase()+' '+row.threshold;
+  if(row.attr.startsWith('trained:')&&safeSkill(row.attr.split(':')[1])<5)return row.attr.split(':')[1]+' treinada';
+  if(row.attr==='trained'&&!Object.keys(state.skills||{}).some(k=>safeSkill(k)>=5))return 'Uma perícia treinada';
+ }
+ return requirementText(row.detail);
+}
+function checkButton(b){
+ if(state.class!=='Especialista')return '';
+ const key=b.dataset.n215Add||'',name=key.split(':').slice(2).join(':');
+ if(key.startsWith('power:Especialista:')||arc(key)?.category==='Especialista')return window.D20X_SPECIALIST_REQUIREMENT(name);
+ if(overlay.classList.contains('d20x-transcender-mode')&&(key.startsWith('paranormal:')||arc(key)?.category==='Paranormal')){
+  if(b.dataset.d20xTranscenderAffinity==='1')return '';
+  const name=key.startsWith('paranormal:')?key.slice(11):arc(key)?.name;
+  const detail=arc(key)?.description||window.NEX_POWER_DETAILS?.[name]||(window.NEX_SAH?.paranormal||[]).find(x=>x.name===name)?.description||'';
+  return requirementText(detail,Number(document.getElementById('d20xTranscenderNex')?.value||state.nex));
+ }
+ return '';
+}
+const cap=()=>Number(state.nex)>=70?15:Number(state.nex)>=35?10:5;
+const trainingAvailable=()=>Number(state.nex)>=15&&Object.values(state.skills||{}).filter(x=>Number(x.training||0)<cap()).length>=2;
+function syncCatalog(){
+ if(state.class!=='Especialista'||overlay.hidden)return;
+ for(const b of list.querySelectorAll('[data-n215-add]')){
+  const req=checkButton(b);
+  if(req){
+   if(!b.disabled){b.dataset.specOriginalTitle=b.title;b.dataset.specOriginalText=b.textContent;}
+   if(!b.disabled||b.dataset.specOriginalTitle!==undefined){
+    if(!b.disabled)b.disabled=true;
+    if(b.textContent!=='🔒')b.textContent='🔒';
+    if(b.title!=='Requer '+req)b.title='Requer '+req;
+   }
+  }else if(b.dataset.specOriginalTitle!==undefined){
+   b.disabled=false;b.title=b.dataset.specOriginalTitle;b.textContent=b.dataset.specOriginalText;delete b.dataset.specOriginalTitle;delete b.dataset.specOriginalText;
+  }
+  if(b.dataset.n215Add==='power:Especialista:Treinamento em Perícia'){
+   const ok=trainingAvailable(),title=ok?'Adicionar outra aquisição de Treinamento em Perícia':'Requer NEX 15% e duas perícias elegíveis';
+   if(b.disabled===ok)b.disabled=!ok;
+   if(b.textContent!==(ok?'+':'🔒'))b.textContent=ok?'+':'🔒';
+   if(b.title!==title)b.title=title;
+  }
+ }
+}
+const trainingKey='power:Especialista:Treinamento em Perícia';
+window.addEventListener('click',e=>{
+ if(state.class!=='Especialista'||window.NEX_SHARED_PREVIEW_RENDERING)return;
+ const b=e.target.closest?.('button');if(!b)return;
+ if(b.dataset.nexAutoResource==='b50Diletante'){
+  const key=b.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-resource-kind]')?.value;
+  const req=window.D20X_SPECIALIST_REQUIREMENT('Especialista Diletante')||checkGrant(key);
+  if(req){e.preventDefault();e.stopImmediatePropagation();toast('Requer '+req+'.');}return;
+ }
+ if(!overlay.contains(b)||!b.dataset.n215Add)return;
+ const req=checkButton(b);
+ if(req){e.preventDefault();e.stopImmediatePropagation();toast('Requer '+req+'.');return;}
+ if(b.dataset.n215Add===trainingKey&&!b.disabled){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!trainingAvailable())return toast('Escolha duas perícias elegíveis.');
+  (state.n16.abilities??=[]).push({id:'n215a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:'Treinamento em Perícia',source:'Poder de Especialista',catalogKey:trainingKey});
+  save();renderStats();syncCatalog();
+  toast('Treinamento em Perícia adicionado. Escolha duas perícias na ficha.');
+ }
+},true);
+let queued=false;
+const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncCatalog();});};
+new MutationObserver(schedule).observe(list,{childList:true,subtree:true});
+new MutationObserver(schedule).observe(overlay,{attributes:true,attributeFilter:['class','hidden']});
+overlay.addEventListener('change',schedule);
+syncCatalog();
 })();
