@@ -969,7 +969,7 @@ function weaponData(item,ammoOverride){
  const skillName=effects.skillOverride||(effects.melee?'Luta':distance?'Pontaria':'Luta');
  const skill=state.skills?.[skillName]||{};
  const martial=(item.id===unarmedId||item.id===brassId)&&skillName==='Luta'&&nexHasSheetPower('Artista Marcial');
- const attribute=martial?martialAttribute():['agi','for','int','pre','vig'].includes(skill.attr)?skill.attr:(skillName==='Artes'?'pre':distance?'agi':'for');
+ const attribute=(nexHasSheetPower('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[skillName])||(martial?martialAttribute():['agi','for','int','pre','vig'].includes(skill.attr)?skill.attr:(skillName==='Artes'?'pre':distance?'agi':'for'));
  const value=Math.max(0,Math.min(20,typeof nexB150Attribute==='function'?nexB150Attribute(attribute):Math.trunc(Number(state.attributes?.[attribute])||0)));
  const bonus=(Number(skill.training)||0)+(Number(skill.other)||0)+(Number(d.attackBonus)||0)+(Number(effects.attackBonus)||0)+(typeof nexOfficialGrantedSkillBonus==='function'?nexOfficialGrantedSkillBonus(skillName,skill.training):0)+(typeof nexOfficialSkillBonus==='function'?nexOfficialSkillBonus(skillName):0)+(typeof nexItemBonuses==='function'?Number(nexItemBonuses().skills?.[skillName]||0):0);
  const hb=typeof nexHomebrewBonuses==='function'?nexHomebrewBonuses():{};
@@ -1785,6 +1785,50 @@ const combatPassive=new Set(['Armamento Pesado','Proteção Pesada','Reflexos De
 const combatCardRequirement=(n,source,id)=>state.class==='Combatente'&&cfPowers.has(n)&&!combatPassive.has(n)&&!(n==='Sentido Tático'&&tacticalCardGeneral(source,id))&&!state.d20xTestSheet?combatRequirement(n):'';
 const guardCount=window.D20X_GUARD_COUNT=()=>new Set([...(state.n16?.abilities||[]),...(state.powers||[])].filter(p=>p.name==='Guardião da Tropa'&&!p.homebrew).map((p,i)=>p.id||i)).size;
 
+// Ocultista: requisitos de aquisição, escolhas vinculadas e efeitos locais.
+const ocRecords=n=>[...new Map([...(state.n16?.abilities||[]),...(state.powers||[])].filter(p=>p.name===n&&!p.homebrew).map((p,i)=>[String(p.id||i),p])).values()];
+window.D20X_OCCULT_COUNT=n=>ocRecords(n).length;
+const ocElements=['Sangue','Morte','Conhecimento','Energia'];
+const ocCurseElements=()=>ocElements.filter(e=>(state.rituals||[]).some(r=>r.element===e&&Number(r.circle)>=2));
+function occultRequirement(n){
+ const req={'Ritual Potente':{int:2},'Domínio Esotérico':{int:3},'Minha Dor me Impulsiona':{vig:2},'Olhar Sinistro':{pre:1},'Sincronia Paranormal':{pre:2},'Ritual Intenso':{pre:2},'Saúde Sobrenatural':{int:2,pre:2},'Acostumado à Maldição de Elemento':{int:2},'Dominar Habilidade Ritualística':{int:3},'Reter Ritual de Combate':{int:2}}[n]||{};
+ for(const [k,v] of Object.entries(req))if(Number(state.attributes?.[k]||0)<v)return k.toUpperCase()+' '+v;
+ const level={'Fluxo de Poder':60,'Mestre em Elemento':45,'Barreira do Oculto':30,'Grão-Mestre em Elemento':60}[n];
+ if(level&&Number(state.nex)<level)return 'NEX '+level+'%';
+ if(['Mestre em Elemento','Barreira do Oculto','Grão-Mestre em Elemento'].includes(n)&&!cfHas('Especialista em Elemento'))return 'Especialista em Elemento';
+ if(n==='Grão-Mestre em Elemento'&&!cfHas('Mestre em Elemento'))return 'Mestre em Elemento';
+ if(['Flagelo Bem Aproveitado','Recuperação Flagelante'].includes(n)&&!nexTrailIs('Ocultista','Flagelador',10))return 'Poder do Flagelo';
+ if(n==='Dominar Habilidade Ritualística'&&specTraining('Ocultismo')<5)return 'Ocultismo treinado';
+ if(n==='Acostumado à Maldição de Elemento'&&(nex12RitualAllowed()<2||!ocCurseElements().length))return 'Acesso e ritual de 2º círculo do elemento';
+ if(['Dominar Habilidade Ritualística','Reter Ritual de Combate','Saúde Sobrenatural'].includes(n)&&nex12RitualAllowed()<1)return 'Acesso ao 1º círculo';
+ return '';
+}
+window.D20X_OCCULT_REQUIREMENT=occultRequirement;
+const ocStages=[10,40,65,99];
+function ocGrantOptions(){
+ const grants=state.nexAutoChoices?.b100TrailGrants||[];
+ return Object.entries(N19_TRAIL_ABILITIES.Ocultista||{}).filter(([t])=>t!==state.trailByClass?.Ocultista).flatMap(([t,arr])=>arr.flatMap(([name],i)=>Number(state.nex)>=ocStages[i]&&!grants.some(g=>g.trail===t&&g.nex===ocStages[i])&&(i===0||grants.some(g=>g.trail===t&&g.nex===ocStages[i-1]))?[{id:t+'|'+ocStages[i],label:t+' · '+name}]:[]));
+}
+function ocReconcile(){
+ const c=state.nexAutoChoices;if(!c)return;
+ if(!cfHas('Sinestesia Paranormal'))delete c.sinestesiaAttrs;
+ if(!cfHas('Reter Ritual de Combate'))delete c.ocRetentionRule;
+ if(!cfHas('Dominar Habilidade Ritualística')){delete c.b100TrailGrants;return;}
+ const rows=ocRecords('Dominar Habilidade Ritualística'),ids=rows.map(x=>String(x.id)),used=new Set();
+ const grants=(c.b100TrailGrants||[]).filter(g=>!g.owner||ids.includes(g.owner));
+ for(const g of grants)if(g.owner)used.add(g.owner);
+ for(const g of grants)if(!g.owner){const id=ids.find(x=>!used.has(x));if(id){g.owner=id;used.add(id);}}
+ // Preserve older unbound choices rather than delete existing character data.
+ c.b100TrailGrants=grants;
+}
+const ocItemEligibleBefore=nexItemChoiceEligible;
+nexItemChoiceEligible=function(key,i){
+ if(key!=='paranormalItem')return ocItemEligibleBefore.apply(this,arguments);
+ if(!i||stock(i)<=0||['Arma','Proteção','Munição'].includes(i.category))return false;
+ const m=lookup(i)||{};
+ return ocItemEligibleBefore(key,i)||i.category==='Item Amaldiçoado'||/item paranormal|item amaldiçoado/i.test(m.subtitle||'');
+};
+window.D20X_RETENTION_ENABLED=()=>cfHas('Reter Ritual de Combate')&&!!state.nexAutoChoices?.ocRetentionRule;
 function cfControls(n,weapons,originSource,recordId){
  const r=state.nexAutoRoundUses||{},s=state.nexAutoSceneUses||{},k=cfKey(n),unit=cfUnit();
  const note=t=>'<small>'+safe(t)+'</small>',status=t=>'<strong>'+safe(t)+'</strong>';
@@ -1982,18 +2026,19 @@ function cfControls(n,weapons,originSource,recordId){
   return status(C.ritualElement+(barrier&&r.barreiraDefense?' · +'+r.barreiraDefense+' Defesa nesta rodada':''))+cast(match,barrier?'Conjurar com barreira':'Conjurar com efeito adicional');
  }
  case 'Fluxo de Poder':{
+  if(Number(state.nex)<60)return note('Requer NEX 60%.');
   const list=opts(active.filter(x=>Number(x.upkeep)>0));
   return list.length<2?note('Mantenha dois rituais sustentados para usar este poder.'):pair(pick('a','Primeiro ritual',list.length===2?[list[0]]:list),pick('b','Segundo ritual',list.length===2?[list[1]]:list,1))+act('flux','Avançar 1 rodada dos dois');
  }
  case 'Reter Ritual de Combate':{
   const list=opts(active.filter(x=>!x.retained&&!/instant[aâ]ne/i.test(x.duration||'')));
-  return list.length?pick('active','Ritual ativo',list)+pair(act('line','Saiu da linha de efeito'),act('condition','Condição',1)):note('Nenhum ritual ativo para reter.');
+  return act('retentionRule',C.ocRetentionRule?'Desativar regra opcional':'Ativar regra opcional de retenção',0,false,true)+(C.ocRetentionRule?(list.length?pick('active','Ritual ativo',list)+pair(act('line','Saiu da linha de efeito'),act('condition','Condição',1)):note('Nenhum ritual ativo para reter.')):'');
  }
  case 'Guiado pelo Paranormal':return s.guiadoParanormal?used():skill('Busca de pistas','Investigação')+act('guide','Investigar',2);
  case 'Identificação Paranormal':return act('identify','Rolar Ocultismo com +10');
- case 'Improvisar Componentes':return s.improvisarComponentes?used():pick('element','Elemento',elements)+act('improvise','Rolar Investigação · DT 15');
+ case 'Improvisar Componentes':return s.improvisarComponentes?used()+(s.ocImprovised?.success&&!s.ocImprovised.claimed?act('claimComponents','Registrar componentes encontrados · '+s.ocImprovised.element)+note('Confirme a disponibilidade com o mestre.'):s.ocImprovised?.success?status('Componentes registrados'):note('Falha no teste.')):pick('element','Elemento',elements)+act('improvise','Rolar Investigação · DT 15');
  case 'Intuição Paranormal':return note('Bônus automático · +'+nexB150Attribute(mental())+' ('+mental().toUpperCase()+')')+skill('Perícia','Investigação')+act('intuition','Facilitar investigação');
- case 'Deixe os Sussurros Guiarem':return s.sussurros?status('Ativo · +2 em investigação')+pair(skill('Perícia','Investigação'),'<label>DT do teste<input type="number" data-cf-field="dt" min="0" max="150" value="15"></label>')+act('whisperTest','Investigar com +2')+note('Falha neste teste custa 1 SAN. Para outras falhas, registre a perda manualmente.'):act('whispers','Ativar na cena',2);
+ case 'Deixe os Sussurros Guiarem':return s.sussurros?status('Ativo · +2 em investigação')+pair(skill('Perícia','Investigação'),'<label>DT do teste<input type="number" data-cf-field="dt" min="0" max="150" value="15"></label>')+act('whisperTest','Investigar com +2')+act('whisperOther','Outro teste (sem +2)')+act('whisperFail','Registrar falha externa · −1 SAN',0,false,true)+note('Qualquer falha durante a cena custa 1 SAN.'):act('whispers','Ativar na cena',2);
  case 'Estalos Macabros':return pick('target','Alvo',['Pessoa ou animal','Outro'])+act('snapOcc','Rolar Ocultismo',1);
  case 'Minha Dor me Impulsiona':return cfWounded()?pick('skill','Perícia',['Acrobacia','Atletismo','Furtividade'])+act('pain','Rolar com +1d6',1):note('Disponível após perder pelo menos 5 PV.');
  case 'Nos Olhos do Monstro':return s.b50Olhos?status(s.ocMonster||'Criatura observada')+choices('skill','Teste contra a criatura',nonattack,'Ocultismo')+act('monsterTest','Rolar com +5'):field('monster','Criatura observada')+act('monster','Observar',3);
@@ -2006,7 +2051,24 @@ function cfControls(n,weapons,originSource,recordId){
  }
  case 'Traçado Conjuratório':return !s.tracado?act('trace','Traçar e entrar no símbolo',1):(C.insideTrace?status('+2 Ocultismo, resistências e DT dos rituais'):status('Fora do símbolo'))+act('step',C.insideTrace?'Sair do símbolo':'Entrar no símbolo');
  case 'Saúde Sobrenatural':return s.saude?used():act('health','Receber '+10*pre+' PV temporários',3);
- case 'Acostumado à Maldição de Elemento':return automatic('curse','element','Elemento protegido',elements,C.maldicaoElemento)+(C.maldicaoElemento?status('Ativo · '+C.maldicaoElemento+' · 0 SAN por falha no preço da maldição'):'');
+ case 'Acostumado à Maldição de Elemento':{
+  const eligible=ocCurseElements();
+  return (eligible.length?automatic('curse','element','Elemento protegido',eligible,C.maldicaoElemento):note('Aprenda um ritual de 2º círculo do elemento.'))+(C.maldicaoElemento?status('Ativo · '+C.maldicaoElemento+' · 0 SAN por falha no preço da maldição')+pick('failedElement','Elemento da maldição',elements)+'<label>Perda de SAN da falha<input type="number" min="0" max="100" value="1" data-cf-field="amount"></label>'+act('curseFailure','Registrar falha no preço da maldição')+note('Outros efeitos da maldição permanecem.'):'' );
+ }
+ case 'Ferramentas Paranormais':{
+  const items=(state.items||[]).filter(i=>nexItemChoiceEligible('paranormalItem',i)),selected=items.find(i=>String(i.id)===C.paranormalItem);
+  return status('Ativo · 0 PE para ativar itens paranormais')+(items.length?automatic('paranormalItem','item','Item com categoria −I',opts(items),C.paranormalItem)+(selected?status(selected.name+' · categoria −I'):'')+pick('activateItem','Item para ativar',opts(items))+act('activateParanormal','Registrar ativação · 0 '+unit):note('Adicione um item paranormal ao inventário.'));
+ }
+ case 'Dominar Habilidade Ritualística':{
+  const grants=C.b100TrailGrants||[],owned=grants.find(g=>g.owner===String(recordId)),options=ocGrantOptions();
+  if(owned)return status('Habilidade concedida · '+N19_TRAIL_ABILITIES.Ocultista?.[owned.trail]?.[ocStages.indexOf(owned.nex)]?.[0])+note('Aquisições · '+ocRecords(n).length+'/3');
+  return grants.length>=Math.min(3,ocRecords(n).length)?note('Todas as aquisições já foram utilizadas.'):options.length?pick('grant','Habilidade de outra trilha',options)+act('grantTrail','Adicionar habilidade'):note('Não há habilidades elegíveis.');
+ }
+ case 'Sinestesia Paranormal':{
+  const day=state.nexAutoDayUses?.sinestesia,swaps=C.sinestesiaAttrs||{};
+  if(day)return (Object.keys(swaps).length?status(Object.entries(swaps).map(([k,v])=>k+' → '+v.toUpperCase()).join(' · '))+act('sinExit','Sair da Membrana'):used())+act('sinDay','Novo dia',0,false,true);
+  return pair(pick('skill1','1ª perícia',skills,0),pick('skill2','Trocar com',skills,1))+pair(pick('skill3','2ª perícia',skills,2),pick('skill4','Trocar com',skills,3))+act('sinStart','Ativar na Membrana danificada · 1d6 SAN');
+ }
  case 'Flagelo Bem Aproveitado':return nexTrailIs('Ocultista','Flagelador',10)?status('Ativo · 1 PV por '+unit+' substituído em Poder do Flagelo'):note('Requer Poder do Flagelo.');
  case 'Recuperação Flagelante':{
   const uses=Number(state.nexAutoInterludeUses?.ocRecovery||0),limit=cfRecoveryLimit();
@@ -2521,7 +2583,7 @@ function cfResult(title,expression,detail,total,graphics,natural,modifiers){
   window.NEX_DICE_UI.showResult({title,expression,detail,total,graphics,natural,modifiers});
 }
 function cfTest(title,skill,attr,bonus=0,extra=0,ignore=false){
- const rec=state.skills[skill],key=attr||rec.attr||SKILL_DATA.find(x=>x[0]===skill)?.[1];
+ const rec=state.skills[skill],key=attr||(cfHas('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[skill])||(skill==='Ocultismo'&&cfHas('Olhar Sinistro')?'pre':rec.attr)||SKILL_DATA.find(x=>x[0]===skill)?.[1];
  const cond=d20xConditionDiceRows(skill,key).filter(x=>!ignore||x.value>0),namedDice=nexOfficialExtraSkillRows(skill);
  const diceMods=[...namedDice,...cond,{name:title,value:extra}];
  const pool=nexB150Attribute(key)+(key==='pre'?Number(nexItemBonuses().presence||0):0)+nexSkillRowsTotal(diceMods);
@@ -2604,7 +2666,7 @@ function cfAction(e){
   const effect={id:onceScene||'specialistTest',kind:'skill',name:n,skill:name,bonus,extraDice,attributeOverride,onceScene:!!onceScene,cost:0};
   if(action==='ppVital')effect.id='anteciparVitalidade';
   if(action==='pain')effect.bonusDie=6;
-  if(action==='whisperTest'){effect.id='b50SussurrosTeste';effect.b50DT=Number(val('dt'));}
+  if(['whisperTest','whisperOther'].includes(action)){effect.id='b50SussurrosTeste';effect.b50DT=Number(val('dt'));}
   if(action==='improvise')effect.name+=' · '+val('element');
   state.nexAutoPending=effect;
   try{trigger.click();}
@@ -2883,21 +2945,50 @@ function cfAction(e){
  case 'sneak':test('Furtividade');break;
  case 'ocCast':return window.NEX_RITUAL_TOOLS?.openPowerCast(val('ritual'),n==='Especialista Esotérico'?'Domínio Esotérico':n);
  case 'flux':return window.NEX_RITUAL_TOOLS?.sustainPair(val('a'),val('b'));
+ case 'retentionRule':c.ocRetentionRule=!c.ocRetentionRule;break;
  case 'condition':case 'line':return window.NEX_RITUAL_TOOLS?.retainCast(val('active'),action==='condition');
  case 'flag':return window.NEX_RITUAL_TOOLS?.openConduit('flagelo');
  case 'sigil':s.ocHidden=!s.ocHidden;record(s.ocHidden?'Sigilos ocultos.':'Sigilos visíveis.');break;
  case 'element':case 'curse':{
   if(!['Sangue','Morte','Conhecimento','Energia'].includes(val('element')))return;
+  if(action==='curse'&&!ocCurseElements().includes(val('element')))return toast('Escolha um elemento com ritual de 2º círculo.');
   c[action==='element'?'ritualElement':'maldicaoElemento']=val('element');break;
  }
  case 'favorite':if(!(state.rituals||[]).some(x=>String(x.id)===val('ritual')))return;c.favoriteRitual=val('ritual');break;
  case 'mystery':if(['Enganação','Intimidação'].includes(skill))test(skill,0,5);break;
  case 'identify':test('Ocultismo',0,10);break;
  case 'guide':if(!s.guiadoParanormal)test(skill,2,0,0,'','guiadoParanormal');break;
- case 'improvise':if(!s.improvisarComponentes)test('Investigação',0,0,0,'','improvisarComponentes');break;
+ case 'improvise':if(!s.improvisarComponentes&&test('Investigação',0,0,0,'','improvisarComponentes')){
+  const t=state.nexLastSkillRoll,total=(t.lower?Math.min(...t.rolls):Math.max(...t.rolls))+t.bonus;(state.nexAutoSceneUses??={}).ocImprovised={element:val('element'),success:total>=15,claimed:false};
+  record('Investigação · DT 15 · '+(total>=15?'Sucesso':'Falha'),total);
+ }break;
+ case 'claimComponents':{
+  const found=s.ocImprovised;if(!found?.success||found.claimed||!ocElements.includes(found.element))return;
+  const name='Componentes Ritualísticos de '+found.element;
+  const item={id:'oc-component-'+Date.now(),name,category:'Geral',quantity:1,spaces:1,tier:0,equipped:false,nexInfo:{name,type:'Componente ritualístico',element:found.element}};
+  if(window.NEX_CARRY?.canAddItem&&window.NEX_CARRY.canAddItem(item)===false)return toast('Limite de inventário atingido.');
+  state.items.push(item);found.claimed=true;renderInventory();record(name+' · adicionado ao inventário.');break;
+ }
+ case 'paranormalItem':{const item=state.items.find(i=>String(i.id)===val('item')&&nexItemChoiceEligible('paranormalItem',i));c.paranormalItem=item?String(item.id):'';renderInventory();break;}
+ case 'activateParanormal':{const item=state.items.find(i=>String(i.id)===val('activateItem')&&nexItemChoiceEligible('paranormalItem',i));if(item)record(item.name+' · ativação registrada sem custo de '+cfUnit()+'.',0);break;}
+ case 'curseFailure':{if(!c.maldicaoElemento||!ocElements.includes(val('failedElement'))||!integer('amount',0,100))return;const loss=val('failedElement')===c.maldicaoElemento?0:Number(val('amount'));state.sanCurrent=Math.max(0,Number(state.sanCurrent)-loss);record('Preço da maldição · '+loss+' SAN perdidos',loss);break;}
+ case 'grantTrail':{
+  const id=String(generalId(entry)),grants=c.b100TrailGrants??=[],option=ocGrantOptions().find(o=>o.id===val('grant'));
+  if(!ocRecords(n).some(x=>String(x.id)===id)||grants.some(g=>g.owner===id)||grants.length>=Math.min(3,ocRecords(n).length)||!option)return;
+  const [trail,level]=option.id.split('|');grants.push({owner:id,trail,nex:Number(level)});record(option.label);break;
+ }
+ case 'sinStart':{
+  const day=state.nexAutoDayUses??={},ks=[1,2,3,4].map(i=>val('skill'+i));
+  if(day.sinestesia||new Set(ks).size!==4||ks.some(k=>!state.skills[k]))return toast('Escolha quatro perícias diferentes.');
+  const attrs=ks.map(k=>state.skills[k].attr||SKILL_DATA.find(x=>x[0]===k)?.[1]);if(attrs.some(a=>!(a in state.attributes)))return;
+  const die=new Uint32Array(1);crypto.getRandomValues(die);const cost=die[0]%6+1;state.sanCurrent=Math.max(0,Number(state.sanCurrent)-cost);day.sinestesia=true;c.sinestesiaAttrs={[ks[0]]:attrs[1],[ks[1]]:attrs[0],[ks[2]]:attrs[3],[ks[3]]:attrs[2]};record('Sinestesia · '+cost+' SAN',cost);break;
+ }
+ case 'sinExit':delete c.sinestesiaAttrs;break;
+ case 'sinDay':delete c.sinestesiaAttrs;if(state.nexAutoDayUses)delete state.nexAutoDayUses.sinestesia;break;
  case 'intuition':test(skill,0,nexB150Attribute(bestAttribute('int','pre')));break;
  case 'whispers':if(!s.sussurros&&pay(2))s.sussurros=true;break;
- case 'whisperTest':if(!s.sussurros||!val('dt')||!Number.isInteger(+val('dt'))||+val('dt')<0||+val('dt')>150)return toast('Informe uma DT válida.');test(skill,0,2);break;
+ case 'whisperFail':if(s.sussurros){state.sanCurrent=Math.max(0,Number(state.sanCurrent)-1);record('Falha de perícia · −1 SAN',1);}break;
+ case 'whisperOther':case 'whisperTest':if(!s.sussurros||!val('dt')||!Number.isInteger(+val('dt'))||+val('dt')<0||+val('dt')>150)return toast('Informe uma DT válida.');test(skill,0,action==='whisperTest'?2:0);break;
  case 'snapOcc':test('Ocultismo',1,val('target')==='Pessoa ou animal'?5:0);break;
  case 'coerce':test('Ocultismo');break;
  case 'pain':if(cfWounded()&&['Acrobacia','Atletismo','Furtividade'].includes(skill))test(skill,1);break;
@@ -3176,7 +3267,7 @@ if(fighterList){
   }
  },true);
  const statsBeforeValentao=renderStats;
- renderStats=function(){syncValentao();return statsBeforeValentao.apply(this,arguments);};
+ renderStats=function(){syncValentao();ocReconcile();return statsBeforeValentao.apply(this,arguments);};
  new MutationObserver(cfRender).observe(fighterList,{childList:true});
  fighterList.addEventListener('click',cfAction,true);
  fighterList.addEventListener('input',e=>{
@@ -3910,8 +4001,9 @@ function checkGrant(key){
  return requirementText(row.detail);
 }
 function checkButton(b){
- if(!['Especialista','Combatente'].includes(state.class))return '';
+ if(!['Especialista','Combatente','Ocultista'].includes(state.class))return '';
  const key=b.dataset.n215Add||'',name=key.split(':').slice(2).join(':');
+ if(state.class==='Ocultista'&&(key.startsWith('power:Ocultista:')||arc(key)?.category==='Ocultista'))return window.D20X_OCCULT_REQUIREMENT(arc(key)?.name||name);
  if(state.class==='Especialista'&&(key.startsWith('power:Especialista:')||arc(key)?.category==='Especialista'))return window.D20X_SPECIALIST_REQUIREMENT(name);
  if(state.class==='Combatente'&&(key.startsWith('power:Combatente:')||arc(key)?.category==='Combatente'))return window.D20X_COMBATANT_REQUIREMENT(name);
 
@@ -3926,7 +4018,7 @@ function checkButton(b){
 const cap=()=>Number(state.nex)>=70?15:Number(state.nex)>=35?10:5;
 const trainingAvailable=()=>Number(state.nex)>=15&&Object.values(state.skills||{}).filter(x=>Number(x.training||0)<cap()).length>=2;
 function syncCatalog(){
- if(!['Especialista','Combatente'].includes(state.class)||overlay.hidden)return;
+ if(!['Especialista','Combatente','Ocultista'].includes(state.class)||overlay.hidden)return;
  for(const b of list.querySelectorAll('[data-n215-add]')){
   const req=checkButton(b);
   if(req){
@@ -3945,6 +4037,11 @@ function syncCatalog(){
    if(b.textContent!==(ok?'+':'🔒'))b.textContent=ok?'+':'🔒';
    if(b.title!==title)b.title=title;
   }
+  if(state.class==='Ocultista'&&['Dominar Habilidade Ritualística','Recuperação Flagelante'].includes(arc(b.dataset.n215Add)?.name)){
+   const n=arc(b.dataset.n215Add).name,count=window.D20X_OCCULT_COUNT(n),ok=!req&&Number(state.nex)>=15&&count<3;
+   if(b.disabled===ok)b.disabled=!ok;const label=ok?'+':count>=3?'✓':'🔒';if(b.textContent!==label)b.textContent=label;
+   const title=ok?'Adicionar aquisição ('+count+'/3)':count>=3?'Três aquisições na ficha':'Requer '+(req||'NEX 15%');if(b.title!==title)b.title=title;
+  }
   if(state.class==='Combatente'&&arc(b.dataset.n215Add)?.name==='Guardião da Tropa'){
    const ok=!req&&Number(state.nex)>=15&&window.D20X_GUARD_COUNT()<2;
    const text=ok?'+':window.D20X_GUARD_COUNT()>=2?'✓':'🔒',title=ok?'Adicionar Guardião da Tropa (até duas aquisições)':window.D20X_GUARD_COUNT()>=2?'Duas aquisições na ficha':'Requer '+(req||'NEX 15%');
@@ -3955,7 +4052,7 @@ function syncCatalog(){
 }
 const trainingKey=()=> 'power:'+state.class+':Treinamento em Perícia';
 window.addEventListener('click',e=>{
- if(!['Especialista','Combatente'].includes(state.class)||window.NEX_SHARED_PREVIEW_RENDERING)return;
+ if(!['Especialista','Combatente','Ocultista'].includes(state.class)||window.NEX_SHARED_PREVIEW_RENDERING)return;
  const b=e.target.closest?.('button');if(!b)return;
  if(state.class==='Especialista'&&b.dataset.nexAutoResource==='b50Diletante'){
   const key=b.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-resource-kind]')?.value;
@@ -3965,6 +4062,10 @@ window.addEventListener('click',e=>{
  if(!overlay.contains(b)||!b.dataset.n215Add)return;
  const req=checkButton(b);
  if(req){e.preventDefault();e.stopImmediatePropagation();toast('Requer '+req+'.');return;}
+ if(state.class==='Ocultista'&&['Dominar Habilidade Ritualística','Recuperação Flagelante'].includes(arc(b.dataset.n215Add)?.name)&&!b.disabled){
+  e.preventDefault();e.stopImmediatePropagation();const a=arc(b.dataset.n215Add);if(window.D20X_OCCULT_COUNT(a.name)>=3||Number(state.nex)<15)return;
+  (state.n16.abilities??=[]).push({id:'n215a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:a.name,source:b.closest('.n215-row')?.querySelector('.n215-source')?.textContent.trim()||'Poder de Ocultista',description:a.description,catalogKey:b.dataset.n215Add});save();renderStats();syncCatalog();return;
+ }
  if(state.class==='Combatente'&&arc(b.dataset.n215Add)?.name==='Guardião da Tropa'&&!b.disabled){
   e.preventDefault();e.stopImmediatePropagation();if(window.D20X_GUARD_COUNT()>=2||Number(state.nex)<15)return;
   const a=arc(b.dataset.n215Add);(state.n16.abilities??=[]).push({id:'n215a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:a.name,source:b.closest('.n215-row')?.querySelector('.n215-source')?.textContent.trim()||'Poder de Combatente',description:a.description,catalogKey:b.dataset.n215Add});save();renderStats();syncCatalog();return;
