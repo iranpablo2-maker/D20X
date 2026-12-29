@@ -1839,6 +1839,7 @@
    }
    const output=actionRoll.closest('.nex-hb-threat-action')?.querySelector('.nex-hb-action-roll-result');
    if(output){output.hidden=false;output.textContent=rolled?(action.name||'Habilidade')+' · '+formula+' → '+rolled.details+' = '+rolled.total:'Fórmula de dados inválida.';if(rolled?.values?.length&&typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled())output.insertAdjacentHTML('beforeend',d20xGraphicRollDice(rolled.values,rolled.chosen,rolled.faces));}
+   if(rolled)window.NEX_DICE_UI?.showResult?.({host:$('nex52Detail'),title:action.name||'Habilidade',expression:formula,detail:rolled.details,total:rolled.total,graphics:{values:rolled.values,chosen:rolled.chosen,faces:rolled.faces}});
    return;
   }
 
@@ -1861,6 +1862,7 @@
     output.textContent=entry.name+': '+dice.count+'d20'+(entry.bonus>=0?'+':'')+entry.bonus+' → ['+rolls.join(', ')+'] · '+(dice.keepLowest?'menor ':'maior ')+chosen+' '+(entry.bonus>=0?'+':'')+entry.bonus+' = '+result;
     if(typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled())output.insertAdjacentHTML('beforeend',d20xGraphicRollDice(rolls,chosen,20));
    }
+   window.NEX_DICE_UI?.showResult?.({host:$('nex52Detail'),title:entry.name,expression:dice.count+'d20 ('+(dice.keepLowest?'menor':'maior')+')',detail:'['+rolls.join(', ')+'] → '+chosen+' '+(entry.bonus>=0?'+':'−')+Math.abs(entry.bonus),total:result,graphics:{values:rolls,chosen,faces:20},modifiers:{base:chosen,points:entry.bonus?[{name:entry.bonus<0?'Penalidade':'Bônus da perícia',value:entry.bonus}]:[]}});
    return;
   }
   const button=event.target.closest('[data-threat-preview-tab]');if(!button)return;
