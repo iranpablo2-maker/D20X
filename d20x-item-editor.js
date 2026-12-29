@@ -3440,7 +3440,7 @@ function makeRows(raw,name,source){
    return special.map(([title,body],i)=>{
      if(name==='Técnica Secreta'){
        if(title==='Custo')body='2 PE por opção.';
-       if(title==='Amplo')body='Uma resolução adicional contra alvo elegível no RPG.';
+       if(title==='Amplo')body='O ataque atinge também um alvo adjacente ao original que esteja dentro do alcance da arma favorita. Use o mesmo teste de ataque para os dois alvos.';
        if(title==='Destruidor')body='+1 ao multiplicador de crítico.';
      }else if(name==='Técnica Sublime'){
        if(title==='Letal')body='+2 à margem de ameaça, ou +5 quando selecionada duas vezes.';
