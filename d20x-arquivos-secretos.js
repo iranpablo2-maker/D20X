@@ -182,6 +182,94 @@ window.NEX_ARQUIVOS={
   ],
   "powers": [
     {
+      "name": "Predador Perfeito",
+      "category": "Combatente",
+      "month": "Fevereiro",
+      "page": 41,
+      "description": "Uma vez por rodada, gaste 5 PE para obter uma ação padrão adicional destinada a causar dano. Requisito: Sobrevivência veterana e Luta ou Pontaria veterana.",
+      "source": "Arquivos Secretos · Fevereiro/2026 · p. 41"
+    },
+    {
+      "name": "Golpes de Arena",
+      "category": "Combatente",
+      "month": "Fevereiro",
+      "page": 47,
+      "description": "Depois de acertar um ataque corpo a corpo, pague 2 PE para realizar outro ataque corpo a corpo ou uma manobra contra o mesmo alvo. Requisito: Luta treinada.",
+      "source": "Arquivos Secretos · Fevereiro/2026 · p. 47"
+    },
+    {
+      "name": "Treinamento Militarizado",
+      "category": "Combatente",
+      "month": "Abril",
+      "page": 65,
+      "description": "O bônus de exercitar-se no interlúdio passa a 1d8. Ele também pode ser usado no dano; limite de um bônus por rolagem.",
+      "source": "Arquivos Secretos · Abril/2026 · p. 65"
+    },
+    {
+      "name": "Assassinato Furtivo",
+      "category": "Especialista",
+      "month": "Fevereiro",
+      "page": 53,
+      "description": "Acrescente um dado de dano à habilidade Ataque Furtivo. Ao acertar o ataque furtivo, pague 2 PE para substituir todos os d6 do dano furtivo por d8. Requisito: Ataque Furtivo.",
+      "source": "Arquivos Secretos · Fevereiro/2026 · p. 53"
+    },
+    {
+      "name": "Especialista em Matar",
+      "category": "Especialista",
+      "month": "Fevereiro",
+      "page": 59,
+      "description": "Ao atacar, gaste 2 PE para distribuir +4 entre ataque ou dano. No NEX 25%, 55% e 85%, o máximo passa a +8 (3 PE), +12 (4 PE) e +16 (5 PE), respectivamente, distribuindo em blocos de +4. Requisitos: AGI 2 ou FOR 2; Luta ou Pontaria treinada.",
+      "source": "Arquivos Secretos · Fevereiro/2026 · p. 59"
+    },
+    {
+      "name": "Análise Conturbada",
+      "category": "Especialista",
+      "month": "Abril",
+      "page": 65,
+      "description": "Em investigação, use uma ação padrão. Cada participante voluntário (inclusive você) rola 1d6: perde esse valor de SAN e recebe o mesmo valor como bônus em testes de INT e PRE até o fim da cena.",
+      "source": "Arquivos Secretos · Abril/2026 · p. 65"
+    },
+    {
+      "name": "Profissão Perigo",
+      "category": "Especialista",
+      "month": "Abril",
+      "page": 65,
+      "description": "Uma vez por missão, com ação completa e 4 PE, troque um item do inventário por um item operacional de categoria e espaço iguais ou menores.",
+      "source": "Arquivos Secretos · Abril/2026 · p. 65"
+    },
+    {
+      "name": "Quase Novo",
+      "category": "Especialista",
+      "month": "Abril",
+      "page": 65,
+      "description": "Ao realizar manutenção no interlúdio, o equipamento reparado recebe +10 PV. Na mesma ação, pode receber uma modificação acessível que expira no próximo interlúdio.",
+      "source": "Arquivos Secretos · Abril/2026 · p. 65"
+    },
+    {
+      "name": "Farmacêutico de Campo",
+      "category": "Especialista",
+      "month": "Junho",
+      "page": 68,
+      "description": "Em interlúdio, usando um kit de medicina, fabrique um cicatrizante ou medicamento por 2 PE mais 2 por categoria. O kit é consumido no terceiro uso. Cada fabricação adicional no mesmo interlúdio exige uma ação. Requisitos: Medicina e Profissão (química ou equivalente) treinadas.",
+      "source": "Arquivos Secretos · Junho/2026 · p. 68"
+    },
+    {
+      "name": "Liturgia de Fortalecimento Ritualístico",
+      "category": "Ocultista",
+      "month": "Fevereiro",
+      "page": 93,
+      "description": "Em interlúdio, gaste uma ação e 2 PE para fortalecer um ritual conhecido: +2 na DT até o próximo interlúdio. Requisitos: INT 2 e PRE 2.",
+      "source": "Arquivos Secretos · Fevereiro/2026 · p. 93"
+    },
+    {
+      "name": "Terrores Noturnos",
+      "category": "Ocultista",
+      "month": "Abril",
+      "page": 66,
+      "description": "Ao dormir no interlúdio, role 1d100. Em 51–100, descanso normal; em 1–50, descanso precário e perda de 1d4 SAN. Nesse caso, escolha um poder paranormal ou ritual elegível para usar uma vez, até o próximo interlúdio, pagando os custos usuais.",
+      "source": "Arquivos Secretos · Abril/2026 · p. 66"
+    },
+    {
       "name": "Ritual Intenso",
       "category": "Ocultista",
       "month": "Janeiro",
@@ -375,7 +463,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Uma Última Olhada",
-      "category": "Especialista",
+      "category": "Geral",
       "month": "Abril",
       "page": 67,
       "description": "Uma vez por cena de investigação, na última rodada, 2 PE acrescentam uma rodada à urgência.",
@@ -423,7 +511,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Catálogo de Criaturas Ambulante",
-      "category": "Geral",
+      "category": "Ocultista",
       "month": "Maio",
       "page": 56,
       "description": "+5 em Ocultismo para identificar criaturas, podendo testar por vestígios sem observá-las diretamente.",
@@ -567,7 +655,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Adepto do Escuro",
-      "category": "Geral",
+      "category": "Especialista",
       "month": "Maio",
       "page": 55,
       "description": "Ignora camuflagem leve e total por escuridão; +2 em Investigação em penumbra.",
@@ -575,7 +663,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Saudosista Hi-Tech",
-      "category": "Geral",
+      "category": "Especialista",
       "month": "Maio",
       "page": 55,
       "description": "+5 em Tecnologia com eletrônicos anteriores a 2000; na ficção, pode compatibilizá-los com aparelhos digitais modernos.",
@@ -583,7 +671,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Treinado nas Telas",
-      "category": "Geral",
+      "category": "Especialista",
       "month": "Maio",
       "page": 55,
       "description": "Ao testar Iniciativa ou Reflexos, pode pagar 2 PE para usar Int em vez de Agi.",
@@ -591,7 +679,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Meditação Ocultista",
-      "category": "Geral",
+      "category": "Ocultista",
       "month": "Maio",
       "page": 56,
       "description": "Nova ação de interlúdio, uma vez por interlúdio. Recuperação em PE: condição precária, 1 × limite de PE por rodada; normal, 2 ×; confortável, 6 ×; luxuosa, 8 ×, conforme multiplicadores descritos no suplemento.",
@@ -599,7 +687,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Ruído de Comunicação",
-      "category": "Geral",
+      "category": "Ocultista",
       "month": "Maio",
       "page": 56,
       "description": "Quando alvo em alcance curto recebe bônus ou penalidade em dados rolados, reação e 4 PE invertem o sinal desse efeito até fim da cena.",
@@ -631,7 +719,7 @@ window.NEX_ARQUIVOS={
     },
     {
       "name": "Doutor em Emergências",
-      "category": "Geral",
+      "category": "Especialista",
       "month": "Junho",
       "page": 68,
       "description": "Nos cálculos de cura ou PV temporários concedidos por itens, acrescente 1d8 PV. Testes de Medicina para tratamento recebem +5; em caso de sucesso, o bônus de Fortitude correspondente do paciente passa de +5 para +10. Requer Especialista em Emergências. Regra exclusivamente de RPG.",
