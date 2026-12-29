@@ -1829,6 +1829,103 @@ nexItemChoiceEligible=function(key,i){
  return ocItemEligibleBefore(key,i)||i.category==='Item Amaldiçoado'||/item paranormal|item amaldiçoado/i.test(m.subtitle||'');
 };
 window.D20X_RETENTION_ENABLED=()=>cfHas('Reter Ritual de Combate')&&!!state.nexAutoChoices?.ocRetentionRule;
+// Contatos Oportunos usa o cadastro normal de Extras > Aliados.
+const contactRows=()=>Array.isArray(state.d20xAllies)?state.d20xAllies:[];
+const contactRecord=()=>contactRows().find(a=>String(a.id)===String(state.nexAutoChoices?.contatosAllyId||''));
+const contactOwned=()=>state.class==='Especialista'&&cfHas('Contatos Oportunos');
+let contactDraft=null;
+function contactClear(){
+ const c=state.nexAutoChoices??={},id=c.contatosAllyId;
+ const removed=contactRows().filter(a=>a.d20xOpportunisticContact||id&&String(a.id)===String(id));
+ if(removed.length){
+  const ids=new Set(removed.map(a=>String(a.id)));state.d20xAllies=contactRows().filter(a=>!ids.has(String(a.id)));
+  const scene=state.nexAutoSceneUses;
+  if(scene)for(const a of removed){delete scene['allyUse_'+a.id];if(scene.allyBonuses)delete scene.allyBonuses[a.id];}
+ }
+ const changed=removed.length>0||Boolean(c.contatos)||Boolean(id);
+ delete c.contatosAllyId;if(Object.hasOwn(c,'contatos'))c.contatos='';
+ if(contactDraft?.owner===state)contactDraft=null;
+ return changed;
+}
+window.D20X_CLEAR_OPPORTUNISTIC_CONTACT=contactClear;
+function contactReconcile(){
+ const c=state.nexAutoChoices;
+ if(!c&&!contactRows().some(a=>a.d20xOpportunisticContact))return false;
+ if(!contactOwned()||c?.contatosAllyId&&!c.contatos)return contactClear();
+ if(c?.contatosAllyId){
+  const ally=contactRecord();if(!ally)return contactClear();
+  let changed=false;
+  if(!ally.d20xOpportunisticContact){ally.d20xOpportunisticContact=true;changed=true;}
+  if(c.contatos!==ally.name){c.contatos=ally.name;changed=true;}
+  return changed;
+ }
+ // Fichas antigas guardavam apenas o nome. Migre sem cobrar outra ação.
+ if(c?.contatos&&contactRows().length<50){
+  const ally={id:'contact_'+crypto.randomUUID(),name:String(c.contatos).slice(0,80),type:'Humano',status:'Disponível',pv:null,maxPv:null,attributes:{agi:1,for:1,int:1,pre:1,vig:1},skills:[],ability:{name:'',effect:'manual',value:'',skill:'',cost:0},benefits:'',sceneLimit:0,d20xOpportunisticContact:true};
+  state.d20xAllies=[...contactRows(),ally];c.contatosAllyId=ally.id;return true;
+ }
+ return false;
+}
+function contactShow(id){
+ by('d20x-rest-and-conditions')&&document.querySelector('[data-tab="d20x-rest-and-conditions"]')?.click();
+ document.querySelector('#d20xRestModes [data-d20x-rest-mode="allies"]')?.click();
+ if(id){
+  const card=[...document.querySelectorAll('#d20x-allies [data-ally-key]')].find(el=>String(el.dataset.allyKey)===String(id));
+  if(card){card.open=true;card.scrollIntoView({block:'nearest'});}
+ }
+}
+function contactRecruit(){
+ if(!contactOwned()||specRequirement('Contatos Oportunos'))return toast('Requer Crime treinado.');
+ if(contactRecord())return contactShow(contactRecord().id);
+ if(contactRows().length>=50)return toast('Limite de 50 aliados.');
+ const dialog=by('d20xAllyDialog'),add=by('d20xAddAlly');if(!dialog||!add)return toast('Cadastro de aliados indisponível.');
+ contactShow();add.click();
+ if(!dialog.open)return;
+ contactDraft={owner:state,ids:new Set(contactRows().map(a=>String(a.id)))};
+ by('d20xAllyFormTitle').textContent='Recrutar aliado';
+ const hint=by('d20xAllyFormTitle').nextElementSibling;if(hint)hint.textContent='Contatos Oportunos · 1 ação de interlúdio';
+ if(state.nexAutoChoices?.contatos)by('d20xAllyForm').elements.name.value=state.nexAutoChoices.contatos;
+}
+function contactAfterNative(){
+ const draft=contactDraft,owner=state;
+ setTimeout(()=>{
+  if(owner!==state)return;
+  if(draft&&(!contactDraft||draft===contactDraft)&&draft.owner===state&&contactOwned()&&!contactRecord()){
+   const added=contactRows().filter(a=>!draft.ids.has(String(a.id)));
+   if(added.length===1&&!by('d20xAllyDialog')?.open){
+    const ally=added[0],c=state.nexAutoChoices??={};
+    contactDraft=null;ally.d20xOpportunisticContact=true;c.contatosAllyId=ally.id;c.contatos=ally.name;
+    const inter=state.d20xInterlude??={actions:[],quality:'1'};if(!Array.isArray(inter.actions))inter.actions=[];
+    inter.actions.push({kind:'other',label:'Contatos Oportunos · '+ally.name,contactAllyId:ally.id});
+    logResult('Contatos Oportunos','Interlúdio','Aliado recrutado: '+ally.name,1);
+    save();renderStats();contactShow(ally.id);toast('Aliado recrutado para esta missão.');return;
+   }
+  }
+  if(contactReconcile()){save();renderStats();}
+ },0);
+}
+// Observe apenas as operações já validadas pelo editor de aliados (manual ou homebrew).
+document.addEventListener('submit',e=>{if(e.target.id==='d20xAllyForm')contactAfterNative();},true);
+document.addEventListener('click',e=>{
+ if(e.target.closest('#d20xAllyHomebrewAdd,[data-d20x-ally-delete]'))contactAfterNative();
+},true);
+const contactDialog=by('d20xAllyDialog');
+contactDialog?.addEventListener('close',()=>{
+ if(!contactDialog.open){contactDraft=null;const hint=by('d20xAllyFormTitle')?.nextElementSibling;if(hint)hint.textContent='Informações do companheiro';}
+});
+function contactDecorate(){
+ const id=state.nexAutoChoices?.contatosAllyId;
+ for(const card of document.querySelectorAll('#d20x-allies [data-ally-key]')){
+  const summary=card.querySelector(':scope>summary');if(!summary)continue;
+  const label=summary.querySelector('[data-opportunistic-contact]');
+  if(String(card.dataset.allyKey)===String(id)&&contactOwned()){
+   if(!label){const tag=document.createElement('small');tag.dataset.opportunisticContact='1';tag.className='hint';tag.textContent=' · Contatos Oportunos';summary.append(tag);}
+  }else label?.remove();
+ }
+}
+const contactPanel=by('d20x-allies');
+if(contactPanel)new MutationObserver(contactDecorate).observe(contactPanel,{childList:true,subtree:true});
+
 function cfControls(n,weapons,originSource,recordId){
  const r=state.nexAutoRoundUses||{},s=state.nexAutoSceneUses||{},k=cfKey(n),unit=cfUnit();
  const note=t=>'<small>'+safe(t)+'</small>',status=t=>'<strong>'+safe(t)+'</strong>';
@@ -2098,7 +2195,7 @@ function cfControls(n,weapons,originSource,recordId){
   return automatic('flashback','origin','Origem adicional',list,selected?current:'')+(selected?status('Ativo · '+NEX12_ORIGIN_MAP[current].ability):'');
  }
  case 'Acolher o Terror':return status('Ativo · +1 uso por sessão')+(state.nexAutoSessionUses?.acolherTerror?status('Uso extra registrado nesta sessão'):act('fear','Usar Entregar-se ao Medo · uso extra'));
- case 'Contatos Oportunos':return C.contatos?status('Aliado da missão · '+C.contatos)+act('dismiss','Dispensar aliado',0,false,true)+act('specMission','Nova missão',0,false,true):field('contact','Aliado aprovado pelo mestre','Nome ou tipo de aliado')+act('recruit','Recrutar no interlúdio');
+ case 'Contatos Oportunos':{const ally=contactRecord();return ally?status('Aliado da missão · '+ally.name)+act('viewContact','Ver aliado em Extras')+pair(act('dismiss','Dispensar aliado',0,false,true),act('specMission','Nova missão',0,false,true)):act('recruit','Recrutar aliado · 1 ação de interlúdio')+note('Confirme a disponibilidade com o mestre.');}
  case 'Disfarce Sutil':return pair(act('disguise','Sem kit',1),act('kit','Com kit · +5',1));
  case 'Esconderijo Desesperado':return status('Ativo · sem penalidade de Furtividade por movimento normal')+
   pair('<label>DT para esconder-se<input type="number" min="0" max="150" data-cf-field="dt" placeholder="DT"></label>','<label>Visibilidade atual<input type="number" min="0" max="150" data-cf-field="visibility" value="'+safe(s.specVisibility??'')+'" placeholder="Opcional"></label>')+
@@ -2491,6 +2588,7 @@ function syncValentao(){
 }
 function cfRender(){
  syncValentao();
+ if(contactReconcile())save();
  if(state.nexAutoSceneUses&&!classTactical())delete state.nexAutoSceneUses.sentidoTatico;
  if(state.nexAutoChoices&&!cfHas('Análise Combativa'))delete state.nexAutoChoices.cfAnalyzedTargets;
 
@@ -3056,10 +3154,11 @@ function cfAction(e){
   c.flashbackOrigin=origin;break;
  }
  case 'fear':if(state.nexAutoSessionUses?.acolherTerror)return;state.nexAutoSessionUses={...state.nexAutoSessionUses,acolherTerror:true};record('Uso extra registrado nesta sessão.');break;
- case 'recruit':if(!input('contact')||c.contatos)return toast('Informe o aliado aprovado pelo mestre.');c.contatos=input('contact');break;
- case 'dismiss':c.contatos='';break;
+ case 'recruit':return contactRecruit();
+ case 'viewContact':return contactShow(contactRecord()?.id);
+ case 'dismiss':contactClear();break;
  case 'specMission':{
-  c.contatos='';state.nexAutoReadNPCs=[];if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.leituraFria;
+  contactClear();state.nexAutoReadNPCs=[];if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.leituraFria;
   if(state.nexAutoMissionTempBase!==undefined&&state.temporaryResources)state.temporaryResources.pe=Math.min(Number(state.temporaryResources.pe||0),Number(state.nexAutoMissionTempBase||0));
   delete state.nexAutoMissionTempBase;record('Nova missão · aliado dispensado e reservas de Leitura Fria encerradas.');break;
  }
@@ -3267,7 +3366,7 @@ if(fighterList){
   }
  },true);
  const statsBeforeValentao=renderStats;
- renderStats=function(){syncValentao();ocReconcile();return statsBeforeValentao.apply(this,arguments);};
+ renderStats=function(){syncValentao();ocReconcile();if(contactReconcile())save();const result=statsBeforeValentao.apply(this,arguments);contactDecorate();return result;};
  new MutationObserver(cfRender).observe(fighterList,{childList:true});
  fighterList.addEventListener('click',cfAction,true);
  fighterList.addEventListener('input',e=>{
@@ -3449,11 +3548,12 @@ window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
     skill.training=Math.max(5,Number(skill.training)||0);
    }
   }
+  if(from==='Especialista')window.D20X_CLEAR_OPPORTUNISTIC_CONTACT?.();
   const choices=state.nexAutoChoices??={};
   const keys='peritoSkill1 peritoSkill2 utilidadesItem contatos cfPressure flashbackOrigin specialAttack specialTier favoriteItem favoriteRitual ritualElement prestezaAttr cfAnalyzedTargets b100TrailGrants grimoireIds saberAmpliado possTrail possPP forcaSaberSkill hunterPrey droneProfile droneSkill sinestesiaAttrs b189RescueLoad'.split(' ');
   prev.choices={};
   for(const k of keys)if(Object.hasOwn(choices,k)){prev.choices[k]=choices[k];delete choices[k]}
-  Object.assign(choices,next.choices||{});
+  Object.assign(choices,next.choices||{});if(to==='Especialista'){delete choices.contatosAllyId;choices.contatos='';}
   if(from==='Ocultista'){
    if(state.graduado){prev.graduado=state.graduado;delete state.graduado}
    const shared=new Set([...Object.values(state.nexAutoLearnedPower||{}),choices.maculaRitual,choices.inventorRitual].filter(Boolean));
