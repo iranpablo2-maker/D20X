@@ -1209,6 +1209,8 @@ function rollEquippedWeapon(button,power=null){
   const secondaryRoll=c.secondary?weaponDice(c.secondary,factor):null;
   const effectRoll=c.effectDice?weaponDice(c.effectDice,1):null;
   if((c.damage&&!roll)||(c.secondary&&!secondaryRoll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
+  const tacticalDamage=(roll||secondaryRoll)?cfTakeTactical(state,'damage'):0;
+  if(tacticalDamage){const main=roll||secondaryRoll;main.total+=tacticalDamage;main.detail+=' + '+tacticalDamage+' (Tática de Abordagem)';main.expression+=' + '+tacticalDamage;save();queueMicrotask(()=>renderStats());}
   const failure=item.nexBlasterImprovised?weaponDice('1d100',1):null;
   const arcExercise=(roll||secondaryRoll)&&arcExerciseReady()?weaponDice('1d8'):null;
   const consumableRows=[weaponCardRow('Agilidade',{values:agiRolls,faces:20,chosen:agiResult,total:agiResult,detail:'['+agiRolls.join(', ')+'] → '+agiResult},agiRolls.length+'d20 ('+(agi<=0?'menor':'maior')+')',{modifiers:{base:agiResult,points:[],dice:conditionRows}}),weaponCardRow('Dano',roll,(c.type?c.type+' · ':'')+(roll?.expression||'')),weaponCardRow('Dano secundário',secondaryRoll,(c.secondaryType||'Normal')+' · '+(secondaryRoll?.expression||'')),weaponCardRow(c.effectLabel||'Efeito',effectRoll,effectRoll?.expression),weaponCardRow('Falha do improviso',failure,failure?.expression,{rowOnly:true}),weaponCardRow('Treinamento Militarizado',arcExercise,'1d8 · dano extra')];
@@ -1325,14 +1327,15 @@ function rollEquippedWeapon(button,power=null){
   const sneakAbilityName=sneak&&state.nexAutoSceneUses?.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?'Ataque Furtivo · Assassinar':'Ataque Furtivo';
  if(sneak){damage.total+=sneak.total;damage.detail+=' + '+sneak.detail;}
  const primaryDamageType=hasEnergy?'Energia':String(w.d.damageType||'Normal'),secondaryDamageType=hasEnergy?'Energia':String(w.d.secondaryType||'Normal');
- const totalDamage=damage.total+(ironRoll?.total||0)+(scarRoll?.total||0)+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(markerDamage?markerDamage.total:0)+(packRoll?packRoll.total:0)+(laminaExtra?laminaExtra.total:0)+(arcExercise?.total||0)+originBonus+itemBonus;
+ const tacticDamage=natural===1?0:cfTacticalValue(state,'damage');
+ const totalDamage=tacticDamage+damage.total+(ironRoll?.total||0)+(scarRoll?.total||0)+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(markerDamage?markerDamage.total:0)+(packRoll?packRoll.total:0)+(laminaExtra?laminaExtra.total:0)+(arcExercise?.total||0)+originBonus+itemBonus;
  if(power?.action!=='hammer'&&typeof window.NEX_TRAIL_LAST_MELEE==='function')window.NEX_TRAIL_LAST_MELEE(w.effects.melee,totalDamage);
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
  const passives=passiveDamageRows(w.d,w.effects);
  const improvementBonus=itemBonus-preparedDamage-arcDamage-(w.effects.workWeapon?1:0)-passives.reduce((total,[,v])=>total+v,0);
  const otherOriginBonus=originBonus-eliteBonus;
- const damageDetail=damage.detail+passives.map(([name,v])=>' + '+v+' ('+name+')').join('')+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
+ const damageDetail=damage.detail+(tacticDamage?' + '+tacticDamage+' (Tática de Abordagem)':'')+passives.map(([name,v])=>' + '+v+' ('+name+')').join('')+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
  const secondaryDetail=secondary?secondary.detail:'';
  if(paranoiaAttack){state.nexAutoSceneUses.paranoiaSkill=false;save();queueMicrotask(()=>renderStats());}
  if(packRoll){rainSpend(w.ammo,packCount);if(packInput)packInput.value='0';}
@@ -1356,7 +1359,7 @@ function rollEquippedWeapon(button,power=null){
  if(markerOptional)markerCore.spend(markerCost);
  if(w.marker){markerCore?.attack?.(item.id,{prepared:markerOptional||markerEnergy,natural,critical,attack});}
  if(hasEnergy||w.marker){save();if(typeof renderStats==='function')renderStats();queueMicrotask(()=>renderAttacks());}
- const damagePoints=[{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage},{name:'Especialista em Matar',value:arcDamage}];
+ const damagePoints=[{name:'Tática de Abordagem',value:tacticDamage},{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage},{name:'Especialista em Matar',value:arcDamage}];
  const additionalDamageRows=[[arcExercise,'Treinamento Militarizado'],[secondary,'Dano secundário'],[extra,'Adicional'],[curseExtra,'Maldição'],[ironRoll,'Ferro Maculado'],[scarRoll,'Cicatrizes Expostas'],[markerDamage,w.marker?.name],[laminaExtra,'Amaldiçoar Arma'],[packRoll,'Chuva de Balas'],[sneak,sneakAbilityName]];
  const damageMods=[...damagePoints.map(x=>({...x,name:'Dano · '+x.name})),...additionalDamageRows.filter(([r])=>r&&weaponFlat(r)).map(([r,name])=>({name:name+' · Bônus da fórmula',value:weaponFlat(r)}))];
  const damageDice=[],damageFaces=w.damageExpression.match(/^\d*d(\d+)/i)?.[1],unit=damageFaces?'d'+damageFaces:'';
@@ -1408,7 +1411,7 @@ function rollEquippedWeapon(button,power=null){
  '<details><summary>Detalhes da rolagem</summary><div>'+safe(w.skillName)+': '+safe(detailAttack)+'</div>'+
  (sneak?'<div>'+safe(sneakAbilityName)+': '+safe(sneak.detail)+'</div>':'')+
  (packRoll?'<div>Chuva de Balas: '+safe(packRoll.detail)+' · '+safe(packRoll.total)+'</div>':'')+
- '<div>Dano principal · '+safe(primaryDamageType)+' ('+safe(rolledMainExpression)+'): '+safe(damageDetail)+' = '+safe(damage.total+originBonus+itemBonus)+(critical?' · '+safe(w.multiplier)+'× dados':'')+'</div>'+
+ '<div>Dano principal · '+safe(primaryDamageType)+' ('+safe(rolledMainExpression)+'): '+safe(damageDetail)+' = '+safe(damage.total+originBonus+itemBonus+tacticDamage)+(critical?' · '+safe(w.multiplier)+'× dados':'')+'</div>'+
  (extra?'<div>Dano adicional ('+safe(extra.expression)+'): '+safe(extra.detail)+' = '+safe(extra.total)+'</div>':'')+
  (laminaExtra?'<div>Amaldiçoar Arma · '+safe(w.effects.laminaBuff.element)+': '+safe(laminaExtra.expression)+' · '+safe(laminaExtra.detail)+' = '+safe(laminaExtra.total)+'</div>':'')+
  (curseExtra?'<div>Dano de maldição ('+safe(curseExtra.expression)+'): '+safe(curseExtra.detail)+' = '+safe(curseExtra.total)+(critical?' · crítico':'')+'</div>':'')+
@@ -1424,7 +1427,7 @@ function rollEquippedWeapon(button,power=null){
  positionWeaponRoll(button);
  if(power?.action!=='hammer'&&typeof logResult==='function'){
   logResult(w.d.name+' — ataque','d20 ('+w.skillName+')',detailAttack+(namedSkillText.length?' · '+namedSkillText.join(' · '):'')+(pendingSkillMatches?' · '+pending.name+': '+preparedSkill+(pending.extraDice?' · +'+pending.extraDice+'d20':''):'')+(preparedAttack?' · '+prepared.p.name+' +'+preparedAttack:'')+(w.effects.aimed?' · Disparo Letal: +2 margem de ameaça':''),attack);
-  logResult(w.d.name+' — dano principal ('+primaryDamageType+')',rolledMainExpression,damageDetail+(eliteLabel?' · '+eliteLabel:'')+(critical&&w.effects.maxCritical?' · Atirar para Matar: dados principais maximizados':''),damage.total+originBonus+itemBonus);
+  logResult(w.d.name+' — dano principal ('+primaryDamageType+')',rolledMainExpression,damageDetail+(eliteLabel?' · '+eliteLabel:'')+(critical&&w.effects.maxCritical?' · Atirar para Matar: dados principais maximizados':''),damage.total+originBonus+itemBonus+tacticDamage);
   if(secondary)logResult(w.d.name+' — dano secundário ('+secondaryDamageType+')',secondary.expression,secondaryDetail,secondary.total);
   if(sneak)logResult(sneakAbilityName,sneak.expression,sneak.detail,sneak.total);
    if(packRoll)logResult('Chuva de Balas',packRoll.expression,packRoll.detail,packRoll.total);
@@ -1462,7 +1465,8 @@ function rollEquippedWeapon(button,power=null){
  }
  const spentShot=cfHas('Saque Rápido')&&!w.effects.melee&&cfConsumeShot(item.id);
  const usedEffect=cfConsumeEffect(state,w.skillName);
- if(spentShot||usedEffect){save();queueMicrotask(()=>{renderStats();renderAttacks();});}
+ const usedTactics=tacticDamage?cfTakeTactical(state,'damage'):0;
+ if(spentShot||usedEffect||usedTactics){save();queueMicrotask(()=>{renderStats();renderAttacks();});}
  return {name:w.d.name||item.name,natural,attack,critical,multiplier:w.multiplier,damageExpr:damage.expression,total:totalDamage,body:weaponRollPanel.querySelector('.weapon-results')};
 }
 weaponRollPanel.addEventListener('click',e=>{
@@ -2049,13 +2053,26 @@ if(contactPanel)new MutationObserver(contactDecorate).observe(contactPanel,{chil
 
 // Effects exchanged with a registered local sheet or with an ally controlled by this sheet.
 // No campaign permission is bypassed; an unrelated or remote sheet is never edited.
-const cfEffectKinds=new Set(['initiative','fear','defense','skill','dice','cover','visibility']);
+const cfEffectKinds=new Set(['initiative','fear','defense','skill','dice','cover','visibility','tactic-roll','tactic-damage','tactic-heal']);
 const cfIncoming=(actor=state)=>Array.isArray(actor?.d20xCombatantEffects)?actor.d20xCombatantEffects.filter(e=>e&&cfEffectKinds.has(e.kind)&&typeof e.id==='string'):[];
 const cfRecipientList=()=>[
  ...(state.d20xAllies||[]).filter(a=>a.id&&a.type!=='Drone').map(a=>({id:'ally:'+a.id,label:a.name,actor:a})),
  ...(window.NEX_AUTO_BRIDGE?.combatantRecipients?.()||[]).map(a=>({id:'sheet:'+a.id,label:a.name+' · Ficha local',effects:a.effects}))
 ];
 const cfRecipient=id=>cfRecipientList().find(a=>a.id===String(id||''));
+const cfTacticalRecipient=id=>id==='self'?{id:'self',label:'Eu',actor:state}:cfRecipient(id);
+const cfTacticalKind=k=>['tactic-roll','tactic-damage','tactic-heal'].includes(k);
+const cfTacticalRows=(actor,kind)=>cfIncoming(actor).filter(e=>e.kind==='tactic-'+kind&&Number.isFinite(e.value)&&e.value>0).map(e=>({name:e.name,value:e.value}));
+const cfTacticalValue=(actor,kind)=>cfTacticalRows(actor,kind).reduce((sum,e)=>sum+e.value,0);
+function cfTakeTactical(actor,kind){
+ const value=cfTacticalValue(actor,kind);
+ if(value)actor.d20xCombatantEffects=cfIncoming(actor).filter(e=>e.kind!=='tactic-'+kind);
+ return value;
+}
+// Explicit formula for allies and effects without a dedicated roll control.
+function cfTacticalMarkup(actor,id='self'){
+ return ['roll','damage','heal'].filter(k=>cfTacticalValue(actor,k)>0).map(k=>'<div class="cf-pair cf-tactical-form"><label>Dados de '+({roll:'teste',damage:'dano',heal:'cura'})[k]+'<input type="text" data-cf-tactic-formula placeholder="Ex.: 2d6+3" maxlength="90"></label><button type="button" data-cf-tactic-roll="'+k+'" data-cf-tactic-actor="'+safe(id)+'">Rolar com +'+cfTacticalValue(actor,k)+'</button></div>').join('');
+}
 const cfRecipientEffects=a=>a?.actor?cfIncoming(a.actor):a?.effects||[];
 const cfEffectId=(name,kind)=>name+'|'+kind;
 function cfSendEffect(recipient,name,kind,value,{period='scene',skill='',once=false}={}){
@@ -2074,7 +2091,7 @@ function cfRemoveEffect(recipient,id){
 }
 const cfSkillMatches=(e,name)=>!e.skill||e.skill===name;
 function cfEffectPoints(actor,name,fear=false){
- return cfIncoming(actor).filter(e=>e.kind==='skill'&&cfSkillMatches(e,name)||e.kind==='initiative'&&name==='Iniciativa'||e.kind==='cover'&&['Luta','Pontaria'].includes(name)||e.kind==='fear'&&fear).map(e=>({name:e.name,value:Number(e.value)||0}));
+ return cfIncoming(actor).filter(e=>(e.kind==='skill'||e.kind==='tactic-roll')&&cfSkillMatches(e,name)||e.kind==='initiative'&&name==='Iniciativa'||e.kind==='cover'&&['Luta','Pontaria'].includes(name)||e.kind==='fear'&&fear).map(e=>({name:e.name,value:Number(e.value)||0}));
 }
 const cfEffectDice=(actor,name)=>cfIncoming(actor).filter(e=>e.kind==='dice'&&cfSkillMatches(e,name)).map(e=>({name:e.name,value:Number(e.value)||0}));
 const cfEffectDefense=actor=>cfIncoming(actor).filter(e=>e.kind==='defense').reduce((sum,e)=>sum+(Number(e.value)||0),0);
@@ -2092,7 +2109,7 @@ document.addEventListener('change',e=>{
  a.d20xCombatantVisibilityBase=Number(el.value);save();renderStats();cfIncomingPanelStamp='';cfRenderIncoming();
 });
 function cfConsumeEffect(actor,name,defense=false){
- const all=cfIncoming(actor),keep=all.filter(e=>!e.once||!(defense?e.kind==='defense':(e.kind==='skill'||e.kind==='dice')&&cfSkillMatches(e,name)));
+ const all=cfIncoming(actor),keep=all.filter(e=>!e.once||!(defense?e.kind==='defense':(e.kind==='skill'||e.kind==='dice'||e.kind==='tactic-roll')&&cfSkillMatches(e,name)));
  if(keep.length===all.length)return false;
  actor.d20xCombatantEffects=keep;return true;
 }
@@ -2100,12 +2117,12 @@ function cfExpireEffects(period){
  for(const a of [state,...(state.d20xAllies||[])])a.d20xCombatantEffects=cfIncoming(a).filter(e=>period==='round'?e.period!=='round':false);
  window.NEX_AUTO_BRIDGE?.expireCombatantEffects?.(period);
 }
-const cfEffectText=e=>e.kind==='cover'?'Sem deslocamento · −5 em ataques':e.kind==='visibility'?'Visibilidade '+e.value:e.kind==='fear'?'+5 contra Presença Perturbadora':e.kind==='initiative'?'+5 Iniciativa':e.kind==='defense'?'+'+e.value+' Defesa':(e.value>=0?'+':'')+e.value+(e.kind==='dice'?'d20':'')+(e.skill?' · '+e.skill:' · próximo teste');
+const cfEffectText=e=>cfTacticalKind(e.kind)?'+'+e.value+' · próximo '+({'tactic-roll':'teste','tactic-damage':'dano','tactic-heal':'cura'})[e.kind]:e.kind==='cover'?'Sem deslocamento · −5 em ataques':e.kind==='visibility'?'Visibilidade '+e.value:e.kind==='fear'?'+5 contra Presença Perturbadora':e.kind==='initiative'?'+5 Iniciativa':e.kind==='defense'?'+'+e.value+' Defesa':(e.value>=0?'+':'')+e.value+(e.kind==='dice'?'d20':'')+(e.skill?' · '+e.skill:' · próximo teste');
 function cfAllyEffectMarkup(a){
  const effects=cfIncoming(a);
  if(!effects.length)return '';
  return '<div class="cf-tools cf-target-effects">'+effects.map(e=>'<small><b>'+safe(e.name)+'</b> · '+safe(cfEffectText(e))+'</small>').join('')+
- cfVisibilityMarkup(a,a.id)+(cfEffectDefense(a)?'<small>Defesa: '+(10+Math.max(0,Number(a.attributes?.agi)||0)+cfEffectDefense(a))+' · base 10 + AGI + efeitos</small>':'')+
+ cfVisibilityMarkup(a,a.id)+cfTacticalMarkup(a,a.id)+(cfEffectDefense(a)?'<small>Defesa: '+(10+Math.max(0,Number(a.attributes?.agi)||0)+cfEffectDefense(a))+' · base 10 + AGI + efeitos</small>':'')+
  (effects.some(e=>e.kind==='defense'&&e.once)?'<button type="button" class="btn sm" data-cf-ally-received="'+safe(a.id)+'">Ataque recebido</button>':'')+
  (effects.some(e=>e.kind==='fear')?'<button type="button" class="btn sm" data-cf-ally-fear="'+safe(a.id)+'">Vontade · Presença Perturbadora</button>':'')+'</div>';
 }
@@ -2119,10 +2136,10 @@ function cfRenderIncoming(){
  if(!panel){panel=document.createElement('div');panel.id=id;panel.className='cf-tools cf-target-effects';fighterList.before(panel);}
  cfIncomingPanelStamp=stamp;
  panel.innerHTML='<strong>Efeitos de Combatente</strong>'+effects.map(e=>'<small><b>'+safe(e.name)+'</b> · '+safe(cfEffectText(e))+' <button type="button" class="btn sm" data-cf-incoming-remove="'+safe(e.id)+'" aria-label="Encerrar efeito">×</button></small>').join('')+
- cfVisibilityMarkup(state)+(effects.some(e=>e.kind==='defense'&&e.once)?'<button type="button" data-cf-incoming-defense>Ataque recebido</button>':'')+
+ cfVisibilityMarkup(state)+cfTacticalMarkup(state)+(effects.some(e=>e.kind==='defense'&&e.once)?'<button type="button" data-cf-incoming-defense>Ataque recebido</button>':'')+
  (effects.some(e=>e.kind==='fear')?'<button type="button" data-cf-incoming-fear>Rolar Vontade · Presença Perturbadora</button>':'');
 }
-window.D20X_COMBATANT_EFFECTS={points:cfEffectPoints,dice:cfEffectDice,defense:cfEffectDefense,immobile:cfEffectImmobile,consume:cfConsumeEffect,expire:cfExpireEffects,allyMarkup:cfAllyEffectMarkup,render:cfRenderIncoming};
+window.D20X_COMBATANT_EFFECTS={points:cfEffectPoints,dice:cfEffectDice,defense:cfEffectDefense,immobile:cfEffectImmobile,consume:cfConsumeEffect,tacticalValue:cfTacticalValue,takeTactical:cfTakeTactical,expire:cfExpireEffects,allyMarkup:cfAllyEffectMarkup,render:cfRenderIncoming};
 const cfOriginalSkillRows=nexOfficialSkillRows;
 nexOfficialSkillRows=function(name){return [...cfOriginalSkillRows.apply(this,arguments),...cfEffectPoints(state,name)];};
 const cfOriginalExtraRows=nexOfficialExtraSkillRows;
@@ -2134,9 +2151,19 @@ d20xConditionSpeed=function(n){return cfEffectImmobile(state)?0:cfOriginalSpeed.
 const cfOriginalItemSpaces=nexItemEffectiveSpaces;
 nexItemEffectiveSpaces=function(item){return item?.nexMuniciadorReserve?0:cfOriginalItemSpaces.apply(this,arguments);};
 document.addEventListener('click',e=>{
- const btn=e.target.closest?.('[data-cf-incoming-remove],[data-cf-incoming-defense],[data-cf-incoming-fear],[data-cf-ally-received]');
+ const btn=e.target.closest?.('[data-cf-incoming-remove],[data-cf-incoming-defense],[data-cf-incoming-fear],[data-cf-ally-received],[data-cf-tactic-roll]');
  if(!btn)return;
- if(btn.hasAttribute('data-cf-incoming-remove'))state.d20xCombatantEffects=cfIncoming().filter(x=>x.id!==btn.dataset.cfIncomingRemove);
+ if(btn.hasAttribute('data-cf-tactic-roll')){
+  const actor=btn.dataset.cfTacticActor==='self'?state:(state.d20xAllies||[]).find(a=>a.id===btn.dataset.cfTacticActor);
+  const kind=btn.dataset.cfTacticRoll,bonus=actor&&cfTacticalValue(actor,kind);
+  const formula=btn.closest('.cf-tactical-form')?.querySelector('[data-cf-tactic-formula]')?.value;
+  if(!bonus||!String(formula||'').trim())return toast('Informe uma fórmula de dados.');
+  const roll=weaponDice(formula);if(!roll)return toast('Fórmula de dados inválida.');
+  cfTakeTactical(actor,kind);
+  cfResult((actor===state?'':actor.name+' · ')+'Tática de Abordagem · '+({roll:'Teste',damage:'Dano',heal:'Cura'})[kind],roll.expression+' + '+bonus,roll.detail+' + '+bonus+' (Tática de Abordagem)',roll.total+bonus,roll);
+  if(actor!==state)window.D20X_REFRESH_ALLIES?.();
+ }
+ else if(btn.hasAttribute('data-cf-incoming-remove'))state.d20xCombatantEffects=cfIncoming().filter(x=>x.id!==btn.dataset.cfIncomingRemove);
  else if(btn.hasAttribute('data-cf-incoming-defense'))cfConsumeEffect(state,'',true);
  else if(btn.hasAttribute('data-cf-ally-received')){const a=(state.d20xAllies||[]).find(x=>x.id===btn.dataset.cfAllyReceived);if(a)cfConsumeEffect(a,'',true);}
  else if(btn.hasAttribute('data-cf-incoming-fear')){const points=cfEffectPoints(state,'Vontade',true).filter(x=>x.name==='Aura de Confiança').reduce((sum,x)=>sum+x.value,0);if(points&&state.skills?.Vontade)cfTest('Presença Perturbadora','Vontade',null,points);}
@@ -2613,7 +2640,7 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Tática de Abordagem':{
   const pool=Number(state.nexAutoTaticaReserve||0);
   if(!pool)return state.nexAutoInterludeUses?.cfTacticalPlan?status('Reserva esgotada ou teste sem sucesso')+act('endPlan','Novo interlúdio',0,false,true):act('plan','Rolar Tática · DT 25');
-  return status('Reserva · '+pool+'d6')+pick('qty','Dados a gastar',Array.from({length:Math.min(100,pool)},(_,i)=>String(i+1)))+act('spend','Rolar bônus')+act('endPlan','Novo interlúdio · encerrar reserva',0,false,true);
+  return status('Reserva · '+pool+'d6')+pick('qty','Dados a gastar',Array.from({length:Math.min(50,pool)},(_,i)=>String(i+1)))+pick('tacticRecipient','Participante',[{id:'self',label:'Eu'},...recipients])+pick('tacticType','Aplicar em',[{id:'roll',label:'Teste / ataque'},{id:'damage',label:'Dano'},{id:'heal',label:'Cura'}])+act('spend','Conceder bônus')+received(n)+act('endPlan','Novo interlúdio · encerrar reserva',0,false,true);
  }
  default:return null;
  }
@@ -3648,6 +3675,7 @@ function cfAction(e){
   if(!pay(count+(move?3:0)))return;
   const bonus=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes.int)||0):0;
   const roll=weaponDice(count+'d12'+(bonus?'+'+bonus:''));
+  const tacticHeal=cfTakeTactical(state,'heal');if(tacticHeal){roll.total+=tacticHeal;roll.detail+=' + '+tacticHeal+' (Tática de Abordagem)';}
   if(move)r.medicoSalvacao=true;
   if(self)state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+roll.total);
   else if(nexTrailIs('Especialista','Médico de Campo',65))r.b189RescueDefense=true;
@@ -3787,6 +3815,7 @@ function cfAction(e){
   const key=action==='recoverPV'?'pv':'pe',roll=weaponDice('1d8'),vig=nexB150Attribute('vig'),before=Number(state[key+'Current']);
   const cap=maxValues()[key]-Number(state.temporaryResources?.[key]||0);
   if(before>=cap)return toast('Recurso já está no máximo.');
+  const tacticHeal=key==='pv'?cfTakeTactical(state,'heal'):0;if(tacticHeal){roll.total+=tacticHeal;roll.detail+=' + '+tacticHeal+' (Tática de Abordagem)';}
   s.folego=true;window.NEX_TEMP_RESOURCE_CHANGE(key,roll.total+vig);
   cfResult(n+' · '+(key==='pe'?cfUnit():'PV'),'1d8 + '+vig,roll.total+' + '+vig+' · recuperado',state[key+'Current']-before,roll);break;
  }
@@ -3795,14 +3824,26 @@ function cfAction(e){
   const test=cfTest(n,'Tática');
   (state.nexAutoInterludeUses??={}).cfTacticalPlan=true;state.nexAutoTaticaReserve=test<25?0:3+Math.floor((test-25)/5);break;
  }
- case 'endPlan':state.nexAutoTaticaReserve=0;if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.cfTacticalPlan;break;
+ case 'endPlan':{
+  state.nexAutoTaticaReserve=0;if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.cfTacticalPlan;
+  for(const recipient of [{id:'self',actor:state},...cfRecipientList()])for(const effect of cfRecipientEffects(recipient).filter(e=>e.name===n&&cfTacticalKind(e.kind)&&(recipient.id!=='self'||!e.sourceId)))cfRemoveEffect(recipient,effect.id);
+  break;
+ }
  case 'stock':case 'spend':{
   const inter=state.nexAutoInterludeUses??={},stock=action==='stock';
   const dice=stock?nexB150Attribute('int'):Number(val('qty'));
-  if(stock?inter[k]!=null:!(dice<=state.nexAutoTaticaReserve))return;
+  if(!Number.isInteger(dice)||dice<1||dice>50||(stock?inter[k]!=null:!(dice<=state.nexAutoTaticaReserve)))return;
+  const recipient=stock?null:cfTacticalRecipient(val('tacticRecipient')||'self'),type=val('tacticType')||'roll';
+  if(!stock&&(!recipient||!['roll','damage','heal'].includes(type)))return toast('Selecione um participante e o tipo de bônus.');
+  const kind='tactic-'+type,existing=stock?0:cfRecipientEffects(recipient).filter(e=>e.name===n&&e.kind===kind&&(recipient.id!=='self'||!e.sourceId)).reduce((sum,e)=>sum+e.value,0);
   const roll=weaponDice(dice+'d6');if(!roll)return;
-  if(stock)inter[k]=roll.total;else state.nexAutoTaticaReserve-=dice;
-  cfResult(n,roll.expression,roll.detail,roll.total,roll);break;
+  if(stock)inter[k]=roll.total;
+  else{
+   if(existing+roll.total>600)return toast('Limite do bônus pendente atingido. Use o bônus anterior primeiro.');
+   if(!cfSendEffect(recipient,n,kind,existing+roll.total,{once:true}))return toast('Não foi possível conceder o bônus; reserva preservada.');
+   state.nexAutoTaticaReserve-=dice;
+  }
+  cfResult(n,roll.expression,roll.detail+(stock?'':' · '+recipient.label+' · '+({roll:'próximo teste',damage:'próximo dano',heal:'próxima cura'})[type]),roll.total,roll);break;
  }
  case 'consumePack':if(state.nexAutoInterludeUses?.[k]>0&&cfAddReserveAmmo(val('ammoType'))){state.nexAutoInterludeUses[k]--;renderInventory();record('Pacote sem peso transferido ao inventário · '+val('ammoType'));}break;
  case 'interlude':if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses[k];break;

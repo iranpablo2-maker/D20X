@@ -246,9 +246,13 @@ function occultismRoll(cost,bonus,skillName='Ocultismo'){
  const manual=Number(sk.other||0),equipped=typeof nexItemBonuses==='function'?Number(nexItemBonuses().skills?.[skill]||0):0;
  const rollModifiers=[{name:'Treinamento',value:rawTraining},...granted,{name:'Bônus de conjuração',value:bonus},{name:'Bônus manual',value:manual},{name:'Equipamentos',value:equipped},...(typeof nexOfficialSkillRows==='function'?nexOfficialSkillRows(skill):[])];
  bonus+=manual+(typeof nexOfficialSkillBonus==='function'?nexOfficialSkillBonus(skill):0)+equipped;
+ const paranoia=nexHasSheetPower('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaSkill;
+ if(paranoia===true||paranoia===skill){bonus+=5;rollModifiers.push({name:'Paranoia Defensiva',value:5});state.nexAutoSceneUses.paranoiaSkill=false;}
  const unlisted=training+bonus-rollModifiers.reduce((sum,x)=>sum+x.value,0);if(unlisted)rollModifiers.push({name:'Outros modificadores',value:unlisted});
  const diceModifiers=typeof nexOfficialExtraSkillRows==='function'?nexOfficialExtraSkillRows(skill):[];
  const total=chosen+training+bonus,dt=20+cost;
+ // Consume only after the test has been resolved, regardless of success.
+ window.D20X_COMBATANT_EFFECTS?.consume(state,skill);
  return {rolls,chosen,training,bonus,total,dt,passed:total>=dt,shortfall:Math.max(0,dt-total),attr,skill,rollModifiers,diceModifiers};
 }
 function targetRitualDT(r,extra=0){
@@ -346,6 +350,19 @@ function computeEffect(fields,allowPowers=true,extraDamageDice=0){
   }
  }
  return result;
+}
+function applyTacticalRitualEffect(effect){
+ const api=window.D20X_COMBATANT_EFFECTS;
+ if(!api||!effect)return effect;
+ const apply=(roll,kind)=>{
+  if(!roll||typeof roll.total!=='number')return;
+  const value=api.takeTactical(state,kind);
+  if(value){roll.total+=value;roll.expression+=' + '+value+' (Tática de Abordagem)';(roll.powerModifiers??=[]).push(['Tática de Abordagem',value]);}
+ };
+ apply(effect.damage,'damage');
+ if(effect.healing?.expression==='Metade do dano'&&effect.damage)effect.healing.total=Math.floor(effect.damage.total/2);
+ apply(effect.healing,'heal');
+ return effect;
 }
 function badgeInfo(){
  const n=learned().length,a=kit().active.length,h=kit().history.length,c=kit().combos.length;
@@ -953,6 +970,7 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  const effect=computeEffect(para?.damageDice?{...fields,damageDice:para.damageDice}:fields);
  if(!effect){toast('Fórmula de efeito inválida.');return;}
  const check=norm(r.element)==='medo'?null:occultismRoll(cost,0,religion?'Religião':'Ocultismo');
+ applyTacticalRitualEffect(effect);
  const sanity=applyCastSanity(r.element,version,cost,check);
  const notes=[religion&&check?'Revelação do Mal · Religião':null,para?.text].filter(Boolean);
  const result={r,d,v:version,total:cost,targetDT:targetRitualDT(r,para?.dt||0),powerOptions:{notes,para}};
@@ -1400,6 +1418,7 @@ function confirmCast(){
  const check=isFear?null:occultismRoll(fullCost,toBonus,modal.querySelector('#tkExorcReligion')?.checked?'Religião':'Ocultismo');
  m.targetDT=targetRitualDT(r,(powerOptions.para?.dt||0)+(seal?.supreme?5:0));
  if(seal&&!consumeCastSeal(seal)){castCommitted=false;return toast(seal.marker?'Marcador indisponível.':'Selo não disponível no inventário.');}
+ applyTacticalRitualEffect(effect);
  const pdSeal=!!seal&&state.d20xNoSanity===true;
  const sanity=pdSeal?{lost:!isFear&&check&&!check.passed?fullCost+(check.shortfall>=5?1:0):0,permanent:0,pd:true}:applyCastSanity(r.element,v,fullCost,check);
  const activeInput=modal.querySelector('#tkCastActive');
