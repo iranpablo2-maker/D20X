@@ -137,7 +137,7 @@
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
   toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),5000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
-  formatToast(toast,number,heading,formula,breakdown,close);
+  formatToast(toast,number,heading,formula,breakdown,close,{points:parsed.parts.filter(p=>p.kind==='number').map(p=>({name:p.value<0?'Penalidade':'Bônus',value:p.value})),base:total-parsed.bonus});
   return {total,terms:rollValues.map(x=>({dice:x.nums,selected:x.selected})),pool:usePool,critical:criticalHit};
  }
  // Exibe uma rolagem que a ficha de personagem JA calculou; nunca gera novos dados.
@@ -152,11 +152,11 @@
   const details=document.createElement('div');
   const title=document.createElement('div');title.className='nex-roll20-name';title.textContent=String(options.title||'Rolagem').slice(0,90);
   const formula=document.createElement('div');formula.className='nex-roll20-expression';formula.textContent=String(options.expression||'').slice(0,180);
-  const breakdown=document.createElement('div');breakdown.className='nex-roll20-breakdown';breakdown.textContent=String(options.detail||'').slice(0,450);
+  const breakdown=document.createElement('div');breakdown.className='nex-roll20-breakdown';breakdown.textContent=String(options.detail||'').slice(0,3000);
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
   details.append(title,formula,breakdown);toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),5000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
-  formatToast(toast,number,title,formula,breakdown,close);
+  formatToast(toast,number,title,formula,breakdown,close,options.modifiers);
   return true;
  }
  // Use the existing results, dice nodes and close handlers. Never roll again here.
@@ -180,6 +180,13 @@
  .dx-row+.dx-row,.dx-row+details,.dx-card details,#nexTkCastDialog .d20x-roll-group+.d20x-roll-group{border-top:1px solid #35333a}
  .dx-row small,#d20xGenericGraphicResult .dx-row small{display:block;font-size:11px;color:#ccc5cf;margin-top:2px}
  .dx-row>strong{font-size:16px;text-align:right}
+ .dx-modifiers{border-top:1px solid #35333a;padding:8px 0 5px;font-size:12px;line-height:1.35}
+ .dx-modifiers-title{color:#e7c1c7;font-weight:750;margin-bottom:3px;font-size:11px}
+ .dx-modifier{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;padding:3px 0;color:#e1dce3}
+ .dx-modifier strong{font-size:13px;color:#83d6a2;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+ .dx-modifier.is-negative strong{color:#ff98a4}
+ .dx-modifiers + details{border-top:1px solid #35333a}
+
  .dx-row>.dx-text{grid-column:2/-1;font-size:13px;color:#eee;text-align:right}
  .dx-card details,#uRollDialog details,#nexWeaponRollPopup .dx-more{color:#ddd6df;font-size:12px;line-height:1.5}
  .dx-card summary,#uRollDialog summary,#nexWeaponRollPopup .dx-more summary,#nexTkCastDialog .tk-roll-result .tk-roll-more summary{color:#f6b3bc;cursor:pointer;font-weight:700;padding-top:8px;text-align:left}
@@ -208,6 +215,73 @@
   for(const line of lines.filter(Boolean))d.append(part('div','',line));
   return d;
  }
+ // The sheet supplies a finished result. Only display modifiers already
+ // included in its calculation; never roll dice or add them a second time.
+ const signed=(value,unit='')=>(value<0?'−':'+')+Math.abs(value)+unit;
+ function modifierInfo(r){
+  const supplied=r.modifiers;
+  if(supplied){
+   return {base:supplied.base,points:(supplied.points||[]).filter(x=>Number.isFinite(x.value)&&x.value!==0),dice:(supplied.dice||[]).filter(x=>Number.isFinite(x.value)&&x.value!==0)};
+  }
+  const detail=String(r.detail||'').replace(/[−–]/g,'-'),formula=String(r.formula||'');
+  const total=Number(r.value);if(!Number.isFinite(total)||String(r.value).trim()==='')return null;
+  const tokens=detail.split(/\s+·\s+/),head=tokens[0];
+  // Native skill tests: [dice] → selected + sum · attribute · Treino ...
+  // Other tests also emit [dice] + sum or selected + sum = total.
+  const arithmetic=head.match(/^\s*\[\s*[\d,\s]+\]\s*(?:→\s*(\d+))?\s*([+-])\s*(\d+)(?=\s|$|=)/)||head.match(/^\s*(\d+)\s*([+-])\s*(\d+)\s*=\s*-?\d+\s*$/);
+  let delta=null,base=null;
+  if(arithmetic){
+   delta=Number(arithmetic[3])*(arithmetic[2]==='-'?-1:1);base=total-delta;
+   if(arithmetic[1]!=null&&base!==Number(arithmetic[1]))return null;
+  }
+  // In formula-driven rolls, use only signed constants following dice;
+  // exclude numbers in annotations, costs, critical thresholds and DTs.
+  if(delta===null){
+   const clean=formula.replace(/\([^)]*\)/g,'').replace(/[−–]/g,'-').trim();
+   if(/^[+-]?\s*\d*d\d+(?:\s*[+-]\s*(?:\d*d\d+|\d+))*$/i.test(clean)){
+    const nums=[...clean.matchAll(/([+-])\s*(\d+)(?![\dd])/gi)];
+    if(nums.length){delta=nums.reduce((sum,x)=>sum+Number(x[2])*(x[1]==='-'?-1:1),0);base=total-delta;}
+   }
+  }
+  const points=[],dice=[];
+  // Named components are reliable only for the native skill-detail format.
+  // For other rollers, use the supplied sum or explicit structured data.
+  if(arithmetic&&tokens.some(t=>/^Treino\s-?\d+$|^Treinamento:\s*[+-]\d+$/.test(t))){
+   for(let i=1;i<tokens.length;i++){
+    const t=tokens[i].trim();
+    const training=t.match(/^Treino\s+(-?\d+)$/);
+    const other=t.match(/^Outros\s+([+-]\d+)$/);
+    const named=t.match(/^(.+?):\s*([+-])\s*(\d+)(d20)?$/i);
+    const diceOnly=t.match(/^([+-])\s*(\d+)d20$/i);
+    if(training)points.push({name:'Treinamento',value:Number(training[1])});
+    else if(other)points.push({name:'Outros modificadores',value:Number(other[1])});
+    else if(named){
+     const previous=tokens[i-1]?.trim();
+     const prefix=['Drone','Definhamento','Idade','Monstruoso'].includes(previous)?previous+' · ':'';
+     (named[4]?dice:points).push({name:prefix+named[1],value:Number(named[3])*(named[2]==='-'?-1:1)});
+    }else if(diceOnly&&i>1){
+     const name=tokens[i-1].split(':')[0].trim();
+     if(name&&!/^[-+\d]/.test(name))dice.push({name,value:Number(diceOnly[2])*(diceOnly[1]==='-'?-1:1)});
+    }
+   }
+  }
+  if(delta!==null){
+   const remainder=delta-points.reduce((sum,x)=>sum+x.value,0);
+   if(remainder)points.push({name:points.some(x=>x.value)?'Outros modificadores':remainder<0?'Penalidade':'Bônus',value:remainder});
+  }
+  return {base:delta!==null?base:undefined,points:points.filter(x=>x.value),dice:dice.filter(x=>x.value)};
+ }
+ function modifierSection(info){
+  const points=info?.points||[],dice=info?.dice||[];
+  if(!points.length&&!dice.length)return null;
+  const section=part('div','dx-modifiers');
+  section.append(part('div','dx-modifiers-title','Bônus e penalidades'));
+  for(const [list,unit] of [[points,''],[dice,'d20']])for(const m of list){
+   const row=part('div','dx-modifier'+(m.value<0?' is-negative':''));
+   row.append(part('span','',m.name),part('strong','',signed(m.value,unit)));section.append(row);
+  }
+  return section;
+ }
  function renderCard(box,body,title,rows,note){
   box.classList.add('dx-card');
   const stats=part('div','dx-stats'),content=[part('div','dx-title',title),stats];
@@ -215,12 +289,15 @@
    const cell=part('div',''),value=part('b','',r.value);
    if(r.color)value.style.color=r.color;
    cell.append(value,part('small','',rows.length===1?'Resultado':r.label));stats.append(cell);
+   const info=modifierInfo(r),section=modifierSection(info);
    const row=part('div','dx-row'),label=part('div','');
    label.append(part('b','',r.label),part('small','',r.formula));
    row.append(label);
-   if(r.dice)row.append(r.dice,part('strong','',r.value));
-   else row.append(part('div','dx-text',r.detail&&r.detail.length<=55?r.detail:r.formula?r.value:r.detail||r.value));
+   const rowValue=section&&info.points.length&&Number.isFinite(info.base)?info.base:r.value;
+   if(r.dice)row.append(r.dice,part('strong','',rowValue));
+   else row.append(part('div','dx-text',section&&Number.isFinite(info.base)?rowValue:r.detail&&r.detail.length<=55?r.detail:r.formula?r.value:r.detail||r.value));
    content.push(row);
+   if(section)content.push(section);
   }
   if(note)content.push(part('div','dx-note',note));
   const details=rows.map(r=>r.detail&&(r.dice||r.formula)?[r.formula,r.detail].filter(Boolean).join(' · '):'').filter(Boolean);
@@ -318,7 +395,7 @@
   box.style.left=Math.max(8,Math.min(r.left,innerWidth-r.width-8))+'px';
   box.style.top=Math.max(8,Math.min(r.top,innerHeight-r.height-8))+'px';
  }
- function formatToast(box,number,heading,formula,breakdown,close){
+ function formatToast(box,number,heading,formula,breakdown,close,modifiers){
   // Argus appends all spell and attack groups synchronously after showResult.
   queueMicrotask(()=>{
    if(!box.isConnected)return;
@@ -333,7 +410,7 @@
    const rows=cells.length?cells.map(c=>({
     label:c.firstElementChild.textContent,formula:c.children[2].textContent,detail:c.children[2].title,
     value:c.children[1].textContent,color:c.children[1].style.color,dice:c.querySelector('.d20x-graphic-roll')
-   })):[{label:'Dados',value:number.textContent,color:getComputedStyle(number).color,formula:formula.textContent,detail:breakdown.textContent,dice:box.querySelector('.d20x-graphic-roll')}];
+   })):[{label:'Dados',value:number.textContent,color:getComputedStyle(number).color,formula:formula.textContent,detail:breakdown.textContent,dice:box.querySelector('.d20x-graphic-roll'),modifiers}];
    const caption=box.querySelector(':scope>small')?.textContent;
    const critical=breakdown.textContent.match(/CRÍTICO \([^)]+\)/)?.[0];
    const body=part('div','');
