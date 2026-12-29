@@ -807,6 +807,7 @@ function rainClear(i){
 function rainSpend(i,count,tracked=false){
  const left=Number(i.quantity)-count;
  if(tracked||left===0)rainClear(i);
+ if(left===0&&state.nexAutoChoices?.cfAmmoRemaining)delete state.nexAutoChoices.cfAmmoRemaining[String(i.id)];
  if(left>0){i.quantity=left;if(i.nexInfo)i.nexInfo.quantity=left;return;}
  state.items=state.items.filter(x=>x!==i);
  for(const x of state.items)if(String(x.nexInfo?.ammoItemId)===String(i.id))x.nexInfo.ammoItemId='';
@@ -1050,6 +1051,8 @@ renderAttacks=function(){
    '<div class="nex-combat-weapon-details" '+(collapsed?'hidden':'')+'>'+
      '<div class="nex-combat-weapon-summary">Dano: <b>'+safe(w.damageExpression||damage||'—')+'</b>　Crítico: <b>'+safe(w.threshold<20?w.threshold+'–20':w.threshold)+' ×'+safe(w.multiplier)+'</b></div>'+
     passiveDamageRows(d,w.effects).map(([name,v])=>'<div class="passive-damage">'+safe(name)+' · +'+v+' no dano</div>').join('')+
+    (!w.effects.melee&&/disparo|fogo/i.test(d.kind||'')?'<label class="nex-energy-option"><input type="checkbox" data-cf-melee-target> Alvo em combate corpo a corpo'+(cfHas('Tiro Certeiro')?' · sem penalidade':' · −5')+'</label>':'')+
+    (nexHasSheetPower('Saque Rápido')&&cfLoaded(item.id)?'<small>Carregada · '+cfLoaded(item.id).loaded+'/'+cfLoaded(item.id).capacity+'</small>':'')+
     (w.ammoInfo?'<div><span class="nex-combat-stat-label">Munição:</span> <b>'+safe(w.ammoInfo.name)+(w.extraDamage?' · +'+safe(w.extraDamage):'')+'</b></div>':'')+
     (w.ammo&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Chuva de Balas')&&Number(w.ammo.quantity)>0&&/fogo/i.test(String(d.kind||''))?'<label class="nex-energy-option">Chuva de Balas · pacotes a descartar <input type="number" min="0" max="'+Math.min(25,Math.trunc(Number(w.ammo.quantity)))+'" value="0" step="1" data-nex-ability-pack-count></label><small>Pacotes no inventário · '+safe(w.ammo.quantity)+' · +2 dados por pacote descartado</small>':'')+
     '<div><span class="nex-combat-stat-label">Ataque Bônus:</span> <b>'+safe((bonus>=0?'+':'')+bonus)+'</b> ('+safe(w.skillName)+')</div>'+
@@ -1190,7 +1193,7 @@ function rollEquippedWeapon(button,power=null){
  const item=power?.item||power?.blade||find(button.dataset.nexWeaponRoll);
  if(!item||!item.equipped)return;
  // Poderes que realizam ataques também respeitam estoque, proficiência e condições da ficha.
- if(!power||['arcMatar','arcArena','opportunity','break','begin','repeat'].includes(power.action)){
+ if(!power||['arcMatar','arcArena','opportunity','break','begin','repeat','arcPredadorStrike'].includes(power.action)){
   const issue=stock(item)===0?'Item sem estoque.':combatProficiencyIssue(item);
   if(issue){toast(issue);return;}
   const blocked=combatConditionIssue();if(blocked){toast('Condição ativa · '+blocked);return;}
@@ -1224,6 +1227,10 @@ function rollEquippedWeapon(button,power=null){
  }
  if(detail(item).category!=='Arma'&&!isCrowbar(item))return;
  const w=combatWeaponData(item,power?.ammoOverride);
+ const loaded=cfLoaded(item.id);
+ if(loaded&&cfHas('Saque Rápido')&&!w.effects.melee&&loaded.loaded<=0)return toast('Arma sem munição carregada. Recarregue antes de atacar.');
+ const targetMelee=Boolean(button.closest('.nex-combat-equipped')?.querySelector('[data-cf-melee-target]')?.checked),meleePenalty=!w.effects.melee&&/fogo|disparo/i.test(w.d.kind||'')&&targetMelee&&!cfHas('Tiro Certeiro')?-5:0;
+ w.bonus+=meleePenalty;
  if(power?.action==='break'){
   if(!/^\d*d\d+/i.test(w.damageExpression))return toast('A arma precisa de um dado de dano.');
   w.damageExpression=w.damageExpression.replace(/^(\d*)d/i,(_,count)=>(Number(count||1)+2)+'d');
@@ -1266,6 +1273,7 @@ function rollEquippedWeapon(button,power=null){
  if(paranoiaAttack)w.bonus+=5;
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const attackSkill=state.skills?.[w.skillName]||{},attackPoints=[{name:'Treinamento',value:Number(attackSkill.training)||0},{name:'Bônus manual',value:Number(attackSkill.other)||0},{name:'Arma',value:Number(w.d.attackBonus)||0},{name:'Efeito da arma',value:Number(w.effects.attackBonus)||0},...(typeof nexOfficialGrantedSkillRows==='function'?nexOfficialGrantedSkillRows(w.skillName,attackSkill.training):[]),...(typeof nexOfficialSkillRows==='function'?nexOfficialSkillRows(w.skillName):[]),...(w.allyRows||[]),{name:'Equipamentos',value:Number(nexItemBonuses().skills?.[w.skillName])||0},{name:'Homebrew',value:(Number(w.hb?.pericia)||0)+(Number(w.hb?.ataque)||0)},{name:'Energética',value:hasEnergy?5:0},{name:prepared?.p?.name||'Ataque Especial',value:preparedAttack},{name:pending?.name||'Bônus preparado',value:preparedSkill},{name:'Ripostar Ousado',value:power?.action==='riposte'?5:0},{name:'Paranoia Defensiva',value:paranoiaAttack?5:0},{name:'Análise Combativa',value:power?.action==='analysisStrike'?2:0},{name:'Especialista em Matar',value:arcAttack}];
+ if(meleePenalty)attackPoints.push({name:'Alvo em combate corpo a corpo',value:meleePenalty});
  const unlistedAttack=attack-natural-attackPoints.reduce((sum,x)=>sum+x.value,0);if(unlistedAttack)attackPoints.push({name:'Outros modificadores',value:unlistedAttack});
  const attackDice=[...namedSkillDice,...(w.conditionRows||[]),{name:pending?.name||'Bônus preparado',value:pendingSkillMatches?Number(pending.extraDice||0):0},{name:'Combate Defensivo',value:-(Number(w.effects.penalty)||0)+(typeof nexB189PairPenalty==='function'?nexB189PairPenalty():0)}];
  const impact=state.nexAutoRoundUses?.b100Impact;
@@ -1280,7 +1288,7 @@ function rollEquippedWeapon(button,power=null){
   if(typeof d20xConsumeCustomInterludeSkills==='function')d20xConsumeCustomInterludeSkills(w.skillName);
   const result=success?'Sucesso':natural===1?'Falha natural':attack===impact.opposed?'Empate · mestre resolve':'Falha';
   const info=rolls.join(', ')+' → '+attack+' · Oposto '+impact.opposed+' · '+result+' · 2 PE · Sem dano';
-  weaponStandardCard('Disparo Impactante',[weaponCardRow('Ataque',{values:rolls,chosen:natural,faces:20,total:attack,detail:info},w.skillName,{modifiers:{base:natural,points:attackPoints,dice:attackDice},color:natural===20?'#4ade80':natural===1?'#ff5252':''})],impact.maneuver+' · '+result+' · Oposto '+impact.opposed+' · Sem dano',button,w.effects.aimed?['Disparo Letal: +2 margem (consumido)']:[]);logResult('Disparo Impactante',impact.maneuver,info,attack);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
+  weaponStandardCard('Disparo Impactante',[weaponCardRow('Ataque',{values:rolls,chosen:natural,faces:20,total:attack,detail:info},w.skillName,{modifiers:{base:natural,points:attackPoints,dice:attackDice},color:natural===20?'#4ade80':natural===1?'#ff5252':''})],impact.maneuver+' · '+result+' · Oposto '+impact.opposed+' · Sem dano',button,w.effects.aimed?['Disparo Letal: +2 margem (consumido)']:[]);logResult('Disparo Impactante',impact.maneuver,info,attack);if(cfHas('Saque Rápido'))cfConsumeShot(item.id);cfConsumeEffect(state,w.skillName);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
  }
  const critical=natural!==1&&natural>=w.threshold;
  const rollColor=natural===1?'#ff5252':critical?'#4ade80':'';
@@ -1452,6 +1460,9 @@ function rollEquippedWeapon(button,power=null){
   if(round.cfChain&&!['begin','repeat'].includes(power?.action))round.cfChain={...round.cfChain,ended:true,reason:'Outro ataque realizado.'};
   save();queueMicrotask(()=>renderStats());
  }
+ const spentShot=cfHas('Saque Rápido')&&!w.effects.melee&&cfConsumeShot(item.id);
+ const usedEffect=cfConsumeEffect(state,w.skillName);
+ if(spentShot||usedEffect){save();queueMicrotask(()=>{renderStats();renderAttacks();});}
  return {name:w.d.name||item.name,natural,attack,critical,multiplier:w.multiplier,damageExpr:damage.expression,total:totalDamage,body:weaponRollPanel.querySelector('.weapon-results')};
 }
 weaponRollPanel.addEventListener('click',e=>{
@@ -2036,6 +2047,136 @@ function contactDecorate(){
 const contactPanel=by('d20x-allies');
 if(contactPanel)new MutationObserver(contactDecorate).observe(contactPanel,{childList:true,subtree:true});
 
+// Effects exchanged with a registered local sheet or with an ally controlled by this sheet.
+// No campaign permission is bypassed; an unrelated or remote sheet is never edited.
+const cfEffectKinds=new Set(['initiative','fear','defense','skill','dice','cover','visibility']);
+const cfIncoming=(actor=state)=>Array.isArray(actor?.d20xCombatantEffects)?actor.d20xCombatantEffects.filter(e=>e&&cfEffectKinds.has(e.kind)&&typeof e.id==='string'):[];
+const cfRecipientList=()=>[
+ ...(state.d20xAllies||[]).filter(a=>a.id&&a.type!=='Drone').map(a=>({id:'ally:'+a.id,label:a.name,actor:a})),
+ ...(window.NEX_AUTO_BRIDGE?.combatantRecipients?.()||[]).map(a=>({id:'sheet:'+a.id,label:a.name+' · Ficha local',effects:a.effects}))
+];
+const cfRecipient=id=>cfRecipientList().find(a=>a.id===String(id||''));
+const cfRecipientEffects=a=>a?.actor?cfIncoming(a.actor):a?.effects||[];
+const cfEffectId=(name,kind)=>name+'|'+kind;
+function cfSendEffect(recipient,name,kind,value,{period='scene',skill='',once=false}={}){
+ if(!recipient||!cfEffectKinds.has(kind))return false;
+ const effect={id:cfEffectId(name,kind),name,kind,value,period,skill,once};
+ if(recipient.actor){
+  recipient.actor.d20xCombatantEffects=[...cfIncoming(recipient.actor).filter(e=>e.id!==effect.id),effect];
+  return true;
+ }
+ return window.NEX_AUTO_BRIDGE?.applyCombatantEffect?.(recipient.id.slice(6),effect)===true;
+}
+function cfRemoveEffect(recipient,id){
+ if(!recipient)return false;
+ if(recipient.actor){recipient.actor.d20xCombatantEffects=cfIncoming(recipient.actor).filter(e=>e.id!==id);return true;}
+ return window.NEX_AUTO_BRIDGE?.applyCombatantEffect?.(recipient.id.slice(6),{id,remove:true})===true;
+}
+const cfSkillMatches=(e,name)=>!e.skill||e.skill===name;
+function cfEffectPoints(actor,name,fear=false){
+ return cfIncoming(actor).filter(e=>e.kind==='skill'&&cfSkillMatches(e,name)||e.kind==='initiative'&&name==='Iniciativa'||e.kind==='cover'&&['Luta','Pontaria'].includes(name)||e.kind==='fear'&&fear).map(e=>({name:e.name,value:Number(e.value)||0}));
+}
+const cfEffectDice=(actor,name)=>cfIncoming(actor).filter(e=>e.kind==='dice'&&cfSkillMatches(e,name)).map(e=>({name:e.name,value:Number(e.value)||0}));
+const cfEffectDefense=actor=>cfIncoming(actor).filter(e=>e.kind==='defense').reduce((sum,e)=>sum+(Number(e.value)||0),0);
+const cfEffectImmobile=actor=>cfIncoming(actor).some(e=>e.kind==='cover');
+const cfVisibility=actor=>cfIncoming(actor).filter(e=>e.kind==='visibility').reduce((sum,e)=>sum+(Number(e.value)||0),0);
+function cfVisibilityMarkup(actor,id='self'){
+ if(!cfVisibility(actor))return '';
+ const base=actor.d20xCombatantVisibilityBase,value=Number.isFinite(base)?Math.max(0,base+cfVisibility(actor)):null;
+ return '<label>Visibilidade base <input type="number" min="0" max="99" step="1" data-cf-visibility-base="'+safe(id)+'" value="'+(Number.isFinite(base)?base:'')+'"></label><small>Visibilidade final: '+(value===null?'informe o valor base':value)+'</small>';
+}
+document.addEventListener('change',e=>{
+ const el=e.target.closest?.('[data-cf-visibility-base]');if(!el)return;
+ const a=el.dataset.cfVisibilityBase==='self'?state:(state.d20xAllies||[]).find(x=>x.id===el.dataset.cfVisibilityBase);
+ if(!a||el.value===''||!Number.isInteger(Number(el.value))||Number(el.value)<0||Number(el.value)>99)return;
+ a.d20xCombatantVisibilityBase=Number(el.value);save();renderStats();cfIncomingPanelStamp='';cfRenderIncoming();
+});
+function cfConsumeEffect(actor,name,defense=false){
+ const all=cfIncoming(actor),keep=all.filter(e=>!e.once||!(defense?e.kind==='defense':(e.kind==='skill'||e.kind==='dice')&&cfSkillMatches(e,name)));
+ if(keep.length===all.length)return false;
+ actor.d20xCombatantEffects=keep;return true;
+}
+function cfExpireEffects(period){
+ for(const a of [state,...(state.d20xAllies||[])])a.d20xCombatantEffects=cfIncoming(a).filter(e=>period==='round'?e.period!=='round':false);
+ window.NEX_AUTO_BRIDGE?.expireCombatantEffects?.(period);
+}
+const cfEffectText=e=>e.kind==='cover'?'Sem deslocamento · −5 em ataques':e.kind==='visibility'?'Visibilidade '+e.value:e.kind==='fear'?'+5 contra Presença Perturbadora':e.kind==='initiative'?'+5 Iniciativa':e.kind==='defense'?'+'+e.value+' Defesa':(e.value>=0?'+':'')+e.value+(e.kind==='dice'?'d20':'')+(e.skill?' · '+e.skill:' · próximo teste');
+function cfAllyEffectMarkup(a){
+ const effects=cfIncoming(a);
+ if(!effects.length)return '';
+ return '<div class="cf-tools cf-target-effects">'+effects.map(e=>'<small><b>'+safe(e.name)+'</b> · '+safe(cfEffectText(e))+'</small>').join('')+
+ cfVisibilityMarkup(a,a.id)+(cfEffectDefense(a)?'<small>Defesa: '+(10+Math.max(0,Number(a.attributes?.agi)||0)+cfEffectDefense(a))+' · base 10 + AGI + efeitos</small>':'')+
+ (effects.some(e=>e.kind==='defense'&&e.once)?'<button type="button" class="btn sm" data-cf-ally-received="'+safe(a.id)+'">Ataque recebido</button>':'')+
+ (effects.some(e=>e.kind==='fear')?'<button type="button" class="btn sm" data-cf-ally-fear="'+safe(a.id)+'">Vontade · Presença Perturbadora</button>':'')+'</div>';
+}
+let cfIncomingPanelStamp='';
+function cfRenderIncoming(){
+ if(!fighterList)return;
+ const effects=cfIncoming(),id='d20xCombatantIncomingPanel';let panel=by(id);
+ if(!effects.length){if(panel)panel.remove();cfIncomingPanelStamp='';return;}
+ const stamp=JSON.stringify([effects,state.d20xCombatantVisibilityBase]);
+ if(panel&&stamp===cfIncomingPanelStamp)return;
+ if(!panel){panel=document.createElement('div');panel.id=id;panel.className='cf-tools cf-target-effects';fighterList.before(panel);}
+ cfIncomingPanelStamp=stamp;
+ panel.innerHTML='<strong>Efeitos de Combatente</strong>'+effects.map(e=>'<small><b>'+safe(e.name)+'</b> · '+safe(cfEffectText(e))+' <button type="button" class="btn sm" data-cf-incoming-remove="'+safe(e.id)+'" aria-label="Encerrar efeito">×</button></small>').join('')+
+ cfVisibilityMarkup(state)+(effects.some(e=>e.kind==='defense'&&e.once)?'<button type="button" data-cf-incoming-defense>Ataque recebido</button>':'')+
+ (effects.some(e=>e.kind==='fear')?'<button type="button" data-cf-incoming-fear>Rolar Vontade · Presença Perturbadora</button>':'');
+}
+window.D20X_COMBATANT_EFFECTS={points:cfEffectPoints,dice:cfEffectDice,defense:cfEffectDefense,immobile:cfEffectImmobile,consume:cfConsumeEffect,expire:cfExpireEffects,allyMarkup:cfAllyEffectMarkup,render:cfRenderIncoming};
+const cfOriginalSkillRows=nexOfficialSkillRows;
+nexOfficialSkillRows=function(name){return [...cfOriginalSkillRows.apply(this,arguments),...cfEffectPoints(state,name)];};
+const cfOriginalExtraRows=nexOfficialExtraSkillRows;
+nexOfficialExtraSkillRows=function(name){return [...cfOriginalExtraRows.apply(this,arguments),...cfEffectDice(state,name)];};
+const cfOriginalDefense=nexB100Defense;
+nexB100Defense=function(){return cfOriginalDefense.apply(this,arguments)+cfEffectDefense(state);};
+const cfOriginalSpeed=d20xConditionSpeed;
+d20xConditionSpeed=function(n){return cfEffectImmobile(state)?0:cfOriginalSpeed.apply(this,arguments);};
+const cfOriginalItemSpaces=nexItemEffectiveSpaces;
+nexItemEffectiveSpaces=function(item){return item?.nexMuniciadorReserve?0:cfOriginalItemSpaces.apply(this,arguments);};
+document.addEventListener('click',e=>{
+ const btn=e.target.closest?.('[data-cf-incoming-remove],[data-cf-incoming-defense],[data-cf-incoming-fear],[data-cf-ally-received]');
+ if(!btn)return;
+ if(btn.hasAttribute('data-cf-incoming-remove'))state.d20xCombatantEffects=cfIncoming().filter(x=>x.id!==btn.dataset.cfIncomingRemove);
+ else if(btn.hasAttribute('data-cf-incoming-defense'))cfConsumeEffect(state,'',true);
+ else if(btn.hasAttribute('data-cf-ally-received')){const a=(state.d20xAllies||[]).find(x=>x.id===btn.dataset.cfAllyReceived);if(a)cfConsumeEffect(a,'',true);}
+ else if(btn.hasAttribute('data-cf-incoming-fear')){const points=cfEffectPoints(state,'Vontade',true).filter(x=>x.name==='Aura de Confiança').reduce((sum,x)=>sum+x.value,0);if(points&&state.skills?.Vontade)cfTest('Presença Perturbadora','Vontade',null,points);}
+ save();renderStats();cfRenderIncoming();
+});
+const cfReloadMap=()=>((state.nexAutoChoices??={}).cfReloads??={});
+const cfAmmoMap=()=>((state.nexAutoChoices??={}).cfAmmoRemaining??={});
+function cfLoaded(id){return state.nexAutoChoices?.cfReloads?.[String(id)];}
+function cfReloadWeapon(weapon,ammo,capacity,packSize){
+ const item=find(weapon.id);
+ if(!item||!ammo||!compatibleAmmo(detail(item),ammo)||!Number.isInteger(capacity)||capacity<1||capacity>999||!Number.isInteger(packSize)||packSize<1||packSize>999)return null;
+ const prev=cfLoaded(weapon.id),loaded=Math.max(0,Number(prev?.loaded)||0);
+ if(loaded>capacity||state.nexAutoChoices?.rainUnits?.[ammo.id]||state.nexAutoChoices?.b189InventoryDuration?.[ammo.id])return null;
+ if(prev&&prev.ammoId!==String(ammo.id)&&loaded>0)return null;
+ const map=cfAmmoMap(),id=String(ammo.id),available=Math.max(0,stock(ammo))*packSize;
+ let remaining=available;
+ if(map[id]){
+  if(map[id].packSize!==packSize)return null;
+  remaining=Math.max(0,Math.min(available,map[id].remaining+(stock(ammo)-map[id].stock)*packSize));
+ }
+ const transfer=Math.min(capacity-loaded,remaining);
+ if(!transfer)return null;
+ const beforePacks=Math.ceil(remaining/packSize);remaining-=transfer;
+ const packsUsed=beforePacks-Math.ceil(remaining/packSize);
+ if(packsUsed>0)rainSpend(ammo,packsUsed);
+ if(remaining>0)map[id]={remaining,packSize,stock:stock(ammo)};else delete map[id];
+ const record={capacity,loaded:loaded+transfer,ammoId:id,ammoName:ammo.name};
+ cfReloadMap()[weapon.id]=record;return record;
+}
+function cfConsumeShot(id){const r=cfLoaded(id);if(r&&r.loaded>0){r.loaded--;return true;}return false;}
+const cfAmmoTypes=()=>[...new Set([...models.filter(i=>i.section==='Munições'&&!i.missingParameters).map(i=>i.name),...(state.items||[]).filter(i=>i.category==='Munição').map(i=>i.name)])];
+function cfAddReserveAmmo(name){
+ if(!cfAmmoTypes().includes(name))return false;
+ const existing=(state.items||[]).find(i=>i.nexMuniciadorReserve&&i.category==='Munição'&&i.name===name);
+ if(existing){existing.quantity=stock(existing)+1;if(existing.nexInfo)existing.nexInfo.quantity=existing.quantity;return true;}
+ const model=models.find(i=>i.name===name&&i.section==='Munições'),stored=(state.items||[]).find(i=>i.name===name&&i.category==='Munição'),tier=model?stat(model,'Categoria'):stored?detail(stored).tier:'0';
+ (state.items??=[]).push({id:'cf-ammo-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name,category:'Munição',quantity:1,spaces:0,equipped:false,nexMuniciadorReserve:true,nexInfo:{quantity:1,spaces:0,tier:tier||'0',baseTier:tier||'0',ammoType:name}});
+ return true;
+}
+
 function cfControls(n,weapons,originSource,recordId){
  const r=state.nexAutoRoundUses||{},s=state.nexAutoSceneUses||{},k=cfKey(n),unit=cfUnit();
  const note=t=>'<small>'+safe(t)+'</small>',status=t=>'<strong>'+safe(t)+'</strong>';
@@ -2054,6 +2195,13 @@ function cfControls(n,weapons,originSource,recordId){
   return pick('skill',label,list,list.indexOf(preferred));
  };
  const physical=()=>bestAttribute('for','agi');
+ const recipients=cfRecipientList(),recipient=(label='Aliado')=>pick('recipient',label,[{id:'',label:'Sem ficha vinculada'},...recipients]);
+ const groupRecipients=()=>recipients.length?'<div class="cf-target-effects"><small>Aliados beneficiados</small>'+recipients.map(a=>'<label><input type="checkbox" data-cf-recipient value="'+safe(a.id)+'"> '+safe(a.label)+'</label>').join('')+'</div>':note('Cadastre os aliados ou selecione fichas locais para aplicar os benefícios.');
+ const received=n=>recipients.flatMap(a=>cfRecipientEffects(a).filter(e=>e.name===n).map(e=>note(a.label+' · '+cfEffectText(e)))).join('');
+ const activeRecipients=n=>recipients.filter(a=>cfRecipientEffects(a).some(e=>e.name===n));
+ const manage=n=>activeRecipients(n).length?pick('removeRecipient','Encerrar no alvo',activeRecipients(n))+act('cfRemoveTarget','Encerrar efeito',0,false,true):'';
+ const numberField=(key,label,value,min=0,max=999)=>'<label>'+safe(label)+'<input type="number" data-cf-field="'+key+'" min="'+min+'" max="'+max+'" step="1" value="'+safe(value)+'"></label>';
+
  const used=()=>status('Usado nesta cena');
  const melee=weapons.filter(w=>w.melee),range=weapons.filter(w=>!w.melee);
  const C=state.nexAutoChoices||{},int=nexB150Attribute('int');
@@ -2074,7 +2222,7 @@ function cfControls(n,weapons,originSource,recordId){
  const nonattack=skills.filter(x=>!['Luta','Pontaria'].includes(x));
  const locked=Math.max(0,Number(state.ritualToolkit?.flageloLockedPV)||0);
  switch(n){
- case 'Predador Perfeito':return r[k]?roundUsed():act('arcPredador','Ação padrão adicional',5)+note('Use apenas para causar dano.');
+ case 'Predador Perfeito':return r[k]?(r.cfPredatorReady?status('Ação adicional disponível')+weapon(weapons,act('arcPredadorStrike','Usar ação extra · atacar'))+act('arcPredadorOther','Consumir em outra ação de dano',0,false,true):roundUsed()):act('arcPredador','Ativar ação padrão adicional',5)+note('Use apenas para causar dano.');
  case 'Golpes de Arena':{
   const last=r.arcLastMelee;
   if(!last||last.natural===1||last.used)return note('Realize um ataque corpo a corpo e confirme o acerto no resultado.');
@@ -2394,9 +2542,13 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Golpe Demolidor':return note('Somente contra objetos ou na manobra quebrar.')+weapon(weapons,act('break','Rolar ataque e dano · +2 dados',1,cfAvailable()<cfCost(1)));
  case 'Golpe Pesado':return status('Ativo · +1 dado de dano com armas corpo a corpo empunhadas');
  case 'Incansável':return s.incansavel?used():note('Atributo automático · '+physical().toUpperCase())+skill()+act('investigate','Investigar',2,cfAvailable()<cfCost(2));
- case 'Presteza Atlética':return note('Atributo automático · '+physical().toUpperCase())+pair(skill(),'<label>DT do teste<input type="number" min="0" max="999" step="1" data-cf-field="dt" placeholder="DT"></label>')+act('assist','Facilitar investigação',1,cfAvailable()<cfCost(1))+(s.cfAssistResult?status(s.cfAssistResult):note('Em caso de sucesso, o próximo aliado recebe também +1d20.'));
+ case 'Presteza Atlética':return note('Atributo automático · '+physical().toUpperCase())+pair(skill(),'<label>DT do teste<input type="number" min="0" max="999" step="1" data-cf-field="dt" placeholder="DT"></label>')+recipient('Próximo aliado')+act('assist','Facilitar investigação',1,cfAvailable()<cfCost(1))+(s.cfAssistResult?status(s.cfAssistResult):note('Em caso de sucesso, o próximo aliado recebe também +1d20.'));
  case 'Reflexos Defensivos':return status('Ativo · +2 Defesa, Fortitude, Reflexos e Vontade');
- case 'Saque Rápido':return note('Sacar ou guardar itens é uma ação livre.')+(r['b100:Saque Rápido']?status('Recarga usada nesta rodada'+(r.cfReloadWeapon?' · '+r.cfReloadWeapon:'')):weapon(weapons.filter(cfCanReload),act('reload','Recarregar como ação livre')));
+ case 'Saque Rápido':{
+  const guns=weapons.filter(cfCanReload),ammo=(state.items||[]).filter(a=>a.category==='Munição'&&stock(a)>0);
+  const loaded=guns.map(g=>{const x=cfLoaded(g.id);return x?note(g.label+' · '+x.loaded+'/'+x.capacity+' unidades carregadas'):'';}).join('');
+  return note('Sacar ou guardar itens é uma ação livre.')+loaded+(r['b100:Saque Rápido']?status('Recarga usada nesta rodada'+(r.cfReloadWeapon?' · '+r.cfReloadWeapon:'')):guns.length?pick('weapon','Arma',guns)+(ammo.length?pick('ammo','Munição',ammo.map(a=>({id:a.id,label:a.name+' · '+stock(a)+' pct.'})))+pair(numberField('capacity','Capacidade da arma',cfLoaded(guns[0].id)?.capacity||1,1),numberField('packSize','Unidades por pacote',cfHas('Chuva de Balas')?30:20,1))+act('reload','Recarregar como ação livre'):note('Adicione munição compatível no inventário.')):note('Equipe uma arma de disparo.'));
+ }
  case 'Segurar o Gatilho':{
   const seq=r.cfChain;
   if(seq?.ended)return status('Sequência encerrada · '+(seq.reason||'fim da rodada'));
@@ -2409,9 +2561,9 @@ function cfControls(n,weapons,originSource,recordId){
  }
  case 'Sentido Tático':return s.sentidoTatico?status('Ativo · +'+nexSceneTacticalBonus()+' na Defesa e resistências até o fim da cena'):act('tactical','Ativar até o fim da cena',2);
  case 'Tanque de Guerra':return nexB100HeavyProtection()?status('Ativo · +2 Defesa e RD 2'):note('Equipe uma proteção pesada para receber o bônus.');
- case 'Tiro Certeiro':return status('Ativo · +'+nexB150Attribute('agi')+' no dano com armas de disparo');
- case 'Tiro de Cobertura':return pair('<label>Vontade do alvo<input type="number" min="0" max="999" step="1" data-cf-field="opposed" placeholder="Resultado"></label>',pick('danger','Situação do alvo',[{id:'0',label:'Normal'},{id:'5',label:'Ambiente perigoso (+5)'}]))+act('cover','Resolver Tiro de Cobertura',1,cfAvailable()<cfCost(1))+(r.cfCoverResult?status(r.cfCoverResult):note('Se vencer, o alvo não se desloca e recebe −5 nos ataques até seu próximo turno.'));
- case 'Caminho para Forca':return pair(act('sacrifice','Sacrifício',1),act('draw','Chamar atenção',1));
+ case 'Tiro Certeiro':return status('Ativo · +'+nexB150Attribute('agi')+' no dano com armas de disparo')+note('A opção Alvo em combate corpo a corpo na arma de disparo ignora a penalidade de −5.');
+ case 'Tiro de Cobertura':return recipient('Alvo')+pair('<label>Vontade do alvo<input type="number" min="0" max="999" step="1" data-cf-field="opposed" placeholder="Resultado"></label>',pick('danger','Situação do alvo',[{id:'0',label:'Normal'},{id:'5',label:'Ambiente perigoso (+5)'}]))+act('cover','Resolver Tiro de Cobertura',1,cfAvailable()<cfCost(1))+(r.cfCoverResult?status(r.cfCoverResult):note('Se vencer, o alvo não se desloca e recebe −5 nos ataques até seu próximo turno.'));
+ case 'Caminho para Forca':return groupRecipients()+pair(act('sacrifice','Sacrifício · +2d20',1),act('draw','Chamar atenção · −2 visibilidade',1))+received(n)+manage(n);
  case 'Ciente das Cicatrizes':return pick('skill','Buscar pistas',['Luta','Pontaria'].filter(k=>specTraining(k)>=5))+(cfHas('Análise Combativa')?status('Análise Combativa · +5')+field('target','Ameaça (opcional)')+'<label>DT da investigação<input data-cf-field="dc" type="number" min="1" max="150" value="15"></label>': '')+act('clues','Investigar');
  case 'Correria Desesperada':return status('+3 m de deslocamento · +1d20 em fuga')+skill()+act('escape','Rolar fuga');
  case 'Engolir o Choro':return skill('Fuga ou Furtividade','Furtividade')+act('ignore','Rolar sem penalidades de condição');
@@ -2432,10 +2584,10 @@ function cfControls(n,weapons,originSource,recordId){
  }
  case 'Vitalidade Sofrida':return status('Ativo · PV recalculados pelo NEX');
  case 'Combatente Esforçado':return status('Ativo · +1 '+unit+' por incremento de NEX');
- case 'Aura de Confiança':case 'Parede de Carne':return status(n==='Aura de Confiança'?'Aliados a até 18 m · +5 em Iniciativa e contra Presença Perturbadora':'Aliados adjacentes · cobertura leve (+5 Defesa)')+note('Aplique o benefício na ficha do aliado quando estiver no alcance.');
- case 'Guardião da Tropa':return status('Alcance: '+(guardCount()>=2?'curto':'aliado adjacente'))+pick('outcome','Efeito redirecionado',[{id:'full',label:'Completo'},{id:'partial',label:'Falhou ou foi parcial · recuperar 1 SAN'}])+act('redirect','Redirecionar para mim',2)+note('Resolva o efeito recebido na ficha.');
- case 'Sacrificar os Joelhos':return s.b50Sucesso?used():act('knees','Sucesso em Esforço Extra',2);
- case 'Paranoia Defensiva':return s.paranoiaUsed?(s.paranoiaDefense?act('endDefense','Ataque recebido · encerrar +5 Defesa'):s.paranoiaSkill?status('+5 no próximo teste'):used()):pair(act('defense','+5 Defesa',3),act('check','+5 em perícia',3))+note('Gaste uma rodada. Cada aliado presente escolhe seu próprio benefício.');
+ case 'Aura de Confiança':case 'Parede de Carne':return status(n==='Aura de Confiança'?'Aliados a até 18 m · +5 em Iniciativa e contra Presença Perturbadora':'Aliados adjacentes · cobertura leve (+5 Defesa)')+recipient('Aliado no alcance')+act('cfApplyAura','Aplicar ao aliado')+received(n)+manage(n);
+ case 'Guardião da Tropa':return status('Alcance: '+(guardCount()>=2?'curto':'aliado adjacente'))+recipient('Aliado protegido')+pick('redirectKind','Efeito antes de aplicar ao aliado',[{id:'pv',label:'Dano final (PV)'},...(state.d20xNoSanity?[]:[{id:'san',label:'Perda de SAN'}]),{id:'condition',label:'Condição'},{id:'none',label:'Nenhum (falhou)'}])+numberField('redirectValue','Quantidade final',0)+pick('redirectCondition','Condição (se aplicável)',['Abalado','Apavorado','Atordoado','Caído','Cego','Debilitado','Desprevenido','Enjoado','Enredado','Esmorecido','Exausto','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Ofuscado','Paralisado','Pasmo','Surdo','Vulnerável'])+pick('outcome','Resultado',[{id:'full',label:'Completo'},{id:'partial',label:state.d20xNoSanity?'Falhou ou foi parcial':'Falhou ou foi parcial · recuperar 1 SAN'}])+act('redirect','Redirecionar para mim',2)+note('Aplique antes de descontar o efeito do aliado.');
+ case 'Sacrificar os Joelhos':return s.b50Sucesso?status('Esforço Extra · sucesso automático'+(s.cfEffort?' · resolvido':'')):act('knees','Resolver Esforço Extra',2);
+ case 'Paranoia Defensiva':return (s.paranoiaUsed?(s.paranoiaDefense?act('endDefense','Ataque recebido · encerrar +5 Defesa'):s.paranoiaSkill?status('+5 no próximo teste'):used())+recipient('Aliado presente')+pair(act('cfParanoiaDefense','+5 Defesa ao aliado'),act('cfParanoiaSkill','+5 no próximo teste do aliado'))+received(n):pair(act('defense','+5 Defesa',3),act('check','+5 em perícia',3))+note('Gaste uma rodada; depois escolha o benefício de cada aliado presente.'));
  case 'Apego Angustiado':return status(d20xConditionSet().has('Morrendo')&&!d20xConditionSet().has('Inconsciente')?'Ativo · Consciente · −2 SAN ao encerrar rodada':'Ativo · Morrendo não causa inconsciência')+note('O custo é registrado automaticamente ao encerrar a rodada, se a condição estiver ativa.');
  case 'Chuva de Balas':{
   const guns=weapons.filter(cfIsFirearm);
@@ -2454,7 +2606,7 @@ function cfControls(n,weapons,originSource,recordId){
  }
  case 'Municiador Ambulante':{
   const reserve=state.nexAutoInterludeUses?.[k];
-  return reserve==null?act('stock','Rolar pacotes de munição'):status('Reserva sem peso · '+reserve+' pacote(s)')+act('consumePack','Usar um pacote',0,!reserve)+act('interlude','Novo interlúdio',0,false,true);
+  return reserve==null?act('stock','Rolar pacotes de munição'):status('Reserva sem peso · '+reserve+' pacote(s)')+pick('ammoType','Tipo de munição',cfAmmoTypes())+act('consumePack','Transferir pacote ao inventário',0,!reserve||!cfAmmoTypes().length)+act('interlude','Novo interlúdio',0,false,true);
  }
  case 'Ripostar Ousado':return r[k]?status('+5 Defesa contra o ataque recebido')+weapon(melee,act('riposte','Inimigo errou · contra-atacar com +5'))+act('hit','Inimigo acertou',0,false,true):act('guard','Reagir · +5 Defesa',2);
  case 'Tiro Intuitivo':return status('Ativo · +2 na margem sem mirar')+weapon(range,act('enhanced','Potencializar e atirar',2));
@@ -2482,6 +2634,10 @@ function cfUpdateCost(box){
  const repair=find(box.querySelector('[data-cf-field="arcRepair"]')?.value);
  if(repair)update('arcMod',[{id:'',label:'Nenhuma'},...arcModOptions(repair).map(x=>({id:x.id,label:x.name}))]);
  if(box.querySelector('[data-rain-status]'))rainUpdate(box);
+ if(box.querySelector('[data-cf="reload"]')){
+  const gun=find(box.querySelector('[data-cf-field="weapon"]')?.value),sel=box.querySelector('[data-cf-field="ammo"]');
+  if(gun&&sel){const old=sel.value;const list=(state.items||[]).filter(i=>compatibleAmmo(detail(gun),i));sel.replaceChildren(...list.map(a=>new Option(a.name+' · '+stock(a)+' pct.',a.id)));if(list.some(a=>String(a.id)===old))sel.value=old;box.querySelector('[data-cf="reload"]').disabled=!list.length;}
+ }
  const steps=Number(box.querySelector('[data-cf-field="steps"]')?.value);
  const dice=Number(box.querySelector('[data-cf-field="dice"]')?.value);
  const label=(key,text,base)=>{
@@ -2792,6 +2948,7 @@ document.addEventListener('click',e=>{
 const arcRestNode=by('d20xRestExerciseText');
 if(arcRestNode)new MutationObserver(arcRestDisplay).observe(arcRestNode,{childList:true,characterData:true,subtree:true});
 function cfRender(){
+ cfRenderIncoming();
  arcCheckNightRitual();arcRestDisplay();
  if(!cfHas('Quase Novo')&&arcExpireMods())save();
  if(!cfHas('Terrores Noturnos')){if(arcRemoveNightRitual())save();if(state.nexAutoInterludeUses){delete state.nexAutoInterludeUses.arcNightmare;delete state.nexAutoInterludeUses.arcNightmares;}}
@@ -2910,6 +3067,7 @@ function cfTest(title,skill,attr,bonus=0,extra=0,ignore=false){
  const breakdown=nexSkillRowsText(points.filter(x=>x.value));
  const diceBreakdown=nexSkillRowsText(diceMods.filter(x=>x.value),'d20');
  cfResult(title+' · '+skill,dice.length+'d20 ('+(pool<=0?'menor':'maior')+')',chosen+(mod<0?' − ':' + ')+Math.abs(mod)+' = '+total+[breakdown,diceBreakdown].filter(Boolean).map(x=>' · '+x).join(''),total,{values:dice,faces:20,chosen},chosen,{base:chosen,points,dice:diceMods});
+ if(cfConsumeEffect(state,skill)){save();renderStats();}
  return total;
 }
 function cfSequence(title,hits,hammer,anchor){
@@ -2996,6 +3154,8 @@ function cfAction(e){
   return true;
  };
  const integer=(key,min=0,max=999)=>val(key)!==''&&Number.isInteger(+val(key))&&+val(key)>=min&&+val(key)<=max;
+ const selectedRecipient=cfRecipient(val('recipient'));
+ const requireRecipient=()=>{if(selectedRecipient)return true;toast('Selecione uma ficha local ou um aliado cadastrado.');return false;};
  const target=input('target'),already=list=>(list||[]).some(x=>norm(x)===norm(target));
  const affinity=ppPowers.has(n)&&ppAffinity(n),last=ppLast();
  const ppShow=(expr,detail,value,roll)=>cfResult(n,expr,detail,value,roll);
@@ -3191,7 +3351,14 @@ function cfAction(e){
   break;
  }
  
- case 'arcPredador':if(!r[k]&&pay(5)){r[k]=true;record('Ação padrão extra para causar dano registrada.');}break;
+ case 'arcPredador':if(!r[k]&&pay(5)){r[k]=true;r.cfPredatorReady=true;record('Ação padrão extra disponível.');}break;
+ case 'arcPredadorOther':if(r.cfPredatorReady){delete r.cfPredatorReady;record('Ação adicional de dano consumida.');}break;
+ case 'arcPredadorStrike':{
+  if(!r.cfPredatorReady)return;
+  const weapon=cfWeapons().find(w=>w.id===val('weapon')),button=weapon&&[...document.querySelectorAll('[data-nex-weapon-roll]')].find(b=>b.dataset.nexWeaponRoll===weapon.id);
+  if(!button)return toast('Equipe a arma para atacar.');
+  if(!rollEquippedWeapon(button,{name:n,action:'arcPredadorStrike'}))return;delete r.cfPredatorReady;break;
+ }
  case 'arcManobra':{
   const last=r.arcLastMelee,t=input('target');if(!last||last.natural===1||last.used||!t||last.target&&last.target!==t)return toast('Confirme o acerto e o mesmo alvo.');
   if(!pay(2))return;last.used=true;cfTest(n+' · '+val('maneuver')+' · '+t,'Luta');break;
@@ -3496,10 +3663,36 @@ function cfAction(e){
   const base=Number(val('base'));if(!val('base')||!Number.isInteger(base)||base<0||base>150)return toast('Informe o valor do aliado.');
   cfResult(n,'Aliado',base+' + 5',base+5);break;
  }
- case 'redirect':if(!pay(2))return;if(val('outcome')==='partial'&&cfUnit()==='PE')window.NEX_TEMP_RESOURCE_CHANGE('san',1);record('Efeito redirecionado.');break;
- case 'knees':if(s.b50Sucesso||!pay(2))return;s.b50Sucesso=true;record('Esforço Extra · sucesso automático.');break;
+ case 'redirect':{
+  const kind=val('redirectKind')||'none',value=Number(val('redirectValue')||0),condition=val('redirectCondition');
+  if(!['pv','san','condition','none'].includes(kind)||kind==='san'&&state.d20xNoSanity||['pv','san'].includes(kind)&&(!Number.isInteger(value)||value<1||value>999))return toast('Informe o efeito final.');
+  if(kind==='condition'&&!condition)return toast('Selecione a condição.');
+  if(!pay(2))return;
+  if(['pv','san'].includes(kind))window.NEX_TEMP_RESOURCE_CHANGE(kind,-value);
+  if(kind==='condition'&&!d20xFlageloImmune(condition)&&!d20xConditionSet().has(condition))(state.d20xConditions??=[]).push({name:condition,note:'Guardião da Tropa'});
+  if(val('outcome')==='partial'&&cfUnit()==='PE')window.NEX_TEMP_RESOURCE_CHANGE('san',1);
+  record('Efeito de '+(selectedRecipient?.label||'aliado')+' redirecionado para você'+(kind==='condition'?' · '+condition:['pv','san'].includes(kind)?' · −'+value+' '+kind.toUpperCase():' · sem efeito'));break;
+ }
+ case 'knees':if(s.b50Sucesso||!pay(2))return;s.b50Sucesso=true;s.cfEffort={success:true,action:'Esforço Extra'};cfResult(n,'Esforço Extra','Sucesso automático · sem rolagem',1);break;
  case 'defense':case 'check':if(s.paranoiaUsed||!pay(3))return;s.paranoiaUsed=true;s.paranoiaDefense=action==='defense';s.paranoiaSkill=action==='check';break;
  case 'endDefense':s.paranoiaDefense=false;break;
+ case 'cfParanoiaDefense':case 'cfParanoiaSkill':{
+  if(!s.paranoiaUsed||!requireRecipient())return;
+  const used=s.cfParanoiaRecipients??=[];
+  if(used.includes(selectedRecipient.id))return toast('Este aliado já escolheu o benefício nesta cena.');
+  if(!cfSendEffect(selectedRecipient,n,action==='cfParanoiaDefense'?'defense':'skill',5,{once:true}))return toast('Não foi possível aplicar o efeito.');
+  used.push(selectedRecipient.id);record('Benefício aplicado · '+selectedRecipient.label);break;
+ }
+ case 'cfApplyAura':{
+  if(!requireRecipient())return;
+  const ok=n==='Aura de Confiança'?cfSendEffect(selectedRecipient,n,'initiative',5)&&cfSendEffect(selectedRecipient,n,'fear',5):cfSendEffect(selectedRecipient,n,'defense',5);
+  if(!ok)return toast('Não foi possível aplicar o efeito.');
+  record('Benefício aplicado · '+selectedRecipient.label);break;
+ }
+ case 'cfRemoveTarget':{
+  const recipient=cfRecipient(val('removeRecipient'));if(!recipient)return;
+  for(const effect of cfRecipientEffects(recipient).filter(e=>e.name===n))cfRemoveEffect(recipient,effect.id);break;
+ }
  case 'hold':if(Number(state.pvCurrent)>0)return;s[k]=true;break;
  case 'release':delete s[k];break;
  case 'rainAmmo':case 'rainGun':return window.NEX_ITEM_CATALOG.open({section:action==='rainAmmo'?'Munições':'Armas'});
@@ -3508,6 +3701,7 @@ function cfAction(e){
   const id=val('ammo'),i=rainStock().find(x=>String(x.id)===id);
   if(!i)return;
   const active=c.b189InventoryDuration??={},units=c.rainUnits??={};
+  if(action!=='untrack'&&state.nexAutoChoices?.cfAmmoRemaining?.[id])return toast('Este pacote já está sendo contado pela recarga de Saque Rápido.');
   if(action==='untrack')rainClear(i);
   else if(action==='track'){if(!active[id]&&!units[id])active[id]=ammoTurns(i);}
   else if(!active[id]){
@@ -3522,7 +3716,10 @@ function cfAction(e){
   if(r['b100:Saque Rápido'])return toast('Recarga livre já utilizada nesta rodada.');
   const weapon=cfWeapons().find(w=>w.id===val('weapon')&&cfCanReload(w));
   if(!weapon)return toast('Equipe uma arma de disparo compatível.');
-  r['b100:Saque Rápido']=true;r.cfReloadWeapon=weapon.label;record('Recarga livre · '+weapon.label+' · 1 uso nesta rodada.',1);break;
+  const ammo=(state.items||[]).find(i=>String(i.id)===val('ammo'));
+  const loaded=cfReloadWeapon(weapon,ammo,Number(val('capacity')),Number(val('packSize')));
+  if(!loaded)return toast('Confira a capacidade, a munição compatível disponível e a quantidade já carregada.');
+  r['b100:Saque Rápido']=true;r.cfReloadWeapon=weapon.label;renderInventory();record('Recarga livre · '+weapon.label+' · '+loaded.loaded+'/'+loaded.capacity+' carregadas.',loaded.loaded);break;
  }
  case 'tactical':if(!classTactical()||s.sentidoTatico||!pay(2))return;s.sentidoTatico=true;break;
  case 'fromLast':{
@@ -3546,13 +3743,21 @@ function cfAction(e){
   break;
  }
  case 'resetInvestigation':delete s.cfInvestigation;delete s.cfOccurredEvents;delete c.cfInvestigation;break;
- case 'sacrifice':case 'draw':if(!pay(1))return;record(action==='draw'?'Visibilidade dos aliados próximos −2':'Sacrifício · aliados recebem +2d20',2);break;
+ case 'sacrifice':case 'draw':{
+  const chosen=[...(box.querySelectorAll?.('[data-cf-recipient]:checked')||[])].map(b=>cfRecipient(b.value)).filter(Boolean);
+  if(!chosen.length&&selectedRecipient)chosen.push(selectedRecipient);
+  const before=state.peCurrent,tmp=state.temporaryResources?.pe;if(!pay(1))return;
+  const applied=chosen.filter(a=>cfSendEffect(a,n,action==='draw'?'visibility':'dice',action==='draw'?-2:2,{once:action==='sacrifice'}));
+  if(chosen.length&&!applied.length){state.peCurrent=before;if(tmp!=null)state.temporaryResources.pe=tmp;return toast('Não foi possível aplicar o efeito.');}
+  record((action==='draw'?'Visibilidade −2':'Sacrifício · +2d20')+' · '+(applied.map(a=>a.label).join(', ')||'aliados sem ficha vinculada')+(applied.length<chosen.length?' · alguns destinos indisponíveis':''),2);break;
+ }
  case 'cover':{
   if(!integer('opposed',0,999)||!['0','5'].includes(val('danger')))return toast('Informe o resultado de Vontade do alvo.');
   const opposed=Number(val('opposed'))+Number(val('danger'));if(!test('Pontaria',1))return;
   const total=cfSkillTotal(state.nexLastSkillRoll);if(total===null)return;
   const outcome=total>opposed?'Sucesso · alvo sem deslocamento e −5 nos ataques até o próximo turno':total===opposed?'Empate · decisão do mestre':'Falha · alvo resistiu';
-  (state.nexAutoRoundUses??={}).cfCoverResult=total+' × '+opposed+' · '+outcome;record(state.nexAutoRoundUses.cfCoverResult,total);break;
+  const applied=total>opposed&&selectedRecipient?cfSendEffect(selectedRecipient,n,'cover',-5,{period:'round'}):false;
+  (state.nexAutoRoundUses??={}).cfCoverResult=total+' × '+opposed+' · '+outcome+(applied?' · aplicado a '+selectedRecipient.label:total>opposed&&selectedRecipient?' · não foi possível aplicar ao alvo':'');record(state.nexAutoRoundUses.cfCoverResult,total);break;
  }
  case 'investigate':{
   if(s.incansavel||!state.skills[skill])return;
@@ -3564,7 +3769,8 @@ function cfAction(e){
   const dt=Number(val('dt'));if(!test(skill,1,0,0,bestAttribute('for','agi')))return;
   const total=cfSkillTotal(state.nexLastSkillRoll);if(total===null)return;
   const outcome=total>=dt?'Sucesso · próximo aliado recebe +1d20':'Falha · sem dado adicional';
-  (state.nexAutoSceneUses??={}).cfAssistResult=total+' / DT '+dt+' · '+outcome;record(state.nexAutoSceneUses.cfAssistResult,total);break;
+  const applied=total>=dt&&selectedRecipient?cfSendEffect(selectedRecipient,n,'dice',1,{skill,once:true}):false;
+  (state.nexAutoSceneUses??={}).cfAssistResult=total+' / DT '+dt+' · '+outcome+(applied?' · aplicado a '+selectedRecipient.label:total>=dt&&selectedRecipient?' · não foi possível aplicar ao aliado':'');record(state.nexAutoSceneUses.cfAssistResult,total);break;
  }
  case 'clues':case 'analysis':case 'escape':case 'ignore':{
   if(!state.skills[skill]||action==='clues'&&(!['Luta','Pontaria'].includes(skill)||specTraining(skill)<5))return;
@@ -3598,7 +3804,7 @@ function cfAction(e){
   if(stock)inter[k]=roll.total;else state.nexAutoTaticaReserve-=dice;
   cfResult(n,roll.expression,roll.detail,roll.total,roll);break;
  }
- case 'consumePack':if(state.nexAutoInterludeUses?.[k]>0)state.nexAutoInterludeUses[k]--;break;
+ case 'consumePack':if(state.nexAutoInterludeUses?.[k]>0&&cfAddReserveAmmo(val('ammoType'))){state.nexAutoInterludeUses[k]--;renderInventory();record('Pacote sem peso transferido ao inventário · '+val('ammoType'));}break;
  case 'interlude':if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses[k];break;
  default:{
   const seq=r.cfChain,dual=action==='dual',hammer=action==='hammer',repeat=action==='repeat';
