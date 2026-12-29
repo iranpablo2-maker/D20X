@@ -1252,14 +1252,16 @@ function rollEquippedWeapon(button,power=null){
  const natural=pool<=0?Math.min(...rolls):Math.max(...rolls);
  const bonusDie=pendingSkillMatches&&Number(pending.bonusDie)>1?weaponDice('1d'+Number(pending.bonusDie)):null;
  const preparedSkill=pendingSkillMatches?Number(pending.bonus||0)+(bonusDie?.total||0):0;
+ const arcAttack=Number(power?.arcAttack)||0,arcDamage=Number(power?.arcDamage)||0;
  const preparedAttack=prepared?.attack||0,preparedDamage=prepared?.damage||0;
+ w.bonus+=arcAttack;
  const namedSkillRows=typeof nexSkillNamedModifiers==='function'?nexSkillNamedModifiers(w.skillName,Number(state.skills?.[w.skillName]?.training)||0,false):[];
  const namedSkillDice=typeof nexOfficialExtraSkillRows==='function'?nexOfficialExtraSkillRows(w.skillName):[];
  const namedSkillText=[...namedSkillRows.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)),...namedSkillDice.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)+'d20')];
  const paranoiaAttack=cfHas('Paranoia Defensiva')&&state.nexAutoSceneUses?.paranoiaSkill&&power?.action!=='hammer';
  if(paranoiaAttack)w.bonus+=5;
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
- const attackSkill=state.skills?.[w.skillName]||{},attackPoints=[{name:'Treinamento',value:Number(attackSkill.training)||0},{name:'Bônus manual',value:Number(attackSkill.other)||0},{name:'Arma',value:Number(w.d.attackBonus)||0},{name:'Efeito da arma',value:Number(w.effects.attackBonus)||0},...(typeof nexOfficialGrantedSkillRows==='function'?nexOfficialGrantedSkillRows(w.skillName,attackSkill.training):[]),...(typeof nexOfficialSkillRows==='function'?nexOfficialSkillRows(w.skillName):[]),...(w.allyRows||[]),{name:'Equipamentos',value:Number(nexItemBonuses().skills?.[w.skillName])||0},{name:'Homebrew',value:(Number(w.hb?.pericia)||0)+(Number(w.hb?.ataque)||0)},{name:'Energética',value:hasEnergy?5:0},{name:prepared?.p?.name||'Ataque Especial',value:preparedAttack},{name:pending?.name||'Bônus preparado',value:preparedSkill},{name:'Ripostar Ousado',value:power?.action==='riposte'?5:0},{name:'Paranoia Defensiva',value:paranoiaAttack?5:0},{name:'Análise Combativa',value:power?.action==='analysisStrike'?2:0}];
+ const attackSkill=state.skills?.[w.skillName]||{},attackPoints=[{name:'Treinamento',value:Number(attackSkill.training)||0},{name:'Bônus manual',value:Number(attackSkill.other)||0},{name:'Arma',value:Number(w.d.attackBonus)||0},{name:'Efeito da arma',value:Number(w.effects.attackBonus)||0},...(typeof nexOfficialGrantedSkillRows==='function'?nexOfficialGrantedSkillRows(w.skillName,attackSkill.training):[]),...(typeof nexOfficialSkillRows==='function'?nexOfficialSkillRows(w.skillName):[]),...(w.allyRows||[]),{name:'Equipamentos',value:Number(nexItemBonuses().skills?.[w.skillName])||0},{name:'Homebrew',value:(Number(w.hb?.pericia)||0)+(Number(w.hb?.ataque)||0)},{name:'Energética',value:hasEnergy?5:0},{name:prepared?.p?.name||'Ataque Especial',value:preparedAttack},{name:pending?.name||'Bônus preparado',value:preparedSkill},{name:'Ripostar Ousado',value:power?.action==='riposte'?5:0},{name:'Paranoia Defensiva',value:paranoiaAttack?5:0},{name:'Análise Combativa',value:power?.action==='analysisStrike'?2:0},{name:'Especialista em Matar',value:arcAttack}];
  const unlistedAttack=attack-natural-attackPoints.reduce((sum,x)=>sum+x.value,0);if(unlistedAttack)attackPoints.push({name:'Outros modificadores',value:unlistedAttack});
  const attackDice=[...namedSkillDice,...(w.conditionRows||[]),{name:pending?.name||'Bônus preparado',value:pendingSkillMatches?Number(pending.extraDice||0):0},{name:'Combate Defensivo',value:-(Number(w.effects.penalty)||0)+(typeof nexB189PairPenalty==='function'?nexB189PairPenalty():0)}];
  const impact=state.nexAutoRoundUses?.b100Impact;
@@ -1303,8 +1305,10 @@ function rollEquippedWeapon(button,power=null){
  const eliteBonus=eliteActive&&eliteEligible?Math.max(0,Number(state.attributes?.int)||0):0;
  const eliteLabel=eliteActive&&eliteEligible?'Mira de Elite: +'+eliteBonus+' (Intelecto)':'';
  const originBonus=(typeof nexOfficialAttackDamageBonus==='function'?nexOfficialAttackDamageBonus({attackKind:w.effects.melee?'melee':/fogo/i.test(String(w.d.kind||''))?(longAmmo?'longFirearm':'firearm'):''}):0)+(state.origin==='Ex-Militar'&&typeof nex12Orig==='function'?Number(nex12Orig()?.damage)||0:0);
- const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+(Number(w.hb?.dano)||0)+preparedDamage;
- const sneak=w.effects.sneakDice?weaponDice(w.effects.sneakDice+'d6',1):null;
+ const itemBonus=(Number(w.d.damageBonus)||0)+(Number(w.effects.flatDamage)||0)+(Number(w.hb?.dano)||0)+preparedDamage+arcDamage;
+ const arcSneak=cfHas('Assassinato Furtivo')&&w.effects.sneakDice;
+ const arcSneakExtra=arcSneak?(state.nexAutoSceneUses?.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0;
+ const sneak=w.effects.sneakDice?weaponDice((w.effects.sneakDice+arcSneakExtra)+'d'+(arcSneak&&state.nexAutoRoundUses?.arcFurtivo?8:6),1):null;
   const sneakAbilityName=sneak&&state.nexAutoSceneUses?.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?'Ataque Furtivo · Assassinar':'Ataque Furtivo';
  if(sneak){damage.total+=sneak.total;damage.detail+=' + '+sneak.detail;}
  const primaryDamageType=hasEnergy?'Energia':String(w.d.damageType||'Normal'),secondaryDamageType=hasEnergy?'Energia':String(w.d.secondaryType||'Normal');
@@ -1313,7 +1317,7 @@ function rollEquippedWeapon(button,power=null){
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
  const passives=passiveDamageRows(w.d,w.effects);
- const improvementBonus=itemBonus-preparedDamage-(w.effects.workWeapon?1:0)-passives.reduce((total,[,v])=>total+v,0);
+ const improvementBonus=itemBonus-preparedDamage-arcDamage-(w.effects.workWeapon?1:0)-passives.reduce((total,[,v])=>total+v,0);
  const otherOriginBonus=originBonus-eliteBonus;
  const damageDetail=damage.detail+passives.map(([name,v])=>' + '+v+' ('+name+')').join('')+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
  const secondaryDetail=secondary?secondary.detail:'';
@@ -1330,7 +1334,7 @@ function rollEquippedWeapon(button,power=null){
   const r={...(state.nexAutoRoundUses||{})};
   if(w.effects.aimed)delete r.b100Aim;
   if(w.effects.favoriteChoice)delete r.b100FavoriteOptions;
-  if(w.effects.sneak){delete r.b100Sneak;r['b100:Ataque Furtivo']=true;if(state.nexAutoSceneUses?.b189Prepared){state.nexAutoSceneUses={...state.nexAutoSceneUses,b189Prepared:false};}}
+  if(w.effects.sneak){delete r.arcFurtivo;delete r.b100Sneak;r['b100:Ataque Furtivo']=true;if(state.nexAutoSceneUses?.b189Prepared){state.nexAutoSceneUses={...state.nexAutoSceneUses,b189Prepared:false};}}
   if(w.effects.intuitive)delete r['b189:Tiro Intuitivo'];
   state.nexAutoRoundUses=r;
  }
@@ -1339,7 +1343,7 @@ function rollEquippedWeapon(button,power=null){
  if(markerOptional)markerCore.spend(markerCost);
  if(w.marker){markerCore?.attack?.(item.id,{prepared:markerOptional||markerEnergy,natural,critical,attack});}
  if(hasEnergy||w.marker){save();if(typeof renderStats==='function')renderStats();queueMicrotask(()=>renderAttacks());}
- const damagePoints=[{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage}];
+ const damagePoints=[{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage},{name:'Especialista em Matar',value:arcDamage}];
  const additionalDamageRows=[[secondary,'Dano secundário'],[extra,'Adicional'],[curseExtra,'Maldição'],[ironRoll,'Ferro Maculado'],[scarRoll,'Cicatrizes Expostas'],[markerDamage,w.marker?.name],[laminaExtra,'Amaldiçoar Arma'],[packRoll,'Chuva de Balas'],[sneak,sneakAbilityName]];
  const damageMods=[...damagePoints.map(x=>({...x,name:'Dano · '+x.name})),...additionalDamageRows.filter(([r])=>r&&weaponFlat(r)).map(([r,name])=>({name:name+' · Bônus da fórmula',value:weaponFlat(r)}))];
  const damageDice=[],damageFaces=w.damageExpression.match(/^\d*d(\d+)/i)?.[1],unit=damageFaces?'d'+damageFaces:'';
@@ -1592,11 +1596,13 @@ fighterStyle.textContent=`
 #nexWeaponRollPopup .cf-hit h4{margin:0 0 5px;font-size:13px;color:#ffadb5}
 `;
 document.head.append(fighterStyle);
-const cfPowers=new Set(["Armamento Pesado", "Artista Marcial", "Ataque de Oportunidade", "Combater com Duas Armas", "Combate Defensivo", "Golpe Demolidor", "Golpe Pesado", "Incansável", "Presteza Atlética", "Proteção Pesada", "Reflexos Defensivos", "Saque Rápido", "Segurar o Gatilho", "Sentido Tático", "Tanque de Guerra", "Tiro Certeiro", "Tiro de Cobertura", "Transcender", "Treinamento em Perícia", "Apego Angustiado", "Caminho para Forca", "Ciente das Cicatrizes", "Correria Desesperada", "Engolir o Choro", "Instinto de Fuga", "Mochileiro", "Paranoia Defensiva", "Sacrificar os Joelhos", "Sem Tempo, Irmão", "Valentão", "Marteladas", "Guardião da Tropa", "Vitalidade Sofrida", "Chuva de Balas", "Combatente Esforçado", "Aura de Confiança", "Fôlego de Emergência", "Parede de Carne", "Análise Combativa", "Especialista em Proteção Leve", "Municiador Ambulante", "Ripostar Ousado", "Tiro Intuitivo", "Tática de Abordagem"]);
+const cfPowers=new Set(["Armamento Pesado", "Artista Marcial", "Ataque de Oportunidade", "Combater com Duas Armas", "Combate Defensivo", "Golpe Demolidor", "Golpe Pesado", "Incansável", "Presteza Atlética", "Proteção Pesada", "Reflexos Defensivos", "Saque Rápido", "Segurar o Gatilho", "Sentido Tático", "Tanque de Guerra", "Tiro Certeiro", "Tiro de Cobertura", "Transcender", "Treinamento em Perícia", "Apego Angustiado", "Caminho para Forca", "Ciente das Cicatrizes", "Correria Desesperada", "Engolir o Choro", "Instinto de Fuga", "Mochileiro", "Paranoia Defensiva", "Sacrificar os Joelhos", "Sem Tempo, Irmão", "Valentão", "Marteladas", "Guardião da Tropa", "Vitalidade Sofrida", "Chuva de Balas", "Combatente Esforçado", "Aura de Confiança", "Fôlego de Emergência", "Parede de Carne", "Análise Combativa", "Especialista em Proteção Leve", "Municiador Ambulante", "Ripostar Ousado", "Tiro Intuitivo", "Tática de Abordagem", "Predador Perfeito", "Golpes de Arena", "Treinamento Militarizado"]);
 const cfCost=n=>n>0?d20xConditionCost(n):0;
 const cfUnit=()=>state.d20xNoSanity&&state.autoRules!==false?'PD':'PE';
 const cfAvailable=()=>Number(state.peCurrent||0)+Number(state.temporaryResources?.pe||0);
 const cfHas=n=>nexHasSheetPower(n);
+const arcBaseRitualDT=nexEnhancedRitualDT;
+nexEnhancedRitualDT=function(ritual){return arcBaseRitualDT(ritual)+(cfHas('Liturgia de Fortalecimento Ritualístico')&&String(state.nexAutoChoices?.arcLiturgia||'')===String(ritual?.id||'')&&ritual?.id?2:0);};
 const cfKey=n=>'b189:'+n;
 const cfItems=()=>[...(state.items||[]).filter(i=>i.equipped&&Number(i.quantity??1)>0&&detail(i).category==='Arma'&&!combatConsumable(i)),brassAttack()||unarmedItem];
 const cfIsFirearm=w=>w?.fire&&!w.hand&&!w.melee;
@@ -1606,7 +1612,8 @@ function cfWeapons(){
   return {id,hand,label:hand?(id===brassId?'Soco inglês':'Ataque desarmado'):d.name||i.name,melee:nexGuerreiroMelee(i,d),light:/leve/i.test(d.wield)||d.name==='Cajado da Cruz de Sangue',two:/^duas m/i.test(d.wield)&&d.name!=='Cajado da Cruz de Sangue',fire:/fogo/i.test(d.kind)};
  });
 }
-const generalPowers=new Set(["Acrobático", "Ás do Volante", "Atlético", "Atraente", "Dedos Ágeis", "Detector de Mentiras", "Especialista em Emergências", "Estigmado", "Foco em Perícia", "Inventário Organizado", "Informado", "Interrogador", "Mentiroso Nato", "Observador", "Pai de Pet", "Palavras de Devoção", "Parceiro", "Pensamento Tático", "Personalidade Esotérica", "Persuasivo", "Pesquisador Científico", "Proativo", "Provisões de Emergência", "Racionalidade Inflexível", "Rato de Computador", "Resposta Rápida", "Talentoso", "Teimosia Obstinada", "Tenacidade", "Sentidos Aguçados", "Sobrevivencialista", "Sorrateiro", "Vitalidade Reforçada", "Vontade Inabalável", "<Habilidade> Aprimorada", "Instintos Urbanos", "Esquiva Tática", "Tratamento de Emergência", "Arte da Música Macabra", "Movimentação Tática", "Sentido Tático", "Ambidestria", "Entrada Triunfal", "Apaixonado por Veículos", "Catálogo de Criaturas Ambulante", "Adaptação Climática", "Cicatrizes Expostas", "Adepto do Escuro", "Saudosista Hi-Tech", "Treinado nas Telas", "Meditação Ocultista", "Ruído de Comunicação", "Doutor em Emergências", "Especialista em Armas Improvisadas", "Muito Sorrateiro", "Curiosidade Oculta", "Especialista Esotérico"]);
+const generalPowers=new Set(["Acrobático", "Ás do Volante", "Atlético", "Atraente", "Dedos Ágeis", "Detector de Mentiras", "Especialista em Emergências", "Estigmado", "Foco em Perícia", "Inventário Organizado", "Informado", "Interrogador", "Mentiroso Nato", "Observador", "Pai de Pet", "Palavras de Devoção", "Parceiro", "Pensamento Tático", "Personalidade Esotérica", "Persuasivo", "Pesquisador Científico", "Proativo", "Provisões de Emergência", "Racionalidade Inflexível", "Rato de Computador", "Resposta Rápida", "Talentoso", "Teimosia Obstinada", "Tenacidade", "Sentidos Aguçados", "Sobrevivencialista", "Sorrateiro", "Vitalidade Reforçada", "Vontade Inabalável", "<Habilidade> Aprimorada", "Instintos Urbanos", "Esquiva Tática", "Tratamento de Emergência", "Arte da Música Macabra", "Movimentação Tática", "Sentido Tático", "Ambidestria", "Entrada Triunfal", "Apaixonado por Veículos", "Adaptação Climática", "Cicatrizes Expostas", "Especialista em Armas Improvisadas", "Muito Sorrateiro", "Curiosidade Oculta", "Especialista Esotérico", "Uma Última Olhada"]);
+const arcClassSharedControls=new Set(["Adepto do Escuro", "Saudosista Hi-Tech", "Treinado nas Telas", "Doutor em Emergências", "Catálogo de Criaturas Ambulante", "Meditação Ocultista", "Ruído de Comunicação"]);
 const generalTests={
  'Atraente':[['Artes','Diplomacia','Enganação','Intimidação'],5,0,'Interagir com +5'],
  'Informado':[['Atualidades'],0,0,'Buscar informação'],
@@ -1622,6 +1629,14 @@ const generalTests={
  'Curiosidade Oculta':[['Ocultismo'],0,2,'Usar no lugar de Vontade'],
  'Doutor em Emergências':[['Medicina'],5,0,'Tratar com +5'],
  'Apaixonado por Veículos':[[],0,0,'Preservar veículo · +1d20',1]
+};
+const arcBaseSkillRows=nexOfficialSkillRows;
+nexOfficialSkillRows=function(name,...args){
+ const rows=arcBaseSkillRows(name,...args);
+ const attr=state.skills?.[name]?.attr||SKILL_DATA.find(x=>x[0]===name)?.[1];
+ const value=Number(state.nexAutoSceneUses?.arcAnalise||0);
+ if(value&&cfHas('Análise Conturbada')&&['int','pre'].includes(attr))return [...rows,{name:'Análise Conturbada',value}];
+ return rows;
 };
 const tacticalRecords=()=>[...(state.n16?.abilities||[]),...(state.powers||[])].filter(p=>p.name==='Sentido Tático'&&!p.homebrew&&!/^homebrew:/.test(p.catalogKey||''));
 const isGeneralTactical=p=>!/^power:Combatente:/.test(p.catalogKey||'')&&!/^Poder de Combatente/.test(p.source||'')&&(/^(arquivos:|general:)/.test(p.catalogKey||'')||/Arquivos Secretos|Poder Geral/i.test(p.source||'')||/Furtividade contra o personagem/.test(p.note||p.description||''));
@@ -1756,6 +1771,10 @@ function specRequirement(n){
  if(r&&Number(state.attributes?.[r[0]]||0)<r[1])return r[0].toUpperCase()+' '+r[1];
  const skill={ 'Hacker':'Tecnologia','Mãos Rápidas':'Crime','Movimento Tático':'Atletismo','Contatos Oportunos':'Crime','Disfarce Sutil':'Enganação','Leitura Fria':'Intuição','Mãos Firmes':'Furtividade','Resistir à Pressão':'Investigação','Resgatar da Morte':'Medicina' }[n];
  if(skill&&specTraining(skill)<(n==='Resgatar da Morte'?10:5))return skill+(n==='Resgatar da Morte'?' veterana':' treinada');
+ if(n==='Assassinato Furtivo'&&!nexTrailIs('Especialista','Infiltrador',10))return 'Ataque Furtivo';
+ if(n==='Especialista em Matar'&&(Math.max(nexB150Attribute('agi'),nexB150Attribute('for'))<2||Math.max(specTraining('Luta'),specTraining('Pontaria'))<5))return 'AGI 2 ou FOR 2 e Luta ou Pontaria treinada';
+ if(n==='Farmacêutico de Campo'&&(specTraining('Medicina')<5||specTraining('Profissão')<5))return 'Medicina e Profissão treinadas';
+ if(n==='Doutor em Emergências'&&!cfHas('Especialista em Emergências'))return 'Especialista em Emergências';
  if(n==='Especialista Diletante'&&Number(state.nex)<30)return 'NEX 30%';
  if(n==='Médico da Salvação'&&!nexTrailIs('Especialista','Médico de Campo',10))return 'Paramédico';
  if(n==='Veterano da Equipe de Trauma'&&!nexTrailIs('Especialista','Médico de Campo',40))return 'Paramédico e Equipe de Trauma';
@@ -1771,6 +1790,8 @@ function combatRequirement(n){
  if(skill&&!trained(skill,rank))return skill+(rank===10?' veterana':' treinada');
  if(['Ciente das Cicatrizes','Combater com Duas Armas'].includes(n)&&!trained('Luta')&&!trained('Pontaria'))return 'Luta ou Pontaria treinada';
  if(n==='Sentido Tático'&&(!trained('Percepção')||!trained('Tática')))return 'Percepção e Tática treinadas';
+ if(n==='Predador Perfeito'&&(!trained('Sobrevivência',10)||!(trained('Luta',10)||trained('Pontaria',10))))return 'Sobrevivência veterana e Luta ou Pontaria veterana';
+ if(n==='Golpes de Arena'&&!trained('Luta'))return 'Luta treinada';
  if(n==='Proteção Pesada'&&Number(state.nex)<30)return 'NEX 30%';
  if(n==='Segurar o Gatilho'&&Number(state.nex)<60)return 'NEX 60%';
  if(n==='Tanque de Guerra'&&!cfHas('Proteção Pesada'))return 'Proteção Pesada';
@@ -1963,6 +1984,27 @@ function cfControls(n,weapons,originSource,recordId){
  const mental=()=>bestAttribute('int','pre');
  const nonattack=skills.filter(x=>!['Luta','Pontaria'].includes(x));
  const locked=Math.max(0,Number(state.ritualToolkit?.flageloLockedPV)||0);
+ switch(n){
+ case 'Predador Perfeito':return r[k]?roundUsed():act('arcPredador','Ação padrão adicional',5)+note('Use apenas para causar dano.');
+ case 'Golpes de Arena':return note('Após acertar um ataque corpo a corpo, contra o mesmo alvo.')+weapon(melee,act('arcArena','Rolar ataque adicional',2))+act('arcManobra','Registrar manobra adicional',2);
+ case 'Treinamento Militarizado':return note('Ao exercitar-se no interlúdio, registre o bônus para um teste ou dano. Não acumule bônus de exercício na mesma rolagem.')+act('arcExercicio','Rolar exercício · 1d8');
+ case 'Assassinato Furtivo':return status('Ativo · +1 dado de Ataque Furtivo')+note('Se acertar, pode gastar 2 PE para trocar os dados furtivos por d8.')+(r.arcFurtivo?status('Dados d8 preparados para Ataque Furtivo'):act('arcFurtivo','Preparar dados d8',2));
+ case 'Especialista em Matar':{
+  const max=Number(state.nex)>=85?4:Number(state.nex)>=55?3:Number(state.nex)>=25?2:1;
+  const splits=[];for(let i=1;i<=max;i++)for(let a=0;a<=i;a++)splits.push({id:a+':'+(i-a),label:'Ataque +'+4*a+' · Dano +'+4*(i-a)+' · '+cfCost(i+1)+' '+unit});
+  return pick('split','Distribuir bônus',splits)+weapon(weapons,act('arcMatar','Rolar ataque'));
+ }
+ case 'Análise Conturbada':return s.arcAnalise?status('Ativo · +'+s.arcAnalise+' em testes de INT e PRE · até o fim da cena'):act('arcAnalise','Rolar 1d6 e aplicar na ficha')+note('Os outros participantes voluntários rolam separadamente.');
+ case 'Profissão Perigo':return note('A troca do item é manual no inventário, mantendo categoria e espaços iguais ou menores.')+(state.nexAutoMissionUses?.arcProfissao?status('Usado nesta missão'):act('arcProfissao','Registrar troca',4));
+ case 'Quase Novo':return note('Na manutenção, aplique +10 PV ao item e registre a modificação temporária no editor do inventário.');
+ case 'Farmacêutico de Campo':return note('Controle a fabricação, a categoria do medicamento e os três usos de cada kit no inventário. O material e a Profissão adequada devem ser conferidos pelo jogador.');
+ case 'Liturgia de Fortalecimento Ritualístico':{
+  if(int<2||pre<2)return note('Requer INT 2 e PRE 2.');
+  const selected=rituals.find(x=>String(x.id)===String(C.arcLiturgia));
+  return (selected?status(selected.name+' · +2 na DT até o próximo interlúdio')+act('arcLiturgiaReset','Encerrar no novo interlúdio',0,false,true):'')+(rituals.length?pick('ritual','Ritual',opts(rituals))+act('arcLiturgia','Fortalecer ritual',2):note('Aprenda um ritual.'));
+ }
+ case 'Terrores Noturnos':return note('Em caso de pesadelo, selecione com o mestre um poder ou ritual elegível para uso único; aplique a condição de descanso precária.')+(state.nexAutoInterludeUses?.arcTerrores?status(state.nexAutoInterludeUses.arcTerrores)+act('arcTerroresReset','Novo interlúdio',0,false,true):act('arcTerrores','Rolar sono · 1d100'));
+ }
  if(ppPowers.has(n)){
   const aff=ppAffinity(n),last=ppLast(),resists=['Fortitude','Reflexos','Vontade'];
   const num=(key,label,v=15,min=0,max=999)=>'<label>'+safe(label)+'<input type="number" data-cf-field="'+key+'" min="'+min+'" max="'+max+'" value="'+v+'"></label>';
@@ -2045,7 +2087,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Salto de Dados':return (s.ppJump?status('Alquebrado e Frustrado nesta cena'+(s.ppStun?' · Pasmo por '+s.ppStun+' rodada(s)':'')):'')+(C.b150Checkpoint?status('PV '+C.b150Checkpoint.pv+' · '+unit+' '+C.b150Checkpoint.pe+' · SAN '+C.b150Checkpoint.san)+act('ppRestore','Restaurar recursos',3)+act('ppClear','Excluir marcador',0,false,true):act('ppSave','Criar marcador · '+(aff?'1 ano':'1 dia'),2));
   }
  }
- if(generalPowers.has(n)){
+ if(generalPowers.has(n)||arcClassSharedControls.has(n)){
   const numberField=(key,label,base=0,min=0,max=999)=>'<label>'+safe(label)+'<input data-cf-field="'+key+'" type="number" min="'+min+'" max="'+max+'" value="'+base+'"></label>';
   const grant=NEX_OFFICIAL_GRANTED_SKILLS[n]||(n==='Apaixonado por Veículos'?'Pilotagem':'');
   const trained=grant?status('Ativo · '+grant+' · '+(Number(state.skills[grant]?.training)>0?'+2':'Treinado')):'';
@@ -2301,13 +2343,13 @@ function cfControls(n,weapons,originSource,recordId){
  default:return null;
  }
 }
-const occultPowers=new Set(["Camuflar Ocultismo", "Criar Selo", "Envolto em Mistério", "Especialista em Elemento", "Ferramentas Paranormais", "Fluxo de Poder", "Guiado pelo Paranormal", "Identificação Paranormal", "Improvisar Componentes", "Intuição Paranormal", "Mestre em Elemento", "Ritual Potente", "Ritual Predileto", "Tatuagem Ritualística", "Transcender", "Treinamento em Perícia", "Deixe os Sussurros Guiarem", "Domínio Esotérico", "Estalos Macabros", "Minha Dor me Impulsiona", "Nos Olhos do Monstro", "Olhar Sinistro", "Sentido Premonitório", "Sincronia Paranormal", "Traçado Conjuratório", "Ritual Intenso", "Saúde Sobrenatural", "Acostumado à Maldição de Elemento", "Dominar Habilidade Ritualística", "Flagelo Bem Aproveitado", "Recuperação Flagelante", "Explorador da Névoa", "Sinestesia Paranormal", "Barreira do Oculto", "Reter Ritual de Combate", "Grão-Mestre em Elemento"]);
+const occultPowers=new Set(["Camuflar Ocultismo", "Criar Selo", "Envolto em Mistério", "Especialista em Elemento", "Ferramentas Paranormais", "Fluxo de Poder", "Guiado pelo Paranormal", "Identificação Paranormal", "Improvisar Componentes", "Intuição Paranormal", "Mestre em Elemento", "Ritual Potente", "Ritual Predileto", "Tatuagem Ritualística", "Transcender", "Treinamento em Perícia", "Deixe os Sussurros Guiarem", "Domínio Esotérico", "Estalos Macabros", "Minha Dor me Impulsiona", "Nos Olhos do Monstro", "Olhar Sinistro", "Sentido Premonitório", "Sincronia Paranormal", "Traçado Conjuratório", "Ritual Intenso", "Saúde Sobrenatural", "Acostumado à Maldição de Elemento", "Dominar Habilidade Ritualística", "Flagelo Bem Aproveitado", "Recuperação Flagelante", "Explorador da Névoa", "Sinestesia Paranormal", "Barreira do Oculto", "Reter Ritual de Combate", "Grão-Mestre em Elemento", "Liturgia de Fortalecimento Ritualístico", "Terrores Noturnos", "Catálogo de Criaturas Ambulante", "Meditação Ocultista", "Ruído de Comunicação"]);
 const cfWounded=()=>Number(maxValues().pv)-Number(state.temporaryResources?.pv||0)-Number(state.pvCurrent)>=5;
 function cfRecoveryLimit(){
  const rows=[...(state.powers||[]),...(state.n16?.abilities||[])].filter(x=>x.name==='Recuperação Flagelante'&&!x.homebrew);
  return Math.min(3,Math.max(1,new Set(rows.map((x,i)=>x.id||i)).size));
 }
-const specialistPowers=new Set(["Artista Marcial", "Balística Avançada", "Conhecimento Aplicado", "Hacker", "Mãos Rápidas", "Mochila de Utilidades", "Movimento Tático", "Na Trilha Certa", "Nerd", "Ninja Urbano", "Pensamento Ágil", "Perito em Explosivos", "Primeira Impressão", "Transcender", "Treinamento em Perícia", "Acolher o Terror", "Contatos Oportunos", "Disfarce Sutil", "Esconderijo Desesperado", "Especialista Diletante", "Flashback", "Leitura Fria", "Mãos Firmes", "Plano de Fuga", "Remoer Memórias", "Resistir à Pressão", "Uma Última Olhada", "Médico da Salvação", "Resgatar da Morte", "Veterano da Equipe de Trauma"]);
+const specialistPowers=new Set(["Artista Marcial", "Balística Avançada", "Conhecimento Aplicado", "Hacker", "Mãos Rápidas", "Mochila de Utilidades", "Movimento Tático", "Na Trilha Certa", "Nerd", "Ninja Urbano", "Pensamento Ágil", "Perito em Explosivos", "Primeira Impressão", "Transcender", "Treinamento em Perícia", "Acolher o Terror", "Contatos Oportunos", "Disfarce Sutil", "Esconderijo Desesperado", "Especialista Diletante", "Flashback", "Leitura Fria", "Mãos Firmes", "Plano de Fuga", "Remoer Memórias", "Resistir à Pressão", "Médico da Salvação", "Resgatar da Morte", "Veterano da Equipe de Trauma", "Assassinato Furtivo", "Especialista em Matar", "Análise Conturbada", "Profissão Perigo", "Quase Novo", "Farmacêutico de Campo", "Adepto do Escuro", "Saudosista Hi-Tech", "Treinado nas Telas", "Doutor em Emergências"]);
 const cfKnowledgeCost=()=>nexTrailIs('Especialista','Bibliotecário',10)?1:2;
 const cfEligible=n=>nexGrantedClassPowers().some(p=>p.name===n)||['Chuva de Balas','Sem Tempo, Irmão','Marteladas'].includes(n)||ppPowers.has(n)||generalPowers.has(n)?true:state.class==='Ocultista'?occultPowers.has(n):state.class==='Combatente'?cfPowers.has(n):state.class==='Especialista'&&(specialistPowers.has(n)||cfPowers.has(n));
 function cfUpdateCost(box){
@@ -2980,6 +3022,30 @@ function cfAction(e){
   break;
  }
  
+ case 'arcPredador':if(!r[k]&&pay(5)){r[k]=true;record('Ação padrão extra para causar dano registrada.');}break;
+ case 'arcManobra':if(pay(2))record('Manobra adicional contra o mesmo alvo registrada.');break;
+ case 'arcExercicio':{const roll=weaponDice('1d8');cfResult(n,roll.expression,'Bônus de exercício · '+roll.detail,roll.total,roll);break;}
+ case 'arcFurtivo':if(!r.arcFurtivo&&pay(2))r.arcFurtivo=true;break;
+ case 'arcAnalise':{
+  if(s.arcAnalise)return;
+  const roll=weaponDice('1d6');s.arcAnalise=roll.total;
+  window.NEX_TEMP_RESOURCE_CHANGE('san',-roll.total);
+  cfResult(n,roll.expression,'Bônus em INT/PRE e perda de SAN: '+roll.total,roll.total,roll);break;
+ }
+ case 'arcProfissao':if(!state.nexAutoMissionUses?.arcProfissao&&pay(4)){(state.nexAutoMissionUses??={}).arcProfissao=true;record('Troca registrada. Atualize os itens no inventário.');}break;
+ case 'arcLiturgia':{
+  const id=val('ritual');if(!state.rituals.some(x=>String(x.id)===id)||nexB150Attribute('int')<2||nexB150Attribute('pre')<2||!pay(2))return;
+  c.arcLiturgia=id;record('DT do ritual aumentada em +2 até o próximo interlúdio.');break;
+ }
+ case 'arcLiturgiaReset':delete c.arcLiturgia;break;
+ case 'arcTerroresReset':if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.arcTerrores;break;
+ case 'arcTerrores':{
+  const inter=state.nexAutoInterludeUses??={};if(inter.arcTerrores)return;
+  const roll=weaponDice('1d100'),bad=roll.total<=50,loss=bad?weaponDice('1d4'):null;
+  if(loss)window.NEX_TEMP_RESOURCE_CHANGE('san',-loss.total);
+  inter.arcTerrores=bad?'Pesadelo · descanso precário · −'+loss.total+' SAN':'Bons sonhos · descanso normal';
+  cfResult(n,roll.expression,inter.arcTerrores,roll.total,roll);break;
+ }
  case 'generalTest':{
   const [list,bonus,cost,,more,attr]=generalTests[n],which=list.length===1?list[0]:skill;
   if(list.length&&!list.includes(which))return;
@@ -3311,7 +3377,10 @@ function cfAction(e){
   if(repeat&&(!seq||seq.ended))return;
   if(action==='riposte'&&!r[k])return;
   if(action==='analysisStrike'&&!(c.cfAnalyzedTargets||[]).includes(input('target')))return toast('Investigue essa ameaça com sucesso primeiro.');
-  const cost=repeat?2*seq.count:({opportunity:1,break:1,hammer:3,enhanced:2})[action]||0;
+  const split=action==='arcMatar'?String(val('split')||'').split(':').map(Number):null;
+  const max=Number(state.nex)>=85?4:Number(state.nex)>=55?3:Number(state.nex)>=25?2:1;
+  if(split&&(split.length!==2||split.some(x=>!Number.isInteger(x)||x<0)||split[0]+split[1]<1||split[0]+split[1]>max))return;
+  const cost=split?split[0]+split[1]+1:repeat?2*seq.count:({opportunity:1,break:1,hammer:3,enhanced:2,arcArena:2})[action]||0;
   if(repeat&&seq.spent+cfCost(cost)>maxValues().peLimit)return toast('Limite de '+cfUnit()+' atingido.');
   const weapons=cfWeapons(),unarmed=weapons.find(w=>w.hand)?.id;
   const ids=dual?[val('first'),val('second')]:hammer?[unarmed,unarmed,unarmed]:[action==='unarmed'?unarmed:repeat?seq.id:val('weapon')];
@@ -3319,7 +3388,7 @@ function cfAction(e){
   if(n==='Segurar o Gatilho'&&!cfIsFirearm(selected[0]))return toast('Segurar o Gatilho exige uma arma de fogo equipada.');
   if(selected.some(w=>!w))return toast('Equipe a arma antes de atacar.');
   if(dual&&(ids[0]===ids[1]||!selected[0].light||selected.some(w=>w.two||w.hand)))return toast('Escolha duas armas diferentes, sendo uma leve.');
-  if(['opportunity','riposte'].includes(action)&&!selected[0].melee)return;
+  if(['opportunity','riposte','arcArena'].includes(action)&&!selected[0].melee)return;
   if(state.nexAutoRoundUses.b100Impact&&!(hammer||action==='rain'&&state.nexAutoRoundUses.b100Impact.item!==ids[0]))return toast('Resolva o Disparo Impactante preparado primeiro.');
   const direct=hammer||action==='rain';
   const buttons=ids.map(id=>direct?btn:[...document.querySelectorAll('[data-nex-weapon-roll]')].find(b=>b.dataset.nexWeaponRoll===id));
@@ -3340,7 +3409,7 @@ function cfAction(e){
   for(const button of buttons){
    const ammoOverride=action==='rain'?rainStock().find(i=>String(i.id)===val('ammo')):null;
    if(action==='rain'&&(!ammoOverride||!cfIsFirearm(selected[0])))return toast('Confira a arma e a munição.');
-   const result=rollEquippedWeapon(button,{item:direct?find(ids[hits.length]):null,name:n,action,attr,ammoOverride,packs:Number(val('packs'))});
+   const result=rollEquippedWeapon(button,{item:direct?find(ids[hits.length]):null,name:n,action,attr,ammoOverride,packs:Number(val('packs')),arcAttack:split?split[0]*4:0,arcDamage:split?split[1]*4:0});
    if(!result)break;
    hits.push(result);
   }
