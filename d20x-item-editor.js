@@ -3363,7 +3363,70 @@ style.textContent=`
 #n16AbilityList .d20x-description-section.d20x-description-intro{padding-bottom:0}
 `;
 document.head.append(style);
-const names='Aos [0-9]+%|NEX [0-9]+%|Amplo|Destruidor|Letal|Perfurante|Empurrar|Derrubar|Sangue|Morte|Conhecimento|Energia|Medo|Realidade|Custo(?: adicional)?(?: de PE)?|Ativação|Ação|Gatilho|Alcance|Alvo|Duração|Efeito(?: geral| passivo| adicional)?|Benefício(?: passivo| adicional| de perícia)?|Condições(?: e limites)?|Limites?|Requisitos?|Pré-requisitos?|Sucesso|Falha|Teste(?: do adversário)?|Afinidade|Exemplo|Recurso narrativo|PP máximos|PE máximos|PV máximos|SAN máxima|Visibilidade(?: inicial)?|Na ficha|Perícias(?: de origem)?';
+// O catálogo já guarda resumos de regras mais completos. A apresentação
+// concisa antiga não deve substituir ao acaso esses resumos por frases genéricas.
+// Esta camada altera exclusivamente o texto de descrição.
+const revisedAbilityText={
+ 'Ataque Especial|Classe: Combatente':'Ativação: ao realizar um ataque, gaste PE para distribuir o bônus entre o teste de ataque e o dano, em blocos de +5.\n\nProgressão: NEX 5% — 2 PE por +5; NEX 25% — 3 PE por +10; NEX 55% — 4 PE por +15; NEX 85% — 5 PE por +20. O efeito vale para aquele ataque.',
+ 'Eclético|Classe: Especialista':'Custo: 2 PE ao fazer um teste de perícia para receber os benefícios de treinamento nesse teste.\n\nProgressão (Engenhosidade): no NEX 40%, pague +2 PE para usar o benefício de veterano; no NEX 75%, pague +4 PE para usar o de expert. Nenhuma dessas opções altera permanentemente o treinamento.',
+ 'Perito|Classe: Especialista':'Perícias: escolha duas perícias treinadas, exceto Luta e Pontaria.\n\nAtivação: ao testar uma delas, acrescente o dado escolhido ao resultado.\n\nCusto: 2 PE por +1d6; a partir de NEX 25%, 3 PE por +1d8; NEX 55%, 4 PE por +1d10; NEX 85%, 5 PE por +1d12.',
+ 'Escolhido pelo Outro Lado|Classe: Ocultista':'Aprendizado: comece com três rituais de 1º círculo. A cada avanço de NEX, aprenda mais um ritual de um círculo já disponível. Os rituais concedidos pela classe ficam fora do limite de rituais conhecidos.\n\nProgressão: 1º círculo no NEX 5%, 2º no NEX 25%, 3º no NEX 55% e 4º no NEX 85%.',
+ 'Técnica Secreta|Trilha: Aniquilador · NEX 40%':'Categoria: a redução da categoria da arma favorita passa a II.\n\nAmplo: o mesmo ataque pode atingir um segundo alvo adjacente ao primeiro e dentro do alcance da arma. Utilize o mesmo resultado do teste de ataque contra ambos.\n\nDestruidor: +1 ao multiplicador de crítico.\n\nCusto: 2 PE por efeito escolhido. É possível combinar os efeitos no mesmo ataque com a arma favorita, respeitando o limite de PE.',
+ 'Técnica Sublime|Trilha: Aniquilador · NEX 65%':'Além de Amplo e Destruidor, a Técnica Secreta recebe mais duas opções.\n\nLetal: +2 na margem de ameaça; se escolhido duas vezes, o bônus total é +5.\n\nPerfurante: o ataque ignora até 5 pontos de RD do alvo.\n\nCusto: 2 PE por efeito escolhido, incluindo cada seleção de Letal.\n\nArma favorita: os efeitos valem para o ataque com a arma escolhida em A Favorita.',
+ 'Brecha na Guarda|Trilha: Comandante de Campo · NEX 65%':'Gatilho: um aliado causa dano a um inimigo que está em seu alcance curto.\n\nAtivação: uma vez por rodada, use uma reação e 2 PE para que você ou outro aliado em seu alcance curto faça um ataque adicional contra o mesmo inimigo.\n\nEfeito adicional: Inspirar Confiança e Estrategista passam de alcance curto para médio.',
+ 'Mira de Elite|Trilha: Atirador de Elite · NEX 10%':'Proficiência: armas de fogo que utilizam balas longas.\n\nDano: some o valor de Intelecto às rolagens de dano com essas armas.',
+ 'Disparo Impactante|Trilha: Atirador de Elite · NEX 65%':'Custo: 2 PE ao atacar com uma arma de fogo.\n\nEfeito: substitua o dano do ataque por uma manobra: derrubar, desarmar, empurrar ou quebrar. A resolução depende do teste oposto. O ataque não causa seu dano normal quando essa opção é usada.',
+ 'Atirar para Matar|Trilha: Atirador de Elite · NEX 99%':'Efeito passivo: ao obter um acerto crítico com uma arma de fogo, o dano alcança o valor máximo, sem rolar os dados de dano da arma.\n\nNa ficha: os dados principais da arma atingem o máximo após o multiplicador de crítico. Dados adicionais de outros efeitos seguem suas próprias regras.',
+ 'Ataque Furtivo|Trilha: Infiltrador · NEX 10%':'Gatilho: acerte um alvo desprevenido com um ataque corpo a corpo ou em alcance curto, ou acerte um alvo que esteja flanqueando.\n\nCusto: 1 PE, uma vez por rodada.\n\nDano: acrescente dados do mesmo tipo de dano da arma. NEX 10%: +1d6; NEX 40%: +2d6; NEX 65%: +3d6; NEX 99%: +4d6.',
+ 'Assassinar|Trilha: Infiltrador · NEX 65%':'Ativação: ação de movimento e 3 PE para analisar um alvo em alcance curto.\n\nEfeito: até o fim do próximo turno, o primeiro Ataque Furtivo que causar dano ao alvo dobra os dados extras dessa habilidade.\n\nTeste: se sofrer dano, o alvo fica inconsciente ou morrendo, à escolha do personagem, a menos que passe em Fortitude (DT AGI). A condição do alvo é resolvida pelo mestre.',
+ 'Sombra Fugaz|Trilha: Infiltrador · NEX 99%':'Custo: 3 PE ao testar Furtividade depois de atacar ou realizar outra ação chamativa.\n\nEfeito: ignore a penalidade de −3d20 desse teste.',
+ 'Poder do Flagelo|Trilha: Flagelador · NEX 10%':'Efeito: ao conjurar um ritual, você pode usar seus PV para pagar parte ou todo o custo em PE, na proporção de 2 PV por 1 PE.\n\nRecuperação: os PV gastos dessa maneira só são recuperados por descanso segundo a regra básica.\n\nNa ficha: Conjurar com PV permite registrar e acompanhar os PV gastos.',
+ 'Grimório Ritualístico|Trilha: Graduado · NEX 40%':'Aprendizado: o grimório contém uma quantidade de rituais de 1º ou 2º círculo igual ao seu Intelecto. Ao desbloquear um novo círculo, acrescente um ritual desse círculo ao grimório. Esses rituais não ocupam o limite normal de conhecidos.\n\nAtivação: empunhe o grimório e gaste uma ação completa para relembrar o ritual antes da conjuração.\n\nLimites: o grimório ocupa 1 espaço. Se for perdido, duas ações de interlúdio permitem reconstruí-lo.',
+ 'Gladiador Paranormal|Trilha: Lâmina Paranormal · NEX 40%':'Gatilho: acerte um ataque corpo a corpo contra um inimigo.\n\nEfeito: receba 2 PE temporários.\n\nLimites: o máximo de PE obtidos por cena é igual ao limite de PE do personagem. Os pontos restantes desaparecem no fim da cena.',
+ 'Poder Não Desejado|Trilha: Possuído · NEX 10%':'Progressão: em vez de aprender novos poderes de Ocultista, escolha Transcender.\n\nPP máximos: 3 + 2 para cada Transcender; limite de gasto por turno igual à PRE.\n\nRecuperação: cada PP gasto recupera 10 PV ou 2 PE. Dormir no interlúdio restaura 1 PP, ou 2 PP após obter As Sombras Dentro de Mim.',
+ 'Segurar o Gatilho|Poder de Combatente':'Gatilho: acerte um ataque com uma arma de fogo.\n\nEfeito: pode fazer um novo ataque com a mesma arma e contra o mesmo alvo.\n\nCusto: 2 PE por ataque já realizado no turno (primeiro extra: 2 PE; segundo extra: 4 PE; terceiro extra: 6 PE). Encerra ao errar ou atingir o limite de PE.\n\nRequisito: NEX 60%.',
+ 'Balística Avançada|Poder de Especialista':'Proficiência: armas táticas de fogo.\n\nDano: +2 em rolagens de dano com armas de fogo. O bônus é passivo enquanto a habilidade estiver na ficha.',
+ 'Marteladas|Arquivos Secretos · Fevereiro/2026 · p. 86':'Ativação: ação completa e 3 PE. Faça três ataques desarmados contra o mesmo alvo.\n\nDano: as rolagens de ataque determinam apenas se cada golpe é crítico; não há teste contra a Defesa. Some os danos dos três golpes para formar uma única ocorrência de dano.\n\nTeste: Fortitude (DT FOR) reduz o dano total à metade se o alvo tiver sucesso.\n\nRequisitos: FOR 2, Luta treinada e Artista Marcial.',
+ 'Chuva de Balas|Arquivos Secretos · Abril/2026 · p. 65':'Munição: os pacotes duram o dobro de cenas. Na regra opcional de contagem por unidade, cada pacote fornece 10 unidades adicionais.\n\nDano: antes de rolar o dano de um ataque com arma de fogo, pode descartar pacotes de munição. Cada pacote sacrificado acrescenta 2 dados do mesmo tipo ao dano.',
+ 'Sem Tempo, Irmão|Poder de Combatente':'Limite: uma vez por cena de investigação.\n\nEfeito: obtenha sucesso automático em Facilitar Investigação, sem realizar o teste.\n\nCondição: role um evento extra de investigação; se o evento já tiver ocorrido na cena, não acontece novamente.',
+ 'Ninja Urbano|Poder de Especialista':'Proficiência: armas táticas corpo a corpo e de disparo, exceto armas de fogo.\n\nDano: +2 em rolagens de dano com armas corpo a corpo e de disparo elegíveis, exceto armas de fogo.'
+};
+const ruleSource=source=>String(source||'').replace(/ \((?:Multifacetado|Dominar Habilidade Ritualística|Ele Me Ensina)\)$/,'');
+function revisedText(name,source){
+ const from=ruleSource(source);
+ if(Object.hasOwn(revisedAbilityText,name+'|'+from))return revisedAbilityText[name+'|'+from];
+ const cls=from.match(/^Poder de (Combatente|Especialista|Ocultista)(?: · |$)/);
+ if(cls&&Object.hasOwn(revisedAbilityText,name+'|Poder de '+cls[1]))return revisedAbilityText[name+'|Poder de '+cls[1]];
+ if(/^Poder [—–-] NEX /i.test(from)){
+   const keys=Object.keys(revisedAbilityText).filter(key=>key.startsWith(name+'|')&&/\|(?:Poder de |Arquivos Secretos)/.test(key));
+   if(keys.length===1)return revisedAbilityText[keys[0]];
+ }
+ return '';
+}
+const originalCompact=window.NEX_COMPACT_ABILITY_TEXT;
+if(typeof originalCompact==='function'){
+ const metadata=/^(Aplicação na ficha|Progressão|Referência|Fonte cadastrada|Requisito de classe|Pré-requisito(?: de atributo)?|NEX mínimo registrado(?: para este poder)?|Perícias de origem):/i;
+ const missing=/^(?:Sem descrição\.?|Descrição (?:não cadastrada|indisponível)|Efeito específico (?:ainda )?não cadastrado|Este poder está registrado na ficha, mas ainda não há)/i;
+ window.NEX_COMPACT_ABILITY_TEXT=function(full,name='',source=''){
+   const result=originalCompact.apply(this,arguments);
+   if(!name||!source||/homebrew|personalizada/i.test(source)||!/^(?:Trilha:|Classe:|Origem(?: adicional)?\b|Poder(?:es)?\b|Arquivos Secretos|Peso da Idade)/i.test(source))return result;
+   const fixed=revisedText(name,source);
+   if(fixed)return {...result,summary:fixed};
+   // As trilhas com painéis nativos e textos específicos mantêm a descrição
+   // trabalhada anteriormente; as demais utilizam o resumo integral cadastrado.
+   if(/^Trilha:/i.test(source))return result;
+   const parts=[...new Set(String(full||'').split(/\n\n+/).map(x=>x.trim()).filter(Boolean))].filter(x=>!metadata.test(x));
+   let whole=parts.join('\n\n');
+   if(!whole||missing.test(whole)){
+     const catalog=window.NEX_POWER_DESCRIPTION_BY_NAME?.[String(name).trim().toLocaleLowerCase('pt-BR')];
+     if(catalog&&!missing.test(catalog))whole=catalog;
+     else return result;
+   }
+   return {...result,summary:whole};
+ };
+}
+
+const names='Munição|Aprendizado|Proficiência|Dano|Defesa|Arma favorita|Categoria|Margem de ameaça|Recuperação|Perícias|Progressão(?: \\(Engenhosidade\\))?|Uso|Bônus|Aos [0-9]+%|NEX [0-9]+%|Amplo|Destruidor|Letal|Perfurante|Empurrar|Derrubar|Sangue|Morte|Conhecimento|Energia|Medo|Realidade|Custo(?: adicional)?(?: de PE)?|Ativação|Ação|Gatilho|Alcance|Alvo|Duração|Efeito(?: geral| passivo| adicional)?|Benefício(?: passivo| adicional| de perícia)?|Condições(?: e limites)?|Limites?|Requisitos?|Pré-requisitos?|Sucesso|Falha|Teste(?: do adversário)?|Afinidade|Exemplo|Recurso narrativo|PP máximos|PE máximos|PV máximos|SAN máxima|Visibilidade(?: inicial)?|Na ficha|Perícias(?: de origem)?';
 const heading=new RegExp('^('+names+')\\s*:\\s*','iu');
 const elemental=/^(Sangue|Morte|Conhecimento|Energia|Medo|Realidade)$/i;
 // Segmentos com opções no corpo de uma frase: preserva o texto de cada opção.
@@ -3431,6 +3494,13 @@ function semantic(s){
 }
 function makeRows(raw,name,source){
  const text=compact(raw);
+ const fixed=revisedText(name,source);
+ if(fixed&&compact(fixed)===text){
+   return fixed.split(/\n\n+/).map((part,i)=>{
+     const m=part.match(heading);
+     return {title:m?m[1]:'',body:m?part.slice(m[0].length):part,intro:i===0&&!m};
+   });
+ }
  const exact=exactSections[name+'|'+source];
  if(exact&&compact(exact[0])===text)return exact[1].map(([title,body])=>({title,body,intro:false}));
  const special=curated[name];
@@ -3496,7 +3566,9 @@ function organize(entries=list.querySelectorAll('details[data-nex-ability-id]'))
    if([...description.children].some(el=>!el.matches('.nex-ability-extra,.nex-ability-use-note')))continue;
    const plain=[...description.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim());
    if(plain.length!==1)continue;
-   const original=plain[0],rows=makeRows(original.nodeValue,name,source);
+   const original=plain[0],fixed=revisedText(name,source);
+   if(fixed&&original.nodeValue!==fixed)original.nodeValue=fixed;
+   const rows=makeRows(original.nodeValue,name,source);
    if(rows.length<2)continue;
    const blocks=document.createElement('span');blocks.className='d20x-description-sections';
    for(const {title,body,intro} of rows){
@@ -3505,6 +3577,7 @@ function organize(entries=list.querySelectorAll('details[data-nex-ability-id]'))
      const content=document.createElement('span');content.className='d20x-description-content';content.textContent=body;row.append(content);blocks.append(row);
    }
    original.replaceWith(blocks);
+   if(typeof d20xRefreshAbilityResourceLabels==='function')d20xRefreshAbilityResourceLabels(blocks);
  }
 }
 const observer=new MutationObserver(mutations=>{
