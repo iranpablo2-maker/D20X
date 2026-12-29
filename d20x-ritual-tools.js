@@ -241,10 +241,15 @@ function occultismRoll(cost,bonus,skillName='Ocultismo'){
  const pool=Math.max(-10,Math.min(20,base+(attr==='pre'&&typeof nexItemBonuses==='function'?Number(nexItemBonuses().presence||0):0)+(typeof nexOfficialExtraSkillDie==='function'?nexOfficialExtraSkillDie(skill):0)));
  const rolls=Array.from({length:pool<=0?2-pool:pool},()=>die(20));
  const chosen=pool<=0?Math.min(...rolls):Math.max(...rolls);
- const training=Math.floor(Number(sk.training)||0)+(typeof nexOfficialGrantedSkillBonus==='function'?nexOfficialGrantedSkillBonus(skill,sk.training):0);
- bonus+=Number(sk.other||0)+(typeof nexOfficialSkillBonus==='function'?nexOfficialSkillBonus(skill):0)+(typeof nexItemBonuses==='function'?Number(nexItemBonuses().skills?.[skill]||0):0);
+ const rawTraining=Math.floor(Number(sk.training)||0),granted=typeof nexOfficialGrantedSkillRows==='function'?nexOfficialGrantedSkillRows(skill,sk.training):[];
+ const training=rawTraining+(typeof nexOfficialGrantedSkillBonus==='function'?nexOfficialGrantedSkillBonus(skill,sk.training):0);
+ const manual=Number(sk.other||0),equipped=typeof nexItemBonuses==='function'?Number(nexItemBonuses().skills?.[skill]||0):0;
+ const rollModifiers=[{name:'Treinamento',value:rawTraining},...granted,{name:'Bônus de conjuração',value:bonus},{name:'Bônus manual',value:manual},{name:'Equipamentos',value:equipped},...(typeof nexOfficialSkillRows==='function'?nexOfficialSkillRows(skill):[])];
+ bonus+=manual+(typeof nexOfficialSkillBonus==='function'?nexOfficialSkillBonus(skill):0)+equipped;
+ const unlisted=training+bonus-rollModifiers.reduce((sum,x)=>sum+x.value,0);if(unlisted)rollModifiers.push({name:'Outros modificadores',value:unlisted});
+ const diceModifiers=typeof nexOfficialExtraSkillRows==='function'?nexOfficialExtraSkillRows(skill):[];
  const total=chosen+training+bonus,dt=20+cost;
- return {rolls,chosen,training,bonus,total,dt,passed:total>=dt,shortfall:Math.max(0,dt-total),attr,skill};
+ return {rolls,chosen,training,bonus,total,dt,passed:total>=dt,shortfall:Math.max(0,dt-total),attr,skill,rollModifiers,diceModifiers};
 }
 function targetRitualDT(r,extra=0){
  if(!r&&castingId)r=castRecord();
@@ -328,7 +333,7 @@ function computeEffect(fields,allowPowers=true,extraDamageDice=0){
   if(!result.damage)return null;
   if(extraDamageDice>0){const dice=Array.from({length:extraDamageDice},()=>die(result.damage.faces));result.damage.rolls.push(...dice);result.damage.total+=dice.reduce((a,b)=>a+b,0)*(result.damage.multiplier||1);result.damage.expression+=' + '+extraDamageDice+'d'+result.damage.faces+' (Selo Supremo)';}
   const bonus=allowPowers&&typeof nexRitualPotentBonus==='function'?nexRitualPotentBonus():0;
-  if(bonus){result.damage.total+=bonus;result.damage.expression+=window.NEX_RITUAL_PASSIVE_ROWS?.().map(([name,value])=>' + '+value+' ('+name+')').join('')||' + '+bonus+' (Bônus ritual)';}
+  if(bonus){result.damage.total+=bonus;const sources=window.NEX_RITUAL_PASSIVE_ROWS?.()||[];result.damage.powerModifiers=sources.length?sources:[['Bônus ritual',bonus]];result.damage.expression+=result.damage.powerModifiers.map(([name,value])=>' + '+value+' ('+name+')').join('');}
  }
  if(['Cura','Dano + Cura'].includes(fields.type)){
   if(fields.type==='Dano + Cura'&&fields.healFromDamage){
@@ -337,7 +342,7 @@ function computeEffect(fields,allowPowers=true,extraDamageDice=0){
    result.healing=fields.healDice?rollSimpleDice(fields.healDice):{expression:'Conforme efeito do ritual',rolls:[],bonus:0,total:'—'};
    if(!result.healing)return null;
    const bonus=allowPowers&&typeof nexRitualPotentBonus==='function'?nexRitualPotentBonus():0;
-   if(bonus&&typeof result.healing.total==='number'){result.healing.total+=bonus;result.healing.expression+=window.NEX_RITUAL_PASSIVE_ROWS?.().map(([name,value])=>' + '+value+' ('+name+')').join('')||' + '+bonus+' (Bônus ritual)';}
+   if(bonus&&typeof result.healing.total==='number'){result.healing.total+=bonus;const sources=window.NEX_RITUAL_PASSIVE_ROWS?.()||[];result.healing.powerModifiers=sources.length?sources:[['Bônus ritual',bonus]];result.healing.expression+=result.healing.powerModifiers.map(([name,value])=>' + '+value+' ('+name+')').join('');}
   }
  }
  return result;
@@ -1311,6 +1316,11 @@ function castingResultHTML(m,check,sanity,effect){
  if(m.powerOptions?.notes?.length)rows.push('<p><strong>Poderes de conjuração:</strong> '+esc(m.powerOptions.notes.join(' · '))+'</p>');
  const infoRows=rows.join('')+(m.skipTargetResistance?'':renderResistanceRoll(m.r,m.targetDT));
  const graphics=ritualVisual('Ativação do selo',m.sealActivation?.rolls,20,m.sealActivation?.chosen)+ritualVisual('Teste de '+(check?.skill||'Ocultismo'),check?.rolls,20,check?.chosen)+ritualVisual('Dano',effect.damage?.rolls,effect.damage?.faces)+ritualVisual('Cura',effect.healing?.rolls,effect.healing?.faces)+ritualVisual('Bônus',effect.buff?.rolls,effect.buff?.faces);
+ const bonusRows=[];
+ const addModifiers=(prefix,mods,unit='')=>{for(const {name,value} of mods||[]){if(!Number.isFinite(value)||!value)continue;bonusRows.push('<div class="dx-modifier'+(value<0?' is-negative':'')+'"><span>'+esc(prefix+' · '+name)+'</span><strong>'+(value<0?'−':'+')+Math.abs(value)+unit+'</strong></div>');}};
+ if(check){addModifiers('Teste',check.rollModifiers||[{name:'Treinamento',value:check.training},{name:'Bônus',value:check.bonus}]);addModifiers('Teste',check.diceModifiers,'d20');}
+ for(const [label,roll] of [['Dano',effect.damage],['Cura',effect.healing],['Efeito',effect.buff]])if(roll){addModifiers(label,[{name:'Bônus da fórmula',value:(Number(roll.bonus)||0)*(Number(roll.multiplier)||1)},...(roll.powerModifiers||[]).map(([name,value])=>({name,value}))]);}
+ const bonusSummary=bonusRows.length?'<div class="dx-modifiers"><div class="dx-modifiers-title">Bônus e penalidades</div>'+bonusRows.join('')+'</div>':'';
  const details=info(m.r);
  const effectSummary=effect.publicSummary||conciseRitualEffect(details.description||details.note||effect.buffText);
  const params={...details,duration:m.powerOptions?.para?.duration||castDuration(m.r,details,m.v)};
@@ -1334,12 +1344,12 @@ function castingResultHTML(m,check,sanity,effect){
    '<div class="tk-roll-stat"><strong>'+esc(toValue)+'</strong><span>'+toLabel+'</span></div>'+
    '<div class="tk-roll-divider" aria-hidden="true"></div>'+
    '<div class="tk-roll-stat"><strong>'+esc(secondValue)+'</strong><span>'+secondLabel+'</span></div></div>'+
-   graphics+publicEffect+
+   graphics+bonusSummary+publicEffect+
    '<details class="tk-roll-more"><summary>Detalhes da conjuração</summary><div class="tk-roll-more-body">'+infoRows+'</div></details>'+
    '</div>';
  }
  return '<div class="tk-row"><h3>Conjuração concluída</h3><button type="button" data-tk-modal-close="1">✕</button></div>'+
- '<p><strong>'+esc(m.r.name)+'</strong> · '+esc(m.v)+'</p>'+graphics+publicEffect+infoRows+
+ '<p><strong>'+esc(m.r.name)+'</strong> · '+esc(m.v)+'</p>'+graphics+bonusSummary+publicEffect+infoRows+
  '<div class="tk-foot"><button type="button" data-tk-modal-close="1">Fechar resultado</button></div>';
 }
 function confirmCast(){
