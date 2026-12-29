@@ -708,6 +708,30 @@ function preparedLaminaRoll(buff){
  if(!formula||!Array.isArray(values)||values.length!==Number(formula[1])||!values.every(n=>Number.isInteger(n)&&n>=1&&n<=6))return null;
  return {total:values.reduce((sum,n)=>sum+n,0),detail:'['+values.join(', ')+']',expression:buff.dice,values:values.slice(),faces:values.map(()=>6)};
 }
+function weaponFlat(roll){
+ return (String(roll?.expression||'').match(/[+-]?\d*d\d+|[+-]?\d+/gi)||[]).filter(x=>!x.includes('d')).reduce((sum,x)=>sum+Number(x),0);
+}
+function weaponGraphic(g){
+ if(!g?.values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return null;
+ const t=document.createElement('template');t.innerHTML=d20xGraphicRollDice(g.values,g.chosen,g.faces);return t.content.firstElementChild;
+}
+function weaponCardRow(label,g,formula=g?.expression,options={}){
+ if(!g)return null;
+ const flat=weaponFlat(g),points=flat?[{name:'Bônus da fórmula',value:flat}]:[];
+ return {label,value:g.total,formula,detail:g.detail,graphics:g,dice:weaponGraphic(g),modifiers:{base:g.total-flat,points},...options};
+}
+function weaponStandardCard(title,rows,note,button,details=[]){
+ weaponRollPanel.innerHTML='<button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button><div class="weapon-results"></div>';
+ const body=weaponRollPanel.querySelector('.weapon-results');
+ window.NEX_DICE_UI.renderCard(weaponRollPanel,body,title,rows.filter(Boolean),note);
+ if(details.length){const d=body.querySelector('details')||document.createElement('details');if(!d.firstElementChild){const summary=document.createElement('summary');summary.textContent='Detalhes da rolagem';d.append(summary);}for(const text of details.filter(Boolean)){const n=document.createElement('div');n.textContent=text;d.append(n);}if(!body.contains(d))body.append(d);}
+ weaponRollPanel.hidden=false;weaponRollPanel.scrollTop=0;
+ body.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>positionWeaponRoll(button)));positionWeaponRoll(button);
+}
+function weaponBonusRows(points,dice){
+ const valid=x=>Number.isFinite(x.value)&&x.value!==0,section=window.NEX_DICE_UI?.modifierSection?.({points:points.filter(valid),dice:dice.filter(valid)});
+ return section?.outerHTML||'';
+}
 function weaponDice(expression,criticalMultiplier=1,maximize=false){
  let luckUsed=false;
  const expr=String(expression||'').replace(/\s+/g,'').toLowerCase().split('/')[0];
@@ -1056,11 +1080,7 @@ document.addEventListener('click',e=>{
   const expression=String(secondaryWeapon.d.secondary||'').trim();
   const secondaryRoll=weaponDice(expression,1);
   if(!secondaryRoll){toast('Dano secundário inválido. Use 1d6, 2d4+2 etc.');return;}
-  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(secondaryWeapon.d.name||secondaryItem.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
-    '<div class="nex-weapon-roll-stats"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div></div>'+
-    '<div class="nex-weapon-roll-detail">Tipo: '+safe(secondaryWeapon.d.secondaryType||'Normal')+' · '+safe(secondaryRoll.expression)+': '+safe(secondaryRoll.detail)+'</div>';
-  weaponRollPanel.hidden=false;
-  weaponVisual('Dano secundário',secondaryRoll);positionWeaponRoll(secondaryButton);
+  weaponStandardCard(secondaryWeapon.d.name||secondaryItem.name,[weaponCardRow('Dano secundário',secondaryRoll,(secondaryWeapon.d.secondaryType||'Normal')+' · '+secondaryRoll.expression)],'',secondaryButton);
   if(typeof logResult==='function')logResult(secondaryWeapon.d.name+' — dano secundário ('+(secondaryWeapon.d.secondaryType||'Normal')+')',secondaryRoll.expression,secondaryRoll.detail,secondaryRoll.total);
   return;
  }
@@ -1086,22 +1106,10 @@ function rollEquippedWeapon(button,power=null){
   const effectRoll=c.effectDice?weaponDice(c.effectDice,1):null;
   if((c.damage&&!roll)||(c.secondary&&!secondaryRoll)||(c.effectDice&&!effectRoll)){toast('Fórmula de dados de RPG inválida.');return;}
   const failure=item.nexBlasterImprovised?weaponDice('1d100',1):null;
-  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(c.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
-    '<div class="nex-weapon-roll-stats'+(secondaryRoll?' has-secondary':'')+'"><span class="nex-weapon-roll-hex"></span><div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(agiResult)+'</div><div class="nex-weapon-roll-label">AGILIDADE</div></div>'+
-    (roll||effectRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(roll?roll.total:effectRoll.total)+'</div><div class="nex-weapon-roll-label">'+(roll?'DANO':safe(c.effectUnit||'EFEITO').toUpperCase())+'</div></div>':'')+
-    (secondaryRoll?'<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(secondaryRoll.total)+'</div><div class="nex-weapon-roll-label">DANO SECUNDÁRIO</div></div>':'')+'</div>'+
-    (failure?'<div class="nex-weapon-roll-detail"><b>Improviso · 1d100: '+safe(failure.total)+'</b> · '+(failure.total<=25?'Falha: efeito no personagem.':'Sucesso: uso normal.')+'</div>':'')+
-    (explosiveBonusText(c)?'<div class="nex-weapon-roll-detail"><b>'+safe(explosiveBonusText(c))+'</b></div>':'')+
-    (doubled&&(roll||secondaryRoll)?'<div class="nex-weapon-roll-detail"><b>Memória Muscular:</b> dados de dano ×2.</div>':'')+
-    '<div class="nex-weapon-roll-detail"><b>Teste de Agilidade:</b> '+safe(agiRolls.join(', '))+' → '+safe(agiResult)+'</div>'+
-    (roll?'<div class="nex-weapon-roll-detail"><b>Dano:</b> '+(c.type?safe(c.type)+' · ':'')+safe(roll.expression)+': '+safe(roll.detail)+'</div>':'')+
-    (secondaryRoll?'<div class="nex-weapon-roll-detail"><b>Dano secundário:</b> '+safe(c.secondaryType||'Normal')+' · '+safe(secondaryRoll.expression)+' · '+safe(secondaryRoll.detail)+' → '+safe(secondaryRoll.total)+'</div>':'')+
-    (roll&&secondaryRoll?'<div class="nex-grenade-roll-total"><span>Dano total (antes das resistências)</span><b>'+safe(roll.total+secondaryRoll.total)+'</b></div>':'')+
-    (effectRoll?'<div class="nex-weapon-roll-detail"><b>'+safe(c.effectLabel)+':</b> '+safe(effectRoll.expression)+' · '+safe(effectRoll.detail)+' → '+safe(effectRoll.total)+' '+safe(c.effectUnit)+'</div>':'')+
-    (c.support?'<div class="nex-weapon-roll-detail">'+[['Efeito',c.supportName],['Alcance',c.range],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration]].filter(([,v])=>v).map(([k,v])=>'<div><b>'+safe(k)+':</b> '+safe(v)+'</div>').join('')+'</div>':'')+
-    (String(c.effect||'').trim()?'<details class="nex-weapon-roll-effect"><summary>Efeito</summary><div>'+safe(c.effect)+'</div></details>':'');
-  weaponRollPanel.hidden=false;
-  weaponVisual('Agilidade',{values:agiRolls,chosen:agiResult,faces:20});weaponVisual('Dano',roll);weaponVisual('Dano secundário',secondaryRoll);weaponVisual(c.effectLabel,effectRoll);weaponVisual('Falha do improviso',failure);positionWeaponRoll(button);
+  const consumableRows=[weaponCardRow('Agilidade',{values:agiRolls,faces:20,chosen:agiResult,total:agiResult,detail:'['+agiRolls.join(', ')+'] → '+agiResult},agiRolls.length+'d20 ('+(agi===0?'menor':'maior')+')'),weaponCardRow('Dano',roll,(c.type?c.type+' · ':'')+(roll?.expression||'')),weaponCardRow('Dano secundário',secondaryRoll,(c.secondaryType||'Normal')+' · '+(secondaryRoll?.expression||'')),weaponCardRow(c.effectLabel||'Efeito',effectRoll,effectRoll?.expression),weaponCardRow('Falha do improviso',failure,failure?.expression,{rowOnly:true})];
+  const note=[failure?(failure.total<=25?'Falha do improviso: efeito no personagem.':'Sucesso do improviso: uso normal.'):'',explosiveBonusText(c),doubled&&(roll||secondaryRoll)?'Memória Muscular: dados de dano ×2.':'',roll&&secondaryRoll?'Dano total (antes das resistências): '+(roll.total+secondaryRoll.total):''].filter(Boolean).join(' · ');
+  const notes=[...(c.support?[['Efeito',c.supportName],['Alcance',c.range],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration]].filter(([,v])=>v).map(([k,v])=>k+': '+v):[]),String(c.effect||'').trim()];
+  weaponStandardCard(c.name,consumableRows,note,button,notes);
   if(typeof logResult==='function'){
    if(failure)logResult('O Calor do Momento','1d100',failure.total<=25?'Falha: efeito no personagem':'Sucesso: uso normal',failure.total);
    logResult(c.name+' — Agilidade',(agi===0?2:agi)+'d20',agiRolls.join(', ')+' → '+agiResult,agiResult);
@@ -1150,6 +1158,9 @@ function rollEquippedWeapon(button,power=null){
  const namedSkillDice=typeof nexOfficialExtraSkillRows==='function'?nexOfficialExtraSkillRows(w.skillName):[];
  const namedSkillText=[...namedSkillRows.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)),...namedSkillDice.map(x=>x.name+': '+(x.value>=0?'+':'−')+Math.abs(x.value)+'d20')];
  const attack=natural+w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
+ const attackSkill=state.skills?.[w.skillName]||{},attackPoints=[{name:'Treinamento',value:Number(attackSkill.training)||0},{name:'Bônus manual',value:Number(attackSkill.other)||0},{name:'Arma',value:Number(w.d.attackBonus)||0},{name:'Efeito da arma',value:Number(w.effects.attackBonus)||0},...(typeof nexOfficialGrantedSkillRows==='function'?nexOfficialGrantedSkillRows(w.skillName,attackSkill.training):[]),...(typeof nexOfficialSkillRows==='function'?nexOfficialSkillRows(w.skillName):[]),{name:'Equipamentos',value:Number(nexItemBonuses().skills?.[w.skillName])||0},{name:'Homebrew',value:(Number(w.hb?.pericia)||0)+(Number(w.hb?.ataque)||0)},{name:'Energética',value:hasEnergy?5:0},{name:prepared?.p?.name||'Ataque Especial',value:preparedAttack},{name:pending?.name||'Bônus preparado',value:preparedSkill},{name:'Ripostar Ousado',value:power?.action==='riposte'?5:0}];
+ const unlistedAttack=attack-natural-attackPoints.reduce((sum,x)=>sum+x.value,0);if(unlistedAttack)attackPoints.push({name:'Outros modificadores',value:unlistedAttack});
+ const attackDice=[...namedSkillDice,{name:pending?.name||'Bônus preparado',value:pendingSkillMatches?Number(pending.extraDice||0):0},{name:'Penalidade por duas armas',value:typeof nexB189PairPenalty==='function'?nexB189PairPenalty():0},{name:'Efeito da arma',value:-(Number(w.effects.penalty)||0)}];
  const impact=state.nexAutoRoundUses?.b100Impact;
  if(impact?.item===String(item.id)&&nexTrailIs('Especialista','Atirador de Elite',65)){
   if(Number(state.peCurrent)<2+(hasEnergy?(markerEnergy?Math.max(0,energyCost-Number(state.temporaryResources?.pe||0)):energyCost):0)){toast('Recurso insuficiente para resolver o efeito de RPG.');return;}
@@ -1161,8 +1172,7 @@ function rollEquippedWeapon(button,power=null){
   if(typeof d20xConsumeCustomInterludeSkills==='function')d20xConsumeCustomInterludeSkills(w.skillName);
   const result=success?'Sucesso':natural===1?'Falha natural':attack===impact.opposed?'Empate · mestre resolve':'Falha';
   const info=rolls.join(', ')+' → '+attack+' · Oposto '+impact.opposed+' · '+result+' · 2 PE · Sem dano';
-  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>Disparo Impactante</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div><div class="nex-weapon-roll-detail"><b>'+safe(impact.maneuver)+'</b><div>'+safe(info)+'</div>'+namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+(w.effects.aimed?'<div>Disparo Letal: +2 margem (consumido)</div>':'')+'</div>';
-  weaponRollPanel.hidden=false;weaponVisual('Ataque',{values:rolls,chosen:natural,faces:20});weaponVisual('Bônus',bonusDie);positionWeaponRoll(button);logResult('Disparo Impactante',impact.maneuver,info,attack);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
+  weaponStandardCard('Disparo Impactante',[weaponCardRow('Ataque',{values:rolls,chosen:natural,faces:20,total:attack,detail:info},w.skillName,{modifiers:{base:natural,points:attackPoints,dice:attackDice},color:natural===20?'#4ade80':natural===1?'#ff5252':''})],impact.maneuver+' · '+result+' · Oposto '+impact.opposed+' · Sem dano',button,w.effects.aimed?['Disparo Letal: +2 margem (consumido)']:[]);logResult('Disparo Impactante',impact.maneuver,info,attack);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
  }
  const critical=natural!==1&&natural>=w.threshold;
  const rollColor=natural===1?'#ff5252':critical?'#4ade80':'';
@@ -1225,10 +1235,25 @@ function rollEquippedWeapon(button,power=null){
  if(markerOptional)markerCore.spend(markerCost);
  if(w.marker){markerCore?.attack?.(item.id,{prepared:markerOptional||markerEnergy,natural,critical,attack});}
  if(hasEnergy||w.marker){save();if(typeof renderStats==='function')renderStats();queueMicrotask(()=>renderAttacks());}
+ const damagePoints=[{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage}];
+ const additionalDamageRows=[[secondary,'Dano secundário'],[extra,'Adicional'],[curseExtra,'Maldição'],[ironRoll,'Ferro Maculado'],[scarRoll,'Cicatrizes Expostas'],[markerDamage,w.marker?.name],[laminaExtra,'Amaldiçoar Arma'],[packRoll,'Chuva de Balas'],[sneak,sneakAbilityName]];
+ const damageMods=[...damagePoints.map(x=>({...x,name:'Dano · '+x.name})),...additionalDamageRows.filter(([r])=>r&&weaponFlat(r)).map(([r,name])=>({name:name+' · Bônus da fórmula',value:weaponFlat(r)}))];
+ const damageDice=[],damageFaces=w.damageExpression.match(/^\d*d(\d+)/i)?.[1],unit=damageFaces?'d'+damageFaces:'';
+ if(unit){
+  let remaining=Math.max(0,Number(w.effects.extraDice)||0);
+  const add=(name,active)=>{if(active&&remaining>0){damageDice.push({name:'Dano · '+name,value:1,unit});remaining--;}};
+  add('Golpe Pesado',w.effects.melee&&nexHasSheetPower('Golpe Pesado')&&!/^(?:desarmado|ataque desarmado|golpe desarmado)$/i.test(String(w.d.name||item.name).trim()));
+  add('Especialista em Armas Improvisadas',nexHasSheetPower('Especialista em Armas Improvisadas')&&/improvisad/i.test(String(w.d.kind||'')+' '+String(w.d.name||item.name||'')));
+  add('Aniquilador',nexTrailIs('Combatente','Aniquilador',99)&&String(state.nexAutoChoices?.favoriteItem)===String(item.id));
+  if(remaining)damageDice.push({name:'Dano · Outros dados adicionais',value:remaining,unit});
+  if(Number(w.d.extraDamageDice)>0)damageDice.push({name:'Dano · Arma',value:Number(w.d.extraDamageDice),unit});
+  if(power?.action==='break')damageDice.push({name:'Dano · Golpe Demolidor',value:2,unit});
+ }
+ const weaponModifiers=weaponBonusRows([...(power?.action==='hammer'?[]:attackPoints.map(x=>({...x,name:'Ataque · '+x.name}))),...damageMods],[...(power?.action==='hammer'?[]:attackDice.map(x=>({...x,name:'Ataque · '+x.name}))),...damageDice]);
  const showDice=typeof d20xDiceVisualEnabled==='function'&&d20xDiceVisualEnabled();
  function resultRow(label,subtitle,g,value){
   if(!g)return '';
-  const dice=showDice&&g.values?.length?d20xGraphicRollDice(g.values,g.chosen,g.faces):'';
+  const dice=showDice&&g.values?.length?d20xGraphicRollDice(g.values,g.chosen,g.faces):safe(g.values?.join(' · ')||'');
   return '<div class="weapon-line"><div><b>'+safe(label)+'</b><small>'+safe(subtitle)+'</small></div><div>'+dice+'</div><strong>'+safe(value)+'</strong></div>';
  }
  weaponRollPanel.innerHTML='<div class="nex-weapon-roll-head"><strong>'+safe(w.d.name||item.name)+'</strong><button type="button" data-close-weapon-popup aria-label="Fechar resultado">×</button></div>'+
@@ -1236,35 +1261,28 @@ function rollEquippedWeapon(button,power=null){
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value" style="'+(rollColor?'color:'+rollColor:'')+'">'+safe(attack)+'</div><div class="nex-weapon-roll-label">Ataque</div></div>'+
  '<div class="nex-weapon-roll-column"><div class="nex-weapon-roll-value">'+safe(totalDamage)+'</div><div class="nex-weapon-roll-label">Dano total</div></div></div>'+
  '<div class="nex-weapon-roll-detail">'+
- (power?'<div>'+safe(power.name)+(power.action==='break'?' · +2 dados de dano':power.action==='riposte'?' · +5 no ataque':'')+'</div>':'')+
+ (power?'<div>'+safe(power.name)+''+'</div>':'')+
  (natural===1?'<div style="font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
- passives.map(([name,v])=>'<div class="passive-damage">'+safe(name)+' · +'+v+' no dano</div>').join('')+
- (w.effects.workWeapon?'<div>Ferramenta de Trabalho · +1 no dano</div>':'')+
- (otherOriginBonus?'<div>'+safe(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin)+' · '+safe((otherOriginBonus>0?'+':'−')+Math.abs(otherOriginBonus))+' no dano</div>':'')+
- (improvementBonus?'<div>Outros modificadores de dano · '+safe((improvementBonus>0?'+':'−')+Math.abs(improvementBonus))+'</div>':'')+
- namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+
- (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+(pending.extraDice?' · '+safe('+'+pending.extraDice+'d20'):'')+'</div>':'')+
- (pendingMatches?'<div>'+safe(prepared.scale===2?'Potência Máxima · '+prepared.p.name:prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
- (hasEnergy?'<div>Energética'+(markerEnergy?' · Marcador paranormal':'')+': '+(energyCost?'−'+safe(energyCost)+' '+safe(energyResource)+' · ':'')+'+5 ataque · dano Energia · ignora RD</div>':'')+
+ (hasEnergy?'<div>Energética'+(markerEnergy?' · Marcador paranormal':'')+': '+(energyCost?'−'+safe(energyCost)+' '+safe(energyResource)+' · ':'')+'dano Energia · ignora RD</div>':'')+
  (w.effects.aimed?'<div>Disparo Letal: +2 margem de ameaça</div>':'')+
- (eliteLabel?'<div>'+safe(eliteLabel)+'</div>':'')+
  (critical&&w.effects.maxCritical?'<div>Atirar para Matar: dados principais maximizados</div>':'')+
  (w.effects.ignoreRD?'<div>Modificador de RD do RPG: '+safe(w.effects.ignoreRD)+'</div>':'')+
  (w.effects.wide?'<div>Efeito adicional registrado para resolução pelo mestre.</div>':'')+
  (w.marker&&['antielemento','consumidora','sanguinaria','erosiva'].includes(w.marker.id)&&natural!==1&&(w.marker.id==='consumidora'||w.marker.id==='sanguinaria'||markerOptional)?'<div>Marcador · '+safe(w.marker.name)+': confirme o acerto na aba Habilidades.</div>':'')+
  '</div>'+
- resultRow(w.skillName,natural+(attackBonus>=0?' + ':' − ')+Math.abs(attackBonus),{values:rolls,chosen:natural,faces:20},attack)+
- resultRow('Bônus','Ataque',bonusDie,bonusDie?.total)+
- resultRow('Dano principal',primaryDamageType+' · '+w.damageExpression,damage,damage.total+originBonus+itemBonus)+
- resultRow('Secundário',secondaryDamageType,secondary,secondary?.total)+
- resultRow('Adicional',extra?.expression,extra,extra?.total)+
- resultRow('Maldição',curseExtra?.expression,curseExtra,curseExtra?.total)+
- (ironRoll?resultRow('Ferro Maculado','Sangue · '+ironRoll.expression,ironRoll,ironRoll.total):'')+
- (scarRoll?resultRow('Cicatrizes Expostas','1d8 · mesmo tipo',scarRoll,scarRoll.total):'')+
- (markerDamage?resultRow(w.marker.name,(w.marker.id==='lancinante'?'Sangue':'Morte')+' · '+markerDamage.expression,markerDamage,markerDamage.total):'')+
- (laminaExtra?resultRow('Amaldiçoar Arma',w.effects.laminaBuff.element,laminaExtra,laminaExtra.total):'')+
- resultRow(sneakAbilityName,'Incluído no principal',sneak,sneak?.total)+
- resultRow('Chuva de Balas',packCount+' pct. · '+packRoll?.expression,packRoll,packRoll?.total)+
+ resultRow(w.skillName,rolls.length+'d20 ('+(pool<=0?'menor':'maior')+')',{values:rolls,chosen:natural,faces:20},natural)+
+ resultRow('Dado de bônus','Incluído no ataque',bonusDie,bonusDie?.total)+
+ resultRow('Dano principal',primaryDamageType+' · '+w.damageExpression,damage,damage.total-(sneak?.total||0)-weaponFlat(damage))+
+ resultRow('Secundário',secondaryDamageType,secondary,secondary?secondary.total-weaponFlat(secondary):undefined)+
+ resultRow('Adicional',extra?.expression,extra,extra?extra.total-weaponFlat(extra):undefined)+
+ resultRow('Maldição',curseExtra?.expression,curseExtra,curseExtra?curseExtra.total-weaponFlat(curseExtra):undefined)+
+ (ironRoll?resultRow('Ferro Maculado','Sangue · '+ironRoll.expression,ironRoll,ironRoll.total-weaponFlat(ironRoll)):'')+
+ (scarRoll?resultRow('Cicatrizes Expostas','1d8 · mesmo tipo',scarRoll,scarRoll.total-weaponFlat(scarRoll)):'')+
+ (markerDamage?resultRow(w.marker.name,(w.marker.id==='lancinante'?'Sangue':'Morte')+' · '+markerDamage.expression,markerDamage,markerDamage.total-weaponFlat(markerDamage)):'')+
+ (laminaExtra?resultRow('Amaldiçoar Arma',w.effects.laminaBuff.element,laminaExtra,laminaExtra.total-weaponFlat(laminaExtra)):'')+
+ resultRow(sneakAbilityName,'Dano adicional',sneak,sneak?sneak.total-weaponFlat(sneak):undefined)+
+ resultRow('Chuva de Balas',packCount+' pct. · '+packRoll?.expression,packRoll,packRoll?packRoll.total-weaponFlat(packRoll):undefined)+
+ weaponModifiers+
  '<details><summary>Detalhes da rolagem</summary><div>'+safe(w.skillName)+': '+safe(detailAttack)+'</div>'+
  (sneak?'<div>'+safe(sneakAbilityName)+': '+safe(sneak.detail)+'</div>':'')+
  (packRoll?'<div>Chuva de Balas: '+safe(packRoll.detail)+' · '+safe(packRoll.total)+'</div>':'')+
@@ -2321,7 +2339,7 @@ function cfSequence(title,hits,hammer,anchor){
    const details=document.createElement('details'),summary=document.createElement('summary');
    summary.textContent='Dano do golpe · '+hit.damageExpr;
    details.append(summary,...[...rows].slice(1));
-   block.append(roll,details);
+   block.append(roll);const mods=hit.body.querySelector('.dx-modifiers');if(mods)block.append(mods);block.append(details);
    details.addEventListener('toggle',()=>positionWeaponRoll(anchor));
   }else{
    const h=document.createElement('h4');h.textContent=(i+1)+' · '+hit.name;
