@@ -1239,6 +1239,9 @@ function rollEquippedWeapon(button,power=null){
  (power?'<div>'+safe(power.name)+(power.action==='break'?' · +2 dados de dano':power.action==='riposte'?' · +5 no ataque':'')+'</div>':'')+
  (natural===1?'<div style="font-weight:800">FALHA NATURAL · 1</div>':critical?'<div style="font-weight:800">'+(natural===20?'20 NATURAL · ':'')+'CRÍTICO ×'+safe(w.multiplier)+'</div>':'')+
  passives.map(([name,v])=>'<div class="passive-damage">'+safe(name)+' · +'+v+' no dano</div>').join('')+
+ (w.effects.workWeapon?'<div>Ferramenta de Trabalho · +1 no dano</div>':'')+
+ (otherOriginBonus?'<div>'+safe(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin)+' · '+safe((otherOriginBonus>0?'+':'−')+Math.abs(otherOriginBonus))+' no dano</div>':'')+
+ (improvementBonus?'<div>Outros modificadores de dano · '+safe((improvementBonus>0?'+':'−')+Math.abs(improvementBonus))+'</div>':'')+
  namedSkillText.map(label=>'<div>'+safe(label)+'</div>').join('')+
  (pendingSkillMatches?'<div>'+safe(pending.name)+': '+safe(preparedSkill>=0?'+'+preparedSkill:preparedSkill)+(bonusDie?' · '+safe(bonusDie.detail):'')+(pending.extraDice?' · '+safe('+'+pending.extraDice+'d20'):'')+'</div>':'')+
  (pendingMatches?'<div>'+safe(prepared.scale===2?'Potência Máxima · '+prepared.p.name:prepared.p.name)+': '+safe(preparedAttack?'+'+preparedAttack+' ataque':'')+safe(preparedAttack&&preparedDamage?' / ':'')+safe(preparedDamage?'+'+preparedDamage+' dano':'')+'</div>':'')+
@@ -2271,24 +2274,30 @@ function cfRender(){
   if(desc)desc.after(box);else body.prepend(box);
  }
 }
-function cfResult(title,expression,detail,total,graphics,natural){
+function cfResult(title,expression,detail,total,graphics,natural,modifiers){
  logResult(title,expression,detail,total);
  if(!document.body.classList.contains('nex-vtt-sheet-overlay'))
-  window.NEX_DICE_UI.showResult({title,expression,detail,total,graphics,natural});
+  window.NEX_DICE_UI.showResult({title,expression,detail,total,graphics,natural,modifiers});
 }
 function cfTest(title,skill,attr,bonus=0,extra=0,ignore=false){
  const rec=state.skills[skill],key=attr||rec.attr||SKILL_DATA.find(x=>x[0]===skill)?.[1];
- const cond=d20xConditionDiceRows(skill,key).filter(x=>!ignore||x.value>0);
- const pool=nexB150Attribute(key)+(key==='pre'?Number(nexItemBonuses().presence||0):0)+nexOfficialExtraSkillDie(skill)+nexSkillRowsTotal(cond)+extra;
+ const cond=d20xConditionDiceRows(skill,key).filter(x=>!ignore||x.value>0),namedDice=nexOfficialExtraSkillRows(skill);
+ const diceMods=[...namedDice,...cond,{name:title,value:extra}];
+ const pool=nexB150Attribute(key)+(key==='pre'?Number(nexItemBonuses().presence||0):0)+nexSkillRowsTotal(diceMods);
  const dice=Array.from({length:Math.min(40,pool<=0?2-pool:pool)},weaponD20);
  if(nexPowerAffinity('Afortunado')){const i=dice.indexOf(1);if(i>=0)dice[i]=weaponD20();}
  const chosen=pool<=0?Math.min(...dice):Math.max(...dice);
  const hb=nexHomebrewBonuses(),trained=Number(rec.training||0);
  const paranoia=state.nexAutoSceneUses?.paranoiaSkill&&cfHas('Paranoia Defensiva');
  if(paranoia)state.nexAutoSceneUses.paranoiaSkill=false;
- const mod=(paranoia?5:0)+trained+Number(rec.other||0)+Number(nexItemBonuses().skills[skill]||0)+nexSkillRowsTotal(nexSkillNamedModifiers(skill,trained))+Number(hb.pericia||0)+Number(hb[({Iniciativa:'iniciativa',Fortitude:'fortitude',Reflexos:'reflexos',Vontade:'vontade'})[skill]]||0)+bonus;
- const total=chosen+mod;
- cfResult(title+' · '+skill,dice.length+'d20 ('+(pool<=0?'menor':'maior')+')',chosen+(mod<0?' − ':' + ')+Math.abs(mod)+' = '+total,total,{values:dice,faces:20,chosen},chosen);
+ const points=[{name:'Paranoia Defensiva',value:paranoia?5:0},{name:'Treinamento',value:trained},
+  {name:'Bônus manual',value:Number(rec.other||0)},{name:'Equipamentos',value:Number(nexItemBonuses().skills[skill]||0)},
+  ...nexSkillNamedModifiers(skill,trained),{name:'Homebrew',value:Number(hb.pericia||0)+Number(hb[({Iniciativa:'iniciativa',Fortitude:'fortitude',Reflexos:'reflexos',Vontade:'vontade'})[skill]]||0)},
+  {name:title,value:bonus}];
+ const mod=nexSkillRowsTotal(points),total=chosen+mod;
+ const breakdown=nexSkillRowsText(points.filter(x=>x.value));
+ const diceBreakdown=nexSkillRowsText(diceMods.filter(x=>x.value),'d20');
+ cfResult(title+' · '+skill,dice.length+'d20 ('+(pool<=0?'menor':'maior')+')',chosen+(mod<0?' − ':' + ')+Math.abs(mod)+' = '+total+[breakdown,diceBreakdown].filter(Boolean).map(x=>' · '+x).join(''),total,{values:dice,faces:20,chosen},chosen,{base:chosen,points,dice:diceMods});
  return total;
 }
 function cfSequence(title,hits,hammer,anchor){
