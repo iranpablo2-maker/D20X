@@ -89,6 +89,12 @@
   if(sides===20&&Array.isArray(g.values)&&g.values.length===1&&!/dano/i.test(String(options.title||''))&&!/\(soma\)/i.test(String(options.expression||'')))return g.values[0];
   return null;
  }
+ function rollStack(options){
+  const stack=document.getElementById('nex-roll20-stack')||(()=>{const node=document.createElement('div');node.id='nex-roll20-stack';node.setAttribute('aria-live','polite');return node;})();
+  const requested=options?.host||latest?.dialog,host=requested?.isConnected&&requested.matches?.('dialog[open]')?requested:document.body;
+  if(stack.parentElement!==host)host.append(stack);
+  return stack;
+ }
  function roll(options={}){
   let parsed;
   if(options.count!==undefined&&options.count!==null){
@@ -116,9 +122,7 @@
   const criticalThreshold=criticalMatch?Number(criticalMatch[1]):null;
   const criticalMultiplier=(criticalText.match(/[x×\/]\s*([2-5])\b/i)||[])[1]||'';
   const criticalHit=usePool&&!options.low&&criticalThreshold!==null&&selection>=criticalThreshold;
-  const stack=document.getElementById('nex-roll20-stack')||(()=>{
-   const node=document.createElement('div');node.id='nex-roll20-stack';node.setAttribute('aria-live','polite');document.body.append(node);return node;
-  })();
+  const stack=rollStack(options);
   const toast=document.createElement('section');toast.className='nex-roll20-toast';markNatural(toast,usePool?selection:null);
   const emblem=document.createElement('div');emblem.className='nex-roll20-gem';emblem.setAttribute('aria-hidden','true');
   const details=document.createElement('div');
@@ -137,16 +141,14 @@
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
   toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),5000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
-  formatToast(toast,number,heading,formula,breakdown,close,{points:parsed.parts.filter(p=>p.kind==='number').map(p=>({name:p.value<0?'Penalidade':'Bônus',value:p.value})),base:total-parsed.bonus});
+  formatToast(toast,number,heading,formula,breakdown,close,{points:parsed.parts.filter(p=>p.kind==='number').map(p=>({name:p.value<0?'Penalidade':'Bônus',value:p.value})),base:total-parsed.bonus},{values:rollValues.flatMap(x=>x.nums),faces:rollValues.flatMap(x=>x.nums.map(()=>x.term.sides)),chosen:usePool?selection:undefined});
   return {total,terms:rollValues.map(x=>({dice:x.nums,selected:x.selected})),pool:usePool,critical:criticalHit};
  }
  // Exibe uma rolagem que a ficha de personagem JA calculou; nunca gera novos dados.
  function showResult(options={}){
   const total=Number(options.total);
   if(!Number.isFinite(total))return false;
-  const stack=document.getElementById('nex-roll20-stack')||(()=>{
-   const node=document.createElement('div');node.id='nex-roll20-stack';node.setAttribute('aria-live','polite');document.body.append(node);return node;
-  })();
+  const stack=rollStack(options);
   const toast=document.createElement('section');toast.className='nex-roll20-toast';markNatural(toast,naturalFromResult(options));
   const emblem=document.createElement('div');emblem.className='nex-roll20-gem';emblem.setAttribute('aria-hidden','true');
   const details=document.createElement('div');
@@ -156,7 +158,7 @@
   const number=document.createElement('strong');number.className='nex-roll20-number';number.textContent=String(total);
   const close=document.createElement('button');close.type='button';close.className='nex-roll20-close';close.setAttribute('aria-label','Fechar rolagem');close.textContent='×';close.addEventListener('click',()=>toast.remove());
   details.append(title,formula,breakdown);toast.append(emblem,details,number,close);for(const previous of stack.querySelectorAll('.nex-roll20-toast'))previous.remove();stack.prepend(toast);const expiry=setTimeout(()=>toast.remove(),5000);close.addEventListener('click',()=>clearTimeout(expiry),{once:true});
-  formatToast(toast,number,title,formula,breakdown,close,options.modifiers);
+  formatToast(toast,number,title,formula,breakdown,close,options.modifiers,options.graphics);
   return true;
  }
  // Use the existing results, dice nodes and close handlers. Never roll again here.
@@ -170,14 +172,14 @@
  #nex25RollPopup:before{display:none}
  .dx-card .dx-title,#uRollText,#nexTkCastDialog .tk-roll-result .tk-roll-header{display:flex;justify-content:flex-start;align-items:center;min-height:32px;height:auto;padding:0 32px 0 0;margin:0 0 7px;color:white;font-size:15px;font-weight:800;line-height:1.25}
  #nexTkCastDialog .tk-roll-result .tk-roll-header strong{white-space:normal;text-align:left}
- .dx-card.dx-card.dx-card :is(.nex-roll20-close,.d20x-generic-close,.nex-attr-popup-close,#nex25RollClose){position:absolute!important;top:9px!important;right:9px!important;transform:none!important;width:32px;height:32px;font-size:22px;line-height:1;background:transparent!important;border:0;cursor:pointer;color:white;padding:0}
+ .dx-card.dx-card.dx-card :is(.nex-roll20-close,.d20x-generic-close,.nex-attr-popup-close,#nex25RollClose,[data-close-weapon-popup]){position:absolute!important;top:9px!important;right:9px!important;transform:none!important;width:32px;height:32px;font-size:22px;line-height:1;background:transparent!important;border:0;cursor:pointer;color:white;padding:0}
  .dx-stats,#nexTkCastDialog .tk-roll-result .tk-roll-content,#nexWeaponRollPopup:not(:has(.weapon-results)) .nex-weapon-roll-stats,#uRollChoices .u-native-roll>strong{
  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr));align-items:center;text-align:center;background:#27252b;border-radius:7px;padding:9px 0;margin:0 0 6px;gap:0;height:auto}
  .dx-stats>div+div,#nexTkCastDialog .tk-roll-stat:last-child{border-left:1px solid #49454d}
  .dx-stats b,#nexTkCastDialog .tk-roll-result .tk-roll-stat strong{display:block;font-size:28px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
  .dx-stats small,#nexTkCastDialog .tk-roll-result .tk-roll-stat span{display:block;color:#e4dfe5;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-top:3px;line-height:1.25}
  .dx-row,#nexTkCastDialog.nex-tk-result-compact .d20x-roll-group,#nexWeaponRollPopup .nex-weapon-roll-visuals .d20x-roll-group{display:grid!important;grid-template-columns:minmax(90px,31%) minmax(0,1fr) auto;align-items:center;gap:6px;padding:7px 0!important;font-size:13px;line-height:1.3;color:#fff}
- .dx-row+.dx-row,.dx-row+details,.dx-card details,#nexTkCastDialog .d20x-roll-group+.d20x-roll-group{border-top:1px solid #35333a}
+ .dx-row+.dx-row,.dx-row+details,.weapon-line+.dx-modifiers,.dx-card details,#nexTkCastDialog .d20x-roll-group+.d20x-roll-group{border-top:1px solid #35333a}
  .dx-row small,#d20xGenericGraphicResult .dx-row small{display:block;font-size:11px;color:#ccc5cf;margin-top:2px}
  .dx-row>strong{font-size:16px;text-align:right}
  .dx-modifiers{border-top:1px solid #35333a;padding:8px 0 5px;font-size:12px;line-height:1.35}
@@ -187,6 +189,17 @@
  .dx-modifier.is-negative strong{color:#ff98a4}
  .dx-modifiers + details{border-top:1px solid #35333a}
 
+ .dx-dice-text{font-size:12px;color:#e1dce3;overflow-wrap:anywhere;min-width:0}
+ .dx-fallback-dice{display:flex;flex-wrap:wrap;gap:2px;align-items:center;min-width:0}
+ .dx-fallback-dice .d20x-graphic-die{display:block;position:relative;width:36px;height:36px;flex:0 0 36px}
+ .dx-fallback-dice svg{display:block;width:100%;height:100%}
+ .dx-fallback-dice .die-shell{fill:#222328;stroke:#666873;stroke-width:2}
+ .dx-fallback-dice .die-lines{fill:none;stroke:#666873;stroke-width:1;opacity:.65}
+ .dx-fallback-dice text{fill:#f5f5f5;font-size:20px;font-weight:800;paint-order:stroke;stroke:#222328;stroke-width:3px}
+ .dx-fallback-dice text.die-face-label{font-size:10px;stroke-width:1px}
+ .dx-fallback-dice .is-chosen .die-shell{fill:#702330;stroke:#ec596c;stroke-width:3}
+ .dx-fallback-dice .is-chosen .die-lines{stroke:#ec596c}
+ dialog[open] #nex-roll20-stack{position:fixed!important;z-index:2147483000!important}
  .dx-row>.dx-text{grid-column:2/-1;font-size:13px;color:#eee;text-align:right}
  .dx-card details,#uRollDialog details,#nexWeaponRollPopup .dx-more{color:#ddd6df;font-size:12px;line-height:1.5}
  .dx-card summary,#uRollDialog summary,#nexWeaponRollPopup .dx-more summary,#nexTkCastDialog .tk-roll-result .tk-roll-more summary{color:#f6b3bc;cursor:pointer;font-weight:700;padding-top:8px;text-align:left}
@@ -199,7 +212,11 @@
  #nexAttributeRollPopup.dx-card .dx-title{padding-right:34px}
  #nex-roll20-stack .dx-card .dx-row .d20x-graphic-die.is-d100,.dx-row .d20x-graphic-die.is-d100{width:68px!important;height:68px!important;flex:0 0 68px!important}
  #nexTkCastDialog.nex-tk-result-compact .tk-roll-result .d20x-roll-group>small,#nexWeaponRollPopup .nex-weapon-roll-visuals .d20x-roll-group>small{font-size:13px;font-weight:700;color:#fff;overflow-wrap:anywhere}
- #uRollDialog form{margin-top:10px;text-align:right}
+ #uRollDialog form{margin:0;text-align:right}
+ #uRollDialog form>button{position:absolute;top:9px;right:9px;width:32px;height:32px;background:transparent;border:0;color:#fff;padding:0;font-size:22px;line-height:1;cursor:pointer}
+ #uRollDialog .dx-title{padding-right:34px}
+ #nexWeaponRollPopup.dx-card .weapon-results>.dx-title{padding-right:34px}
+ #uRollDialog .dx-universal-action{margin-top:9px;width:100%}
  #uRollChoices .u-native-roll>strong{font-size:22px}
  #uRollChoices .u-native-dice{display:flex;flex-wrap:wrap;gap:5px}
  `;
@@ -278,32 +295,67 @@
   section.append(part('div','dx-modifiers-title','Bônus e penalidades'));
   for(const [list,unit] of [[points,''],[dice,'d20']])for(const m of list){
    const row=part('div','dx-modifier'+(m.value<0?' is-negative':''));
-   row.append(part('span','',m.name),part('strong','',signed(m.value,unit)));section.append(row);
+   row.append(part('span','',m.name),part('strong','',signed(m.value,m.unit||unit)));section.append(row);
   }
   return section;
  }
+ function valuesFromDetail(detail){
+  const match=String(detail||'').match(/\[\s*(\d+(?:\s*,\s*\d+)*)\s*\]/);
+  return match?match[1].split(',').map(v=>Number(v.trim())):[];
+ }
+ function visualEnabled(){
+  try{if(typeof d20xDiceVisualEnabled==='function')return d20xDiceVisualEnabled();if(typeof argusDiceVisualEnabled==='function')return argusDiceVisualEnabled();}catch(_){}
+  return true;
+ }
+ function makeDice(g){
+  if(!Array.isArray(g?.values)||!g.values.length)return null;
+  const group=part('div','d20x-graphic-roll dx-fallback-dice');group.setAttribute('aria-label','Dados rolados');
+  let selected=g.values.indexOf(g.chosen);
+  const svgNS='http://www.w3.org/2000/svg';
+  g.values.forEach((value,i)=>{
+   const face=Number(Array.isArray(g.faces)?g.faces[i]:g.faces)||20;
+   if(!Number.isFinite(value)||!Number.isFinite(face))return;
+   const die=part('span','d20x-graphic-die'+(i===selected?' is-chosen':''));
+   die.title='d'+face+' · '+value+(i===selected?' — resultado utilizado':'');
+   die.setAttribute('aria-label',die.title);
+   const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+   const path=document.createElementNS(svgNS,'path');path.setAttribute('class','die-shell');path.setAttribute('d',face===2?'M32 4 A28 28 0 1 1 31.99 4Z':face===3?'M32 2 50 12 56 24 56 40 50 52 32 62 14 52 8 40 8 24 14 12Z':face===20?'M32 3 59 18 59 46 32 61 5 46 5 18Z':face===6?'M7 7H57V57H7Z':face===4?'M32 5 59 57H5Z':'M32 3 59 20 53 53 32 61 11 53 5 20Z');svg.append(path);
+   if(face===20){const lines=document.createElementNS(svgNS,'path');lines.setAttribute('class','die-lines');lines.setAttribute('d','M32 3 17 43 47 43 32 3 M5 18 17 43 5 46 M59 18 47 43 59 46 M17 43 32 61 47 43');svg.append(lines);}
+   if(face!==20&&face!==4){const label=document.createElementNS(svgNS,'text');label.setAttribute('class','die-face-label');label.setAttribute('x','32');label.setAttribute('y','15');label.setAttribute('text-anchor','middle');label.textContent='d'+face;svg.append(label);}
+   const text=document.createElementNS(svgNS,'text');text.setAttribute('x','32');text.setAttribute('y',face===4?'44':'37');text.setAttribute('text-anchor','middle');text.textContent=String(value);svg.append(text);die.append(svg);group.append(die);
+  });return group;
+ }
+ function rowDice(r){
+  if(r.dice)return r.dice;
+  const graphics=r.graphics;
+  // In Ordem/Argus the native visual renderer takes precedence; fallback
+  // uses the same geometry and the actual values, including in NPC pages.
+  if(graphics?.values?.length&&visualEnabled())return makeDice(graphics);
+  const values=graphics?.values||valuesFromDetail(r.detail);
+  return values.length?part('div','dx-dice-text',values.join(' · ')):null;
+ }
  function renderCard(box,body,title,rows,note){
   box.classList.add('dx-card');
-  const stats=part('div','dx-stats'),content=[part('div','dx-title',title),stats];
+  const stats=part('div','dx-stats'),content=[part('div','dx-title',title),stats],all={points:[],dice:[]};
   for(const r of rows){
    const cell=part('div',''),value=part('b','',r.value);
    if(r.color)value.style.color=r.color;
-   cell.append(value,part('small','',rows.length===1?'Resultado':r.label));stats.append(cell);
-   const info=modifierInfo(r),section=modifierSection(info);
-   const row=part('div','dx-row'),label=part('div','');
-   label.append(part('b','',r.label),part('small','',r.formula));
-   row.append(label);
-   const rowValue=section&&info.points.length&&Number.isFinite(info.base)?info.base:r.value;
-   if(r.dice)row.append(r.dice,part('strong','',rowValue));
-   else row.append(part('div','dx-text',section&&Number.isFinite(info.base)?rowValue:r.detail&&r.detail.length<=55?r.detail:r.formula?r.value:r.detail||r.value));
+   if(!r.rowOnly){cell.append(value,part('small','',rows.filter(row=>!row.rowOnly).length===1?'Resultado':r.label));stats.append(cell);}
+   if(r.summaryOnly)continue;
+   const info=modifierInfo(r),row=part('div','dx-row'),label=part('div','');
+   label.append(part('b','',r.label),part('small','',r.formula));row.append(label);
+   for(const key of ['points','dice'])for(const m of info?.[key]||[])all[key].push({...m,name:rows.length>1?r.label+' · '+m.name:m.name});
+   const dice=rowDice(r);
+   const rowValue=info?.points.length&&Number.isFinite(info.base)?info.base:r.value;
+   if(dice)row.append(dice,part('strong','',rowValue));
+   else row.append(part('div','dx-text',info?.points.length&&Number.isFinite(info.base)?rowValue:r.detail&&r.detail.length<=55?r.detail:r.formula?r.value:r.detail||r.value));
    content.push(row);
-   if(section)content.push(section);
   }
+  const section=modifierSection(all);if(section)content.push(section);
   if(note)content.push(part('div','dx-note',note));
-  const details=rows.map(r=>r.detail&&(r.dice||r.formula)?[r.formula,r.detail].filter(Boolean).join(' · '):'').filter(Boolean);
+  const details=rows.map(r=>r.detail?[r.formula,r.detail].filter(Boolean).join(' · '):'').filter(Boolean);
   if(details.length)content.push(more(details));
-  body.replaceChildren(...content);
-  box.scrollTop=0;
+  body.replaceChildren(...content);box.scrollTop=0;
  }
  // Keep the visible origin even if a skill redraws the sheet or clicks a
  // second, hidden combat button. Map embedded sheet clicks into the parent.
@@ -326,6 +378,7 @@
   const r=button?.getBoundingClientRect();
   if(r?.width&&r.height&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth){
    remember({left:r.left,right:r.right,top:r.top,bottom:r.bottom});
+   latest.dialog=button.closest('dialog[open]');
   }else if(e.isTrusted&&e.detail&&e.type==='click'){
    remember({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY});
   }
@@ -395,22 +448,23 @@
   box.style.left=Math.max(8,Math.min(r.left,innerWidth-r.width-8))+'px';
   box.style.top=Math.max(8,Math.min(r.top,innerHeight-r.height-8))+'px';
  }
- function formatToast(box,number,heading,formula,breakdown,close,modifiers){
+ function formatToast(box,number,heading,formula,breakdown,close,modifiers,graphics){
   // Argus appends all spell and attack groups synchronously after showResult.
   queueMicrotask(()=>{
    if(!box.isConnected)return;
    const stack=box.parentElement;
    if(box.classList.contains('d20x-argus-support-roll')){
-    box.classList.add('dx-card');box.querySelector(':scope>strong:last-of-type')?.classList.add('dx-title');
-    const stats=box.querySelector(':scope>strong:last-of-type + div');
-    if(stats){stats.classList.add('dx-stats');stats.style.padding='9px 0';}
-    anchorResult(stack);return;
+    const customTitle=box.querySelector(':scope>strong:last-of-type'),oldDetails=box.querySelector(':scope>details'),label=[...box.querySelectorAll(':scope>small')].find(n=>n.textContent.startsWith('Teste de '))?.textContent||'Teste';
+    const summary=customTitle?.nextElementSibling,caption=[...box.children].filter(n=>n!==summary&&n.tagName==='DIV'&&n.style.borderTop&&!n.classList.contains('d20x-graphic-roll')).map(n=>n.textContent).join(' · ');
+    const body=part('div','');renderCard(box,body,customTitle?.textContent||heading.textContent,[{label,value:number.textContent,color:getComputedStyle(number).color,formula:formula.textContent,detail:breakdown.textContent,dice:box.querySelector('.d20x-graphic-roll'),modifiers},{label:'Efeito',value:'✓',summaryOnly:true}],caption);
+    if(oldDetails){const d=body.querySelector('details')||more([]);d.append(...[...oldDetails.children].filter(n=>n.tagName!=='SUMMARY'));if(!d.isConnected)body.append(d);}
+    box.replaceChildren(close,body);anchorResult(stack);return;
    }
    const cells=[...box.querySelectorAll('.d20x-argus-result-groups>div')];
    const rows=cells.length?cells.map(c=>({
     label:c.firstElementChild.textContent,formula:c.children[2].textContent,detail:c.children[2].title,
-    value:c.children[1].textContent,color:c.children[1].style.color,dice:c.querySelector('.d20x-graphic-roll')
-   })):[{label:'Dados',value:number.textContent,color:getComputedStyle(number).color,formula:formula.textContent,detail:breakdown.textContent,dice:box.querySelector('.d20x-graphic-roll'),modifiers}];
+    value:c.children[1].textContent,color:c.children[1].style.color,dice:c.querySelector('.d20x-graphic-roll'),modifiers:c.dxRollModifiers
+   })):[{label:'Dados',value:number.textContent,color:getComputedStyle(number).color,formula:formula.textContent,detail:breakdown.textContent,dice:box.querySelector('.d20x-graphic-roll'),modifiers,graphics}];
    const caption=box.querySelector(':scope>small')?.textContent;
    const critical=breakdown.textContent.match(/CRÍTICO \([^)]+\)/)?.[0];
    const body=part('div','');
@@ -464,7 +518,7 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchPanels,{once:true});else watchPanels();
 
- const api={rememberOrigin:remember,renderCard,roll,showResult,parse,icon,button:(expression,label='Rolar',pool)=>{
+ const api={rememberOrigin:remember,renderCard,modifierSection,makeDice,roll,showResult,parse,icon,button:(expression,label='Rolar',pool)=>{
   if(!parse(expression))return '';
   return '<button type="button" class="nex-roll20-btn" data-nex-roll-expression="'+escape(expression)+'" data-nex-roll-title="'+escape(label)+'"'+(typeof pool==='boolean'?' data-nex-roll-pool="'+pool+'"':'')+'>'+icon+'<span>'+escape(label)+'</span></button>';
  }};
