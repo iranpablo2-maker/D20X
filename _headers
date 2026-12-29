@@ -9,6 +9,16 @@
 /
   Cache-Control: no-cache, no-store, must-revalidate
 
+# Rotas HTML internas de Ordem: não reutilizar versões antigas da ficha.
+/ordem
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/ordem/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/homebrews
+  Cache-Control: no-cache, no-store, must-revalidate
+
 # Scripts e folhas de estilo precisam revalidar ao mudar uma versão.
 /*.js
   Cache-Control: no-cache, must-revalidate
