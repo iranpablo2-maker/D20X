@@ -3681,9 +3681,25 @@ function d20xConditionSet(){
  if(d20xAgeHas('distraido')&&state.d20xAgeRuntime?.surprised)s.add('Surpreendido');if(d20xAgeHas('pulmao')&&state.d20xAgeRuntime?.fatigued)s.add('Fatigado');
  for(const name of s)if(d20xFlageloImmune(name))s.delete(name);
  const add=(name,...children)=>{if(s.has(name))children.forEach(x=>{if(!d20xFlageloImmune(x))s.add(x);});};
- add('Exausto','Debilitado','Lento','Vulnerável');add('Fatigado','Fraco','Vulnerável');add('Enredado','Lento','Vulnerável');add('Cego','Desprevenido','Lento');add('Agarrado','Desprevenido','Imóvel');add('Atordoado','Desprevenido');add('Surpreendido','Desprevenido');add('Morrendo','Inconsciente');add('Petrificado','Inconsciente');add('Inconsciente','Indefeso');add('Paralisado','Imóvel','Indefeso');add('Indefeso','Desprevenido');
+ add('Exausto','Debilitado','Lento','Vulnerável');add('Fatigado','Fraco','Vulnerável');add('Enredado','Lento','Vulnerável');add('Cego','Desprevenido','Lento');add('Agarrado','Desprevenido','Imóvel');add('Atordoado','Desprevenido');add('Surpreendido','Desprevenido');if(!nexHasSheetPower('Apego Angustiado'))add('Morrendo','Inconsciente');add('Petrificado','Inconsciente');add('Inconsciente','Indefeso');add('Paralisado','Imóvel','Indefeso');add('Indefeso','Desprevenido');
  if(nexHasSheetPower('Precognição')&&nexPowerAffinity('Precognição'))s.delete('Desprevenido');
  return s;
+}
+function d20xApegoStatus(){
+ const conditions=d20xConditionSet();
+ if(!conditions.has('Morrendo'))return 'Passivo · Morrendo não causa inconsciência';
+ if(conditions.has('Inconsciente'))return 'Morrendo · inconsciente por outro efeito';
+ return state.d20xNoSanity===true?'Morrendo · consciente':'Morrendo · consciente · −2 SAN por rodada';
+}
+function d20xApegoRound(){
+ if(state.nexAutoSceneUses)delete state.nexAutoSceneUses['b189:Apego Angustiado'];
+ if(!nexHasSheetPower('Apego Angustiado')||state.d20xNoSanity===true)return 0;
+ const conditions=d20xConditionSet();
+ if(!conditions.has('Morrendo')||conditions.has('Inconsciente'))return 0;
+ const before=Math.max(0,Number(state.sanCurrent)||0),loss=Math.min(2,before);
+ state.sanCurrent=before-loss;
+ if(loss)logResult('Apego Angustiado','SAN','Custo de rodada',loss);
+ return loss;
 }
 function d20xConditionDiceRows(name,attr){
  const s=d20xConditionSet(),rows=[],push=(name,value)=>rows.push({name,value});
@@ -3706,7 +3722,7 @@ function d20xConditionDefense(){const s=d20xConditionSet(),mode=Number(state.d20
 function d20xConditionCost(value){return Math.max(0,Number(value)||0)+(d20xConditionSet().has('Alquebrado')?1:0);}
 function d20xConditionActionBlocked(){const s=d20xConditionSet();return ['Inconsciente','Atordoado','Pasmo','Surpreendido','Fascinado'].find(x=>s.has(x))||'';}
 function d20xConditionSpeed(value){const s=d20xConditionSet();let n=Math.max(0,Number(value)||0);if(s.has('Imóvel'))return 0;if(s.has('Lento'))n=Math.floor(n/3)*1.5;if(s.has('Caído'))n=Math.min(n,1.5);return n;}
-function d20xConditionNotice(name){const notes={
+function d20xConditionNotice(name){if(name==='Morrendo'&&nexHasSheetPower('Apego Angustiado'))return d20xApegoStatus()+' · desfecho confirmado pelo mestre.';const notes={
  'Asfixiado':'Contador de rodadas conforme Vigor','Petrificado':'RD 10 e ações indisponíveis','Surpreendido':'Defesa reduzida e ações indisponíveis','Abalado':'−1d20 nos testes','Apavorado':'−2d20 nas perícias; movimento conforme a cena','Agarrado':'Defesa e mobilidade reduzidas; −1d20 nos ataques','Alquebrado':'+1 PE em ativações e conjurações compatíveis','Atordoado':'Defesa reduzida; ações indisponíveis','Caído':'−2d20 em Luta; deslocamento limitado; Defesa situacional −5/+5','Cego':'Defesa e movimento reduzidos; −2d20 em perícias físicas elegíveis; visão sob controle da mesa','Confuso':'Ação do turno definida pela mesa','Debilitado':'−2d20 em AGI, FOR e VIG','Desprevenido':'−5 Defesa; −1d20 Reflexos','Doente':'Efeito depende da doença fictícia','Em Chamas':'Efeito periódico: resolver no turno com o mestre','Enjoado':'Uma ação principal ou de movimento por rodada','Enredado':'Deslocamento reduzido; −2 Defesa; −1d20 ataque','Envenenado':'Efeito específico definido pela mesa','Esmorecido':'−2d20 em INT e PRE','Exausto':'−2d20 físicos; −2 Defesa; metade do deslocamento','Fascinado':'−2d20 Percepção; ações limitadas','Fatigado':'−1d20 físicos; −2 Defesa','Fraco':'−1d20 em AGI, FOR e VIG','Frustrado':'−1d20 em INT e PRE','Imóvel':'Deslocamento 0','Inconsciente':'−10 Defesa; Reflexos falham; sem ações','Indefeso':'−10 Defesa; Reflexos falham','Lento':'Metade do deslocamento','Machucado':'Estado de PV; sem penalidade fixa','Morrendo':'Controle de turnos e recuperação pelo mestre','Ofuscado':'−1d20 em ataque e Percepção','Paralisado':'Deslocamento 0; −10 Defesa; ações apenas mentais','Pasmo':'Sem ações no turno','Perturbado':'Efeito de cena definido pelo mestre','Sangrando':'Efeito periódico: resolver no turno com o mestre','Surdo':'−2d20 Iniciativa; percepção auditiva e rituais dependem da cena','Vulnerável':'−2 Defesa'
  };return notes[name]||'Efeito situacional acompanhado pelo mestre';}
 
@@ -7337,7 +7353,7 @@ function abilityRecords(){
       '<small>Carga adicionada ao inventário: <strong>'+load/2+' espaços</strong> (metade).</small></div></div>';
   }
   if(s.inventoryEffect){const opts=[['','Selecione'],...(state.items||[]).filter(i=>i.category==='Munição'&&Number(i.quantity)>0).map(i=>[String(i.id),i.name])],active=state.nexAutoChoices?.b189InventoryDuration||{};return box(sel('Pacote de recurso de RPG',opts)+btn('b189InventoryStart','Marcar pacote em uso')+btn('b189InventoryStop','Cancelar acompanhamento')+'<small>'+escape(Object.entries(active).map(([id,n])=>((state.items||[]).find(i=>String(i.id)===id)?.name||'Pacote')+': '+n+' cena(s)').join(' · ')||'Nenhum pacote em acompanhamento')+'</small>','A duração é contada ao encerrar cada cena. Apenas o pacote marcado é consumido ao expirar.');}
-  if(s.roundResource)return box(act(S[key]?'Desativar condição de jogo':'Ativar condição de jogo')+btn('novaRodada','Encerrar rodada'), 'Quando a condição elegível estiver ativa, o sistema desconta 2 SAN por rodada. Confirme o estado do personagem na mesa; a condição é encerrada quando os PV voltam acima de zero.');
+  if(s.roundResource)return box('<strong>'+escape(d20xApegoStatus())+'</strong>','Automático ao iniciar uma nova rodada da ficha. Nenhum botão de ativação necessário.');
   if(s.defense)return box(act('Preparar Defesa temporária · '+s.cost+' PE',Number(state.peCurrent)<s.cost)+btn('b189End','Encerrar efeito'), 'Bônus de +5 Defesa até resolver o evento elegível ou iniciar nova rodada.');
   if(s.critical)return box(sel('Modificador de jogo',[['0','Bônus básico · 0 PE'],['2','Bônus aprimorado · 2 PE']])+act('Preparar modificador de crítico'),'Aplica ao próximo teste elegível confirmado na mesa.');
   if(s.record)return box(act('Registrar efeito confirmado · '+s.cost+' PE'),note+' Condições e efeitos não numéricos continuam manuais.');
@@ -8063,7 +8079,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    if(!activate&&!cancel&&!nextScene&&!nextRound&&!sceneAction&&!motivate&&!paramedic&&!newSession&&!resourceAction)return;
    event.preventDefault();
    if(newSession){state.nexAutoSessionUses={};save();renderStats();return;}
-   if(nextRound){window.D20X_COMBATANT_EFFECTS?.expire('round');state.nexAutoRoundUses={};const result=window.NEX_RITUAL_TOOLS?.advanceRound?.();save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();toast(result||'Nova rodada iniciada.');return;}
+   if(nextRound){d20xApegoRound();window.D20X_COMBATANT_EFFECTS?.expire('round');state.nexAutoRoundUses={};const result=window.NEX_RITUAL_TOOLS?.advanceRound?.();save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();toast(result||'Nova rodada iniciada.');return;}
    if(nextScene){window.D20X_COMBATANT_EFFECTS?.expire('scene');const result=window.NEX_RITUAL_TOOLS?.endScene?.();state.nexLastSkillRoll=null;state.nexTrailLastMelee=null;state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();if(nextScene.id==='d20xNewScene')toast(result||'Nova cena iniciada.');return;}
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
@@ -8194,7 +8210,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        else if(s.interlude){if(Object.prototype.hasOwnProperty.call(I,mark)||!yes())return;const rolls=Array.from({length:nexB150Attribute('int')},()=>roll(6)),total=rolls.reduce((v,x)=>v+x,0);set('nexAutoInterludeUses',mark,total);record(total,'Reserva abstrata · '+rolls.join(', '));}
        else if(s.defense||s.critical){const cost=s.critical?Number(select):s.cost;if(s.critical&&!['0','2'].includes(select)||!yes()||!pe(cost))return;set('nexAutoRoundUses',mark,s.critical?{enhanced:cost===2}:true);record(1,'Modificador de ficha preparado');}
        else if(s.pairedRolls){if(R[mark]){set('nexAutoRoundUses',mark,false);record(0);}else{const ids=[...box.querySelectorAll('select[data-nex-auto-resource-kind]')].map(x=>x.value);const picked=ids.map(id=>(state.items||[]).find(i=>String(i.id)===id&&i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0));if(ids.length!==2||!ids[0]||ids[0]===ids[1]||picked.some(i=>!i)){toast('Selecione dois equipamentos distintos e equipados.');return;}if(!yes())return;set('nexAutoRoundUses',mark,{items:ids});record(1,'Dois equipamentos vinculados ao benefício de RPG');}}
-       else if(s.roundResource){if(!S[mark]&&(Number(state.pvCurrent)>0||!yes()))return;set('nexAutoSceneUses',mark,!S[mark]);record(S[mark]?0:1,'Condição de jogo registrada');}
+       else if(s.roundResource){return;}
        else if(s.record){if(!yes()||!pe(s.cost))return;record(1);}
        else if(s.manual){if(!valid(nums[0],0,999)||!yes())return;record(nums[0],'Valor confirmado pela mesa');}
        else return;
@@ -8440,7 +8456,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        }else return;
        save();renderStats();return;
      }
-     if(key==='novaRodada'){state.nexTrailLastMelee=null;state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;const apeg='b189:Apego Angustiado';if(state.nexAutoSceneUses?.[apeg]){if(nexHasSheetPower('Apego Angustiado')&&Number(state.pvCurrent)<=0){const loss=Math.min(2,Math.max(0,Number(state.sanCurrent)||0));state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-2);logResult('Apego Angustiado','SAN','Custo de rodada de RPG',loss);}else delete state.nexAutoSceneUses[apeg];}if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);const aim=state.nexAutoRoundUses?.b100Aim,remaining=Number(aim?.remaining||1)-1;state.nexAutoRoundUses=aim&&remaining>0?{b100Aim:{...aim,remaining}}:{};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
+     if(key==='novaRodada'){state.nexTrailLastMelee=null;state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;d20xApegoRound();if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);const aim=state.nexAutoRoundUses?.b100Aim,remaining=Number(aim?.remaining||1)-1;state.nexAutoRoundUses=aim&&remaining>0?{b100Aim:{...aim,remaining}}:{};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
      else if(key==='profeciaTemp'){
        if(state.origin!=='Profetizado'||!true)return;
        nexAbilityTempGrant('pe',2,true);state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),profeciaTemp:true};logResult('Luta ou Fuga','PE temporários','Premonição confirmada',2);
@@ -10156,7 +10172,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261210accessory3"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=combatenteTatica20261229"></script>
+<script src="d20x-item-editor.js?v=combatenteApego20261229"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -11619,7 +11635,7 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
   "Surpreendido": "−5 Defesa; −1d20 em Reflexos; ações indisponíveis.",
   "Machucado": ""
 };
- const penaltyFor=name=>Object.prototype.hasOwnProperty.call(penalties,name)?penalties[name]:d20xConditionNotice(name);
+ const penaltyFor=name=>name==='Morrendo'&&nexHasSheetPower('Apego Angustiado')?d20xConditionNotice(name):Object.prototype.hasOwnProperty.call(penalties,name)?penalties[name]:d20xConditionNotice(name);
  const extraFor=name=>name==='Petrificado'?'Benefício: RD 10.':name==='Machucado'?'Sem penalidade fixa.':'';
  function render(){
   const q=norm(search.value.trim()),names=d20xConditionCatalog().filter(n=>norm(n+' '+descriptions[n]+' '+penaltyFor(n)+' '+extraFor(n)).includes(q));

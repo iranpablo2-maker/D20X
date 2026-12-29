@@ -1810,14 +1810,6 @@ nexItemEffectiveSpaces=function(i){
 const ppBaseCondition=d20xConditionSet;
 d20xConditionSet=function(){
  const result=ppBaseCondition();
- if(cfHas('Apego Angustiado')&&result.has('Morrendo')&&Array.isArray(state.d20xConditions)){
-  const original=state.d20xConditions;
-  try{
-   state.d20xConditions=original.filter(x=>x?.name!=='Morrendo');
-   const independent=ppBaseCondition();
-   for(const name of ['Inconsciente','Indefeso','Desprevenido'])if(!independent.has(name))result.delete(name);
-  }finally{state.d20xConditions=original;}
- }
  if((result.has('Desprevenido')||result.has('Flanqueado'))&&ppAffinity('Instintos Sanguinários')){result.delete('Desprevenido');result.delete('Flanqueado');}
  if(result.has('Envenenado')&&ppAffinity('Sangue de Ferro'))result.delete('Envenenado');
  if(result.has('Doente')&&ppAffinity('Sangue de Ferro'))result.delete('Doente');
@@ -1856,14 +1848,6 @@ nexOfficialSkillRows=function(name){
 document.addEventListener('click',e=>{
  if(e.target.closest?.('[data-nex-auto-new-scene]')&&state.nexAutoChoices){state.nexAutoChoices.actionScene=false;state.nexAutoChoices.chaseScene=false;}
  if(!e.target.closest?.('[data-nex-auto-new-round]'))return;
- if(cfHas('Apego Angustiado')){
-  const conditions=d20xConditionSet();
-  if(conditions.has('Morrendo')&&!conditions.has('Inconsciente')&&!state.d20xNoSanity){
-   const loss=Math.min(2,Math.max(0,Number(state.sanCurrent)||0));state.sanCurrent-=loss;
-   if(loss)logResult('Apego Angustiado','SAN','Custo de rodada',loss);
-  }
-  if(state.nexAutoSceneUses)delete state.nexAutoSceneUses['b189:Apego Angustiado'];
- }
  const s=state.nexAutoSceneUses;
  if(s?.ppStun>0)s.ppStun--;
 },true);
@@ -2615,7 +2599,7 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Guardião da Tropa':return status('Alcance: '+(guardCount()>=2?'curto':'aliado adjacente'))+recipient('Aliado protegido')+pick('redirectKind','Efeito antes de aplicar ao aliado',[{id:'pv',label:'Dano final (PV)'},...(state.d20xNoSanity?[]:[{id:'san',label:'Perda de SAN'}]),{id:'condition',label:'Condição'},{id:'none',label:'Nenhum (falhou)'}])+numberField('redirectValue','Quantidade final',0)+pick('redirectCondition','Condição (se aplicável)',['Abalado','Apavorado','Atordoado','Caído','Cego','Debilitado','Desprevenido','Enjoado','Enredado','Esmorecido','Exausto','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Ofuscado','Paralisado','Pasmo','Surdo','Vulnerável'])+pick('outcome','Resultado',[{id:'full',label:'Completo'},{id:'partial',label:state.d20xNoSanity?'Falhou ou foi parcial':'Falhou ou foi parcial · recuperar 1 SAN'}])+act('redirect','Redirecionar para mim',2)+note('Aplique antes de descontar o efeito do aliado.');
  case 'Sacrificar os Joelhos':return s.b50Sucesso?status('Esforço Extra · sucesso automático'+(s.cfEffort?' · resolvido':'')):act('knees','Resolver Esforço Extra',2);
  case 'Paranoia Defensiva':return (s.paranoiaUsed?(s.paranoiaDefense?act('endDefense','Ataque recebido · encerrar +5 Defesa'):s.paranoiaSkill?status('+5 no próximo teste'):used())+recipient('Aliado presente')+pair(act('cfParanoiaDefense','+5 Defesa ao aliado'),act('cfParanoiaSkill','+5 no próximo teste do aliado'))+received(n):pair(act('defense','+5 Defesa',3),act('check','+5 em perícia',3))+note('Gaste uma rodada; depois escolha o benefício de cada aliado presente.'));
- case 'Apego Angustiado':return status(d20xConditionSet().has('Morrendo')&&!d20xConditionSet().has('Inconsciente')?'Ativo · Consciente · −2 SAN ao encerrar rodada':'Ativo · Morrendo não causa inconsciência')+note('O custo é registrado automaticamente ao encerrar a rodada, se a condição estiver ativa.');
+ case 'Apego Angustiado':return status(d20xApegoStatus())+note('Automático ao iniciar uma nova rodada da ficha. Nenhum botão de ativação necessário.');
  case 'Chuva de Balas':{
   const guns=weapons.filter(cfIsFirearm);
   const stored=state.items.filter(i=>!i.equipped&&i.category==='Arma'&&Number(i.quantity??1)>0&&/fogo/i.test(detail(i).kind)).map(i=>({id:String(i.id),label:i.name}));
