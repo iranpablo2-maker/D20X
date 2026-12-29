@@ -19,6 +19,19 @@ const brassId='d20x-virtual-soqueira';
 const brassAttack=()=>{const sq=equippedSoqueira();return sq?{id:brassId,name:'Ataque desarmado',category:'Arma',quantity:1,spaces:0,equipped:true,soqueira:sq}:null;};
 const find=id=>String(id)===unarmedId?unarmedItem:String(id)===brassId?brassAttack():String(id).startsWith('d20x-coronhada:')?coronhadas().find(i=>i.id===String(id)):(state.items||[]).find(it=>String(it.id)===String(id));
 const number=(x,def=0)=>Number.isFinite(Number(x))?Number(x):def;
+const stock=i=>Math.max(0,Math.min(9999,Math.trunc(number(i?.quantity??1,1))));
+const baseSpaces=x=>Math.max(0,Math.min(100,Math.round(number(x,1)*2)/2));
+const ammoKind=x=>norm(x).trim().replace(/\s+/g,' ').replace(/s\b/g,'');
+function compatibleAmmo(d,i){
+ if(!i||i.category!=='Munição'||stock(i)===0)return false;
+ const required=ammoKind(d.ammo||d.ammunition);
+ if(!required||/^(?:—|-|nao informado|nenhuma)$/.test(required))return !/corpo a corpo|desarmado/i.test(d.kind||'');
+ const actual=ammoKind(i.nexInfo?.ammoType||i.name);
+ return actual===required||actual.startsWith(required+' ')||actual.startsWith(required+'(');
+}
+function clearAmmoLink(id){
+ for(const i of state.items||[])if(String(i.nexInfo?.ammoItemId||'')===String(id))i.nexInfo.ammoItemId='';
+}
 const lookup=item=>isSoqueira(item)?models.find(x=>norm(x.name)==='soqueira'&&x.section==='Geral'):models.find(x=>norm(x.name)===norm(item.name)&&x.section===sec[item.category])||models.find(x=>norm(x.name)===norm(item.name));
 const stat=(obj,name)=>(obj?.stats||[]).find(r=>norm(r[0])===norm(name))?.[1]||'';
 function detail(item){
@@ -100,6 +113,10 @@ function detail(item){
     && fallback[key] && !/^(?:n[aã]o informado|—|-)$/i.test(String(fallback[key]).trim()))continue;
   merged[key]=value;
  }
+ // Nome, tipo e estoque pertencem ao registro atual, não à cópia do editor.
+ if(typeof item.name==='string'&&item.name.trim())merged.name=item.name;
+ if(cats.includes(item.category))merged.category=item.category;
+ if(item.quantity!==null&&item.quantity!==undefined&&Number.isFinite(Number(item.quantity)))merged.quantity=Math.max(0,Math.trunc(Number(item.quantity)));
  // Migra apenas a classificação antiga dos itens de catálogo já corrigidos.
  if(['Espingarda Serrada','Rifle de Atirador Designado'].includes(item.name)&&fallback.kind==='Fogo'&&merged.kind==='Disparo'&&!/homebrew|personalizado/i.test(saved.catalogSource||''))merged.kind='Fogo';
  // Caso a ficha seja antiga, preenche com os metadados disponíveis sem
@@ -372,18 +389,18 @@ function select(key,label,value,opts){
 }
 let current=null,lastFocus=null;
 function containedRitualField(d){const api=window.D20XContainedRitual;if(!api)return '';const saved=api.normalize(d.containedRitual),key=saved?api.key(saved):'';return '<div id="nexEditorContainedRitual" '+(d.d20xSeal||!(d.category==='Item Amaldiçoado'||d.curses?.length)?'hidden':'')+'><h3>Ritual contido</h3><label class="nex-editor-field span-4"><span>Ritual (opcional)</span><select data-edit="containedRitualKey"><option value="">Nenhum ritual</option>'+api.catalog(saved).map(r=>'<option value="'+safe(api.key(r))+'" '+(key===api.key(r)?'selected':'')+'>'+safe(r.name+' · '+r.circle+'º · '+r.element)+'</option>').join('')+'</select></label></div>';}
-function editorFields(d){
+function editorFields(d,allowCategoryChange=false){
  let html;
  if(d.category==='Arma'){
   // Mesma ordem da janela de edição de armas: os campos de combate vêm antes das melhorias.
   // A categoria de inventário fica preservada sem ocupar espaço na interface.
-  html='<input type="hidden" data-edit="category" value="Arma"><div class="nex-editor-grid nex-editor-weapon-grid">'+
+  html=(allowCategoryChange?'<div class="nex-editor-grid">'+select('category','Tipo de item',d.category,cats)+'</div>':'<input type="hidden" data-edit="category" value="Arma">')+'<div class="nex-editor-grid nex-editor-weapon-grid">'+
    field('name','Nome*',d.name,'text',4)+'<div class="d20x-item-section-title">Características</div>'+
    field('proficiency','Proficiência',d.proficiency)+field('kind','Tipo',d.kind)+
    field('wield','Empunhadura',d.wield)+'<div class="d20x-item-section-title">Combate e dano</div>'+
    field('damage','Dano*',d.damage)+field('secondary','Dano secundário',d.secondary)+
    '<label class="nex-editor-field"><span>Munição vinculada (bônus no Combate)</span><select data-edit="ammoItemId"><option value="">Nenhuma</option>'+
-   (state.items||[]).filter(x=>x.category==='Munição').map(x=>'<option value="'+safe(x.id)+'"'+(String(d.ammoItemId||'')===String(x.id)?' selected':'')+'>'+safe(x.name)+'</option>').join('')+
+   (state.items||[]).filter(x=>compatibleAmmo(d,x)).map(x=>'<option value="'+safe(x.id)+'"'+(String(d.ammoItemId||'')===String(x.id)?' selected':'')+'>'+safe(x.name)+'</option>').join('')+
    '</select></label>'+
    select('secondaryType','Tipo do dano secundário',d.secondaryType||'Normal',['Normal','Sangue','Morte','Energia','Conhecimento','Medo'])+
    field('critical','Crítico*',d.critical)+field('multiplier','Multiplicador*',d.multiplier)+
@@ -426,7 +443,7 @@ function currentEditorItem(){
  const orig=detail(find(current)),area=by('nexEditorFields');
  const val=k=>area?.querySelector('[data-edit="'+k+'"]')?.value;
  return {...orig,name:val('name')||orig.name,kind:val('kind')||orig.kind,
-  category:val('category')||orig.category,baseTier:val('baseTier')||orig.baseTier||orig.tier,spaces:Number(val('spaces')??orig.spaces)||0,
+  category:val('category')||orig.category,baseTier:val('baseTier')||orig.baseTier||orig.tier,spaces:baseSpaces(val('spaces')??orig.spaces),
   modifiers:readEditorJson('modifiers'),customImprovements:readEditorJson('customImprovements'),curses:readEditorJson('curses')};
 }
 function showModifierChoices(){
@@ -560,30 +577,30 @@ function card(item,expanded=false){
   const short=consumable.damage?'<span>Dano: <b>'+safe(consumable.damage)+' '+safe(consumable.type)+'</b></span>':'<span>Efeito: <b>'+safe(consumable.effectDice?consumable.effectDice+' rodada(s) de Fatigado':'Sem dano direto')+'</b></span>';
   return '<details class="nex-item-card-new nex-ref-weapon" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span><span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name)+'</strong><span class="nex-ref-damage">'+short+'</span></span>'+
-    '<span class="nex-item-equipped-label nex-ref-equip" title="Exibir no Combate"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Exibir '+safe(d.name)+' no Combate" '+(item.equipped?'checked':'')+'></span></summary>'+
+    '<span class="nex-item-equipped-label nex-ref-equip" title="Exibir no Combate"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Exibir '+safe(d.name)+' no Combate" '+(item.equipped&&stock(item)>0?'checked':'')+(stock(item)===0?' disabled':'')+'></span></summary>'+
     '<div class="nex-ref-body"><div class="nex-ref-subtitle">'+(consumable.authorial?'Meus Bebês · '+(consumable.support?'Suporte':'Explosivos'):'Consumível de combate · RPG')+'</div><div class="nex-ref-fields">'+[['Categoria',d.tier],['Espaços',d.spaces],['Quantidade',d.quantity]].map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
     '<p class="nex-ref-description">'+descriptionText((eligibleBasicSource?window.NEX_BASIC_ITEM_SUMMARY?.(summaryItem):'')||window.NEX_COMPACT_ABILITY_TEXT?.(consumable.effect)?.summary||consumable.effect)+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details><div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button><button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
  }
  const critical=String(d.critical||'').trim(),multi=String(d.multiplier||'').trim();
  const critText=critical+(multi?' ×'+multi:'');
- const quick=weapon?[['Dano',d.damage||'—'],['Crítico',critText||'—']]:[['Categoria',displayedTier||'—'],['Espaços',d.spaces]];
+ const quick=weapon?[['Dano',d.damage||'—'],['Crítico',critText||'—']]:[['Categoria',displayedTier||'—'],['Espaços',d.effectiveSpaces??d.spaces]];
  const subtitle=weapon?[d.proficiency,d.kind,d.wield].filter(Boolean).join(' - '):(d.category==='Item Amaldiçoado'?'Item Amaldiçoado':d.category);
  const stats=weapon?[
   ['Categoria',displayedTier],['Tipo',d.damageType],['Espaços',d.spaces],
   ['Alcance',d.range==='—'?'':d.range],['Dano secundário',d.secondary+' ('+(d.secondaryType||'Normal')+')'],
-  ...(Number(d.quantity)>1?[['Quantidade',d.quantity]]:[])
+  ...(Number(d.quantity)!==1?[['Quantidade',d.quantity]]:[])
  ]:[
-  ['Categoria',displayedTier],['Tipo',d.category],['Espaços',d.spaces],...(d.accessorySkill?[['Perícia',d.accessorySkill],['Bônus',d.modifiers?.includes('aprimorado')?'+5':'+2']]:[]),
-  ...(Number(d.quantity)>1?[['Quantidade',d.quantity]]:[])
+  ['Categoria',displayedTier],['Tipo',d.category],['Espaços',d.effectiveSpaces??d.spaces],...(d.accessorySkill?[['Perícia',d.accessorySkill],['Bônus',d.modifiers?.includes('aprimorado')?'+5':'+2']]:[]),
+  ...(Number(d.quantity)!==1?[['Quantidade',d.quantity]]:[])
  ];
  if(weapon){
   const displayCrit=multi?'x'+safe(multi):(critical?safe(critical):'—');
-  const weaponInfo=[['Categoria',displayedTier],['Tipo',d.damageType],['Espaços',d.effectiveSpaces??d.spaces],...(String(d.secondary||'').trim()&&!/^(?:—|-)$/i.test(String(d.secondary).trim())?[['Dano secundário',d.secondary]]:[])];
+  const weaponInfo=[['Categoria',displayedTier],['Tipo',d.damageType],['Espaços',d.effectiveSpaces??d.spaces],...(Number(d.quantity)!==1?[['Quantidade',d.quantity]]:[]),...(String(d.secondary||'').trim()&&!/^(?:—|-)$/i.test(String(d.secondary).trim())?[['Dano secundário',d.secondary]]:[])];
   return '<details class="nex-item-card-new nex-ref-weapon" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span>'+
       '<span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name||'Arma')+(favorite?' <span style="color:#e44855;font-size:11px">★ Favorita</span>':'')+'</strong>'+
       '<span class="nex-ref-damage"><span>Dano: <b>'+safe(d.damage||'—')+'</b></span><span>Crítico: <b>'+displayCrit+'</b></span></span></span>'+
-    '<span class="nex-item-equipped-label nex-ref-equip" title="Equipar arma"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name||'arma')+'" '+(item.equipped?'checked':'')+'></span></summary>'+
+    '<span class="nex-item-equipped-label nex-ref-equip" title="Equipar arma"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name||'arma')+'" '+(item.equipped&&stock(item)>0?'checked':'')+(stock(item)===0?' disabled':'')+'></span></summary>'+
     '<div class="nex-ref-body">'+
      '<div class="nex-ref-subtitle">'+safe(d.proficiency||'')+
        (d.kind?' <em>- '+safe(d.kind)+'</em>':'')+(d.wield?' <em>- '+safe(d.wield)+'</em>':'')+'</div>'+
@@ -600,7 +617,7 @@ function card(item,expanded=false){
  '<summary><span class="nex-item-chevron" aria-hidden="true">⌄</span>'+
  '<span class="nex-item-main"><strong>'+safe(d.name||'Item')+'</strong>'+
  '<span class="nex-item-short">'+quick.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1])!=='').map(x=>'<span>'+safe(x[0])+': <b>'+safe(x[1])+'</b></span>').join('')+'</span></span>'+
- (weapon||isCrowbar(item)||isSoqueira(item)||d.category==='Proteção'||window.NEX_ITEM_MODS?.typeOf(d)==='accessory'?'<span class="nex-item-equipped-label nex-ref-equip" title="Equipar ou vestir item" aria-label="Equipar item: '+safe(d.name)+'"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name)+'" '+(item.equipped?'checked':'')+'></span>':'')+'</summary>'+
+ (weapon||isCrowbar(item)||isSoqueira(item)||d.category==='Proteção'||window.NEX_ITEM_MODS?.typeOf(d)==='accessory'?'<span class="nex-item-equipped-label nex-ref-equip" title="Equipar ou vestir item" aria-label="Equipar item: '+safe(d.name)+'"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name)+'" '+(item.equipped&&stock(item)>0?'checked':'')+(stock(item)===0?' disabled':'')+'></span>':'')+'</summary>'+
  '<div class="nex-item-card-body"><div class="nex-item-subtitle">'+safe(subtitle)+'</div>'+
  '<div class="nex-item-card-stats">'+stats.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='').map(x=>'<div>'+safe(x[0])+': <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
  (d.upgrades?'<div class="nex-item-card-description"><b>Anotações:</b> '+descriptionText(d.upgrades)+'</div>':'')+img+
@@ -627,6 +644,11 @@ renderInventory=function(){
   if(existing.length){inventoryExpansionInitialized=true;lastExpandedIds=new Set(existing.filter(el=>el.open).map(el=>String(el.dataset.itemId)));}
  }
  if((state.items||[]).some(isOldCoronhada)){state.items=state.items.filter(i=>!isOldCoronhada(i));save();}
+ let cleaned=false;
+ for(const item of state.items||[]){
+  if(stock(item)===0&&item.equipped){item.equipped=false;cleaned=true;}
+ }
+ if(cleaned)save();
  const result=priorRender.apply(this,arguments);
  enhance();queueMicrotask(refreshCombatCards);return result;
 };
@@ -645,6 +667,7 @@ document.addEventListener('click',event=>{
 },true);
 function equipItem(id,checked){
  const item=find(id);if(!item)return false;
+ if(checked&&stock(item)===0){toast('Não é possível equipar um item sem estoque.');return false;}
  const info=detail(item);
  const category=info.category;
  if((category==='Arma'||isCrowbar(item))&&checked&&window.NEX_WEAPON_PROFICIENCY&&!window.NEX_WEAPON_PROFICIENCY({...info,section:'Armas'}).allowed){
@@ -688,6 +711,8 @@ document.addEventListener('click',event=>{
   const item=find(button.dataset.nexItemRemove);
   if(item){
    state.items=state.items.filter(x=>String(x.id)!==String(item.id));
+   clearAmmoLink(item.id);
+   window.D20X_MARKER?.refreshEquipment?.();
    for(const attack of (state.attacks||[]))if(String(attack.linkedItemId||'')===String(item.id))delete attack.linkedItemId;
    save();renderInventory();renderAttacks();if(typeof renderStats==='function')renderStats();toast('Item removido.');
   }
@@ -933,7 +958,7 @@ function weaponData(item,ammoOverride){
  const dieCount=pool<=0?2-pool:pool;
  const {threshold:baseThreshold,multiplier:baseMultiplier}=weaponCriticalSettings(d);
  const threshold=Math.max(2,Math.min(20,baseThreshold-(Number(d.criticalRangeBonus)||0)-(Number(effects.margin)||0)));
- const ammo=ammoOverride||(state.items||[]).find(x=>x.category==='Munição'&&String(x.id)===String(d.ammoItemId||''));
+ const ammo=ammoOverride||(state.items||[]).find(x=>String(x.id)===String(d.ammoItemId||'')&&compatibleAmmo(d,x));
  const ammoInfo=ammo?detail(ammo):null;
  const multiplier=Math.max(1,Math.trunc(baseMultiplier+(Number(ammoInfo?.criticalMultiplierBonus)||0)+(Number(effects.multiplier)||0)));
  const extraDamage=[d.extraDamage,ammoInfo?.extraDamage].filter(Boolean).join('+');
@@ -1388,7 +1413,20 @@ function refreshLinkedAttacks(){
   if(item&&detail(item).category==='Arma')syncAttackFromWeapon(item,item.name);
  }
 }
-by('nexEditorForm').addEventListener('change',event=>{if(event.target.matches('[data-edit="baseTier"],[data-edit="category"],[data-edit="kind"],[data-edit="spaces"],#nexEditorModifierChoice,#nexEditorCurseChoice'))showModifierChoices();});
+by('nexEditorForm').addEventListener('change',event=>{
+ if(event.target.matches('[data-edit="category"]')){
+  const area=by('nexEditorFields'),values=Object.fromEntries([...area.querySelectorAll('[data-edit]')].map(el=>[el.dataset.edit,el.value]));
+  const weaponFields=!!area.querySelector('[data-edit="damage"]');
+  if((values.category==='Arma')!==weaponFields){
+   const draft={...detail(find(current)),...values,modifiers:readEditorJson('modifiers'),customImprovements:readEditorJson('customImprovements'),curses:readEditorJson('curses')};
+   if(values.category==='Arma'){
+    for(const key of ['damage','proficiency','kind','wield','damageType','range'])if(!draft[key]||/^(?:—|-|não informado|equipamento|livro básico)$/i.test(draft[key]))draft[key]='';
+   }
+   area.innerHTML=editorFields(draft,true);
+  }
+ }
+ if(event.target.matches('[data-edit="baseTier"],[data-edit="category"],[data-edit="kind"],[data-edit="spaces"],#nexEditorModifierChoice,#nexEditorCurseChoice'))showModifierChoices();
+});
 by('nexEditorForm').addEventListener('submit',event=>{
  event.preventDefault();const item=find(current);if(!item)return;
  const values=Object.fromEntries([...by('nexEditorFields').querySelectorAll('[data-edit]')].map(el=>[el.dataset.edit,el.value]));
@@ -1397,6 +1435,9 @@ by('nexEditorForm').addEventListener('submit',event=>{
  if(values.image&&!/^https:\/\//i.test(values.image)){toast('A imagem precisa de um endereço HTTPS.');return}
  const previousName=item.name;
  const d={...detail(item),...values};
+ d.name=String(d.name).trim().slice(0,100);
+ d.quantity=stock(d);
+ d.spaces=baseSpaces(d.spaces);
  const rules=window.NEX_ITEM_MODS;
  if(rules){
   try{d.modifiers=JSON.parse(values.modifiers||'[]');d.customImprovements=JSON.parse(values.customImprovements||'[]');d.curses=JSON.parse(values.curses||'[]');}catch{toast('Falha ao ler melhorias e maldições.');return;}
@@ -1407,7 +1448,7 @@ by('nexEditorForm').addEventListener('submit',event=>{
   d.modifiers=calc.modifiers;d.customImprovements=calc.customImprovements;d.curses=calc.curses;
   d.effectiveSpaces=calc.effectiveSpaces;
  }
- if(d.category==='Arma' && (!String(d.damage||'').trim() || !String(d.critical||'').trim() || !String(d.multiplier||'').trim())){toast('Preencha dano, crítico e multiplicador.');return;}
+ if(d.category==='Arma' && (!String(d.damage||'').trim() || /^(?:—|-|não informado)$/i.test(String(d.damage).trim()) || !String(d.critical||'').trim() || !String(d.multiplier||'').trim())){toast('Preencha dano, crítico e multiplicador.');return;}
  if(d.category==='Arma'){
   const crit=weaponCriticalSettings(d);
   if(!/^(?:[1-9]|1\d|20)(?:\s*[-–]\s*20)?$/.test(String(d.critical).trim())||crit.threshold<1||crit.threshold>20){toast('Crítico inválido. Use 18, 19 ou 20 (ou 18-20).');return;}
@@ -1418,9 +1459,7 @@ by('nexEditorForm').addEventListener('submit',event=>{
  const ritualApi=window.D20XContainedRitual;
  if(ritualApi&&Object.prototype.hasOwnProperty.call(values,'containedRitualKey')&&!d.d20xSeal){const eligible=d.category==='Item Amaldiçoado'||d.curses?.length;d.containedRitual=eligible?ritualApi.get(values.containedRitualKey,detail(item).containedRitual):null;}
  delete d.containedRitualKey;
- d.name=String(d.name).trim().slice(0,100);
- d.quantity=Math.max(0,Math.min(9999,Math.trunc(number(d.quantity,1))));
- d.spaces=Math.max(0,Math.min(100,Math.round(number(d.spaces,1)*2)/2));
+ if(d.category!=='Arma'||!compatibleAmmo(d,find(d.ammoItemId)))d.ammoItemId='';
  if(!window.NEX_CARRY?.canUpdate(item,d.effectiveSpaces??d.spaces,d.quantity,window.NEX_CARRY.tier({...item,category:d.category,nexInfo:{tier:d.tier}}),d.name)){toast('Limite de carga ou de itens dessa categoria atingido.');return;}
  d.description=String(d.description||'').slice(0,2500);
  d.upgrades=String(d.upgrades||'').slice(0,2500);
@@ -1429,6 +1468,9 @@ by('nexEditorForm').addEventListener('submit',event=>{
  // O campo de imagem foi retirado do editor, preservando imagens eventualmente já salvas.
  d.image=detail(item).image;
  item.name=d.name;item.category=d.category;item.quantity=d.quantity;item.spaces=d.effectiveSpaces??d.spaces;item.nexInfo=d;
+ if(!d.quantity||(!combatConsumable(item)&&!isCrowbar(item)&&!isSoqueira(item)&&d.category!=='Arma'&&d.category!=='Proteção'&&rules?.typeOf(d)!=='accessory'))item.equipped=false;
+ if(d.category!=='Munição'||!d.quantity)clearAmmoLink(item.id);
+ window.D20X_MARKER?.refreshEquipment?.();
  item.description=d.description;
  item.detail=[d.description,d.category==='Arma'?'Dano: '+d.damage:'',d.category==='Arma'&&d.secondary&&d.secondary!=='—'?'Dano secundário: '+d.secondary:'',d.category==='Arma'&&d.secondary&&d.secondary!=='—'?'Tipo do dano secundário: '+(d.secondaryType||'Normal'):'',d.category==='Arma'?'Crítico: '+d.critical+' ×'+d.multiplier:'',d.category==='Arma'?'Tipo: '+d.damageType:'','Categoria: '+d.tier].filter(Boolean).join(' · ').slice(0,2500);
  if(d.category==='Arma')syncAttackFromWeapon(item,previousName);
