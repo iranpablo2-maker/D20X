@@ -2192,53 +2192,6 @@ function rollOriginSkill(effect){
  die.click();
 }
 
-function trailPassive(entry,n,source){
- const body=entry.querySelector(':scope>.nexv16-detail');
- const trail=source.slice(8).split(' · NEX')[0];
- if(!body||body.querySelector('.passive-trail')||trail!==state.trailByClass?.[state.class]||nexIsCustomTrail(state.class,trail))return;
- const native=body.querySelector(':scope>p.hint'),c=state.nexAutoChoices||{};
- const parts=[];
- const grant={'Carteirada':c.carteiradaSkill,'Companheiro Drone':c.droneSkill,'Rastrear o Paranormal':'Sobrevivência','Close Quarters Battle':'Tática','Revelação do Mal':'Religião','Poder da Fé':'Religião','Mascate':'Profissão','Laboratório de Campo':'Profissão','Meus Bebês':'Profissão'}[n];
- if(grant){
-  const value=nexOfficialGrantedSkillRows(grant,state.skills[grant]?.training).find(r=>r.name===n)?.value;
-  if(value)parts.push('+'+value+' '+grant);
- }
- switch(n){
-  case 'Potência Máxima':parts.push('Bônus dobrado de Ataque Especial corpo a corpo');break;
-  case 'Técnica Letal':parts.push('+2 na margem de ameaça corpo a corpo');break;
-  case 'Mira de Elite':parts.push('Proficiência com armas de balas longas','+'+Math.max(0,Number(state.attributes.int)||0)+' no dano com essas armas');break;
-  case 'Atirar para Matar':parts.push('Dano máximo nos críticos com armas de fogo');break;
-  case 'Casca Grossa':parts.push('+'+nexOfficialPassiveBonuses().pv+' PV máximos','+'+nexB150Attribute('vig')+' no bloqueio');break;
-  case 'Iniciativa Aprimorada':parts.push('+5 Iniciativa');break;
-  case 'Inquebrável':if(!nexOfficialInquebravelActive())return;parts.push('+5 Defesa e RD 5 enquanto machucado');break;
-  case 'O Sorriso':parts.push('+2 Diplomacia e Enganação');break;
-  case 'Gatuno':parts.push('+5 Atletismo e Crime');break;
-  case 'A Força do Saber':parts.push('+1 Intelecto');if(c.forcaSaberSkill)parts.push(c.forcaSaberSkill+' com INT');break;
-  case 'Inventário Otimizado':parts.push('Força + Intelecto na capacidade de carga');break;
-  case 'A Favorita':{
-   const item=state.items.find(x=>String(x.id)===String(c.favoriteItem));
-   if(item)parts.push(item.name+' · categoria reduzida');break;
-  }
-  case 'Máquina de Matar':if(state.items.some(x=>String(x.id)===String(c.favoriteItem)))parts.push('+1 dado de dano e +2 na margem de ameaça com a favorita');break;
-  case 'Close Quarters Battle':parts.push('Tática no dano com armas de fogo');break;
-  case 'Rituais Eficientes':case 'Inabalável':case 'Presença Poderosa':{
-   const el=body.querySelector('[data-intu-panel] strong,.nex-auto-effect strong');
-   if(el&&!el.textContent.includes('Ativo'))el.textContent='Ativo · '+el.textContent;
-   return;
-  }
- }
- if(!parts.length)return;
- for(const node of body.querySelectorAll(':scope>.nex-auto-effect')){
-  if(!node.querySelector('button,select,input')&&['Técnica Letal','Potência Máxima','Close Quarters Battle','Mira de Elite','Atirar para Matar'].includes(n))node.remove();
-  if(n==='A Força do Saber')node.querySelector(':scope>strong')?.remove();
- }
- const panel=document.createElement('div');panel.className='cf-tools passive-trail';
- const line=document.createElement('strong');line.textContent='Ativo · '+parts.join(' · ');panel.append(line);
- if(native)native.remove();
- const desc=body.querySelector('.nex-ability-description');
- if(desc)desc.after(panel);else body.prepend(panel);
-}
-
 // Record only the ranks this control granted. Preserve later manual edits.
 function trainingControl(entry){
  const box=entry.querySelector('.nex-auto-effect'),btn=box?.querySelector('[data-nex-auto-resource="treinamento"]');
@@ -2309,6 +2262,18 @@ function reconcileTraining(){
  if(changed){renderSkills();renderAttacks();save()}
 }
 
+// Mantém o painel nativo da Técnica Sublime; o motor já aceita Letal duas vezes.
+function trailRepeatLethal(entry){
+ const effects=entry.querySelector('.nex-favorite-effects');
+ const lethal=effects?.querySelector('input[data-b100-effect][value="letal"]');
+ if(!lethal||effects.querySelector('[data-d20x-letal-repeat]'))return;
+ const label=lethal.closest('label').cloneNode(true),input=label.querySelector('input');
+ input.checked=false;input.removeAttribute('checked');
+ label.dataset.d20xLetalRepeat='1';
+ label.title='Selecione as duas opções de Letal para +5 na margem de ameaça.';
+ label.replaceChildren(input,document.createTextNode('Letal (repetir) · 2 PE'));
+ lethal.closest('label').after(label);
+}
 let passiveStamp='';
 function cfRender(){
  if(!fighterList)return;
@@ -2337,10 +2302,15 @@ function cfRender(){
  let weapons;
  for(const entry of fighterList.querySelectorAll('details[data-nex-ability-id]')){
   const [n,source]=entry.dataset.nexAbilityId.split('|');
+  // As trilhas (inclusive habilidades concedidas por outras trilhas) têm painéis nativos próprios.
+  // Nunca substituir seus textos, ações, seletores ou bônus durante a automação dos poderes.
+  if(source?.startsWith('Trilha: ')||/^Trilha Homebrew\b/i.test(source||'')){
+   if(n==='Técnica Sublime'&&source.startsWith('Trilha: Aniquilador'))trailRepeatLethal(entry);
+   continue;
+  }
   if(n==='Treinamento em Perícia'){trainingControl(entry);continue}
   const nativePassive=entry.querySelector(':scope>.nexv16-detail>p.hint');
   if(nativePassive&&n==='Sensitivo'&&cfHas(n))nativePassive.textContent='Ativo · +5 Diplomacia, Intimidação e Intuição';
-  if(source?.startsWith('Trilha: ')){trailPassive(entry,n,source);continue}
   if(source?.startsWith('Origem adicional (Flashback): ')){
    const body=entry.querySelector(':scope>.nexv16-detail');
    if(body&&!body.querySelector('.flashback-passive')){
