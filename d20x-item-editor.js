@@ -3344,3 +3344,187 @@ window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
  for(const type of ['input','change'])window.addEventListener(type,changePath,true);
  for(const type of ['input','change'])window.addEventListener(type,switchClass,true);
 })();
+
+/* Apresentação das descrições de habilidades. Trabalha somente com o texto já
+ * exibido; não modifica o catálogo, as regras, os dados da ficha ou os controles. */
+(function(){
+'use strict';
+const list=document.getElementById('n16AbilityList');
+if(!list)return;
+const style=document.createElement('style');
+style.id='d20x-ability-description-layout';
+style.textContent=`
+#n16AbilityList .d20x-description-sections{display:grid;gap:7px;min-width:0;line-height:1.5;white-space:normal;margin:2px 0 4px}
+#n16AbilityList .d20x-description-section{display:block;min-width:0;overflow-wrap:break-word}
+#n16AbilityList .d20x-description-section+.d20x-description-section{border-top:1px solid rgba(160,150,160,.16);padding-top:6px}
+#n16AbilityList .d20x-description-section strong.d20x-description-heading{display:block;color:var(--text,#eee);font-weight:700;line-height:1.35;margin:0 0 2px;font-size:inherit}
+#n16AbilityList .d20x-description-section .d20x-description-content{display:block;white-space:pre-line;line-height:inherit}
+#n16AbilityList .d20x-description-section.d20x-description-intro+.d20x-description-section{border-top:0;padding-top:0}
+#n16AbilityList .d20x-description-section.d20x-description-intro{padding-bottom:0}
+`;
+document.head.append(style);
+const names='Aos [0-9]+%|NEX [0-9]+%|Amplo|Destruidor|Letal|Perfurante|Empurrar|Derrubar|Sangue|Morte|Conhecimento|Energia|Medo|Realidade|Custo(?: adicional)?(?: de PE)?|Ativação|Ação|Gatilho|Alcance|Alvo|Duração|Efeito(?: geral| passivo| adicional)?|Benefício(?: passivo| adicional| de perícia)?|Condições(?: e limites)?|Limites?|Requisitos?|Pré-requisitos?|Sucesso|Falha|Teste(?: do adversário)?|Afinidade|Exemplo|Recurso narrativo|PP máximos|PE máximos|PV máximos|SAN máxima|Visibilidade(?: inicial)?|Na ficha|Perícias(?: de origem)?';
+const heading=new RegExp('^('+names+')\\s*:\\s*','iu');
+const elemental=/^(Sangue|Morte|Conhecimento|Energia|Medo|Realidade)$/i;
+// Segmentos com opções no corpo de uma frase: preserva o texto de cada opção.
+const curated={
+ 'Técnica Sublime':[
+   ['','Amplia as opções de Técnica Secreta:'],
+   ['Letal','Letal concede +2 à margem de ameaça, ou +5 quando selecionada duas vezes;'],
+   ['Perfurante','Perfurante ignora até 5 de RD no cálculo fictício.'],
+   ['Custo','Cada opção custa 2 PE, respeitando os limites do personagem.'],
+   ['Arma favorita','Os efeitos são vinculados à favorita.']
+ ],
+ 'Técnica Secreta':[
+   ['Categoria','A redução de categoria da favorita aumenta para II.'],
+   ['Custo','Por 2 PE por opção, é possível preparar'],
+   ['Amplo','Amplo (uma resolução adicional contra alvo elegível no RPG) ou'],
+   ['Destruidor','Destruidor (+1 ao multiplicador de crítico).'],
+   ['Uso','Selecione as opções no controle da habilidade; os efeitos valem para a utilização correspondente, não para todos os itens.']
+ ],
+ 'Máquina de Matar':[
+   ['','Sua arma favorita recebe três benefícios permanentes:'],
+   ['Categoria','redução de categoria em III,'],
+   ['Margem de ameaça','aumento de II na margem de ameaça e'],
+   ['Dano','I dado adicional de dano do mesmo tipo.'],
+   ['Aplicação','Os benefícios são aplicados automaticamente ao item favorito selecionado.']
+ ],
+ 'Balística Avançada':[
+   ['Proficiência','Libera proficiência tática e'],
+   ['Dano','bônus de +2 ao dano de jogo para os equipamentos elegíveis.']
+ ]
+};
+const exactSections={"Ampliar Ritual|Trilha: Conduíte · NEX 10%":["Ao conjurar um ritual compatível, pague 2 PE além do custo normal e escolha um benefício: dobrar a área do efeito ou avançar uma faixa de alcance (curto para médio, médio para longo ou longo para extremo). O benefício é válido somente para essa conjuração e não modifica permanentemente o ritual.",[["Custo","Ao conjurar um ritual compatível, pague 2 PE além do custo normal."],["Área","Dobre a área do efeito."],["Alcance","Avance uma faixa de alcance (curto para médio, médio para longo ou longo para extremo)."],["Limites","Escolha apenas um dos dois benefícios. Válido somente para essa conjuração, sem modificar permanentemente o ritual."]]],"As Sombras Dentro de Mim|Trilha: Possuído · NEX 40%":["NEX 40% — dormir recupera 2 PP. Por 2 PE, receba +1d20 em Acrobacia, Atletismo e Furtividade durante uma rodada; nessa rodada, reduza em 1 os aumentos de visibilidade da cena furtiva.",[["Recuperação","NEX 40% — dormir recupera 2 PP."],["Ativação · 2 PE","+1d20 em Acrobacia, Atletismo e Furtividade durante uma rodada."],["Visibilidade","Nessa rodada, reduza em 1 os aumentos de visibilidade da cena furtiva."]]],"Traços do Outro Lado|Origem: Cultista Arrependido":["Inicia com um poder paranormal escolhido e metade da SAN inicial da classe.",[["Poder paranormal","Inicia com um poder paranormal escolhido."],["Sanidade","Metade da SAN inicial da classe."]]],"Ferramenta de Trabalho|Origem: Operário":["Uma arma simples ou tática associada à profissão, aprovada pelo mestre, recebe proficiência e +1 nos campos de ataque, dano e margem de ameaça.",[["Arma elegível","Uma arma simples ou tática associada à profissão, aprovada pelo mestre."],["Proficiência","Recebe proficiência com a arma."],["Bônus","+1 no ataque, +1 no dano e +1 na margem de ameaça."]]],"Reflexos Defensivos|Poder de Combatente":["+2 na Defesa e nos testes de resistência.",[["Defesa","+2 na Defesa."],["Resistência","+2 nos testes de resistência."]]],"Sentido Tático|Poder de Combatente":["Por 2 PE, acrescenta Intelecto à Defesa e aos testes de resistência pela cena.",[["Ativação · 2 PE","Acrescente Intelecto à Defesa e aos testes de resistência."],["Duração","Até o fim da cena."]]],"Tanque de Guerra|Poder de Combatente":["+2 adicionais de Defesa e RD quando a proteção pesada elegível estiver equipada.",[["Defesa","+2 de Defesa adicionais."],["Resistência a dano","+2 de RD adicionais."],["Condição","A proteção pesada elegível deve estar equipada."]]],"Combate Defensivo|Poder de Combatente":["Concede +5 de Defesa temporária, em troca de uma penalidade nos testes de ataque do RPG.",[["Defesa","+5 de Defesa temporária."],["Penalidade","Penalidade nos testes de ataque do RPG."]]],"Mochila de Utilidades|Poder de Especialista":["Um item elegível recebe redução de categoria I e ocupa um espaço a menos.",[["Categoria","Um item elegível recebe redução de categoria I."],["Espaços","O item ocupa um espaço a menos."]]],"Ninja Urbano|Poder de Especialista":["Libera proficiência tática e bônus de dano para equipamentos elegíveis na ficha do RPG.",[["Proficiência","Libera proficiência tática."],["Dano","Bônus de dano para equipamentos elegíveis na ficha do RPG."]]],"Perito em Explosivos|Poder de Especialista":["Modifica a DT e a seleção de alvos dos efeitos de área na mecânica fictícia do RPG.",[["DT","Modifica a DT dos efeitos de área na mecânica fictícia do RPG."],["Alvos","Modifica a seleção de alvos desses efeitos."]]],"Ferramentas Paranormais|Poder de Ocultista":["Reduz a categoria de um item paranormal e modifica o custo de ativação elegível.",[["Categoria","Reduz a categoria de um item paranormal."],["Ativação","Modifica o custo de ativação elegível."]]],"Especialista em Proteção Leve|Arquivos Secretos · Junho/2026 · p. 67":["Enquanto veste proteção leve, +2 Defesa e Reflexos.",[["Defesa","+2 Defesa."],["Reflexos","+2 Reflexos."],["Condição","Enquanto veste proteção leve."]]],"Adepto do Escuro|Arquivos Secretos · Maio/2026 · p. 55":["Ignora camuflagem leve e total por escuridão; +2 em Investigação em penumbra.",[["Camuflagem","Ignora camuflagem leve e total por escuridão."],["Investigação","+2 em Investigação em penumbra."]]],"Saudosista Hi-Tech|Arquivos Secretos · Maio/2026 · p. 55":["+5 em Tecnologia com eletrônicos anteriores a 2000; na ficção, pode compatibilizá-los com aparelhos digitais modernos.",[["Tecnologia","+5 em Tecnologia com eletrônicos anteriores a 2000."],["Compatibilidade","Na ficção, pode compatibilizá-los com aparelhos digitais modernos."]]]};
+const compact=s=>String(s).replace(/\s+/g,' ').trim();
+// Frases e cláusulas no nível principal. Não separa números decimais,
+// abreviações nem exemplos dentro de parênteses.
+function clauses(text){
+ const parts=[];let start=0,depth=0;
+ for(let i=0;i<text.length;i++){
+   const c=text[i];if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth=Math.max(0,depth-1);
+   if(depth)continue;
+   const rest=text.slice(i+1);
+   const next=rest.trimStart();
+   const explicit=heading.test(next);
+   if(c==='\n'&&next&&(/^\n/.test(rest)||explicit)){
+     parts.push(text.slice(start,i).trim());start=i+1;continue;
+   }
+   if(!/^[.;!?]$/.test(c)||!/^\s+\S/.test(rest))continue;
+   if(c==='.'&&(/(?:\b(?:p|pp|ex|etc|vs|n|art|sr|sra|dr|dra))\.$/.test(text.slice(Math.max(0,i-12),i+1))||/\.\.$/.test(text.slice(Math.max(0,i-2),i+1))))continue;
+   if(c===';'&&!explicit&&!/^(?:[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ]|(?:o |a |os |as |cada |se |ao |não |quando |também |uma vez |por |até |mais |além ))/u.test(next))continue;
+   if(c!==';'&&!/^[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ0-9]/u.test(next)&&!explicit)continue;
+   parts.push(text.slice(start,i+1).trim());start=i+1;
+ }
+ parts.push(text.slice(start).trim());return parts.filter(Boolean);
+}
+function semantic(s){
+ if(/^(?:Cada opção custa|Cada ativação seguinte|O custo|O gasto|O preço|Por cada PE|O primeiro uso|A primeira ativação|Custo)/i.test(s))return 'Custo';
+ if(/^(?:A duração|O efeito dura|Os efeitos duram|O benefício dura|O benefício termina|O efeito termina|Os pontos.*desaparecem|Até o fim)/i.test(s))return 'Duração';
+ if(/^(?:Essa habilidade só|Esse recurso só|O recurso só|A soma .* não pode|Isso só pode|O limite|Mantenha apenas|Não (?!é )|O benefício não|A substituição não|O custo original não)/i.test(s))return 'Limites';
+ if(/^(?:Ao dormir|Dormir no interlúdio|Dormir recupera)/i.test(s))return 'Recuperação';
+ if(/^(?:Por exemplo|Exemplo)/i.test(s))return 'Exemplo';
+ if(/^(?:A partir (?:do |de )?NEX|No NEX \d|Ao desbloquear cada)/i.test(s))return 'Progressão';
+ if(/^(?:Se falhar|Em caso de falha|Caso falhe|Em uma falha)/i.test(s))return 'Falha';
+ if(/^(?:Se passar|Em caso de sucesso|Caso passe|Em um sucesso)/i.test(s))return 'Sucesso';
+ if(/^(?:Com afinidade|Se possuir afinidade|Caso tenha afinidade)/i.test(s))return 'Afinidade';
+ return '';
+}
+function makeRows(raw,name,source){
+ const text=compact(raw);
+ const exact=exactSections[name+'|'+source];
+ if(exact&&compact(exact[0])===text)return exact[1].map(([title,body])=>({title,body,intro:false}));
+ const special=curated[name];
+ if(special&&(/^Trilha: Aniquilador ·/.test(source)&&name!=='Balística Avançada'||/^Poder de Especialista/.test(source)&&name==='Balística Avançada')&&compact(special.map(x=>x[1]).join(' '))===text){
+   // Conjunções entre opções deixam de ser necessárias quando as opções
+   // aparecem em linhas próprias. O significado e todos os valores permanecem.
+   return special.map(([title,body],i)=>{
+     if(name==='Técnica Secreta'){
+       if(title==='Custo')body='2 PE por opção.';
+       if(title==='Amplo')body='Uma resolução adicional contra alvo elegível no RPG.';
+       if(title==='Destruidor')body='+1 ao multiplicador de crítico.';
+     }else if(name==='Técnica Sublime'){
+       if(title==='Letal')body='+2 à margem de ameaça, ou +5 quando selecionada duas vezes.';
+       if(title==='Perfurante')body='Ignora até 5 de RD no cálculo fictício.';
+     }else if(name==='Máquina de Matar'){
+       if(title==='Categoria')body='Redução de categoria em III.';
+       if(title==='Margem de ameaça')body='Aumento de II na margem de ameaça.';
+       if(title==='Dano')body='I dado adicional de dano do mesmo tipo.';
+     }else if(name==='Balística Avançada'){
+       if(title==='Proficiência')body='Libera proficiência tática.';
+       if(title==='Dano')body='Bônus de +2 ao dano de jogo para os equipamentos elegíveis.';
+     }
+     return {title,body,intro:i===0&&!title};
+   });
+ }
+ const parts=clauses(raw);
+ if(parts.length<2)return [];
+ // Se a descrição tem seções de elementos, mantenha as condições de
+ // cada elemento no mesmo grupo até o próximo título explícito.
+ const rows=[];let elementGroup=false;
+ for(const part of parts){
+   const m=part.match(heading);
+   if(m){
+     const title=m[1],body=part.slice(m[0].length);
+     elementGroup=elemental.test(title);
+     rows.push({title,body,intro:false});
+     continue;
+   }
+   if(elementGroup&&rows.length){
+     if(/^(?:Aplique a regra Monstruosa Transformação|Aos (?:75|99)%|Sem ativação|A progressão opcional|Atributos podem chegar)/i.test(part))elementGroup=false;
+     else{rows[rows.length-1].body+=' '+part;continue;}
+   }
+   const title=semantic(part);
+   const previous=rows[rows.length-1];
+   // Observações e exemplos ligados à frase anterior permanecem juntos,
+   // evitando transformar uma única regra em vários efeitos independentes.
+   if(previous&&((!title&&/^(?:O (?:benefício|efeito|controle|teste|resultado|segundo resultado)|A (?:ficha|alteração|resolução|seleção|mesa)|Esse (?:benefício|efeito)|Esta (?:habilidade|opção)|Use o (?:controle|botão|contador)|Os (?:efeitos|benefícios)|Esses (?:rituais|efeitos|pontos)|Isso )/i.test(part))||(title&&title===previous.title))){
+     previous.body+=' '+part;continue;
+   }
+   rows.push({title,body:part,intro:rows.length===0&&!title});
+ }
+ return rows.length>1?rows:[];
+}
+const descSelector='.nex-ability-description,.d20x-grant-full-description,.d20x-ar-description,.d20x-shared-ability-description';
+function organize(entries=list.querySelectorAll('details[data-nex-ability-id]')){
+ for(const entry of entries){
+   const [name,source='']=entry.dataset.nexAbilityId.split('|');
+   if(/homebrew|personalizada/i.test(source))continue;
+   const description=entry.querySelector(':scope>.nexv16-detail :is('+descSelector+')');
+   if(!description||description.querySelector(':scope>.d20x-description-sections'))continue;
+   // Os painéis de descrição que já têm seções (Técnico, Bibliotecário,
+   // Incursor, Monstruoso etc.) não recebem uma segunda formatação.
+   if([...description.children].some(el=>!el.matches('.nex-ability-extra,.nex-ability-use-note')))continue;
+   const plain=[...description.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim());
+   if(plain.length!==1)continue;
+   const original=plain[0],rows=makeRows(original.nodeValue,name,source);
+   if(rows.length<2)continue;
+   const blocks=document.createElement('span');blocks.className='d20x-description-sections';
+   for(const {title,body,intro} of rows){
+     const row=document.createElement('span');row.className='d20x-description-section'+(intro?' d20x-description-intro':'');
+     if(title){const strong=document.createElement('strong');strong.className='d20x-description-heading';strong.textContent=title;row.append(strong);}
+     const content=document.createElement('span');content.className='d20x-description-content';content.textContent=body;row.append(content);blocks.append(row);
+   }
+   original.replaceWith(blocks);
+ }
+}
+const observer=new MutationObserver(mutations=>{
+ const entries=new Set();
+ for(const change of mutations){
+   if(change.target.nodeType===Node.ELEMENT_NODE&&change.target.matches(descSelector)&&[...change.addedNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())){
+     const card=change.target.closest('details[data-nex-ability-id]');if(card)entries.add(card);
+   }
+   for(const el of change.addedNodes){
+     if(el.nodeType!==Node.ELEMENT_NODE)continue;
+     if(el.matches('.d20x-description-sections,.d20x-description-section,.d20x-description-content,.d20x-description-heading'))continue;
+     if(el.matches('details[data-nex-ability-id]'))entries.add(el);
+     for(const card of el.querySelectorAll('details[data-nex-ability-id]'))entries.add(card);
+     if(el.matches(descSelector)||el.querySelector(descSelector)){
+       const card=el.closest('details[data-nex-ability-id]');if(card)entries.add(card);
+     }
+   }
+ }
+ if(entries.size)organize(entries);
+});
+observer.observe(list,{childList:true,subtree:true});
+organize();
+})();
