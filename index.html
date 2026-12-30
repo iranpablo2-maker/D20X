@@ -4526,7 +4526,12 @@ function d20xRefreshAbilityResourceLabels(root){
  for(const el of elements)for(const attr of ['title','aria-label','placeholder'])if(el.hasAttribute(attr))update(el,attr,el.getAttribute(attr),v=>el.setAttribute(attr,v));
 }
 function d20xResetAbandonedDrone(){if(state.class==='Especialista'&&state.trailByClass?.Especialista==='Piloto de Drone')return;const C=state.nexAutoChoices;if(!C?.droneProfile)return;delete C.droneProfile;for(const bag of [state.nexAutoSceneUses,state.nexAutoRoundUses,state.nexAutoMissionUses,state.nexAutoInterludeUses])if(bag)for(const k of Object.keys(bag))if(/^drone/i.test(k))delete bag[k];}
-function save(show=false){d20xResetAbandonedDrone();d20xApegoSyncCondition();try{localStorage.setItem(KEY,JSON.stringify(state));if(show)toast('Ficha salva neste navegador.');}catch(e){toast('Não foi possível salvar. Exporte um backup em JSON.');return false;}}
+function syncMaculaGrant(){
+ if(!state.rituals?.some(r=>r.maculaGrant))return;
+ const id=state.origin==='Ferido por Ritual'?state.nexAutoChoices?.maculaRitual:null;
+ state.rituals=state.rituals.filter(r=>!r.maculaGrant||String(r.id)===id);
+}
+function save(show=false){syncMaculaGrant();d20xResetAbandonedDrone();d20xApegoSyncCondition();try{localStorage.setItem(KEY,JSON.stringify(state));if(show)toast('Ficha salva neste navegador.');}catch(e){toast('Não foi possível salvar. Exporte um backup em JSON.');return false;}}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function nexItemBonuses(){return window.NEX_ITEM_MODS?.equippedBonuses?.(state.items)||{defense:0,presence:0,damageReduction:0,skills:{}};}
@@ -7990,7 +7995,9 @@ function abilityRecords(){
    }
    if(a.name==='Mácula Ritualística'&&a.source==='Origem: Ferido por Ritual'){
      const element=String(state.nexAutoChoices?.maculaElement||''),rituals=(state.rituals||[]).filter(r=>Number(r.circle)===1&&r.element===element);
-     return '<div class="nex-auto-effect"><label>Elemento <select data-nex-auto-origin-choice="maculaElement"><option value="">Selecione</option>'+['Sangue','Morte','Conhecimento','Energia'].map(n=>'<option '+(n===element?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+selector('Ritual vinculado',rituals.map(r=>[r.id,r.name]),state.nexAutoChoices?.maculaRitual)+makeButton('maculaVincular','Vincular ritual conhecido')+(element?selector('Resistência ao elemento',['Fortitude','Reflexos','Vontade'].map(n=>[n,n]),({Sangue:'Fortitude',Energia:'Reflexos'})[element]||'Vontade').replace('data-nex-auto-resource-kind','data-macula-save')+'<button type="button" class="btn sm" data-macula-roll>Resistir a '+escape(element)+' · −1d20</button>':'')+'<small>O custo básico do ritual vinculado é gratuito uma vez por cena. Aprimoramentos são pagos.</small></div>';
+     const available=(window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>Number(r.circle)===1&&r.element===element&&r.source!=='Homebrew'&&!rituals.some(x=>x.name===r.name));
+     const options=[...rituals.map(r=>[r.id,r.name]),...available.map(r=>['grant:'+r.key,r.name+' · aprender'])];
+     return '<div class="nex-auto-effect"><label>Elemento <select data-nex-auto-origin-choice="maculaElement"><option value="">Selecione</option>'+['Sangue','Morte','Conhecimento','Energia'].map(n=>'<option '+(n===element?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+selector('Ritual vinculado',options,state.nexAutoChoices?.maculaRitual)+makeButton('maculaVincular','Vincular ritual',!options.length)+(element?selector('Resistência ao elemento',['Fortitude','Reflexos','Vontade'].map(n=>[n,n]),({Sangue:'Fortitude',Energia:'Reflexos'})[element]||'Vontade').replace('data-nex-auto-resource-kind','data-macula-save')+'<button type="button" class="btn sm" data-macula-roll>Resistir a '+escape(element)+' · −1d20</button>':'')+'<small>O custo básico do ritual vinculado é gratuito uma vez por cena. Aprimoramentos são pagos.</small></div>';
    }
    if(a.name==='Aprender Ritual'&&a.id){
      const cap=Number(state.nex)>=75?3:Number(state.nex)>=45?2:1,done=state.nexAutoLearnedPower?.[String(a.id)];
@@ -8833,8 +8840,18 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        else{const n=Number(inputs[1]?.value);if(!Number.isInteger(n)||n<1||n>reserve)return;const rolls=Array.from({length:n},()=>roll(6));state.nexAutoTaticaReserve=reserve-n;logResult('Tática de Abordagem',n+'d6',rolls.join(', '),rolls.reduce((a,b)=>a+b,0));}
      }
      else if(key==='maculaVincular'){
-       if(state.origin!=='Ferido por Ritual')return;const r=(state.rituals||[]).find(r=>String(r.id)===box.querySelector('[data-nex-auto-resource-kind]')?.value&&Number(r.circle)===1&&r.element===state.nexAutoChoices?.maculaElement);if(!r)return;
+       if(state.origin!=='Ferido por Ritual')return;
+       const pick=box.querySelector('[data-nex-auto-resource-kind]')?.value||'',element=state.nexAutoChoices?.maculaElement;
+       let r=state.rituals.find(x=>String(x.id)===pick&&Number(x.circle)===1&&x.element===element);
+       if(!r&&pick.startsWith('grant:')){
+         const key=pick.slice(6),entry=window.NEX_RITUAL_CATALOG?.().find(x=>x.key===key&&x.element===element&&Number(x.circle)===1&&x.source!=='Homebrew');
+         if(!entry||!window.NEX_LEARN_POWER_RITUAL?.(key,1))return toast('Não foi possível aprender esse ritual.');
+         r=state.rituals.find(x=>x.catalogKey===key);
+         if(r)r.maculaGrant=true;
+       }
+       if(!r)return;
        state.nexAutoChoices={...(state.nexAutoChoices||{}),maculaRitual:String(r.id)};
+       syncMaculaGrant();toast('Mácula vinculada a '+r.name);
      }else if(key==='aprenderRitualPoder'){
        const id=String(resourceAction.dataset.abilityKey||''),cap=Number(state.nex)>=75?3:Number(state.nex)>=45?2:1;
        if(!id||!abilityRecords().some(a=>a.name==='Aprender Ritual'&&String(a.id)===id)||state.nexAutoLearnedPower?.[id])return;
