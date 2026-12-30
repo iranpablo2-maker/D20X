@@ -1836,7 +1836,7 @@ window.d20xLivingBloodRound=function(){
  return Math.max(0,Number(state.pvCurrent)-before);
 };
 const ppWounded=()=>Number(state.pvCurrent)>0&&Number(state.pvCurrent)<=ppLimit();
-const ppAffinity=n=>Number(state.nex)>=50&&!!state.nexAutoChoices?.powerAffinity?.[n]&&cfHas(n);
+const ppAffinity=n=>nexPowerAffinity(n);
 const ppGravity=()=>[state.nexAutoChoices?.gravidadeItem,...(ppAffinity('Foco Gravitacional')?state.nexAutoChoices?.ppGravity||[]:[])].filter(Boolean);
 const ppSpaces=nexItemEffectiveSpaces;
 nexItemEffectiveSpaces=function(i){
@@ -2394,7 +2394,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Transmissão de Perícia':return s.transmissaoSkill?status(s.transmissaoSkill.skill+' · atributo '+s.transmissaoSkill.attr+' · treino +'+s.transmissaoSkill.training+' · até o fim da cena')+act('ppBorrowRoll','Rolar perícia recebida'):skill('Perícia do portador')+pair(num('value','Atributo',3,0,9),pick('rank','Treinamento',['0','5','10','15']))+act('ppBorrow','Receber perícia',2);
    case 'Transmissão de Poder':{
     const list=[...ppPowers].filter(x=>x!==n&&!cfHas(x)&&x!=='Aprender Ritual'&&x!=='Expansão de Conhecimento');
-    return s.transmittedPower?status('Até o fim da cena · '+s.transmittedPower):list.length?pick('gift','Poder do portador',list)+act('ppReceive','Receber até o fim da cena',3)+note('Confira os requisitos e a conexão com o Sino.'):note('Nenhum poder disponível para receber.');
+    return s.transmittedPower?status('Até o fim da cena · '+s.transmittedPower+(s.transmittedDonor?' · '+s.transmittedDonor:'')):list.length?field('donor','Portador conectado ao Sino')+pick('gift','Poder do portador',list)+act('ppReceive','Receber até o fim da cena',3)+note('Confirme os requisitos e o alcance na mesa.'):note('Nenhum poder disponível para receber.');
    }
    case 'Escudo Espiral Temporal':return !aff&&r[k]?roundUsed():pick('shield','Ataque recebido',['Munição · RD 20','Corpo a corpo · RD 10'])+num('damage','Dano recebido',10,1)+act('ppBlock','Calcular dano restante',2)+note('Não se aplica a Energia. Dano ao item de ataque corpo a corpo · '+(aff?20:10)+' químico.');
    case 'Sangue Corrosivo':return s[k]?act('ppCorrode','Reagir · '+(aff?2:1)+'d10 de Sangue'):act('ppCorrosive','Ativar até o fim da cena',1);
@@ -2575,7 +2575,11 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Plano de Fuga':return status('Ativo · Intelecto em Criar Obstáculos')+act('obstacle','Criar obstáculos com INT')+(s.b50PlanoAuto?status('Sucesso automático já usado na cena'):act('autoEscape','Sucesso automático',2));
  case 'Remoer Memórias':return s.remoerMemorias?used():act('memory','Rolar Intelecto · DT 15',2);
  case 'Resistir à Pressão':return C.cfPressure||s.pressao?status(r.pressaoBonus?'Rodada extra · +2 nas perícias':'Usado nesta investigação')+act('newCase','Nova investigação',0,false,true):act('pressure','Adicionar rodada com +2',5);
- case 'Uma Última Olhada':return s.ultimaOlhada?status('Rodadas extras nesta cena · +'+(1+Number(!!s.pressao))):note('Use somente na última rodada da cena de investigação.')+act('last','Adicionar última rodada',2);
+ case 'Uma Última Olhada':{
+  const left=s.investigationRounds;
+  if(!Number.isInteger(left))return '<label>Rodadas restantes da investigação<input data-cf-field="rounds" type="number" min="1" max="99" value="1"></label>'+act('investigationClock','Iniciar contagem');
+  return status('Rodadas restantes · '+left)+(s.ultimaOlhada?note('Rodada adicional já concedida nesta cena.'):left===1?act('last','Adicionar última rodada',2):note('Disponível na última rodada.'))+note('Use Nova rodada para avançar a contagem.');
+ }
  case 'Resgatar da Morte':{
   const treated=s.resgatarTargets||[];
   return (treated.length?note('Atendidos nesta cena · '+treated.join(', ')):'')+(Number(state.skills?.Medicina?.training||0)<10?note('Requer Medicina veterana.'):field('target','Personagem atendido')+act('aid','Primeiros socorros · sucesso automático',2));
@@ -3400,7 +3404,11 @@ function cfAction(e){
  case 'ppNetwork':if(!integer('count',0,99))return;c.comunicativaCount=Number(val('count'));test(skill,0,c.comunicativaCount*2);break;
  case 'ppBorrow':if(!s.transmissaoSkill&&integer('value',0,9)&&state.skills[skill]&&[0,5,10,15].includes(+val('rank'))&&pay(2))s.transmissaoSkill={skill,attr:+val('value'),training:+val('rank')};break;
  case 'ppBorrowRoll':if(s.transmissaoSkill)test(s.transmissaoSkill.skill);break;
- case 'ppReceive':if(!s.transmittedPower&&ppPowers.has(val('gift'))&&!cfHas(val('gift'))&&pay(3))s.transmittedPower=val('gift');break;
+ case 'ppReceive':{
+  const gift=val('gift');if(s.transmittedPower||!ppPowers.has(gift)||['Transmissão de Poder','Aprender Ritual','Expansão de Conhecimento'].includes(gift)||cfHas(gift))return;
+  if(!input('donor'))return toast('Informe o portador conectado ao Sino.');
+  if(!pay(3))return;s.transmittedPower=gift;s.transmittedDonor=input('donor');record('Poder recebido: '+gift+' · '+s.transmittedDonor);break;
+ }
  case 'ppBlock':{
   if(!integer('damage',1)||!affinity&&r[k]||!pay(2))return;
   const reduction=val('shield').startsWith('Munição')?20:10;r[k]=true;
@@ -3687,8 +3695,8 @@ function cfAction(e){
  case 'pain':if(cfWounded()&&['Acrobacia','Atletismo','Furtividade'].includes(skill))test(skill,1);break;
  case 'monster':if(!input('monster'))return toast('Informe a criatura observada.');if(s.b50Olhos||!pay(3))return;s.b50Olhos=true;s.ocMonster=input('monster');break;
  case 'monsterTest':if(s.b50Olhos&&!['Luta','Pontaria'].includes(skill))test(skill,0,5);break;
- case 'predict':if(s.premonitorio||!pay(3))return;s.premonitorio=true;r.ocPrediction=true;break;
- case 'keepPrediction':if(!s.premonitorio||r.ocPrediction||!pay(1))return;r.ocPrediction=true;break;
+ case 'predict':if(s.premonitorio||!pay(3))return;s.premonitorio=true;r.ocPrediction=true;record('Antevisão ativa na rodada de investigação, perseguição ou furtividade.');break;
+ case 'keepPrediction':if(!s.premonitorio||r.ocPrediction||!pay(1))return;r.ocPrediction=true;record('Antevisão mantida nesta rodada.');break;
  case 'endPrediction':delete s.premonitorio;delete r.ocPrediction;break;
  case 'sync':case 'maintain':{
   const start=action==='sync';
@@ -3794,9 +3802,10 @@ function cfAction(e){
   const count=nexB150Attribute('int'),dice=Array.from({length:count>0?count:2-count},weaponD20),chosen=count>0?Math.max(...dice):Math.min(...dice);
   cfResult(n+' · '+(chosen>=15?'Sucesso':'Falha'),'INT · DT 15',dice.join(', '),chosen,{values:dice,faces:20,chosen},chosen);break;
  }
- case 'pressure':if(c.cfPressure||s.pressao||!pay(5))return;c.cfPressure=true;s.pressao=true;r.pressaoBonus=true;record('Rodada extra · +2 nas perícias. Bônus automático para aliados cadastrados nesta ficha.');break;
+ case 'pressure':if(c.cfPressure||s.pressao||!pay(5))return;c.cfPressure=true;s.pressao=true;r.pressaoBonus=true;if(Number.isInteger(s.investigationRounds))s.investigationRounds++;record('Rodada extra · +2 nas perícias. Bônus automático para aliados cadastrados nesta ficha.');break;
  case 'newCase':delete c.cfPressure;delete s.pressao;delete r.pressaoBonus;break;
- case 'last':if(s.ultimaOlhada||!pay(2))return;s.ultimaOlhada=true;record('Última rodada de investigação · +1 rodada registrada.');break;
+ case 'investigationClock':{const count=Number(val('rounds'));if(Number.isInteger(s.investigationRounds)||!Number.isInteger(count)||count<1||count>99)return;s.investigationRounds=count;break;}
+ case 'last':if(s.ultimaOlhada||s.investigationRounds!==1||!pay(2))return;s.ultimaOlhada=true;s.investigationRounds++;record('Urgência ampliada · '+s.investigationRounds+' rodadas restantes.');break;
  case 'aid':{
   const target=input('target').toLocaleLowerCase('pt-BR');
   if(!target||s.resgatarTargets?.includes(target))return toast('Informe um personagem ainda não atendido nesta cena.');
