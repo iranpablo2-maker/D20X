@@ -13342,7 +13342,8 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #dcPreview .dcOriginal{width:146px;aspect-ratio:300/286;padding:0;background:url('/mesa-modelos.webp') var(--x) 46.46465% / 682.66667% auto no-repeat;clip-path:inset(0 var(--cut))}
 #deskWork #deskSheet{box-shadow:0 -4px var(--dcAccent,transparent)}
 #caseFolder :is(#deskDocs,#dcPreview) i.dcArt{display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;box-sizing:border-box;width:min(78%,112px);aspect-ratio:4/5;height:auto;background:linear-gradient(115deg,#fff2,transparent 50%,#0003),var(--dc);border-radius:4px 9px 9px 4px;box-shadow:inset 6px 0 #0003,inset 8px 0 #fff2,0 3px #d8cbb6,0 6px 10px #0007;clip-path:none;padding:9px 8px 9px 13px;font:700 28px Georgia;color:#fff1c8;text-shadow:0 1px 4px #211205}
-#caseFolder i.dcArt img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px #fff5}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt:has(>img){padding:0;overflow:hidden;position:relative}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt>img{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center;border:0;border-radius:0;box-shadow:none}
 #caseFolder :is(#deskDocs,#dcPreview) i.dcArt:is(.dcKind2,.dcKind7){aspect-ratio:4/3;width:min(96%,145px);font-size:18px;margin-block:14px}
 #caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind0{border-left:6px dotted #bec1c7}
 #caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind1{border-top:10px solid #0004}
