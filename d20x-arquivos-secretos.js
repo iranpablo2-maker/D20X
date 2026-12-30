@@ -1963,10 +1963,20 @@ function migrateSeals(){
 const sealOwnKnown=s=>arr(state.rituals).some(r=>r.name===s.name&&(!s.element||r.element===s.element)&&Number(r.circle)===Number(s.circle));
 const sealUseDT=s=>((s.creatorCaligrafia||has(C,40))?10:20)+n(s.cost),sealSupreme=s=>!!s.creatorSupreme||has(C,99);
 function canStoreSeal(record){return typeof window.NEX_CARRY?.canAddItem!=='function'||window.NEX_CARRY.canAddItem(record);}
+function sealStorageReason(record){
+ const carry=window.NEX_CARRY;if(!carry)return 'Inventário indisponível.';
+ const tier=carry.tier(record),load=nexItemEffectiveSpaces(record)*Number(record.quantity||1);
+ if(carry.remaining()+1e-9<load)return 'Espaço insuficiente: o selo ocupa '+load+' espaço(s).';
+ if(tier>0&&carry.categoryUsed&&!carry.isMundane()){
+  const used=carry.categoryUsed(tier),limit=carry.prestige().limits[tier-1];
+  return 'Limite de categoria '+['0','I','II','III','IV'][tier]+': '+used+'/'+limit+'. Libere um espaço nessa categoria ou ajuste a patente.';
+ }
+ return 'Inventário sem espaço ou limite da categoria atingido.';
+}
 function createStoredSeal(r){
  const cost=payCost(ritualCost(r)),record=sealRecord(r);
  if(!canCreateSeal()||sealCount()>=cap()||produced()>=quota())return 'Limite de selos atingido.';
- if(!canStoreSeal(record))return 'Inventário sem espaço ou limite da categoria atingido.';
+ if(!canStoreSeal(record))return sealStorageReason(record);
  if(!spend(cost))return 'Recurso insuficiente.';
  state.items=[...items(),record];state.nexAutoInterludeUses={...state.nexAutoInterludeUses,selos:produced()+1};return '';
 }
@@ -2245,7 +2255,7 @@ function html(name,d){
   const candidate=r?sealRecord(r,{id:'preview'}):null,full=!!candidate&&!canStoreSeal(candidate);
   return (name==='Método Intuitivo'?note('Poder concedido: Criar Selo'):'')+row(txt('Selos ativos',sealCount()+' / '+cap()),'<div class="d20x-ar-counter">'+txt('Produção por ação',produced()+' / '+quota())+btn('resetSeals','↻',false,true,'title="Nova ação de interlúdio" aria-label="Nova ação de interlúdio"')+'</div>')+
    row(field('Ritual conhecido','ritual',opts.length?opts:[['','Nenhum ritual conhecido']],d.ritual),btn('createSeal','Criar · '+cost+' PE',!r||sealCount()>=cap()||produced()>=quota()||available()<cost||full))+
-   (full?note('Inventário sem espaço ou limite da categoria atingido.'):note('O selo criado vai direto para Itens Amaldiçoados.'))+
+   (full?note(sealStorageReason(candidate)):note('O selo criado vai direto para Itens Amaldiçoados.'))+
    (seals().length?row(note('Selos disponíveis no inventário: '+sealCount()),btn('openSeals','Ver inventário',false,true)): '');
  }
  if(name==='Caligrafia Eficiente'){const options=seals().map(s=>[String(s.id),s.name]),s=seals().find(x=>String(x.id)===selected(d,'seal',options));return row(txt('+5 Ocultismo','Identificar rituais'),btn('identifyRitual','Rolar'))+(s?row(field('Selo próprio','seal',options,d.seal),'<strong>DT '+(10+n(s.cost))+'</strong>'):row(txt('Usar selo próprio','DT 10 + custo do ritual'),'<strong>DT variável</strong>'))+note('Teste de uso apenas quando o ritual não for conhecido.');}
