@@ -9519,11 +9519,11 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    const bonusRoll=pending?.bonusDie?(()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%pending.bonusDie+1;})():0;
    const prep=state.nexAutoMissionUses||{},reader=nexTrailIs('Especialista','Bibliotecário',40),reading=reader&&((prep.d20xReadingArmed&&state.nexAutoPending?.id!=='leitorContumaz')||pending?.id==='leitorContumaz')&&Number(prep.d20xReading)>0,prepKey=reading?'d20xReading':['agi','for','vig'].includes(attr)?'d20xExercise':['int','pre'].includes(attr)?'d20xReading':'',prepArmed=prepKey&&(prepKey!=='d20xReading'||state.nexAutoPending?.id!=='leitorContumaz'||pending?.id==='leitorContumaz')&&(prep[prepKey+'Armed']||pending?.id==='leitorContumaz'&&prepKey==='d20xReading')&&(Number(prep[prepKey])||0)>0;let prepRoll=0;const prepDice=[],prepFaces=[];
    if(prepArmed){
-    const sides=prepKey==='d20xReading'&&reader?8:6,count=prepKey==='d20xReading'&&state.origin==='Nerd Entusiasta'&&sides===6?2:1;
+    const sides=(prepKey==='d20xReading'&&reader||prepKey==='d20xExercise'&&nexHasSheetPower('Treinamento Militarizado'))?8:6,count=prepKey==='d20xReading'&&state.origin==='Nerd Entusiasta'&&sides===6?2:1;
     const v=new Uint32Array(count);crypto.getRandomValues(v);
     for(const value of v){prepDice.push(value%sides+1);prepFaces.push(sides);}
     prepRoll=prepDice.reduce((a,b)=>a+b,0);prep[prepKey]=Math.max(0,Number(prep[prepKey])-1);prep[prepKey+'Armed']=false;others+=prepRoll;
-    namedModifiers.push({name:prepKey==='d20xExercise'?'Exercitar-se (1d6)':'Ler ('+count+'d'+sides+')',value:prepRoll});
+    namedModifiers.push({name:prepKey==='d20xExercise'?'Exercitar-se (1d'+sides+')':'Ler ('+count+'d'+sides+')',value:prepRoll});
    }
    const droneReading=state.nexAutoMissionUses?.droneReading||state.nexAutoSceneUses?.droneReading;if(droneReading&&['int','pre'].includes(attr)&&d20xDroneModel().has('Inteligente')){const v=new Uint32Array(1);crypto.getRandomValues(v);const extra=v[0]%6+1;others+=extra;namedModifiers.push({name:'Drone · Fonte de Dados',value:extra});if(state.nexAutoMissionUses)delete state.nexAutoMissionUses.droneReading;if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.droneReading;}
    if(review&&reviewRest?.actions?.slice().reverse().find(x=>x.kind==='meal')?.meal==='quick'){others+=5;namedModifiers.push({name:'Prato rápido',value:5});}
