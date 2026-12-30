@@ -13534,7 +13534,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     return ['',{cards:layout.map(([x,y,tilt],i)=>({id:i+1,x,y,tilt,text:'',image:''})),links:[[1,4],[2,4],[3,4],[4,5],[4,7],[3,7]],next:8}];
   }
   function blankPage(t){return t===8?initialWall():t===7?['','','Documentos']:t===5?[new Date().toLocaleDateString('pt-BR')]:[];}
-  function makeDoc(t){return {type:t,name:formats[t]+' '+(library().filter(d=>d.type===t).length+1),pages:[blankPage(t)],at:0};}
+  function makeDoc(t){return {type:t,name:formats[t]+' '+(library().filter(d=>d.type===t).length+1),pages:t===7?[]:[blankPage(t)],at:0,...(t===7?{defaultFolder:'',folders:[]}:{})};}
   const dcClamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   function dcFrame(f={}){
     return {x:dcClamp(Number(f?.x??50)||0,0,100),y:dcClamp(Number(f?.y??50)||0,0,100),z:dcClamp(Number(f?.z)||1,1,3)};
@@ -13613,7 +13613,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const index=d.at,page=d.pages[index],host=root.querySelector('.pcEditor')||root;
     const valid=()=>currentDoc===d&&deskOwner===state&&d.pages[d.at]===page&&index===d.at&&!deskLocked()&&!locked;
     const add=by('dpAdd'),file=by('dpFile');
-    add.hidden=locked;add.disabled=false;
+    if(d.type!==7)add.hidden=locked;add.disabled=false;
     by('dpLabel').textContent=d.type===7?'Arquivos':'Páginas';
     const layer=document.createElement('div');layer.className='dpLayer';host.append(layer);
     const pics=()=>d.pageImages?.[index]||[];
@@ -14553,4 +14553,5 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskSheet.dt8 .wallCard:focus-within{z-index:100001!important}
 #caseFolder #deskSheet.dt8 .wallGrip{opacity:.65}
 #caseFolder #deskSheet.dt8 .wallText::placeholder{color:#725336aa;font-style:italic}
+#caseFolder #deskWork:has(#deskSheet.dt7) #dpAdd[hidden]{display:none!important}
 </style></body></html>
