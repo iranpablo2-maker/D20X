@@ -7965,7 +7965,7 @@ function abilityRecords(){
    if(extraBatch!==null)return extraBatch;
    if(a.source==='Origem: Cosplayer')return nexBatchSkillControl(a)+'<div class="nex-auto-effect"><label>Perícia relacionada à fantasia <select data-nex-auto-skill>'+skillOpts.map(([n])=>'<option>'+escape(n)+'</option>').join('')+'</select></label>'+makeButton('cosplayBonus','Preparar +2 no teste',!!state.nexAutoPending)+nexBatchCancelControl('cosplayBonus')+'<small>Somente se a mesa confirmar a relação com o figurino.</small></div>';
    if(a.source==='Origem: Repórter Investigativo')return nexBatchSkillControl(a)+'<div class="nex-auto-effect">'+makeButton('reporterPersuadir','Preparar Diplomacia com Investigação',!!state.nexAutoPending)+nexBatchCancelControl('reporterPersuadir')+'<small>Somente para persuasão e mudança de atitude no RPG.</small></div>';
-   if(a.source==='Origem: Psicólogo')return nexBatchSkillControl(a)+'<div class="nex-auto-effect"><label>Resistência elegível <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+makeButton('psicologoResistir','Preparar repetição usando Profissão · 2 PE',!!state.nexAutoPending||Number(state.peCurrent)<2)+nexBatchCancelControl('psicologoResistir')+'<small>Somente após falhar em resistência mental da própria ficha.</small></div>';
+   if(a.source==='Origem: Psicólogo')return nexBatchSkillControl(a)+'<div class="nex-auto-effect"><label>Resistência elegível <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+makeButton('psicologoResistir','Repetir com Profissão · 2 PE',!!state.nexAutoRoundUses?.psicologoResistir||!!state.nexAutoPending||Number(state.peCurrent)<2)+nexBatchCancelControl('psicologoResistir')+'<small>Uma vez por rodada após falha contra dano mental. Use o novo resultado para você ou um aliado em alcance curto.</small></div>';
    // Controles adicionais: somente recursos e dados da ficha de RPG.
    if(a.name==='Luta ou Fuga'&&a.source==='Origem: Profetizado')return '<div class="nex-auto-effect">'+makeButton('profeciaTemp','Confirmar premonição · +2 PE temporários')+'<small>Use somente quando o mestre confirmar o acontecimento previsto. Expira no fim da cena.</small></div>';
    if(a.name==='Turno Invertido'&&a.source==='Origem: Funcionário de Beira de Estrada')return '<div class="nex-auto-effect">'+makeButton('turnoDescanso','Dormir sem gastar ação',!!state.nexAutoMissionUses?.turnoDescanso)+' '+makeButton('novaMissao','Nova missão')+'<small>Uma vez por missão; aplique as condições de descanso aprovadas pela mesa.</small></div>'+nexBatchSkillControl(a);
@@ -7979,6 +7979,9 @@ function abilityRecords(){
    }
    if(a.name==='Sangue Prazeroso')return affinityControl+'<div class="nex-auto-effect"><small>RD 5 enquanto a condição da ficha estiver ativa.</small>'+(nexPowerAffinity(a.name)?makeButton('prazerosoTemp','Receber 20 PV temporários',!!state.nexAutoSceneUses?.prazerosoTemp||Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)):'')+'</div>';
    if(a.name==='Anatomia Insana')return affinityControl+'<div class="nex-auto-effect">'+makeButton('anatomiaTeste',nexPowerAffinity(a.name)?'Registrar proteção por afinidade':'Rolar 1d4 de proteção')+'<small>Somente após o evento de RPG elegível; resultado par ignora os dados adicionais.</small></div>';
+   if(a.source==='Origem: Mercenário'&&a.name==='Posição de Combate'&&state.nexAutoSceneUses?.d20xTurnAdvanced)return '<div class="nex-auto-effect">Primeiro turno encerrado. Disponível na próxima cena.</div>';
+   if(a.source==='Origem: Cobaia Sobrevivente'&&state.nexAutoSceneUses?.forcasEnfrentar)return '<div class="nex-auto-effect">Imunidade a Abalado e Apavorado até o fim da cena.</div>';
+   if(a.source==='Origem: Mercenário'&&state.nexAutoSceneUses?.posicaoCombate)return '<div class="nex-auto-effect">+1 ação de movimento neste turno.</div>';
    if(a.name==='Escapar da Morte')return affinityControl+'<div class="nex-auto-effect">'+makeButton('escaparPV','Registrar proteção elegível',!!state.nexAutoSceneUses?.escaparPV)+'<small>Confirme a condição com o mestre. O controle básico restaura a ficha para 1 PV; outros efeitos de afinidade são resolvidos na mesa.</small></div>';
    if(a.name==='O Que Restou'&&a.source==='Origem: Exorcizado')return '<div class="nex-auto-effect"><label>Elemento <select data-nex-auto-origin-choice="exorcizadoElement"><option value="">Selecione</option>'+['Sangue','Morte','Conhecimento','Energia'].map(n=>'<option '+(state.nexAutoChoices?.exorcizadoElement===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+makeButton('restouContato','Registrar primeiro contato · 3 SAN',!!state.nexAutoSceneUses?.restouContato||!state.nexAutoChoices?.exorcizadoElement)+'<small>RD 10 no elemento escolhido; custo somente no primeiro encontro elegível da cena.</small></div>';
    if(a.name==='Tática de Abordagem'){
@@ -7987,7 +7990,7 @@ function abilityRecords(){
    }
    if(a.name==='Mácula Ritualística'&&a.source==='Origem: Ferido por Ritual'){
      const element=String(state.nexAutoChoices?.maculaElement||''),rituals=(state.rituals||[]).filter(r=>Number(r.circle)===1&&r.element===element);
-     return '<div class="nex-auto-effect"><label>Elemento <select data-nex-auto-origin-choice="maculaElement"><option value="">Selecione</option>'+['Sangue','Morte','Conhecimento','Energia'].map(n=>'<option '+(n===element?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+selector('Ritual vinculado',rituals.map(r=>[r.id,r.name]),state.nexAutoChoices?.maculaRitual)+makeButton('maculaVincular','Vincular ritual conhecido')+'<small>Conjuração gratuita do custo básico uma vez por cena; resistência específica ainda manual.</small></div>';
+     return '<div class="nex-auto-effect"><label>Elemento <select data-nex-auto-origin-choice="maculaElement"><option value="">Selecione</option>'+['Sangue','Morte','Conhecimento','Energia'].map(n=>'<option '+(n===element?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+selector('Ritual vinculado',rituals.map(r=>[r.id,r.name]),state.nexAutoChoices?.maculaRitual)+makeButton('maculaVincular','Vincular ritual conhecido')+(element?selector('Resistência ao elemento',['Fortitude','Reflexos','Vontade'].map(n=>[n,n]),({Sangue:'Fortitude',Energia:'Reflexos'})[element]||'Vontade').replace('data-nex-auto-resource-kind','data-macula-save')+'<button type="button" class="btn sm" data-macula-roll>Resistir a '+escape(element)+' · −1d20</button>':'')+'<small>O custo básico do ritual vinculado é gratuito uma vez por cena. Aprimoramentos são pagos.</small></div>';
    }
    if(a.name==='Aprender Ritual'&&a.id){
      const cap=Number(state.nex)>=75?3:Number(state.nex)>=45?2:1,done=state.nexAutoLearnedPower?.[String(a.id)];
@@ -8042,7 +8045,7 @@ function abilityRecords(){
    }
    if(a.name==='Invenção Paranormal'&&a.source==='Origem: Inventor Paranormal'){
      const rituals=(window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>Number(r.circle)===1&&r.source==='Livro básico');
-     return '<div class="nex-auto-effect">'+selector('Ritual vinculado',rituals.map(r=>[r.key,r.name+' · '+r.element]),state.nexAutoChoices?.inventorRitual)+makeButton('inventorEscolher','Vincular ritual',!!state.nexAutoMissionUses?.inventorRitual)+makeButton('inventorTestar','Testar Profissão · DT '+(15+5*Number(state.nexAutoInterludeUses?.inventorUses||0)),!!state.nexAutoInterludeUses?.inventorFail||!state.nexAutoChoices?.inventorRitual)+' '+makeButton('inventorRestaurar','Restaurar no interlúdio')+'<small>Sem custo de PE; em falha, bloqueia até o próximo interlúdio. Efeito do ritual é manual.</small></div>';
+     return '<div class="nex-auto-effect">'+selector('Ritual vinculado',rituals.map(r=>[r.key,r.name+' · '+r.element]),state.nexAutoChoices?.inventorRitual)+makeButton('inventorEscolher','Vincular ritual',!!state.nexAutoMissionUses?.inventorRitual)+makeButton('inventorTestar','Testar Profissão · DT '+(15+5*Number(state.nexAutoInterludeUses?.inventorUses||0)),!!state.nexAutoInterludeUses?.inventorFail||!state.nexAutoChoices?.inventorRitual)+' '+(state.nexAutoInterludeUses?.inventorFail?makeButton('inventorRestaurar','Restaurar no interlúdio'):'')+'<small>Sem custo de PE; em falha, bloqueia até o próximo interlúdio. Efeito do ritual é manual.</small></div>';
    }
    if(a.name==='Grimório Ritualístico'&&isTrail('Graduado'))return '<div class="nex-auto-effect">'+selector('Ritual conhecido',(state.rituals||[]).map(r=>[r.id,r.name]))+makeButton('grimoireToggle','Alternar registro no grimório')+'<small>No grimório: '+escape((state.rituals||[]).filter(r=>(state.nexAutoChoices?.grimoireIds||[]).includes(String(r.id))).map(r=>r.name).join(', ')||'nenhum')+'. A execução e o limite de aprendizado continuam manuais.</small></div>';
    if(/habilidade.*aprimorada/i.test(a.name)&&a.id)return '<div class="nex-auto-effect">'+selector('Ritual com DT de resistência',(state.rituals||[]).map(r=>[r.id,r.name]),state.nexAutoEnhancements?.[String(a.id)])+'<button type="button" class="btn sm" data-nex-auto-resource="aprimorarDT" data-ability-key="'+escape(String(a.id))+'">Aplicar bônus de DT</button><small>+2 por primeira aquisição; duas no mesmo ritual: +5.</small></div>';
@@ -8116,7 +8119,7 @@ function abilityRecords(){
        (trauma?Array.from({length:max},(_,i)=>'<label>Condição'+(max>1?' '+(i+1):'')+' <select data-nex-medical-condition><option value="">Selecione uma condição</option>'+d20xConditionCatalog().map(name=>'<option value="'+escape(name)+'" '+(name==='Morrendo'?'disabled':'')+'>'+escape(name)+(name==='Morrendo'?' (não elegível)':'')+'</option>').join('')+'</select></label>').join(''):'')+
        '<button type="button" class="btn sm nex-activation-red" data-nex-auto-scene-action="'+id+'" '+(Number(state.peCurrent)<cost?'disabled':'')+'>Ativar · '+cost+' PE</button><small>'+
        (trauma?'Registra '+(max===1?'uma condição':'até três condições')+' tratada(s); Resgate concede +5 de Defesa própria no NEX 65%.':'Requer kit de medicina, treinamento em Medicina, ação completa e 10 PE. O personagem deve ter falecido nesta cena, sem dano massivo. Uso previsto uma vez por cena.')+
-       ' · A ficha do aliado é atualizada pelo responsável.</small></div>';
+       ' · Aliados locais recebem a alteração na ficha. Para alvos externos, informe o resultado ao jogador.</small></div>';
    }
    const sceneAction=nexExtraSceneAction(a);
    if(sceneAction){
@@ -8401,7 +8404,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    if(!activate&&!cancel&&!nextScene&&!nextRound&&!sceneAction&&!motivate&&!paramedic&&!newSession&&!resourceAction)return;
    event.preventDefault();
    if(newSession){state.nexAutoSessionUses={};save();renderStats();return;}
-   if(nextRound){const apegoLoss=d20xApegoRound();window.D20X_COMBATANT_EFFECTS?.expire('round');state.nexAutoRoundUses={};if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.proativoExtra;const result=window.NEX_RITUAL_TOOLS?.advanceRound?.();const recovered=window.d20xLivingBloodRound?.()||0;save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();toast((result||'Nova rodada iniciada.')+(recovered?' · Sangue Vivo +'+recovered+' PV':'')+(apegoLoss?' · Apego Angustiado: −'+apegoLoss+' SAN':''));return;}
+   if(nextRound){(state.nexAutoSceneUses??={}).d20xTurnAdvanced=true;const apegoLoss=d20xApegoRound();window.D20X_COMBATANT_EFFECTS?.expire('round');state.nexAutoRoundUses={};if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.proativoExtra;const result=window.NEX_RITUAL_TOOLS?.advanceRound?.();const recovered=window.d20xLivingBloodRound?.()||0;save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();toast((result||'Nova rodada iniciada.')+(recovered?' · Sangue Vivo +'+recovered+' PV':'')+(apegoLoss?' · Apego Angustiado: −'+apegoLoss+' SAN':''));return;}
    if(nextScene){window.D20X_COMBATANT_EFFECTS?.expire('scene');const result=window.NEX_RITUAL_TOOLS?.endScene?.();state.nexLastSkillRoll=null;state.nexTrailLastMelee=null;state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();if(nextScene.id==='d20xNewScene')toast(result||'Nova cena iniciada.');return;}
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
@@ -8791,8 +8794,9 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
      }else if(['cosplayBonus','reporterPersuadir','psicologoResistir'].includes(key)){
        const cfg={cosplayBonus:['Cosplayer','Não é Fantasia, É Cosplay!',0,2,''],reporterPersuadir:['Repórter Investigativo','Encontrar a Verdade',0,0,'Investigação'],psicologoResistir:['Psicólogo','Terapia',2,0,'Profissão']}[key];
        const skill=key==='reporterPersuadir'?'Diplomacia':box.querySelector('[data-nex-auto-skill]')?.value;
-       if(state.origin!==cfg[0]||state.nexAutoPending||!state.skills?.[skill]||Number(state.peCurrent)<cfg[2]||(key==='psicologoResistir'&&(!['Fortitude','Reflexos','Vontade'].includes(skill)||!true)))return;
+       if(state.origin!==cfg[0]||state.nexAutoPending||!state.skills?.[skill]||Number(state.peCurrent)<cfg[2]||(key==='psicologoResistir'&&(!['Fortitude','Reflexos','Vontade'].includes(skill)||state.nexAutoRoundUses?.psicologoResistir)))return;
        state.peCurrent-=cfg[2];state.nexAutoPending={id:key,name:cfg[1],skill,kind:'skill',bonus:cfg[3],cost:cfg[2],resource:'pe',replaceWith:cfg[4],used:false};
+       if(key==='psicologoResistir')queueMicrotask(()=>{if(state.nexAutoPending?.id===key)document.querySelector('[data-nex-skill-roll="'+skill+'"]')?.click();});
      }else if(key==='turnoDescanso'){
        if(state.origin!=='Funcionário de Beira de Estrada'||state.nexAutoMissionUses?.turnoDescanso)return;
        const sleep=document.querySelector('button[data-d20x-rest="sleep"]');if(!sleep||sleep.disabled)return toast('Dormir indisponível.');
@@ -8895,7 +8899,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        const baseline=Math.max(0,Number(state.temporaryResources?.pe)||0);if(state.nexAutoMissionTempBase===undefined)state.nexAutoMissionTempBase=baseline;
        nexAbilityTempGrant('pe',2*n);logResult('Leitura Fria','2 × omissões','PE temporários de missão',2*n);
      }else if(key==='novoInterludioLeitura'){
-       if(!nexHasSheetPower('Leitura Fria'))return;state.nexAutoInterludeUses={};
+       if(!nexHasSheetPower('Leitura Fria'))return;if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.leituraFria;
      }else if(key==='remoerMemorias'){
        if(!nexHasSheetPower('Remoer Memórias')||state.nexAutoSceneUses?.remoerMemorias||Number(state.peCurrent)<2)return;
        const n=Math.max(0,Math.min(20,nexB150Attribute('int'))),rolls=Array.from({length:n||2},()=>roll(20)),total=n?Math.max(...rolls):Math.min(...rolls);
@@ -8937,12 +8941,14 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
          if(state.nexAutoMissionUses?.inventorRitual)return;
          const r=(window.NEX_RITUAL_CATALOG?.()||[]).find(r=>r.key===box.querySelector('[data-nex-auto-resource-kind]')?.value&&Number(r.circle)===1&&r.source==='Livro básico');if(!r)return;
          state.nexAutoChoices={...(state.nexAutoChoices||{}),inventorRitual:r.key};state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),inventorRitual:true};
-       }else if(key==='inventorRestaurar'){state.nexAutoInterludeUses={};}
+       }else if(key==='inventorRestaurar'){if(!state.nexAutoInterludeUses?.inventorFail)return;delete state.nexAutoInterludeUses.inventorFail;delete state.nexAutoInterludeUses.inventorUses;}
        else{
          if(!state.nexAutoChoices?.inventorRitual||state.nexAutoInterludeUses?.inventorFail)return;
+         const device=(window.NEX_RITUAL_CATALOG?.()||[]).find(x=>x.key===state.nexAutoChoices.inventorRitual);
+         if(!device)return toast('Vincule um ritual disponível.');
          const skill=state.skills?.['Profissão']||{},n=Math.max(0,Math.min(20,nexB150Attribute(skill.attr||'int'))),rolls=Array.from({length:n||2},()=>roll(20));
          const train=Number(skill.training||0),v=(n?Math.max(...rolls):Math.min(...rolls))+train+Number(skill.other||0)+nexOfficialSkillBonus('Profissão')+nexOfficialGrantedSkillBonus('Profissão',train),uses=Number(state.nexAutoInterludeUses?.inventorUses||0),dt=15+5*uses;
-         state.nexAutoInterludeUses={...(state.nexAutoInterludeUses||{}),inventorUses:uses+1,inventorFail:v<dt};const customText=nexSkillRowsText(d20xConsumeCustomInterludeSkills('Profissão'));logResult('Invenção Paranormal','Profissão · DT '+dt,rolls.join(', ')+' · '+(v>=dt?'Sucesso':'Falha')+(customText?' · '+customText:''),v);
+         state.nexAutoInterludeUses={...(state.nexAutoInterludeUses||{}),inventorUses:uses+1,inventorFail:v<dt};const customText=nexSkillRowsText(d20xConsumeCustomInterludeSkills('Profissão'));logResult('Invenção Paranormal · '+device.name,'Profissão · DT '+dt,rolls.join(', ')+' · '+(v>=dt?'Sucesso':'Falha')+(customText?' · '+customText:''),v);
        }
      }else if(key==='grimoireToggle'){
        if(!nexTrailIs('Ocultista','Graduado',40))return;const id=box.querySelector('[data-nex-auto-resource-kind]')?.value;if(!(state.rituals||[]).some(r=>String(r.id)===id))return;
@@ -9007,7 +9013,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),b100MultiUsed:[],b100MultiSAN:0};
        state.sanCurrent=Math.min(maxValues().san,Number(state.sanCurrent||0)+restored);
        save();renderStats();if(typeof renderInventory==='function')renderInventory();if(typeof renderAttacks==='function')renderAttacks();return;
-     }else if(key==='novaMissao'){const restored=Number(state.nexAutoMissionUses?.b100MultiSAN||0);if(restored>0)state.sanCurrent=Math.min(maxValues().san,Number(state.sanCurrent||0)+restored);state.nexAutoMissionUses={};if(state.nexAutoMissionTempBase!==undefined&&state.temporaryResources)state.temporaryResources.pe=Math.min(Number(state.temporaryResources.pe||0),Number(state.nexAutoMissionTempBase||0));delete state.nexAutoMissionTempBase;state.nexAutoReadNPCs=[];state.nexAutoChoices={...(state.nexAutoChoices||{}),contatos:''};}
+     }else if(key==='novaMissao'){const restored=Number(state.nexAutoMissionUses?.b100MultiSAN||0);if(restored>0)state.sanCurrent=Math.min(maxValues().san,Number(state.sanCurrent||0)+restored);state.nexAutoMissionUses={};if(state.nexAutoInterludeUses){delete state.nexAutoInterludeUses.inventorUses;delete state.nexAutoInterludeUses.inventorFail;}if(state.nexAutoMissionTempBase!==undefined&&state.temporaryResources)state.temporaryResources.pe=Math.min(Number(state.temporaryResources.pe||0),Number(state.nexAutoMissionTempBase||0));delete state.nexAutoMissionTempBase;state.nexAutoReadNPCs=[];state.nexAutoChoices={...(state.nexAutoChoices||{}),contatos:''};}
      else if(key==='conhecoCaraBonus'){
         if(!nexTrailIs('Especialista','Negociador',65)||!state.nexAutoMissionUses?.conhecoCara)return;
         const record=state.nexAutoMissionUses.conhecoCaraRecord;if(!record||record.bonusUsed)return;
@@ -9035,7 +9041,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        const advanced=nexTrailIs('Ocultista','Criptologista do Oculto',10);
        if(!advanced&&!nexHasSheetPower('Criar Selo'))return;
        const seals=Array.isArray(state.nexAutoSeals)?state.nexAutoSeals:[];
-       if(key==='novoInterludioSelos'){state.nexAutoInterludeUses={};}
+       if(key==='novoInterludioSelos'){if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.selos;}
        else if(key==='usarSelo'){
          const x=seals.find(v=>v.id===resourceAction.dataset.sealId);if(!x)return;
          const supreme=nexTrailIs('Ocultista','Criptologista do Oculto',99);
@@ -9148,7 +9154,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        logResult('Meditação Ocultista — PE',factor+' × limite de PE','Recuperação',total);
      }else if(key==='novoInterludio'){
        if(!nexHasSheetPower('Meditação Ocultista')&&!nexTrailIs('Especialista','Piloto de Drone',65))return;
-       state.nexAutoInterludeUses={};
+       if(state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.meditacao;
      }else if(key==='inteligentao'){
        if(state.origin!=='Nerd Entusiasta')return;
        const rolls=[roll(6),roll(6)];logResult('O Inteligentão — Ler','2d6',rolls.join(', '),rolls[0]+rolls[1]);
@@ -9157,7 +9163,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    }
    if(motivate){const n=Number(motivate.dataset.nexAutoMotivate);if(!nexTrailIs('Especialista','Negociador',40)||![1,2].includes(n)||(n===2&&!nexTrailIs('Especialista','Negociador',65))||state.nexAutoSceneUses?.motivatorDice)return;state.peCurrent=Math.max(0,Number(state.peCurrent||0)-4*n);state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),motivatorDice:n};save();renderStats();return;}
    if(paramedic){const n=Number(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-dice]')?.value);const movement=!!paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-move]')?.checked&&nexHasSheetPower('Médico da Salvação');const cost=n+(movement?3:0),faces=nexHasSheetPower('Médico da Salvação')?12:10;const max=Number(state.nex)>=99?5:Number(state.nex)>=65?4:Number(state.nex)>=40?3:2;if(!nexTrailIs('Especialista','Médico de Campo',10)||!Number.isInteger(n)||n<2||n>max||Number(state.peCurrent)<cost)return toast('PE insuficientes.');const rolls=Array.from({length:n},()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%faces+1;});const extra=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes?.int)||0):0;const total=rolls.reduce((a,b)=>a+b,extra);state.peCurrent-=cost;if(movement)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),medicoSalvacao:true};if(paramedic.closest('.nex-auto-effect')?.querySelector('[data-nex-auto-paramedic-self]')?.checked)state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+total);else if(nexTrailIs('Especialista','Médico de Campo',65))state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),b189RescueDefense:true};logResult('Paramédico — Cura',n+'d'+faces+(extra?'+'+extra:''),rolls.join(', '),total);save();renderStats();toast('Cura rolada: '+total+' PV.');return;}
-   if(sceneAction){const spec=abilityRecords().map(nexExtraSceneAction).find(x=>x?.id===sceneAction.dataset.nexAutoSceneAction);const period=spec?.period==='round'?'nexAutoRoundUses':'nexAutoSceneUses';if(!spec||!spec.repeat&&state[period]?.[spec.id])return;spec.cost=d20xConditionCost(spec.cost);if(Number(state.peCurrent)<spec.cost)return toast('PE insuficientes.');
+   if(sceneAction){if(sceneAction.dataset.nexAutoSceneAction==='posicaoCombate'&&state.nexAutoSceneUses?.d20xTurnAdvanced)return toast('Posição de Combate exige o primeiro turno.');const spec=abilityRecords().map(nexExtraSceneAction).find(x=>x?.id===sceneAction.dataset.nexAutoSceneAction);const period=spec?.period==='round'?'nexAutoRoundUses':'nexAutoSceneUses';if(!spec||!spec.repeat&&state[period]?.[spec.id])return;spec.cost=d20xConditionCost(spec.cost);if(Number(state.peCurrent)<spec.cost)return toast('PE insuficientes.');
      if(['equipeTrauma','reanimacao'].includes(spec.id)){
        const trauma=spec.id==='equipeTrauma',stage=trauma?40:99;if(!nexTrailIs('Especialista','Médico de Campo',stage))return;
        const box=sceneAction.closest('.nex-auto-effect'),local=(state.d20xAllies||[]).find(a=>a.id===box?.querySelector('[data-trauma-ally]')?.value),target=local?.name||box?.querySelector('[data-nex-medical-target]')?.value.trim()||'Aliado',conditions=[...box.querySelectorAll('[data-nex-medical-condition]')].map(x=>x.value.trim()).filter(Boolean);
@@ -9250,6 +9256,11 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
      if(!Object.prototype.hasOwnProperty.call(allowed,key))return;
      const value=allowed[key].includes(input.value)?input.value:'';
      state.nexAutoChoices={...(state.nexAutoChoices||{}),[key]:['colegialNear','valentaoForce','chaseScene','insideTrace','absorverOutro'].includes(key)?value==='true':value};
+     if(key==='maculaElement'){
+      const linked=state.rituals?.find(x=>String(x.id)===state.nexAutoChoices.maculaRitual);
+      if(linked?.element!==value)delete state.nexAutoChoices.maculaRitual;
+      renderSkills();
+     }
      if(key==='favoriteItem'&&state.nexAutoRoundUses?.b100FavoriteOptions?.item!==value&&state.nexAutoRoundUses?.b100FavoriteOptions){delete state.nexAutoRoundUses.b100FavoriteOptions;}
      save();renderStats();
      if(key==='favoriteItem'){renderInventory();renderAttacks();}
@@ -9430,6 +9441,13 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    pop.style.setProperty('--arrow-left',arrow+'px');
  }
  document.addEventListener('click',function(event){
+   const macula=event.target.closest('[data-macula-roll]');
+   if(macula){
+    if(state.origin!=='Ferido por Ritual'||!state.nexAutoChoices?.maculaElement)return;
+    const skill=macula.closest('.nex-auto-effect').querySelector('[data-macula-save]')?.value;
+    if(!['Fortitude','Reflexos','Vontade'].includes(skill))return;
+    macula.dataset.nexSkillRoll=skill;
+   }
    const button=event.target.closest('button[data-nex-skill-roll]');
    if(!button)return;
    event.preventDefault();event.stopImmediatePropagation();
@@ -9474,7 +9492,8 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    if(d20xAgeHas('definhamento')&&forcaPending){others-=5;namedModifiers.push({name:'Definhamento · manobra',value:-5});}
    if(d20xAgeHas('tosse')&&attr==='pre'&&(state.d20xAgeRuntime?.scene||'interpretacao')==='interpretacao'){const n=d20xAgeDie();if(n===1){others-=5;namedModifiers.push({name:'Tosse',value:-5});}logResult('Tosse','1d6','Teste de interpretação',n);}
    const namedDice=[...nexOfficialExtraSkillRows(calculationName),...d20xConditionDiceRows(name,attr),...nexSkillRows([['Primeira Impressão',firstImpression?2:0],['Mutação',state.origin==='Experimento'&&calculationName==='Diplomacia'?-1:0]])];
-    const extraDice=nexSkillRowsTotal(namedDice)+Number(pending?.extraDice||0);
+    if(macula)namedDice.push({name:'Mácula Ritualística',value:-1});
+   const extraDice=nexSkillRowsTotal(namedDice)+Number(pending?.extraDice||0);
    const pool=count+extraDice;
    const rolls=Array.from({length:pool<=0?2-pool:pool},rollDie20);
    if(state.nexAutoChoices?.luckEnabled&&nexPowerAffinity('Afortunado')){const i=rolls.indexOf(1);if(i>=0)rolls[i]=rollDie20();}
@@ -9500,11 +9519,11 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    state.nexLastSkillRoll={name,rolls:[...rolls,...(caosActive?[caosRoll]:[])],lower:pool<=0,bonus,used:exorcFaith?{poderFe:true}:{}};
    if(window.D20X_COMBATANT_EFFECTS?.consume(state,calculationName)){save();queueMicrotask(()=>renderStats());}
    if(paranoiaSkill===true||paranoiaSkill===calculationName)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),paranoiaSkill:false};
-   if(caosActive){const risk=nexPowerAffinity('Valer-se do Caos')?2:5;delete state.nexAutoChoices.caosDT;logResult('Valer-se do Caos','Dado adicional','Resultado separado',caosRoll);if(result<caosDT||caosRoll<=risk){const v=new Uint32Array(1);crypto.getRandomValues(v);const loss=v[0]%4+1;state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-loss);logResult('Valer-se do Caos','1d4 SAN','Custo de RPG',loss);}}
+   let chaosLoss=0;if(caosActive){const risk=nexPowerAffinity('Valer-se do Caos')?2:5;delete state.nexAutoChoices.caosDT;logResult('Valer-se do Caos','Dado adicional','Resultado separado',caosRoll);if(result<caosDT||caosRoll<=risk){const v=new Uint32Array(1);crypto.getRandomValues(v);const loss=v[0]%4+1;state.sanCurrent=Math.max(0,Number(state.sanCurrent||0)-loss);chaosLoss=loss;logResult('Valer-se do Caos','1d4 SAN','Custo de RPG',loss);}}
    const expression=pool<=0?(2-pool)+'d20 (menor)':pool+'d20 (maior)';
     const pendingBonus=Number(pending?.bonus||0),namedText=[exorcFaith?'2 PE · aceita o novo resultado':'',nexSkillRowsText(namedModifiers),nexSkillRowsText(namedDice,'d20'),pending?pending.name+(pendingBonus||bonusRoll?': '+(pendingBonus+bonusRoll>=0?'+':'−')+Math.abs(pendingBonus+bonusRoll):'')+(pending.extraDice?' · '+(pending.extraDice>0?'+':'−')+Math.abs(pending.extraDice)+'d20':''):'',specialAttack?'Ataque Especial: +'+specialAttack.attack:''].filter(Boolean).join(' · ');
     const remainder=others-nexSkillRowsTotal(namedModifiers)-pendingBonus;
-    const detail='['+rolls.join(', ')+'] → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+(remainder?' · Outros '+(remainder>=0?'+':'')+remainder:'')+(namedText?' · '+namedText:'');
+    const detail='['+rolls.join(', ')+']'+(caosActive?' · Caos '+caosRoll+' · DT '+caosDT+' · SAN −'+chaosLoss:'')+' → '+chosen+(bonus<0?' − ':' + ')+Math.abs(bonus)+' · '+(ATTRIBUTE_NAMES[attr]||attr)+' '+count+' · Treino '+training+(remainder?' · Outros '+(remainder>=0?'+':'')+remainder:'')+(namedText?' · '+namedText:'');
    const label=exorcFaith?'Poder da Fé · '+(name==='Religião'?'Religião':name+' (Religião)'):forcaPending?'Força Opressora · '+(forcaPending.manobra==='empurrar'?'Empurrar':'Derrubar'):pending?.replaceWith?name+' (usando '+calculationName+')':name;
    const rollAnchor=button.getBoundingClientRect();
    const ageCost=d20xAgeTestCost(attr);
@@ -11970,7 +11989,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   if(cond==='turn'){advanceConditions();return;}if(cond==='scene'){state.d20xConditionTurn={number:0};d20xAgeSceneStart(state.d20xAgeRuntime?.scene||'interpretacao');persist();return;}
   if(cond==='add'){const name=conditionSelect.value,rows=conditions();if(!names.includes(name))return toast('Selecione uma condição.');if(name==='Morrendo'&&nexHasSheetPower('Apego Angustiado'))return toast('Apego Angustiado: Morrendo é registrada automaticamente com 0 PV.');if(state.origin==='Cobaia Sobrevivente'&&state.nexAutoSceneUses?.forcasEnfrentar&&['Abalado','Apavorado'].includes(name))return toast('Forças para Enfrentar · imune ao medo nesta cena.');if(d20xFlageloImmune(name))return toast('Imune a esta condição por Medo Tangível.');const repeated=rows.some(x=>x.name===name),upgrade=({Abalado:'Apavorado',Fatigado:'Exausto',Fraco:'Debilitado',Frustrado:'Esmorecido',Debilitado:'Inconsciente',Exausto:'Inconsciente'})[name];if(repeated&&!upgrade)return toast('Esta condição já está registrada.');const next=repeated?upgrade:name;state.d20xConditions=[...rows.filter(x=>x.name!==name&&x.name!==next),{name:next,note:$id('d20xConditionNote').value.trim().slice(0,100)}];$id('d20xConditionNote').value='';conditionSelect.value='';updateConditionEffect();persist();renderSkills();return;}
   if(cond==='remove'){const i=Number(b.dataset.index),rows=conditions();if(rows[i]?.source==='apego-angustiado')return;state.d20xConditions=rows.filter((x,j)=>j!==i);persist();renderSkills();return;}
-  if(act==='reset'){if(state.nexAutoPending?.id==='leitorContumaz'){state.peCurrent=Math.min(maxValues().pe,Number(state.peCurrent||0)+Number(state.nexAutoPending.cost||0));state.nexAutoPending=null;}closeCustom();closeExtraPanels();document.querySelectorAll('#interludio .d20x-interlude-action').forEach(el=>el.open=false);customFeedback.hidden=true;customFeedback.textContent='';state.d20xInterlude={actions:[],quality:'1',groupRelax:0,reviewPending:null};state.nexAutoInterludeUses={};state.nexAutoTaticaReserve=0;const prep=state.nexAutoMissionUses||{};for(const key of ['d20xExercise','d20xReading','d20xExerciseArmed','d20xReadingArmed'])delete prep[key];$id('d20xRestMealChoice').value='favorite';$id('d20xRestMaintenanceItem').value='';$id('d20xRestReviewScene').value='';$id('d20xRestReviewApproach').value='';$id('d20xRestReviewDT').value='';$id('d20xRestReviewSkill').value='Percepção';$id('d20xRestReviewRoll').dataset.nexSkillRoll='Percepção';$id('d20xRestReviewOutcomeChoice').value='';$id('d20xRestReviewClue').value='';$id('d20xRestReviewClueWrap').hidden=true;$id('d20xRestReviewOutcome').hidden=true;persist();renderSkills();toast('Novo interlúdio iniciado.');return;}
+  if(act==='reset'){if(state.nexAutoPending?.id==='leitorContumaz'){state.peCurrent=Math.min(maxValues().pe,Number(state.peCurrent||0)+Number(state.nexAutoPending.cost||0));state.nexAutoPending=null;}closeCustom();closeExtraPanels();document.querySelectorAll('#interludio .d20x-interlude-action').forEach(el=>el.open=false);customFeedback.hidden=true;customFeedback.textContent='';state.d20xInterlude={actions:[],quality:'1',groupRelax:0,reviewPending:null};const invention=state.nexAutoInterludeUses;state.nexAutoInterludeUses=invention?.inventorUses&&!invention.inventorFail?{inventorUses:invention.inventorUses}:{};state.nexAutoTaticaReserve=0;const prep=state.nexAutoMissionUses||{};for(const key of ['d20xExercise','d20xReading','d20xExerciseArmed','d20xReadingArmed'])delete prep[key];$id('d20xRestMealChoice').value='favorite';$id('d20xRestMaintenanceItem').value='';$id('d20xRestReviewScene').value='';$id('d20xRestReviewApproach').value='';$id('d20xRestReviewDT').value='';$id('d20xRestReviewSkill').value='Percepção';$id('d20xRestReviewRoll').dataset.nexSkillRoll='Percepção';$id('d20xRestReviewOutcomeChoice').value='';$id('d20xRestReviewClue').value='';$id('d20xRestReviewClueWrap').hidden=true;$id('d20xRestReviewOutcome').hidden=true;persist();renderSkills();toast('Novo interlúdio iniciado.');return;}
   const gain=Math.floor(base().peLimit*d20xAgeRest(r.quality||1));
   let label='';
   const meal=mealOf(r),unit=Math.max(0,Number(base().peLimit)||0);
@@ -12496,6 +12515,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-d20x-dron
  if(label==='Furtividade'&&a.d20xCombatantEffects?.some(e=>e.kind==='stealth-block'))toast('Sentido Tático · este teste não permite se esconder de quem marcou.');
 
  const api=window.D20X_COMBATANT_EFFECTS,points=api?.points(a,label,fear)||[],dice=api?.dice(a,label)||[];
+ if(state.nexAutoRoundUses?.pressaoBonus&&nexHasSheetPower('Resistir à Pressão')&&Object.hasOwn(state.skills||{},label)&&!points.some(x=>x.name==='Resistir à Pressão'))points.push({name:'Resistir à Pressão',value:2});
  if(state.nexAutoSceneUses?.npcCare?.[a.id]?.weak&&['agi','for','vig'].includes(key))dice.push({name:'Fraco',value:-1});
  const n=allyAttrValue(a,key)+dice.reduce((sum,x)=>sum+x.value,0),totalBonus=bonus+points.reduce((sum,x)=>sum+x.value,0),count=n<=0?2-n:n,rolls=[];
  for(let i=0;i<count;i++){const rand=new Uint32Array(1);crypto.getRandomValues(rand);rolls.push(rand[0]%20+1);}
