@@ -348,5 +348,5 @@ document.addEventListener('keydown',event=>{
 });
 const addButton=by('addItem');
 if(addButton){addButton.onclick=event=>{event.preventDefault();event.stopPropagation();open();};addButton.textContent='+ Adicionar';}
-window.NEX_ITEM_CATALOG={open,close,items};
+window.NEX_ITEM_CATALOG={open,close,items,isParanormal(item){if(!item)return false;const model=items.find(x=>norm(x.name)===norm(item.name)&&(!item.nexInfo?.catalogSource||x.source===item.nexInfo.catalogSource))||items.find(x=>norm(x.name)===norm(item.name));return !!model&&cursedGroup(model)===cursedFilters[4];}};
 })();
