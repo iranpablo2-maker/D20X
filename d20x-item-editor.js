@@ -1343,7 +1343,7 @@ function rollEquippedWeapon(button,power=null){
  const passives=passiveDamageRows(w.d,w.effects);
  const improvementBonus=itemBonus-preparedDamage-arcDamage-(w.effects.workWeapon?1:0)-passives.reduce((total,[,v])=>total+v,0);
  const otherOriginBonus=originBonus-eliteBonus;
- const damageDetail=damage.detail+(tacticDamage?' + '+tacticDamage+' (Tática de Abordagem)':'')+passives.map(([name,v])=>' + '+v+' ('+name+')').join('')+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
+ const damageDetail=damage.detail+(tacticDamage?' + '+tacticDamage+' ('+cfTacticalRows(state,'damage').map(x=>x.name).join(' + ')+')':'')+passives.map(([name,v])=>' + '+v+' ('+name+')').join('')+(eliteBonus?' + '+eliteBonus+' (Mira de Elite)':'')+(w.effects.workWeapon?' + 1 (Ferramenta de Trabalho)':'')+(otherOriginBonus?' + '+otherOriginBonus+' ('+(state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':'Origem')+')':'')+(improvementBonus?' + melhoria '+improvementBonus:'')+(preparedDamage?' + '+prepared.p.name+' '+preparedDamage:'');
  const secondaryDetail=secondary?secondary.detail:'';
  if(paranoiaAttack){state.nexAutoSceneUses.paranoiaSkill=false;save();queueMicrotask(()=>renderStats());}
  if(packRoll){rainSpend(w.ammo,packCount);if(packInput)packInput.value='0';}
@@ -1367,7 +1367,7 @@ function rollEquippedWeapon(button,power=null){
  if(markerOptional)markerCore.spend(markerCost);
  if(w.marker){markerCore?.attack?.(item.id,{prepared:markerOptional||markerEnergy,natural,critical,attack});}
  if(hasEnergy||w.marker){save();if(typeof renderStats==='function')renderStats();queueMicrotask(()=>renderAttacks());}
- const damagePoints=[{name:'Tática de Abordagem',value:tacticDamage},{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage},{name:'Especialista em Matar',value:arcDamage}];
+ const damagePoints=[...(tacticDamage?cfTacticalRows(state,'damage'):[]),{name:'Bônus da fórmula',value:weaponFlat(damage)},...passives.map(([name,value])=>({name,value})),{name:'Mira de Elite',value:eliteBonus},{name:'Ferramenta de Trabalho',value:w.effects.workWeapon?1:0},{name:state.origin==='Militar'?'Para Bellum':state.origin==='Lutador'?'Mão Pesada':state.origin,value:otherOriginBonus},{name:'Outros modificadores',value:improvementBonus},{name:prepared?.p?.name||'Ataque Especial',value:preparedDamage},{name:'Especialista em Matar',value:arcDamage}];
  const additionalDamageRows=[[arcExercise,'Treinamento Militarizado'],[secondary,'Dano secundário'],[extra,'Adicional'],[curseExtra,'Maldição'],[ironRoll,'Ferro Maculado'],[scarRoll,'Cicatrizes Expostas'],[markerDamage,w.marker?.name],[laminaExtra,'Amaldiçoar Arma'],[packRoll,'Chuva de Balas'],[sneak,sneakAbilityName]];
  const damageMods=[...damagePoints.map(x=>({...x,name:'Dano · '+x.name})),...additionalDamageRows.filter(([r])=>r&&weaponFlat(r)).map(([r,name])=>({name:name+' · Bônus da fórmula',value:weaponFlat(r)}))];
  const damageDice=[],damageFaces=w.damageExpression.match(/^\d*d(\d+)/i)?.[1],unit=damageFaces?'d'+damageFaces:'';
@@ -2178,8 +2178,9 @@ document.addEventListener('click',e=>{
   const formula=btn.closest('.cf-tactical-form')?.querySelector('[data-cf-tactic-formula]')?.value;
   if(!bonus||!String(formula||'').trim())return toast('Informe uma fórmula de dados.');
   const roll=weaponDice(formula);if(!roll)return toast('Fórmula de dados inválida.');
+  const source=cfTacticalRows(actor,kind).map(row=>row.name).join(' + ');
   cfTakeTactical(actor,kind);
-  cfResult((actor===state?'':actor.name+' · ')+'Tática de Abordagem · '+({roll:'Teste',damage:'Dano',heal:'Cura'})[kind],roll.expression+' + '+bonus,roll.detail+' + '+bonus+' (Tática de Abordagem)',roll.total+bonus,roll);
+  cfResult((actor===state?'':actor.name+' · ')+source+' · '+({roll:'Teste',damage:'Dano',heal:'Cura'})[kind],roll.expression+' + '+bonus,roll.detail+' + '+bonus+' ('+source+')',roll.total+bonus,roll);
   if(actor!==state)window.D20X_REFRESH_ALLIES?.();
  }
  else if(btn.hasAttribute('data-cf-incoming-remove'))state.d20xCombatantEffects=cfIncoming().filter(x=>x.id!==btn.dataset.cfIncomingRemove);
@@ -2381,7 +2382,7 @@ function cfControls(n,weapons,originSource,recordId){
     return s[k]?status('+'+(aff?4:2)+' ataque · +'+(aff?10:5)+' dano químico')+weapon(melee.filter(x=>s.ppAcid?x.id===s.ppAcid:x.hand),act('attack','Atacar'))+(s.ppAcid?note('Se a arma não for amaldiçoada, retire-a do inventário ao fim da cena.'):''):pick('acid','Aplicar em',[{id:'hand',label:'Ataque desarmado'},...list])+act('ppAcid','Ativar até o fim da cena',1);
    }
    case 'Conexão Comunicativa':return num('count','Outros portadores em até 90 m',C.comunicativaCount||0,0,99)+resist()+act('ppNetwork','Resistir à comunicação dos Alheios');
-   case 'Transmissão de Perícia':return s.transmissaoSkill?status(s.transmissaoSkill.skill+' · até o fim da cena')+act('ppBorrowRoll','Rolar perícia recebida'):skill('Perícia do portador')+pair(num('value','Atributo',3,0,9),pick('rank','Treinamento',['0','5','10','15']))+act('ppBorrow','Receber perícia',2);
+   case 'Transmissão de Perícia':return s.transmissaoSkill?status(s.transmissaoSkill.skill+' · atributo '+s.transmissaoSkill.attr+' · treino +'+s.transmissaoSkill.training+' · até o fim da cena')+act('ppBorrowRoll','Rolar perícia recebida'):skill('Perícia do portador')+pair(num('value','Atributo',3,0,9),pick('rank','Treinamento',['0','5','10','15']))+act('ppBorrow','Receber perícia',2);
    case 'Transmissão de Poder':{
     const list=[...ppPowers].filter(x=>x!==n&&!cfHas(x)&&x!=='Aprender Ritual'&&x!=='Expansão de Conhecimento');
     return s.transmittedPower?status('Até o fim da cena · '+s.transmittedPower):list.length?pick('gift','Poder do portador',list)+act('ppReceive','Receber até o fim da cena',3)+note('Confira os requisitos e a conexão com o Sino.'):note('Nenhum poder disponível para receber.');
@@ -2449,10 +2450,10 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Talentoso':return trained+numberField('dt','DT para impressionar',15)+act('impress','Impressionar com Artes');
    case 'Vitalidade Reforçada':return status('Ativo · +'+Math.floor(state.nex/5)+' PV máximos · +2 Fortitude');
    case 'Vontade Inabalável':return status('Ativo · +'+Math.floor(state.nex/10)+' '+unit+' máximos · +2 Vontade');
-   case 'Adaptação Climática':return status('Ativo · +2 Fortitude · Imune ao dano de clima extremo');
+   case 'Adaptação Climática':return status('Ativo · +2 Fortitude · Calor ou frio extremo · dano final 0 PV');
    case 'Esquiva Tática':return r.esquivaTatica?roundUsed():act('dodge','Usar segunda esquiva');
    case 'Sentido Tático':if(tacticalCardGeneral(originSource,recordId))return status('Imune a Desprevenido')+field('target','Alvo que sofreu dano')+act('markTarget','Impedir Furtividade',2)+(r.generalTargets||[]).map(note).join('');break;
-   case 'Tratamento de Emergência':return note('Ação de NPC · Maria. O alvo fica fraco ao perder os PV temporários.')+field('target','Alvo')+act('npcTreatment','Rolar 2d10+10 PV temporários')+(s[k]||[]).map(note).join('');
+   case 'Tratamento de Emergência':return note('Ação de NPC · Maria. O alvo fica fraco ao perder os PV temporários.')+(recipients.some(a=>a.actor)?pick('recipient','Aliado local',[{id:'',label:'Outro alvo'},...recipients.filter(a=>a.actor)]):'')+field('target','Nome para alvo externo')+act('npcTreatment','Rolar 2d10+10 PV temporários')+(s[k]||[]).map(note).join('');
    case 'Arte da Música Macabra':return (recipients.length?recipient('Aliado vinculado · bônus de dano'):'')+field('target',recipients.length?'Ou beneficiário na mesa':'Beneficiário')+pick('benefit','Próxima ação',['+5 no dano','+2 na margem de ameaça','+5 no ataque','+9 m de alcance'])+act('music','Conceder efeito',2)+(s.generalMusic?note(s.generalMusic)+act('endMusic','Limpar registro',0,false,true):'');
    case 'Movimentação Tática':return status(generalSpeed()+' m → '+2*generalSpeed()+' m')+act('doubleMove','Mover até cobertura ou inimigo',1);
    case 'Entrada Triunfal':return state.nexAutoSessionUses?.entradaTriunfal?status('Usado nesta sessão'):pick('skill','Primeiro teste',skills.filter(x=>x!=='Furtividade'))+act('entryTest','Rolar com +1d20')+field('ally','Ou transferir a um aliado')+act('entryAlly','Transferir +1d20',0,false,true);
@@ -2763,13 +2764,14 @@ function originPanel(entry,n){
   const granted=state.powers?.find(p=>p.source==='origin-cultista');
   if(granted)status('Poder escolhido · '+granted.name);
   else if(Number(state.nex)>0){
+   if([...ppPowers].every(cfHas))status('Todos os poderes paranormais disponíveis já constam na ficha.');else{
    const field=select('Poder paranormal',[...ppPowers].filter(x=>!cfHas(x)).sort((a,b)=>a.localeCompare(b,'pt-BR')));
    const add=document.createElement('button');add.type='button';add.textContent='Aprender poder';
    add.onclick=()=>{
     if(state.origin!==origin||state.powers?.some(p=>p.source==='origin-cultista'))return;
     if(!field.value||cfHas(field.value))return toast('Escolha um poder paranormal disponível.');
     (state.powers??=[]).push({id:crypto.randomUUID(),name:field.value,nex:5,source:'origin-cultista'});refresh();
-   };panel.append(add);
+   };panel.append(add);}
   }
  }
  for(const box of body.querySelectorAll(':scope>.nex-auto-effect')){
@@ -3268,7 +3270,7 @@ function cfAction(e){
  const integer=(key,min=0,max=999)=>val(key)!==''&&Number.isInteger(+val(key))&&+val(key)>=min&&+val(key)<=max;
  const selectedRecipient=cfRecipient(val('recipient'));
  const requireRecipient=()=>{if(selectedRecipient)return true;toast('Selecione uma ficha local ou um aliado cadastrado.');return false;};
- const target=input('target'),already=list=>(list||[]).some(x=>norm(x)===norm(target));
+ const target=(action==='npcTreatment'&&selectedRecipient?.actor?selectedRecipient.label:input('target')),already=list=>(list||[]).some(x=>norm(x)===norm(target));
  const affinity=ppPowers.has(n)&&ppAffinity(n),last=ppLast();
  const ppShow=(expr,detail,value,roll)=>cfResult(n,expr,detail,value,roll);
  const ppDice=(expr,label)=>{const roll=weaponDice(expr);ppShow(expr,label+' · '+roll.detail,roll.total,roll);return roll;};
@@ -3551,7 +3553,13 @@ function cfAction(e){
   if(!target)return toast('Informe o alvo.');
   if(already(s[k]))return toast('Já usado nesse alvo nesta cena.');
   if(action==='question'){if(!test('Intimidação'))return;}
-  else{const roll=weaponDice('2d10+10');cfResult(n+' · '+target,roll.expression,roll.detail+' PV temporários',roll.total,roll);}
+  else{
+   const a=selectedRecipient?.actor;
+   if(a&&s.npcCare?.[a.id])return toast('Já atendido nesta cena.');
+   const roll=weaponDice('2d10+10');
+   if(a){(s.npcCare??={})[a.id]={pv:roll.total};window.D20X_REFRESH_ALLIES?.();}
+   cfResult(n+' · '+target,roll.expression,roll.detail+' PV temporários',roll.total,roll);
+  }
   (s[k]??=[]).push(target);break;
  }
  case 'stigma':{
