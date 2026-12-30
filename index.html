@@ -13464,7 +13464,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       show('files');
     }
 
-    bar.append(controls(editor,()=>{wasOpen=false;show('');}));
+    by('dpAdd').title='Inserir imagem';
+    bar.append(by("dpAdd"),controls(editor,()=>{wasOpen=false;show('');}));
     editor.append(bar,main);
 
     const shortcut=(text,action,icon)=>{
@@ -13835,7 +13836,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     if(actions){
       mini.prepend(by('deskBack'));mini.append(by('dpAdd'),dcMenu);actions.remove();
     }
-    mini.hidden=currentDoc?.type===8;
+    if(!mini.contains(by('dpAdd')))mini.append(by('dpAdd'));
+    mini.hidden=!!currentDoc;
     by('deskDrop').onclick=()=>deskChange('drop');
     showDeskMenu(false);
     if(currentDoc)dcAccent(currentDoc);
@@ -13866,6 +13868,11 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     if(d.type===7)laptop(d,sheetEl,locked,firstBoot||!d.pages.length);
     else turnDesk(sheetEl,d.type,dir,oldText);
     if(d.pages.length)deskPictures(d,sheetEl,locked);
+    if(d.type!==7){
+      const actions=document.createElement('div');actions.className='wallActions';
+      actions.append(by('deskBack'),by('dpAdd'));by('dcFly').prepend(actions);
+      by('deskEdit').append(dcMenu);
+    }
   }
   by('deskBack').onclick=deskHome;
   by('deskName').oninput=e=>{if(currentDoc&&deskOwner===state&&!deskLocked()){currentDoc.name=e.target.value.trim()||formats[currentDoc.type];save();}};
@@ -14617,4 +14624,16 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskSheet.dt8 #deskBack{margin:0}
 #caseFolder #deskSheet.dt8 #dpAdd[hidden]{display:none!important}
 @media(max-width:760px){#caseFolder #deskSheet.dt8 .wallHint{order:5;width:100%}}
+
+#caseFolder #deskEdit{position:relative}
+#caseFolder #deskEdit>#deskMenu{position:absolute;top:10px;right:44px;z-index:30}
+#caseFolder #deskEdit>#deskMenu .wallActions{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #40383d}
+#caseFolder #deskEdit>#deskMenu #deskBack{margin:0}
+#caseFolder #deskEdit>#deskMenu #dcFly{max-width:calc(100vw - 110px)}
+#caseFolder #deskEdit:has(>#deskMenu) #deskSheet>label:first-child{padding-right:48px}
+#caseFolder #deskEdit:has(>#deskMenu) .casePaper{padding-top:54px}
+#caseFolder #deskWork:has(#deskSheet.dt7) .pcBar #dpAdd{flex:none;width:26px;overflow:hidden;gap:14px;white-space:nowrap;padding:4px}
+#caseFolder #deskWork .pcBar #dpAdd svg{flex:none}
+#caseFolder #deskEdit #deskSheet.dt7{border-top-width:18px}
+@media(max-width:650px){#caseFolder #deskEdit>#deskMenu{right:28px;top:6px}}
 </style></body></html>
