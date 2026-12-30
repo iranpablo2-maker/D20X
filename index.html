@@ -3169,7 +3169,12 @@ body.nex-vtt-sheet-overlay #sheetScreen .nex216-identity{padding-right:42px!impo
 #sheetScreen #d20xRoundSceneActions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;margin-left:auto;max-width:100%}
 #sheetScreen #d20xRoundSceneActions .btn{min-height:32px;font-size:12px;font-weight:700;border-radius:2px;padding:6px 10px}
 @media(max-width:600px){#sheetScreen #d20xSheetHeaderActions{gap:6px;padding:6px 0}#sheetScreen #d20xRoundSceneActions .btn{min-height:32px;padding:6px 8px;font-size:11px}}
-</style></head><body>
+</style><style id="d20x-sheet-compact-header">
+body:has(#sheetScreen:not(.hide)) nav.nex-ref-nav,
+#sheetScreen > .shell > #ordemTestBar,
+#sheetScreen > .shell > .mini-nav {display:none!important}
+</style>
+</head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=poderFeManual1"></script>
 <script src="d20x-arquivos-secretos.js?v=20261208blaster1"></script>
