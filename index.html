@@ -3183,11 +3183,59 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen>.shell>.layout{padding-top:8px!imp
  body:not(.nex-vtt-sheet-overlay) #sheetScreen>.shell>#d20xSheetHeaderActions{padding-left:116px!important;min-height:44px}
 }
 </style>
+<style id="d20x-sheet-navigation-style">/* D20X — navegação compacta da ficha, sem alterar as abas internas. */
+#d20xSheetNavigation{display:none}
+#d20xSheetNavigation[hidden]{display:none!important}
+/* Durante a restauração do F5, não exibir os dois cabeçalhos nem uma ficha vazia. */
+html[data-nex-restoring="sheet"] .topbar,html[data-nex-restoring="sheet"] .nex-ref-nav{visibility:hidden!important}
+html[data-nex-restoring="sheet"] body::before{content:"Carregando ficha…";position:fixed;inset:0;display:grid;place-items:center;color:#ded4d8;font:600 14px/1.4 Arial,sans-serif;pointer-events:none}
+body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)):has(#d20xSheetNavigation:not([hidden])) .topbar>.topinner{display:none!important}
+body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation:not([hidden]){
+ display:flex!important;align-items:center;gap:14px;justify-content:space-between;padding:5px 18px;min-height:50px;max-width:1540px;margin:0 auto;box-sizing:border-box;background:transparent;
+}
+#d20xSheetNavigation button{font:600 13px/1.35 Arial,sans-serif;min-height:36px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;background:transparent;color:#c9c3c9;padding:7px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}
+#d20xSheetNavigation button:hover{color:#fff;background:#23191d;border-color:#58323a}
+#d20xSheetNavigation button:focus-visible{outline:2px solid #df727f;outline-offset:2px}
+#d20xSheetNavigation button[aria-pressed="true"]{border-color:#a92837;background:#28161c;color:#f7e7eb}
+#d20xSheetNavigation .d20x-sheet-nav-logo{padding:0 6px 0 0;flex:none;min-height:40px;line-height:0}
+#d20xSheetNavigation .d20x-sheet-nav-logo img{display:block;width:39px;height:39px;object-fit:contain}
+#d20xSheetNavigation .d20x-sheet-nav-sections{display:flex;align-items:center;gap:3px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
+#d20xSheetNavigation .d20x-sheet-nav-tools{display:flex;align-items:center;gap:4px;flex:none}
+#d20xSheetNavigation .d20x-sheet-nav-tools button{border-color:#40333b}
+#d20xSheetNavigation .d20x-sheet-nav-tools span{font-size:17px;line-height:1;color:#df8291}
+body:not(.nex-vtt-sheet-overlay):has(#d20xSheetNavigation:not([hidden])) #sheetScreen:not(.nex-shared-sheet-static) #d20xAttrArtToggle{display:none!important}
+#d20xSheetAreas{display:none}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area]:not([data-d20x-sheet-area="character"])>.shell>:is(.nex216-identity,#d20xSheetHeaderActions,.layout){display:none!important}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area]:not([data-d20x-sheet-area="character"]) #d20xSheetAreas{display:block;margin:16px auto 30px;max-width:1080px}
+#d20xSheetAreas section[hidden]{display:none!important}
+#d20xSheetAreas section:not([hidden]){display:grid;gap:15px;border:1px solid #3d333a;border-radius:8px;background:#121214;padding:18px;box-sizing:border-box}
+#d20xSheetAreas h2{font-size:18px;line-height:1.3;color:#f4eff2;margin:0 0 3px;border-bottom:1px solid #68343f;padding:0 0 10px}
+#d20xSheetAreas label{display:grid;gap:7px;font-size:13px;font-weight:600;color:#d5c6cd;min-width:0}
+#d20xSheetAreas textarea,#d20xSheetAreas select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #493b43;background:#09090b;color:#eee8ec;border-radius:5px;padding:10px;line-height:1.55}
+#d20xSheetAreas .d20x-sheet-development-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#d20xSheetAreas .d20x-sheet-history{grid-column:1/-1}
+#d20xSheetAreas .d20x-sheet-nex-field{max-width:240px}
+#d20xSheetAreas .d20x-sheet-progress-card{border:1px solid #43353d;border-radius:6px;background:#1c181d;display:grid;gap:10px;padding:13px}
+#d20xSheetAreas .d20x-sheet-progress-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px}
+#d20xSheetAreas .d20x-sheet-progress-heading strong{color:#f1e3e8;font-size:17px}
+#d20xSheetAreas .d20x-sheet-progress-track{height:7px;border-radius:4px;background:#30272d;overflow:hidden}
+#d20xSheetAreas .d20x-sheet-progress-track span{display:block;height:100%;background:#a92837;width:0}
+#d20xSheetAreas #d20xSheetNavProgressComparison{color:#c7bfc7;margin:0;font-size:13px}
+#d20xSheetAreas button[data-d20x-sheet-action="trail"]{justify-self:start}
+@media(max-width:760px){
+ body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation:not([hidden]){display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:4px 10px}
+ #d20xSheetNavigation .d20x-sheet-nav-tools{grid-column:2;grid-row:1;justify-self:end}
+ #d20xSheetNavigation .d20x-sheet-nav-sections{grid-column:1/-1;grid-row:2;gap:3px}
+ #d20xSheetNavigation button{font-size:12px;padding:6px 8px;min-height:33px}
+ #d20xSheetAreas section:not([hidden]){padding:12px}
+ #d20xSheetAreas .d20x-sheet-development-fields{grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=poderFeManual1"></script>
 <script src="d20x-arquivos-secretos.js?v=20261208blaster1"></script>
-<header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div><nav id="d20xSheetNavigation" aria-label="Navegação da ficha">
+<header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div><nav id="d20xSheetNavigation" hidden aria-label="Navegação da ficha">
   <button type="button" class="d20x-sheet-nav-logo" data-d20x-sheet-action="home" title="Voltar ao menu do D20X" aria-label="Voltar ao menu do D20X"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" width="39" height="39" alt="D20X"></button>
   <div class="d20x-sheet-nav-sections" role="group" aria-label="Seções do personagem">
     <button type="button" data-d20x-sheet-area="character" aria-pressed="true">Personagem</button>
@@ -12607,49 +12655,6 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
 #agentsPanel .agent-card-actions:has(>:nth-child(4)),#mainMenu .home-agent .actions:has(>:nth-child(4)){grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.75fr) minmax(0,1.15fr)}
 #agentsPanel .agent-card-actions>.btn,#mainMenu .home-agent .actions>.btn{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;box-sizing:border-box;white-space:nowrap;text-align:center;line-height:1.25;padding:7px 3px;font-size:11px}
 @media(max-width:400px){#agentsPanel .agent-card-actions>.btn,#mainMenu .home-agent .actions>.btn{font-size:10px;padding-inline:2px}}
-</style><style id="d20x-sheet-navigation-style">/* D20X — navegação compacta da ficha, sem alterar as abas internas. */
-#d20xSheetNavigation{display:none}
-body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) .topbar>.topinner{display:none!important}
-body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation{
- display:flex!important;align-items:center;gap:14px;justify-content:space-between;padding:5px 18px;min-height:50px;max-width:1540px;margin:0 auto;box-sizing:border-box;background:transparent;
-}
-#d20xSheetNavigation button{font:600 13px/1.35 Arial,sans-serif;min-height:36px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;background:transparent;color:#c9c3c9;padding:7px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}
-#d20xSheetNavigation button:hover{color:#fff;background:#23191d;border-color:#58323a}
-#d20xSheetNavigation button:focus-visible{outline:2px solid #df727f;outline-offset:2px}
-#d20xSheetNavigation button[aria-pressed="true"]{border-color:#a92837;background:#28161c;color:#f7e7eb}
-#d20xSheetNavigation .d20x-sheet-nav-logo{padding:0 6px 0 0;flex:none;min-height:40px;line-height:0}
-#d20xSheetNavigation .d20x-sheet-nav-logo img{display:block;width:39px;height:39px;object-fit:contain}
-#d20xSheetNavigation .d20x-sheet-nav-sections{display:flex;align-items:center;gap:3px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
-#d20xSheetNavigation .d20x-sheet-nav-tools{display:flex;align-items:center;gap:4px;flex:none}
-#d20xSheetNavigation .d20x-sheet-nav-tools button{border-color:#40333b}
-#d20xSheetNavigation .d20x-sheet-nav-tools span{font-size:17px;line-height:1;color:#df8291}
-body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static) #d20xAttrArtToggle{display:none!important}
-#d20xSheetAreas{display:none}
-body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area]:not([data-d20x-sheet-area="character"])>.shell>:is(.nex216-identity,#d20xSheetHeaderActions,.layout){display:none!important}
-body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area]:not([data-d20x-sheet-area="character"]) #d20xSheetAreas{display:block;margin:16px auto 30px;max-width:1080px}
-#d20xSheetAreas section[hidden]{display:none!important}
-#d20xSheetAreas section:not([hidden]){display:grid;gap:15px;border:1px solid #3d333a;border-radius:8px;background:#121214;padding:18px;box-sizing:border-box}
-#d20xSheetAreas h2{font-size:18px;line-height:1.3;color:#f4eff2;margin:0 0 3px;border-bottom:1px solid #68343f;padding:0 0 10px}
-#d20xSheetAreas label{display:grid;gap:7px;font-size:13px;font-weight:600;color:#d5c6cd;min-width:0}
-#d20xSheetAreas textarea,#d20xSheetAreas select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #493b43;background:#09090b;color:#eee8ec;border-radius:5px;padding:10px;line-height:1.55}
-#d20xSheetAreas .d20x-sheet-development-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#d20xSheetAreas .d20x-sheet-history{grid-column:1/-1}
-#d20xSheetAreas .d20x-sheet-nex-field{max-width:240px}
-#d20xSheetAreas .d20x-sheet-progress-card{border:1px solid #43353d;border-radius:6px;background:#1c181d;display:grid;gap:10px;padding:13px}
-#d20xSheetAreas .d20x-sheet-progress-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px}
-#d20xSheetAreas .d20x-sheet-progress-heading strong{color:#f1e3e8;font-size:17px}
-#d20xSheetAreas .d20x-sheet-progress-track{height:7px;border-radius:4px;background:#30272d;overflow:hidden}
-#d20xSheetAreas .d20x-sheet-progress-track span{display:block;height:100%;background:#a92837;width:0}
-#d20xSheetAreas #d20xSheetNavProgressComparison{color:#c7bfc7;margin:0;font-size:13px}
-#d20xSheetAreas button[data-d20x-sheet-action="trail"]{justify-self:start}
-@media(max-width:760px){
- body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation{display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:4px 10px}
- #d20xSheetNavigation .d20x-sheet-nav-tools{grid-column:2;grid-row:1;justify-self:end}
- #d20xSheetNavigation .d20x-sheet-nav-sections{grid-column:1/-1;grid-row:2;gap:3px}
- #d20xSheetNavigation button{font-size:12px;padding:6px 8px;min-height:33px}
- #d20xSheetAreas section:not([hidden]){padding:12px}
- #d20xSheetAreas .d20x-sheet-development-fields{grid-template-columns:minmax(0,1fr)}
-}
 </style><script id="d20x-sheet-navigation-runtime">(() => {
   'use strict';
   const by = id => document.getElementById(id);
@@ -12736,5 +12741,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
   new MutationObserver(()=>{if(sheet.classList.contains('hide')||document.body.classList.contains('nex-vtt-sheet-overlay'))remainingMain();}).observe(sheet,{attributes:true,attributeFilter:['class']});
   new MutationObserver(()=>{if(document.body.classList.contains('nex-vtt-sheet-overlay'))remainingMain();}).observe(document.body,{attributes:true,attributeFilter:['class']});
   remainingMain();
+  // Exibir somente após os controles estarem ligados e o CSS já disponível.
+  nav.hidden=false;
 })();
 </script></body></html>
