@@ -12917,18 +12917,23 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
 #sheetScreen .left .n193-resources>.n193-resource>.n193-resource-label label{color:#fff!important;font:inherit}
 #sheetScreen .left .n193-resources>.n193-resource>#d20xChagasQuick{grid-column:2}
 #sheetScreen .left .n193-resources .nex-temp-resource-controls{
-  display:grid;grid-template-columns:auto 22px 4ch 22px;align-items:center;justify-items:center;
+  display:grid;grid-template-columns:auto 24px 32px 24px;align-items:center;justify-items:center;
   gap:2px;font-size:10px;margin-left:auto;color:#fff!important;line-height:1;
 }
 #sheetScreen .left .n193-resources .nex-temp-resource-controls .nex-temp-title{color:#fff!important;font-weight:600}
 #sheetScreen .left .n193-resources .nex-temp-resource-controls button{
-  display:grid;place-items:center;width:22px;min-width:22px;height:24px;min-height:24px;margin:0;padding:0;
-  border:0;background:transparent;color:#fff;font:400 19px/1 Arial,sans-serif;touch-action:manipulation;
+  display:grid;place-items:center;width:24px;min-width:24px;height:24px;min-height:24px;margin:0;padding:0!important;
+  border:0;background:transparent;color:white;font-size:0!important;touch-action:manipulation;
 }
+#sheetScreen .left .n193-resources .nex-temp-resource-controls button::before{
+ content:"";display:block;width:12px;height:16px;background:currentColor;pointer-events:none;
+ clip-path:polygon(65% 0,86% 13%,39% 50%,86% 87%,65% 100%,14% 50%);
+}
+#sheetScreen .left .n193-resources .nex-temp-resource-controls button[data-nex-delta="1"]::before{transform:scaleX(-1)}
 #sheetScreen .left .n193-resources .nex-temp-resource-controls button:hover{background:#a92837}
 #sheetScreen .left .n193-resources .nex-temp-resource-controls .nex-temp-input{
   box-sizing:border-box;width:100%;min-width:0;max-width:none;height:24px;min-height:0;margin:0;padding:0!important;border:0;background:transparent;
-  color:#fff;text-align:center!important;font:700 12px/24px Arial,sans-serif;font-variant-numeric:tabular-nums;
+  color:#fff;text-align:center!important;font:700 13px/24px Arial,sans-serif;font-variant-numeric:tabular-nums;text-indent:0!important;
 }
 #sheetScreen .left .n193-resources .n193-resource-bar{
   grid-column:2;grid-row:2;z-index:1;
