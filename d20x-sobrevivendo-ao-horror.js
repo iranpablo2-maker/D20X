@@ -1320,7 +1320,7 @@ for(const ritual of window.NEX_SAH.rituals){
  const eligibleSlots=trail=>!classes.includes(state.class)?[]:trail?(state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído'&&Number(state.nex)>=65&&!state.nexAutoChoices?.possTrail&&!slotUsed(65)?[65]:[]):steps.filter(n=>n<=Number(state.nex)&&!slotUsed(n));
  const cost=()=>Math.max(0,Number(CLASS_RULES[state.class]?.sanStep)||0);
  const isPoss=()=>state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído'&&typeof nexIsCustomTrail==='function'&&!nexIsCustomTrail('Ocultista','Possuído')&&Number(state.nex)>=10;
- const sanReduction=()=>new Set(markers().map(x=>Number(x.d20xTranscenderNex)).filter(n=>validSlot(n)&&n<=Number(state.nex))).size*cost();
+
  const officialPower=(key,name)=>{
   if(key.startsWith('paranormal:'))return {key,name:key.slice('paranormal:'.length),detail:window.NEX_POWER_DETAILS?.[name]||window.NEX_POWER_DESCRIPTION_BY_NAME?.[name.toLocaleLowerCase('pt-BR')]||'',element:(window.NEX_SAH?.paranormal||[]).find(p=>p.name===name)?.element||''};
   if(key.startsWith('arquivos:')){const p=(window.NEX_ARQUIVOS?.powers||[]).find(p=>'arquivos:'+p.month+':'+p.name===key&&p.category==='Paranormal');if(p)return {key,name:p.name,detail:p.description||'',element:p.element||''};}
@@ -1408,13 +1408,13 @@ for(const ritual of window.NEX_SAH.rituals){
    const box=document.createElement('div');box.dataset.transcenderMarker='1';box.className='d20x-transcender-record';
    const title=document.createElement('strong');title.textContent=m.d20xTranscenderName+(m.d20xTranscenderAffinity?' · Afinidade':'');
    const line=document.createElement('small');line.textContent='NEX '+m.d20xTranscenderNex+'% · '+(state.d20xNoSanity?'Sem SAN':('−'+cost()+' SAN máxima'))+(isPoss()?' · +2 PP máximos':'');
-   box.append(title,line);detail.insertBefore(box,remove.closest('.actions')||null);
+   box.append(title,line);detail.insertBefore(box,detail.querySelector(':scope > .nex-ability-extra, :scope > .actions'));
   }
  }
  function setup(){
   if(typeof state==='undefined'||typeof nexSanityBase!=='function'||typeof renderStats!=='function'||!by('n215Overlay')||!by('n215List'))return;
   const style=document.createElement('style');style.textContent=CSS;document.head.append(style);
-  const oldSan=nexSanityBase;nexSanityBase=function(...args){return Math.max(0,oldSan.apply(this,args)-sanReduction());};
+
   const oldRender=renderStats;renderStats=function(...args){const r=oldRender.apply(this,args);renderMarkers();return r;};
   const overlay=by('n215Overlay'),list=by('n215List');
   new MutationObserver(()=>{if(overlay.hidden){if(session)endSession();return;}if(session&&session.owner!==state)endSession();refreshCatalog();}).observe(list,{childList:true,subtree:false});

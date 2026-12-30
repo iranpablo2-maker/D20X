@@ -3334,7 +3334,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 </style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
-<script src="d20x-sobrevivendo-ao-horror.js?v=poderFeManual1"></script>
+<script src="d20x-sobrevivendo-ao-horror.js?v=transcender2"></script>
 <script src="d20x-arquivos-secretos.js?v=20261208blaster1"></script>
 <header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div><nav id="d20xSheetNavigation" hidden aria-label="Navegação da ficha">
   <button type="button" class="d20x-sheet-nav-logo" data-d20x-sheet-action="home" title="Voltar ao menu do D20X" aria-label="Voltar ao menu do D20X"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" width="39" height="39" alt="D20X"></button>
@@ -4461,7 +4461,8 @@ function nexSanityBase(){
  // A SAN oficial é independente de valores legados dos campos personalizados.
  const initial=rules?nexSanityNumber(rules.san):nexSanityNumber(state.baseSan);
  const advance=rules?nexSanityNumber(rules.sanStep):nexSanityNumber(state.sanStep);
- return Math.max(0,initial+steps*advance-(state.origin==='Cultista Arrependido'?Math.ceil(initial/2):0));
+ const spentSlots=new Set((Array.isArray(state.n16?.abilities)?state.n16.abilities:[]).filter(x=>x?.name==='Transcender'&&x.d20xTranscender&&x.d20xTranscenderClass===state.class).map(x=>Number(x.d20xTranscenderNex)).filter(n=>n<=Number(state.nex)&&([15,30,45,50,60,75,90].includes(n)||n===65&&state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído')));
+ return Math.max(0,initial+steps*advance-(state.origin==='Cultista Arrependido'?Math.ceil(initial/2):0)-spentSlots.size*(rules?advance:0));
 }
 function nexRitualAdjustMaxSan(resourceMax){
  const lost=nexSanityPermanentLoss();
@@ -4537,7 +4538,7 @@ function nexApplySanLoss(value){
  else toast('SAN recalculada: '+state.sanCurrent+'/'+next+'.');
  return true;
 }
-function renderStats(){d20xResetAbandonedDrone();const m=maxValues();nexRenderSanLoss(m);for(const key of ['pv','pe','san']){let field=key==='san'?'sanCurrent':key+'Current';const v=clamp(int(state[field]),0,key==='pv'?d20xFlageloPVCap(m[key]):m[key]);state[field]=v;$(key+'NowText').textContent=v;$(key+'MaxText').textContent=m[key];$(key+'Bar').style.width=(m[key]?100*v/m[key]:0)+'%';const resourceBox=$(field)?.closest('.n193-resource-bar');if(resourceBox)resourceBox.style.setProperty('--nex-resource-fill',(m[key]?100*v/m[key]:0)+'%');const inp=$(field);if(document.activeElement!==inp)inp.value=v;inp.max=key==='pv'?d20xFlageloPVCap(m[key]):m[key];}
+function renderStats(){d20xResetAbandonedDrone();const m=maxValues();window.d20xSyncLivingBlood?.();nexRenderSanLoss(m);for(const key of ['pv','pe','san']){let field=key==='san'?'sanCurrent':key+'Current';const v=clamp(int(state[field]),0,key==='pv'?d20xFlageloPVCap(m[key]):m[key]);state[field]=v;$(key+'NowText').textContent=v;$(key+'MaxText').textContent=m[key];$(key+'Bar').style.width=(m[key]?100*v/m[key]:0)+'%';const resourceBox=$(field)?.closest('.n193-resource-bar');if(resourceBox)resourceBox.style.setProperty('--nex-resource-fill',(m[key]?100*v/m[key]:0)+'%');const inp=$(field);if(document.activeElement!==inp)inp.value=v;inp.max=key==='pv'?d20xFlageloPVCap(m[key]):m[key];}
  d20xApegoSyncCondition();d20xRefreshApegoUI();
  const chagas=$('d20xChagasQuick');if(chagas)chagas.hidden=!(nexExorcistaChagasAvailable(m)&&Number(state.sanCurrent)===0&&!(Number(state.temporaryResources?.san)||0)); const peLimit=$('peLimit'); if(peLimit) peLimit.textContent=m.peLimit; const peNotice=$('peTurnNoticeValue');if(peNotice){const base=m.peLimit;const universitario=state.origin==='Universitário';const actionBonus=nexOfficialActionPeBonus();const displayed=base+(universitario?1:0)+actionBonus;peNotice.textContent=String(displayed);const detail=$('peTurnNoticeDetail');if(detail)detail.textContent='NEX '+state.nex+'%: '+base+' PE base'+(universitario?' + 1 PE da origem Universitário':'')+(actionBonus?' + '+actionBonus+' PE de Encarar a Morte em cena de ação':'')+'.';} $('defense').value=nexTotalSheetDefense(m.pv); $('defense').title='Inclui +'+nexItemBonuses().defense+' de itens equipados'; const rulesStatus=$('rulesStatus'); if(rulesStatus) rulesStatus.textContent=int(state.nex)===0?'Regra opcional: Mundano (NEX 0%)':state.autoRules===false?'Regras personalizadas':'Regras do livro v1.3'; const od=$('originDescription'); if(od) od.innerHTML=state.origin==='Ex-Militar'?'<strong>Veterano de Combate.</strong> Você recebe +1 ponto de vida (PV) para cada 5% de NEX. Além disso, seus ataques causam +2 pontos de dano.<br><br><span class="muted">Bônus atual: +'+m.bonus+' PV máximos e +2 de dano.</span>':'<strong>Origem personalizada.</strong> Nenhum bônus automático configurado para esta origem. Use os campos de regras para ajustar sua ficha.';}
 
@@ -4683,6 +4684,22 @@ function d20xShowGenericGraphicResult(label,expression,detail,total,graphics){
  pop.innerHTML='<button type="button" aria-label="Fechar resultado" class="d20x-generic-close">×</button><div class="d20x-generic-head"><div><strong>'+escapeHtml(String(label))+'</strong><small>'+escapeHtml(String(expression))+'</small></div><b>'+escapeHtml(String(total))+'</b></div><small>'+escapeHtml(String(detail))+'</small>'+d20xGraphicRollDice(graphics.values,graphics.chosen,graphics.faces);
  pop.querySelector('button').onclick=()=>{pop.hidden=true;};pop.hidden=false;
 }
+const d20xLastAbilityResult=new WeakMap();
+document.addEventListener('click',event=>{
+ const card=event.target.closest?.('button')?.closest('[data-nex-ability-id]');
+ if(!card||!card.closest('#n16AbilityList'))return;
+ const actor=state,key=card.dataset.nexAbilityId,previous=log[0];
+ setTimeout(()=>{
+  if(actor!==state||!log[0]||previous===log[0])return;
+  const result=log[0];
+  const summary=[result.label,result.rolls,(/^(Regra de jogo|Poder geral|Poder paranormal|Poder de |Efeito de RPG)/.test(result.expression)&&result.total===1)?'':'Total '+result.total].filter(Boolean).join(' · ').slice(0,420);
+  if(!d20xLastAbilityResult.has(actor))d20xLastAbilityResult.set(actor,new Map());
+  d20xLastAbilityResult.get(actor).set(key,summary);
+  const current=[...document.querySelectorAll('#n16AbilityList [data-nex-ability-id]')].find(el=>el.dataset.nexAbilityId===key);
+  const output=current?.querySelector('.d20x-power-result');
+  if(output){output.textContent='Último resultado · '+summary;output.hidden=false;}
+ },0);
+},true);
 function logResult(label,expression,rolls,total,graphics){
  log.unshift({label,expression,rolls,total,graphics});log=log.slice(0,40);
  if(graphics&&!graphics.inline)d20xShowGenericGraphicResult(label,expression,rolls,total,graphics);
@@ -7556,7 +7573,7 @@ function abilityRecords(){
   if(n==='Força Opressora'){
     return box(sel('Manobra',[['derrubar','Luta · Derrubar'],['empurrar','Luta · Empurrar']])+act('Ativar · 1 PE',Number(state.peCurrent)<1),'Para Empurrar, some +5 por cada 10 de dano confirmado. Se vencer o teste oposto de Derrubar, pode gastar 1 PE para uma rolagem adicional.');
   }
-  if(s.skill)return box(sel('Perícia',s.skill.map(v=>[v,v]))+(s.offset?num('Modificador elegível confirmado pelo mestre',0,20,0):'')+(s.skill.some(v=>['Luta','Pontaria'].includes(v))?'<label><input type="checkbox" data-nex-b189-equipment> Aplicar em rolagem de equipamento elegível</label>':'')+act('Preparar próximo teste · '+s.cost+' PE',!!state.nexAutoPending)+nexBatchCancelControl(key),note);
+  if(s.skill)return box(sel('Perícia',s.skill.map(v=>[v,v]))+(s.offset?num('Valor de uma penalidade a ignorar',1,20,1):'')+(s.skill.some(v=>['Luta','Pontaria'].includes(v))?'<label><input type="checkbox" data-nex-b189-equipment> Reservar para o próximo ataque com equipamento</label>':'')+act('Usar no teste · '+s.cost+' PE',!!state.nexAutoPending)+nexBatchCancelControl(key),s.replaceWith?'Rola Ocultismo usando Ciências.':s.offset?'Compensa uma penalidade numérica já aplicada ao teste.':'Aplica +5 somente à manobra escolhida.');
   if(s.toggle)return box(act(R[key]?'Encerrar modo de RPG':'Ativar modo de RPG'), 'Modificador de −1d20 na rolagem de perícias de ataque até a próxima rodada.');
   if(s.dice)return box(num('Faces do dado do efeito de RPG',2,100,6)+act('Rolar dados adicionais · '+s.cost+' PE'),note);
   if(s.extra)return box(num('Quantidade de ações já registradas no turno',1,20,1)+act('Registrar ação adicional'), 'O custo é calculado pela quantidade informada. A condição de acerto e o limite de PE dependem da mesa.');
@@ -7822,7 +7839,7 @@ function abilityRecords(){
      return '<div class="nex-auto-effect">'+['petSkill1','petSkill2'].map((key,i)=>'<label>Perícia '+(i+1)+' <select data-nex-auto-origin-choice="'+key+'"><option value="">Selecione</option>'+opts.map(n=>'<option value="'+escape(n)+'" '+(state.nexAutoChoices?.[key]===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label>').join('')+'<small>+2 nas duas perícias elegíveis do aliado presente.</small></div>';
    }
    if(a.name==='Vislumbres do Passado'&&a.source==='Origem: Amnésico')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="vislumbres" '+(state.nexAutoSessionUses?.vislumbres?'disabled':'')+'>Rolar Intelecto · DT 10</button><small>Em sucesso, rola e acrescenta 1d4 PE temporários.</small></div>';
-   if(a.name==='Minha Teoria Absurda'&&a.source==='Origem: Ufólogo')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="teoria">Confirmar hipótese correta · +3 PE</button><small>Use apenas ao final de uma missão em que a hipótese tenha sido confirmada pelo mestre.</small></div>';
+   if(a.name==='Minha Teoria Absurda'&&a.source==='Origem: Ufólogo')return state.nexAutoMissionUses?.teoria?'<div class="nex-auto-effect"><small>Hipótese confirmada · +3 PE atuais e máximos aplicados nesta missão.</small><button type="button" class="btn sm" data-nex-auto-resource="novaMissao">Nova missão</button></div>':'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="teoria">Confirmar hipótese correta · +3 PE</button><small>Use apenas ao final de uma missão em que a hipótese tenha sido confirmada pelo mestre.</small></div>';
    if(a.name==='Saúde Sobrenatural')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="saude" '+(state.nexAutoSceneUses?.saude?'disabled':'')+'>Ativar · 3 PE</button><small>PV temporários: 10 × Presença; expiram no fim da cena.</small></div>';
    if(a.name==='Potencial Reaproveitado')return affinityControl+'<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="reaproveitado" '+(state.nexAutoRoundUses?.reaproveitado?'disabled':'')+'>Registrar resistência bem-sucedida · +'+(nexPowerAffinity(a.name)?3:2)+' PE temporários</button><small>Uma vez por rodada. Reserva expira no fim da cena.</small></div>';
    if(a.name==='Antecipar Vitalidade'){
@@ -8215,7 +8232,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
       return escape(summary)+(info.length?'<details class="nex-ability-extra"><summary>Mais informações</summary><div>'+escape(info.join('\n\n'))+'</div></details>':'');
     }
     const extra=[...compact.metadata];const activation=nexActivationDescription(a);if(activation)extra.push(activation);extra.push('Consulte o livro oficial para conferir o efeito completo, as condições de uso e as limitações.');return escape(compact.summary)+'<details class="nex-ability-extra"><summary>Mais informações</summary><div>'+escape(extra.join('\n\n'))+'</div></details>';};
-   $id('n16AbilityList').innerHTML=(Object.values(state.nexAutoSessionUses||{}).some(Boolean)?'<button type="button" class="btn sm" data-nex-auto-new-session>Nova sessão · reiniciar usos</button>':'')+(records.length?records.map(a=>`<details class="nexv16-entry nex-sheet-ability-entry" data-nex-ability-id="${escape(a.name+"|"+a.source)}" data-d20x-ability-categories="${d20xAbilityCategories(a).join(' ')}" ${opened.has(a.name+"|"+a.source)?"open":""}><summary data-d20x-arrow-only tabindex="-1"><span class="d20x-new-arrow d20x-toggle-arrow" role="button" tabindex="0" aria-label="Expandir ou recolher"></span><span class="nexv16-name">${escape(a.name)}</span>${a.ageDrawback?`<button type="button" class="btn sm d20x-age-remove" data-d20x-age-remove="${escape(a.ageDrawbackKey)}" aria-label="Remover ${escape(a.name)}">Remover</button>`:""}</summary><div class="nexv16-detail"><small class="nex-sheet-ability-source">${escape(a.source)}</small>${nexAbilityPublication(a)?`<div class="hint" style="margin:4px 0;font-size:11px">Fonte: ${escape(nexAbilityPublication(a))} · resumo de consulta</div>`:' '}${automatedValue(a)?`<p class="hint" style="margin:7px 0;color:#91d6a9">${escape(automatedValue(a))}</p>`:''}<div class="nex-ability-description" style="white-space:pre-line">${compactAbilityDescription(a)}</div>${nexOfficialAbilityControls(a)}${window.NEX_LOCAL_RULE_NOTE('habilidade:'+a.source+'|'+a.name,escape)}${a.id?`<div class="actions" style="margin-top:12px"><button type="button" class="btn sm" data-n16-remove-${a.removeKind==='power'?'power':'ability'}="${escape(a.id)}">Remover habilidade</button></div>`:''}</div></details>`).join(''):'<div class="nexv16-empty">Nenhuma habilidade encontrada.</div>');
+   $id('n16AbilityList').innerHTML=(Object.values(state.nexAutoSessionUses||{}).some(Boolean)?'<button type="button" class="btn sm" data-nex-auto-new-session>Nova sessão · reiniciar usos</button>':'')+(records.length?records.map(a=>`<details class="nexv16-entry nex-sheet-ability-entry" data-nex-ability-id="${escape(a.name+"|"+a.source)}" data-d20x-ability-categories="${d20xAbilityCategories(a).join(' ')}" ${opened.has(a.name+"|"+a.source)?"open":""}><summary data-d20x-arrow-only tabindex="-1"><span class="d20x-new-arrow d20x-toggle-arrow" role="button" tabindex="0" aria-label="Expandir ou recolher"></span><span class="nexv16-name">${escape(a.name)}</span>${a.ageDrawback?`<button type="button" class="btn sm d20x-age-remove" data-d20x-age-remove="${escape(a.ageDrawbackKey)}" aria-label="Remover ${escape(a.name)}">Remover</button>`:""}</summary><div class="nexv16-detail"><small class="nex-sheet-ability-source">${escape(a.source)}</small>${nexAbilityPublication(a)?`<div class="hint" style="margin:4px 0;font-size:11px">Fonte: ${escape(nexAbilityPublication(a))} · resumo de consulta</div>`:' '}${automatedValue(a)?`<p class="hint" style="margin:7px 0;color:#91d6a9">${escape(automatedValue(a))}</p>`:''}<div class="nex-ability-description" style="white-space:pre-line">${compactAbilityDescription(a)}</div>${nexOfficialAbilityControls(a)}<div role="status" class="d20x-power-result" style="color:#addac3;margin:6px 0;font-size:12px;overflow-wrap:anywhere" ${d20xLastAbilityResult.get(state)?.has(a.name+'|'+a.source)?'':'hidden'}>Último resultado · ${escape(d20xLastAbilityResult.get(state)?.get(a.name+'|'+a.source)||'')}</div>${window.NEX_LOCAL_RULE_NOTE('habilidade:'+a.source+'|'+a.name,escape)}${a.id?`<div class="actions" style="margin-top:12px"><button type="button" class="btn sm" data-n16-remove-${a.removeKind==='power'?'power':'ability'}="${escape(a.id)}">Remover habilidade</button></div>`:''}</div></details>`).join(''):'<div class="nexv16-empty">Nenhuma habilidade encontrada.</div>');
    const list=$id('n16AbilityList');
    const borrowedCards=[...list.querySelectorAll('[data-nex-ability-id]')].filter(entry=>entry.dataset.nexAbilityId?.endsWith(' (Multifacetado)'));
    if(borrowedCards.length){
@@ -8456,8 +8473,13 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
         else{if(last)last.used=true;state.nexTrailForcaExtra=false;}
        }
        else if(s.skill){
-        if(state.nexAutoPending||!s.skill.includes(select)||s.offset&&!valid(nums[0],0,20)||!yes()||!pe(s.cost))return;
-        state.nexAutoPending={id:mark,name:n,skill:select,kind:'skill',cost:s.cost,resource:'pe',bonus:s.offset?nums[0]:(s.bonus||0),replaceWith:s.replaceWith||'',equipmentEligible:['Luta','Pontaria'].includes(select)&&!!box.querySelector('[data-nex-b189-equipment]')?.checked,used:false};
+        if(state.nexAutoPending||!s.skill.includes(select)||s.offset&&!valid(nums[0],1,20)||!yes()||!pe(s.cost))return;
+        state.nexAutoPending={id:mark,name:n,skill:select,kind:'skill',cost:s.cost,resource:'pe',bonus:s.offset?nums[0]:(s.bonus||0),replaceWith:s.replaceWith||'',equipmentEligible:['Luta','Pontaria'].includes(select)&&!!box.querySelector('[data-nex-b189-equipment]')?.checked,used:false}; 
+        const pending=state.nexAutoPending;
+        if(!pending.equipmentEligible){
+         document.querySelector('button[data-nex-skill-roll="'+select+'"]')?.click();
+         if(state.nexAutoPending===pending&&!pending.used){state.peCurrent+=s.cost;state.nexAutoPending=null;toast('Teste indisponível. PE devolvidos.');}
+        }
        }else if(s.toggle){if(!R[mark]&&!yes())return;set('nexAutoRoundUses',mark,!R[mark]);record(R[mark]?0:1);}
        else if(s.dice){if(!valid(nums[0],2,100)||!yes()||!pe(s.cost))return;const rolls=Array.from({length:s.dice},()=>roll(nums[0]));record(rolls.reduce((v,x)=>v+x,0),rolls.join(', '));}
        else if(s.extra){if(!valid(nums[0],1,20)||!yes()||!pe(nums[0]*2))return;record(1,'Ação de RPG registrada');}
@@ -8982,8 +9004,8 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        logResult('Vislumbres do Passado — Intelecto',count?count+'d20':'2d20 menor',rolls.join(', '),result);
        if(result>=10){const n=roll(4);nexAbilityTempGrant('pe',n);logResult('Vislumbres — PE temporários','1d4',String(n),n);}
      }else if(key==='teoria'){
-       if(state.origin!=='Ufólogo'||!true)return;
-       state.nexAutoChoices={...(state.nexAutoChoices||{}),teoriaBonus:Math.max(0,Number(state.nexAutoChoices?.teoriaBonus||0))+3};state.peCurrent=Math.min((window.NEX_RESOURCE_BASE_MAX?.()||maxValues()).pe,Number(state.peCurrent||0)+3);
+       if(state.origin!=='Ufólogo'||state.nexAutoMissionUses?.teoria)return;
+       state.nexAutoChoices={...(state.nexAutoChoices||{}),teoriaBonus:Math.max(0,Number(state.nexAutoChoices?.teoriaBonus||0))+3};state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),teoria:true};
      }else if(key==='saude'){
        if(!nexHasSheetPower('Saúde Sobrenatural')||state.nexAutoSceneUses?.saude||Number(state.peCurrent)<3)return;
        const n=10*Math.max(0,Number(state.attributes?.pre)||0);state.peCurrent-=3;nexAbilityTempGrant('pv',n,true);state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),saude:true};
@@ -9779,11 +9801,12 @@ update();
     // O valor aplicado é o bônus total da mesma perícia exibida em Perícias.
     const fort=state.skills?.['Fortitude']||{};
     const refl=state.skills?.['Reflexos']||{};
-    const fortTrained=number(fort.training)>=5;
-    const reflTrained=number(refl.training)>=5&&!d20xConditionSet().has('Indefeso');
+    const fortTrained=number(fort.training)>=5||nexOfficialGrantedSkillBonus('Fortitude',0)>=5;
+    const reflTrained=(number(refl.training)>=5||nexOfficialGrantedSkillBonus('Reflexos',0)>=5)&&!d20xConditionSet().has('Indefeso');
     const itemSkills=typeof nexItemBonuses==='function'?(nexItemBonuses().skills||{}):{};
-    const fortBonus=number(fort.training)+number(fort.other)+number(itemSkills.Fortitude)+nexSkillRowsTotal(d20xAgeSkillRows('Fortitude'));
-    const reflBonus=number(refl.training)+number(refl.other)+number(itemSkills.Reflexos)+nexSkillRowsTotal(d20xAgeSkillRows('Reflexos'));
+    const home=nexHomebrewBonuses(),defensiveBonus=(name,row)=>number(row.training)+number(row.other)+number(itemSkills[name])+number(home.pericia)+number(home[name.toLowerCase()])+nexSkillRowsTotal(nexSkillNamedModifiers(name,number(row.training)));
+    const fortBonus=defensiveBonus('Fortitude',fort);
+    const reflBonus=defensiveBonus('Reflexos',refl);
     const casca=fortTrained&&nexTrailIs('Combatente','Tropa de Choque',10)?Math.max(0,nexB150Attribute('vig')):0;
     byId('nex20Block').textContent=String(fortTrained?Math.max(0,fortBonus+extras.block+casca):0);
     byId('nex20Dodge').textContent=String(d20xConditionSet().has('Indefeso')?0:Math.max(0,(reflTrained?defense+reflBonus:0)+extras.dodge));
@@ -10438,7 +10461,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261210accessory3"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=20261230simplePowers1"></script>
+<script src="d20x-item-editor.js?v=20261230simplePowers2"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -10997,7 +11020,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
    // Cura e recuperação não recriam pontos temporários já gastos.
    state[field]=Math.min(cap,original+delta);
   }
-  refreshResource(key,fast,Number(state[field])!==original||t[key]!==oldTemp);
+  if(key==='pv')window.d20xSyncLivingBlood?.();  refreshResource(key,fast,Number(state[field])!==original||t[key]!==oldTemp);
  }
  window.NEX_TEMP_RESOURCE_CHANGE=applyDelta;
  window.NEX_TEMP_RESOURCE_SET=(key,target,fast=false)=>{

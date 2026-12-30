@@ -1818,7 +1818,12 @@ nexOfficialGrantedSkillRows=function(name,raw){
 };
 const ppPowers=new Set(["Aprender Ritual", "Resistir a Elemento", "Expansão de Conhecimento", "Percepção Paranormal", "Precognição", "Visão do Oculto", "Afortunado", "Campo Protetor", "Causalidade Fortuita", "Golpe de Sorte", "Manipular Entropia", "Encarar a Morte", "Escapar da Morte", "Potencial Aprimorado", "Potencial Reaproveitado", "Surto Temporal", "Anatomia Insana", "Arma de Sangue", "Sangue de Ferro", "Sangue Fervente", "Sangue Vivo", "Espreitar da Besta", "Instintos Sanguinários", "Antecipar Vitalidade", "Aura de Pavor", "Absorver Conhecimento", "Apatia Herege", "Conexão Empática", "Valer-se do Caos", "Ferro Maculado", "Placas Sanguinolentas", "Foco Gravitacional", "Ácido Corrosivo", "Conexão Comunicativa", "Transmissão de Perícia", "Transmissão de Poder", "Escudo Espiral Temporal", "Sangue Corrosivo", "Sangue Prazeroso", "Instrumento Elétrico de Combate", "Sobrepor Imprevisível", "Traço de Inconsistência", "Dead Man Switch", "Grilhões de Lodo", "Salto de Dados"]);
 const ppAffinities=new Set(["Resistir a Elemento", "Expansão de Conhecimento", "Percepção Paranormal", "Precognição", "Visão do Oculto", "Afortunado", "Campo Protetor", "Causalidade Fortuita", "Golpe de Sorte", "Manipular Entropia", "Encarar a Morte", "Escapar da Morte", "Potencial Aprimorado", "Potencial Reaproveitado", "Surto Temporal", "Anatomia Insana", "Arma de Sangue", "Sangue de Ferro", "Sangue Fervente", "Sangue Vivo", "Espreitar da Besta", "Instintos Sanguinários", "Antecipar Vitalidade", "Aura de Pavor", "Absorver Conhecimento", "Apatia Herege", "Conexão Empática", "Valer-se do Caos", "Ferro Maculado", "Placas Sanguinolentas", "Foco Gravitacional", "Ácido Corrosivo", "Escudo Espiral Temporal", "Sangue Corrosivo", "Sangue Prazeroso", "Instrumento Elétrico de Combate", "Sobrepor Imprevisível", "Traço de Inconsistência", "Dead Man Switch", "Grilhões de Lodo", "Salto de Dados"]);
-// Resolve healing only on a round transition. Rendering a card never grants PV.
+window.d20xSyncLivingBlood=function(){
+ if(!cfHas('Sangue Vivo'))return;
+ const scene=state.nexAutoSceneUses??={};
+ if(!ppWounded()){delete scene.sangueVivo;return;}
+ if(!scene.sangueVivoUsed)scene.sangueVivo=scene.sangueVivoUsed=true;
+};
 window.d20xLivingBloodRound=function(){
  if(!cfHas('Sangue Vivo')||!ppWounded()||typeof window.NEX_TEMP_RESOURCE_CHANGE!=='function')return 0;
  const scene=state.nexAutoSceneUses??={},round=state.nexAutoRoundUses??={};
@@ -2401,7 +2406,7 @@ function cfControls(n,weapons,originSource,recordId){
  if(generalPowers.has(n)||arcClassSharedControls.has(n)){
   const numberField=(key,label,base=0,min=0,max=999)=>'<label>'+safe(label)+'<input data-cf-field="'+key+'" type="number" min="'+min+'" max="'+max+'" value="'+base+'"></label>';
   const grant=NEX_OFFICIAL_GRANTED_SKILLS[n]||(n==='Apaixonado por Veículos'?'Pilotagem':'');
-  const trained=grant?status('Ativo · '+grant+' · '+(Number(state.skills[grant]?.training)>0?'+2':'Treinado')):'';
+  const trained=grant?status('Ativo · '+grant+' · '+(Number(state.skills[grant]?.training)>0||nexOfficialGrantedSkillRows(grant,0).some(x=>x.name===n&&x.value===2)?'+2':'Treinado')):'';
   
   const rule=generalTests[n];
   if(rule){
