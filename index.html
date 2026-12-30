@@ -12899,7 +12899,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     if(cmd==='add'){book.at=book.pages.push({})-1;save();}
     personal=cmd==='personal';drawBook();if(cmd==='add')caseInputs[0].focus();
   });
-  const formats=['Caderno','Bloco de notas','Pasta de investigação','Folha de papel','Livro','Diário','Grimório','Notebook'];
+  const formats=['Caderno','Bloco de notas','Pasta de investigação','Folha de papel','Livro','Diário','Grimório','Notebook','Mural de Investigação'];
   const patterns=[['Título','Anotações'],['Assunto','Notas'],[],['Título','Texto'],['Capítulo','Página esquerda','Página direita'],['Data','Registro do dia'],['Ritual ou fenômeno','Símbolos e ingredientes','Procedimento e efeitos'],['Nome do arquivo','Conteúdo']];
   function laptop(d,root,locked,firstBoot){
     const baseFolder=d.defaultFolder??'Documentos';
@@ -13543,7 +13543,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const types=by('deskTypes'),docs=by('deskDocs');types.replaceChildren();docs.replaceChildren();
     function tile(t,name,doc){
       const btn=document.createElement('button');btn.type='button';btn.className='deskTile dt'+t;
-      const cover=document.createElement('i');cover.setAttribute('aria-hidden','true');const title=document.createElement('strong');title.textContent=name;btn.append(cover,title);if(doc)dcPaint(cover,doc);
+      const cover=document.createElement('i');cover.setAttribute('aria-hidden','true');const title=document.createElement('strong');title.textContent=name;btn.append(cover,title);if(t===8){
+        cover.innerHTML='<svg viewBox="0 0 130 106" width="100%" height="100%" aria-hidden="true"><rect x="4" y="8" width="122" height="90" rx="5" fill="#65351b"/><rect x="9" y="13" width="112" height="79" fill="#b37a48" stroke="#edb778" stroke-width="3"/><path d="M17 23l35 -4 4 38-35 4z" fill="#fff1cf"/><path d="M81 21l30 5-4 34-31-5z" fill="#faf6ef"/><path d="M84 29l22 4-3 17-22-4z" fill="#48404a"/><path d="M49 60h33v26H49z" fill="#fada72"/><path d="M35 26L65 64 96 28 35 26" stroke="#ae1026" stroke-width="2.6" fill="none"/><g fill="#bb1626"><circle cx="35" cy="26" r="4"/><circle cx="65" cy="64" r="4"/><circle cx="96" cy="28" r="4"/></g></svg>';
+      }else if(doc)dcPaint(cover,doc);
       if(doc){const sub=document.createElement('small');sub.textContent=formats[t]+' · '+doc.pages.length+(t===7?(doc.pages.length===1?' arquivo':' arquivos'):(doc.pages.length===1?' página':' páginas'));btn.append(sub);}
       btn.disabled=!doc&&deskLocked();
       btn.onclick=()=>{if(deskOwner!==state)return deskHome();if(doc)currentDoc=doc;else{if(deskLocked())return;currentDoc=makeDoc(t);library().push(currentDoc);save();}openDesk(0,true);if(!doc)by('deskName').select();};
@@ -13657,6 +13659,108 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       finally{bitmap?.close();add.disabled=false;}
     };
   }
+  function drawMural(d,page,root,locked){
+    const board=page[1]||{cards:[],links:[],next:1};
+    const valid=()=>!locked&&!deskLocked()&&deskOwner===state&&currentDoc===d&&d.pages[d.at]===page&&stage.isConnected;
+    const make=(tag,cls,txt='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;return el;};
+    const tools=make('div','wallTools'),view=make('div','wallView'),stage=make('div','wallStage'),hint=make('span','wallHint'),empty=make('div','wallEmpty','Adicione uma pista ou uma imagem para começar.');
+    const wires=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    wires.setAttribute('aria-hidden','true');hint.setAttribute('role','status');
+    const title=make('input','wallTitle');title.value=page[0]||'';title.placeholder='Título do mural';title.readOnly=locked;title.setAttribute('aria-label','Título do mural');
+    title.oninput=()=>{if(valid()){page[0]=title.value;by('deskPage').options[d.at].textContent=(d.at+1)+' · '+(title.value.trim()||'Mural');save();}};
+    const btn=(label,fn,cls)=>{const b=make('button',cls,label);b.type='button';b.onclick=fn;b.disabled=locked;return b;};
+    const add=btn('＋ Pista',()=>insert(''),'wallNew'),cancel=btn('Cancelar ligação',()=>select(null),'wallCancel');
+    tools.append(title,add,cancel,hint);view.append(stage);stage.append(empty,wires);root.append(tools,view);
+    const cards=new Map();let pending=null,z=2;
+    function persist(){
+      page[1]=board;
+      if(save()===false){hint.textContent='Sem espaço para salvar. Tente uma imagem menor.';return false;}
+      return true;
+    }
+    function redraw(){
+      wires.replaceChildren();empty.hidden=board.cards.length>0;
+      for(const [a,b] of board.links){
+        const A=cards.get(a),B=cards.get(b);if(!A||!B)continue;
+        const x=A.offsetLeft+A.offsetWidth/2,y=A.offsetTop+15,u=B.offsetLeft+B.offsetWidth/2,v=B.offsetTop+15;
+        const line=document.createElementNS(wires.namespaceURI,'path');
+        line.setAttribute('d','M'+x+' '+y+' Q'+((x+u)/2)+' '+((y+v)/2+Math.min(32,Math.abs(x-u)*.08))+' '+u+' '+v);
+        wires.append(line);
+      }
+    }
+    function select(id){
+      pending=id;cancel.hidden=id===null;
+      for(const [key,node] of cards)node.querySelector('.wallPin').setAttribute('aria-pressed',String(id===key));
+      hint.textContent=locked?'Somente leitura':id===null?'Clique em dois alfinetes para ligar ou desligar pistas.':'Escolha o segundo alfinete.';
+    }
+    function pin(id){
+      if(!valid())return;
+      if(pending===null||pending===id)return select(pending===null?id:null);
+      const prev=board.links,idx=prev.findIndex(pair=>pair.includes(id)&&pair.includes(pending));
+      board.links=idx<0?[...prev,[pending,id]]:prev.filter((_,i)=>i!==idx);
+      select(null);if(!persist())board.links=prev;redraw();
+    }
+    function render(c){
+      const node=make('article','wallCard'),grip=make('div','wallGrip'),pinBtn=btn('',()=>pin(c.id),'wallPin'),text=make('textarea','wallText');
+      cards.set(c.id,node);stage.append(node);
+      node.style.left=c.x+'px';node.style.top=c.y+'px';
+      pinBtn.title='Ligar ou desligar pista '+c.id;pinBtn.setAttribute('aria-label',pinBtn.title);
+      const del=btn('×',async()=>{
+        if(!valid()||!(await window.d20xAsk('confirm','Excluir esta pista e seus fios?'))||!valid())return;
+        const before=board.cards,links=board.links;
+        board.cards=before.filter(p=>p!==c);board.links=links.filter(l=>!l.includes(c.id));
+        select(null);if(!persist()){board.cards=before;board.links=links;return;}
+        cards.delete(c.id);node.remove();redraw();
+      },'wallDelete');
+      del.setAttribute('aria-label','Excluir pista');grip.append(make('span','','⠿'),del);node.append(grip,pinBtn);
+      if(c.image&&/^data:image\/(webp|png|jpeg);base64,/i.test(c.image)){
+        const img=make('img','wallImage');img.src=c.image;img.draggable=false;img.alt='Evidência';node.append(img);
+      }
+      text.value=c.text;text.readOnly=locked;text.placeholder=c.image?'Legenda…':'Escreva uma pista…';text.setAttribute('aria-label','Pista '+c.id);
+      text.oninput=()=>{if(valid()){c.text=text.value;persist();}};node.append(text);
+      let drag;
+      node.onpointerdown=()=>{node.style.zIndex=++z;};
+      grip.onpointerdown=e=>{
+        if(!valid()||e.target===del||e.button!==0)return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:c.x,top:c.y};grip.setPointerCapture(e.pointerId);
+      };
+      grip.onpointermove=e=>{
+        if(!drag||e.pointerId!==drag.id||!valid())return;
+        c.x=dcClamp(drag.left+e.clientX-drag.x,0,stage.clientWidth-node.offsetWidth);
+        c.y=dcClamp(drag.top+e.clientY-drag.y,0,stage.clientHeight-node.offsetHeight);
+        node.style.left=c.x+'px';node.style.top=c.y+'px';redraw();
+      };
+      grip.onlostpointercapture=()=>{if(drag&&valid())persist();drag=null;};
+      return text;
+    }
+    function insert(image){
+      if(!valid())return;
+      let x=24,y=24;
+      for(let i=0;i<=board.cards.length;i++){
+        x=24+i%4*225;y=24+Math.floor(i/4)*242;
+        if(!board.cards.some(c=>Math.abs(x-c.x)<205&&Math.abs(y-c.y)<228))break;
+      }
+      const c={id:board.next++,text:'',image,x,y};board.cards.push(c);select(null);
+      if(!persist()){board.cards.pop();board.next--;return;}
+      size();const field=render(c);redraw();field.scrollIntoView({block:'nearest',inline:'nearest'});field.focus({preventScroll:true});
+    }
+    function size(){stage.style.minHeight=Math.max(660,...board.cards.map(c=>c.y+244))+'px';stage.style.minWidth=Math.max(940,...board.cards.map(c=>c.x+216))+'px';}
+    const file=by('dpFile');by('dpAdd').hidden=locked;by('dpAdd').disabled=false;
+    by('dpAdd').onclick=()=>{if(valid()){file.value='';file.click();}};
+    file.onchange=async()=>{
+      const f=file.files[0];if(!f||!valid())return;let img;
+      try{
+        if(!['image/png','image/webp','image/jpeg'].includes(f.type)||f.size>12582912)throw Error();
+        img=await createImageBitmap(f);
+        const canvas=document.createElement('canvas'),scale=Math.min(1,780/Math.max(img.width,img.height));
+        canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        insert(canvas.toDataURL('image/webp',.83));
+      }catch{toast('Escolha um PNG, JPEG ou WebP de até 12 MB.');}finally{img?.close();}
+    };
+    root.onkeydown=e=>{if(e.key==='Escape'&&stage.isConnected)select(null);};
+    size();board.cards.forEach(render);select(null);redraw();
+    if(typeof ResizeObserver!=='undefined'){root._deskResize=new ResizeObserver(redraw);root._deskResize.observe(stage);}
+  }
   function openDesk(dir=0,firstBoot=false){
     by('deskDrop').onclick=()=>deskChange('drop');
     showDeskMenu(false);
@@ -13677,6 +13781,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     by('deskPrev').disabled=d.at===0;by('deskNext').disabled=d.at>=d.pages.length-1;
     sheetEl._deskResize?.disconnect();
     sheetEl.replaceChildren();sheetEl.className='dt'+d.type;
+    sheetEl.onkeydown=null;
+    if(d.type===8){by("dpLabel").textContent="Páginas";drawMural(d,page,sheetEl,locked);return;}
     if(d.type===2){sheetEl.classList.add('casePaper');sheetEl.append(by('casePages').querySelector('.caseGrid').cloneNode(true));}
     else patterns[d.type].forEach((name,k)=>{const label=document.createElement('label'),span=document.createElement('span'),el=document.createElement(k?'textarea':'input');span.textContent=name;el.placeholder=k?'Escreva aqui…':name;label.append(span,el);sheetEl.append(label);});
     sheetEl.querySelectorAll('textarea,input').forEach((el,k)=>{
@@ -14001,8 +14107,8 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 .deskTile.dt7,.dcSprite.dt7{--x:98.22654%;--cut:0.0000%}
 #caseFolder #deskHome h3,#caseFolder #deskDocs,#caseFolder .deskTile small{color:#ffead0;text-shadow:0 1px 3px #170800}
 #deskHome{container:desk / inline-size}
-#deskTypes{grid-template-columns:repeat(8,minmax(0,1fr))}
-@container desk (max-width:940px){#deskTypes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#deskTypes{grid-template-columns:repeat(9,minmax(0,1fr))}
+@container desk (max-width:940px){#deskTypes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container desk (max-width:470px){#deskTypes,#deskDocs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #caseFolder .deskRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 #caseFolder .deskRow button,#caseFolder .deskRow select,#caseFolder .deskRow input{border-radius:5px;border:1px solid #67434a;background:#21171b;color:#ffe7df;padding:9px 12px;width:auto;min-width:0}
@@ -14361,4 +14467,26 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .nbBinRow small{display:block;color:#bfbeca;margin-top:4px}
 #deskSheet.dt7 .nbBinRow button{color:white;background:#393840;border:none;padding:8px;border-radius:6px}
 #deskSheet.dt7 .nbTrash .nbTools button:last-child{background:#a92837}
+
+#caseFolder #deskHome .deskTile.dt8 i{background:none;clip-path:none}
+#caseFolder #deskEdit #deskSheet.dt8{display:block;padding:0;min-width:0;overflow:hidden;background:#201c1c;border:1px solid #574134;color:#eee}
+#deskSheet.dt8 .wallTools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px}
+#caseFolder #deskSheet.dt8 .wallTitle{font:600 16px system-ui;flex:1 1 160px;min-width:0;color:white;border:0}
+#deskSheet.dt8 .wallHint{font:12px system-ui;color:#ead8c6}
+#deskSheet.dt8 .wallTools button{background:#a92837;color:white;border:0;border-radius:6px;padding:9px 14px;width:auto;cursor:pointer}
+#deskSheet.dt8 [hidden]{display:none!important}
+#deskSheet.dt8 .wallView{overflow:auto;height:clamp(460px,68vh,820px);border:8px ridge #946043;box-sizing:border-box}
+#deskSheet.dt8 .wallStage{position:relative;isolation:isolate;background:radial-gradient(#60321455 .7px,transparent 1px) 0 0/5px 7px,radial-gradient(#ffdfa144 .8px,transparent 1px) 0 0/7px 6px,linear-gradient(#c48754ab,#a77043bb),url('/mesa-madeira.webp') center/cover}
+#deskSheet.dt8 .wallEmpty{position:absolute;top:110px;left:24px;width:240px;background:#fff1bc;color:#56372b;font:italic 18px/1.45 Georgia;padding:24px;transform:rotate(-3deg);box-shadow:0 6px 15px #29170766}
+#deskSheet.dt8 .wallCard{position:absolute;box-sizing:border-box;width:198px;background:#ffefae;padding:0 10px 10px;color:#2b1e19;box-shadow:1px 4px 9px #24100588;border:none;border-radius:1px}
+#deskSheet.dt8 .wallCard:has(img){background:#fffaf1}
+#deskSheet.dt8 .wallGrip{height:32px;display:flex;align-items:center;justify-content:space-between;touch-action:none;cursor:grab;color:#705e49;user-select:none}
+#caseFolder #deskSheet.dt8 .wallDelete{background:none;color:#5c3f34;font-size:21px;border:0;padding:0;width:23px;cursor:pointer}
+#caseFolder #deskSheet.dt8 .wallPin{position:absolute;left:calc(50% - 13px);top:2px;padding:0;width:26px;height:26px;border:4px solid transparent;background:radial-gradient(circle at 32% 26%,#ffaea3,#e0192c 35%,#700215 80%) padding-box;border-radius:50%;cursor:crosshair;filter:drop-shadow(1px 3px 2px #33000088)}
+#deskSheet.dt8 .wallPin[aria-pressed=true]{outline:3px solid #fff}
+#caseFolder #deskEdit #deskSheet.dt8 textarea.wallText{display:block;box-sizing:border-box;width:100%;height:126px;min-height:0;padding:4px;resize:none;border:none;background:none;color:#38251c;font:16px/1.35 Georgia}
+#caseFolder #deskEdit #deskSheet.dt8 .wallImage+textarea.wallText{height:58px}
+#deskSheet.dt8 .wallImage{width:100%;height:126px;object-fit:contain;display:block;background:#282221}
+#deskSheet.dt8 .wallStage>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:100000;overflow:visible}
+#deskSheet.dt8 .wallStage path{fill:none;stroke:#c20d24;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 2px 1px #36000090)}
 </style></body></html>
