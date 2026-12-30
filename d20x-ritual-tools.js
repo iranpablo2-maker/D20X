@@ -43,7 +43,7 @@ function gradRecord(){
 }
 function exclusiveRequirement(r){return window.NEX_TRAIL_RITUAL_REQUIREMENT?.(r)||'';}
 function ritualAvailable(r){return window.NEX_TRAIL_RITUAL_AVAILABLE?.(r)!==false;}
-function learned(){const rs=Array.isArray(state.rituals)?state.rituals:[];const r=gradRecord();return (r?[...rs,r]:rs).filter(ritualAvailable);}
+function learned(){const rs=Array.isArray(state.rituals)?state.rituals:[];const r=gradRecord();const list=r?[...rs,r]:[...rs],memory=window.d20xRecordedRitual?.();if(memory&&!list.some(x=>x.id===memory.id))list.push(memory);return list.filter(ritualAvailable);}
 function castRecord(){return sealCasting?.owner===state&&String(sealCasting.ritual.id)===String(castingId)?sealCasting.ritual:learned().find(x=>String(x.id)===String(castingId));}
 function sealItem(itemId){return (state.items||[]).find(i=>String(i.id)===String(itemId)&&Number(i.quantity??1)>0&&(i.d20xSeal||i.nexInfo?.d20xSeal));}
 function sealContext(itemId){
@@ -1592,7 +1592,7 @@ function openPowerCast(rid,power){
  const node=id&&modal.querySelector('#'+id);
  if(node){if(node.type==='checkbox')node.checked=true;else if(id==='tkBarreira')node.value='1';preview();node.focus();}
 }
-window.NEX_RITUAL_TOOLS={ritualInfo:info,openPowerCast,sustainPair,retainCast,openSeal,openMarker,sealVersions,laminaCard,laminaOpen,laminaFear,intuFear,advanceRound,endScene,endLaminaEffect,prepareExorcCatalyst,refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
+window.NEX_RITUAL_TOOLS={castRecording(){const spell=window.d20xRecordedRitual?.();if(spell)openCast(spell.id);},ritualInfo:info,openPowerCast,sustainPair,retainCast,openSeal,openMarker,sealVersions,laminaCard,laminaOpen,laminaFear,intuFear,advanceRound,endScene,endLaminaEffect,prepareExorcCatalyst,refresh:top,openConduit,gradBook(id){bookFocus=id;view='conjurar';query='';typeFilter='Todos';document.querySelector('[data-d20x-ritual-mode="casting"]')?.click();top();Array.from(host.querySelectorAll('[data-book-cast]')).find(x=>x.dataset.bookCast===String(id))?.scrollIntoView({block:'nearest'});},gradFear(){
  if(!window.D20XGrad?.active(99)||modal.open)return;
  const r=learned().find(x=>x.name==='Conhecendo o Medo'&&x.element==='Medo');
  if(!r)return toast('Ritual indisponível.');

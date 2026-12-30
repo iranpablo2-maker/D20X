@@ -7115,7 +7115,7 @@ function abilityRecords(){
    const origin=String(a.source||'');
    if(a.homebrew||/homebrew/i.test(origin))return null;
    const batchSpec=nexBatch50Spec(a);if(batchSpec)return batchSpec;
-   if(a.name==='Registrar o Paranormal'&&origin==='Origem: Influencer Paranormal'&&state.nexAutoSceneUses?.registrarParanormal)return {id:'registroPresenca',name:a.name,cost:0,bonus:5,mode:'resistAll',note:'Somente contra a presença perturbadora da criatura registrada no RPG.'};
+   if(a.name==='Registrar o Paranormal'&&origin==='Origem: Influencer Paranormal'&&state.nexAutoSceneUses?.registrarParanormal===true)return {id:'registroPresenca',name:a.name,cost:0,bonus:5,mode:'resistAll',note:'Somente contra a presença perturbadora da criatura registrada no RPG.'};
    if(a.name==='Apaixonado por Veículos')return {id:'apaixonadoVeiculos',name:a.name,cost:0,bonus:0,extraDice:1,mode:'any',note:'Somente testes de jogo para preservar o veículo, com aprovação do mestre.'};
    if(a.name==='Truque de Mestre'&&/^Trilha: Negociador/.test(origin))return null;
    if(a.name==='Presteza Atlética')return {id:'prestezaAtletica',name:a.name,cost:1,bonus:0,mode:'nonattack',attributeOverride:state.nexAutoChoices?.prestezaAttr==='agi'?'agi':'for',note:'Somente facilitar investigação; o dado adicional do aliado é resolvido na mesa.'};
@@ -7742,6 +7742,15 @@ function abilityRecords(){
   gradDialog.close();gradRefresh();if(reopen)gradShow('Grimório Ritualístico',gradPanel());
  });
  window.intuRedraw=drawAbilities;
+ function d20xRecordableRituals(){
+  const nex=Number(state.nex),limit=nex>=85?4:nex>=55?3:nex>=25?2:nex>=5?1:0;
+  return (window.NEX_RITUAL_CATALOG?.()||[]).filter(x=>x.key&&x.source!=='Homebrew'&&Number(x.circle)>=1&&Number(x.circle)<=limit&&!window.NEX_TRAIL_RITUAL_REQUIREMENT?.(x));
+ }
+ window.d20xRecordedRitual=()=>{
+  if(state.origin!=='Influencer Paranormal'||!state.nexAutoInterludeUses?.recordedSpell)return null;
+  const x=d20xRecordableRituals().find(x=>x.key===state.nexAutoInterludeUses.recordedSpell);
+  return x?{...x,id:'influencer-'+x.key,catalogKey:x.key,note:x.description||'',extra:0}:null;
+ };
  function nexOfficialAbilityControls(a){
  if(!a.homebrew&&/^Trilha: Lâmina Paranormal/.test(a.source)&&d20xLamina(10))return laminaControls(a.name);
  if(!a.homebrew&&/^Trilha: Intuitivo/.test(a.source)&&d20xIntuitivo(10))return intuControls(a.name);
@@ -7868,7 +7877,10 @@ function abilityRecords(){
      }
      return affinityControl+'<div class="nex-auto-effect">'+(valid?'<small>Último teste: '+escape(last.name)+' ['+escape(last.rolls.join(', '))+']</small>':'<small>Role um teste elegível primeiro.</small>')+(key!=='mapaCeleste'?'<label>Dado <select data-nex-auto-resource-kind>'+available.map(x=>'<option value="'+x.i+'">'+(x.i+1)+'º: '+x.v+'</option>').join('')+'</select></label>':'')+'<button type="button" class="btn sm" data-nex-auto-resource="'+key+'" '+(!valid||!available.length||(key!=='percepcaoParanormal'&&Number(state.peCurrent)<2)?'disabled':'')+'>Repetir '+(key==='mapaCeleste'?'teste · 2 PE':key==='solucoes'?'dado · 2 PE':'dado elegível')+'</button><small>Confirme a condição narrativa prevista na habilidade.</small></div>';
    }
-   if(a.name==='Servidor Público'||a.name==='Espírito Cívico')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="espiritoCivico">Registrar +2 no auxílio · 1 PE</button><small>O bônus é aplicado ao aliado na mesa.</small></div>';
+   if(a.name==='Espírito Cívico'&&state.origin==='Servidor Público'){
+    const allies=(state.d20xAllies||[]).filter(x=>x.id&&x.type!=='Drone');
+    return '<div class="nex-auto-effect">'+(allies.length?'<label>Auxílio<select data-civic-ally><option value="">Outro participante na mesa</option>'+allies.map(x=>'<option value="'+escape(x.id)+'">'+escape(x.name)+'</option>').join('')+'</select></label>':'')+'<button type="button" class="btn sm" data-nex-auto-resource="espiritoCivico">Conceder +2 no auxílio · 1 PE</button><small>O aliado local recebe +2 no próximo teste. Para outro participante, aplique na mesa.</small></div>';
+   }
    if(a.name==='Eu Conheço um Cara'&&/^Trilha: Negociador/.test(a.source)){
      const used=state.nexAutoMissionUses?.conhecoCara,record=state.nexAutoMissionUses?.conhecoCaraRecord||{},spent=!!record.bonusUsed;
      const fields='<label>Perícia<select data-d20x-contact-skill><option value="">Nenhuma</option>'+SKILL_DATA.map(([n])=>'<option value="'+escape(n)+'" '+(record.skill===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label><label>Bônus do contato<input type="number" data-d20x-contact-bonus min="0" max="99" step="1" value="'+(Number(record.bonus)||0)+'"></label>';
@@ -8000,7 +8012,15 @@ function abilityRecords(){
      return '<div class="nex-auto-effect"><label>Aliado aprovado pelo mestre <input data-nex-auto-ally maxlength="80" value="'+escape(v)+'" placeholder="Nome ou tipo"></label>'+makeButton(key,'Registrar aliado')+' '+makeButton(key+'Remover','Dispensar',!v)+'<small>Somente registro do aliado; bônus e disponibilidade dependem da mesa.</small></div>';
    }
    if(a.name==='Resgatar da Morte')return '<div class="nex-auto-effect"><label>Personagem atendido no RPG <input maxlength="80" data-nex-auto-npc></label>'+makeButton('resgatarMorte','Registrar sucesso · 2 PE')+'<small>Uma vez por alvo na cena; exige Medicina veterana.</small></div>';
-   if(a.name==='Registrar o Paranormal'&&a.source==='Origem: Influencer Paranormal')return '<div class="nex-auto-effect">'+makeButton('registrarParanormal','Registrar criatura · 2 PE',!!state.nexAutoSceneUses?.registrarParanormal)+'<small>O botão prepara o benefício de +5 para o teste elegível.</small></div>'+(state.nexAutoSceneUses?.registrarParanormal?'<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+escape(n)+'</option>').join('')+'</select></label><button class="btn sm" type="button" data-nex-auto-activate="registroPresenca" '+(state.nexAutoPending?'disabled':'')+'>Preparar +5</button></div>':'');
+   if(a.name==='Registrar o Paranormal'&&a.source==='Origem: Influencer Paranormal'){
+    const recorded=state.nexAutoChoices?.recordedSpells||[],memory=window.d20xRecordedRitual();
+    const spells=d20xRecordableRituals().filter(x=>!(state.rituals||[]).some(r=>r.catalogKey===x.key||r.name===x.name&&r.element===x.element));
+    const opts=list=>list.map(x=>'<option value="'+escape(x.key)+'">'+escape(x.name)+' · '+Number(x.circle)+'º</option>').join('');
+    const available=spells.filter(x=>recorded.includes(x.key)),fresh=spells.filter(x=>!recorded.includes(x.key));
+    const action=state.nexAutoSceneUses?.registrarParanormal?'<small>Registro usado nesta cena.</small>':'<label>O que foi registrado<select data-record-spell><option value="">Criatura</option>'+opts(fresh)+'</select></label>'+makeButton('registrarParanormal','Registrar · 2 PE');
+    const inter=memory?'<strong>'+escape(memory.name)+' · até o próximo interlúdio</strong>'+makeButton('castRecording','Conjurar ritual memorizado'):available.length?'<label>Gravação<select data-memory-spell>'+opts(available)+'</select></label>'+makeButton('memorizeRecording','Memorizar no interlúdio'):'';
+    return '<div class="nex-auto-effect">'+action+inter+'</div>'+(state.nexAutoSceneUses?.registrarParanormal===true?'<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+escape(n)+'</option>').join('')+'</select></label><button class="btn sm" type="button" data-nex-auto-activate="registroPresenca" '+(state.nexAutoPending?'disabled':'')+'>Preparar +5</button></div>':'');
+   }
    if(a.name==='Invenção Paranormal'&&a.source==='Origem: Inventor Paranormal'){
      const rituals=(window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>Number(r.circle)===1&&r.source==='Livro básico');
      return '<div class="nex-auto-effect">'+selector('Ritual vinculado',rituals.map(r=>[r.key,r.name+' · '+r.element]),state.nexAutoChoices?.inventorRitual)+makeButton('inventorEscolher','Vincular ritual',!!state.nexAutoMissionUses?.inventorRitual)+makeButton('inventorTestar','Testar Profissão · DT '+(15+5*Number(state.nexAutoInterludeUses?.inventorUses||0)),!!state.nexAutoInterludeUses?.inventorFail||!state.nexAutoChoices?.inventorRitual)+' '+makeButton('inventorRestaurar','Restaurar no interlúdio')+'<small>Sem custo de PE; em falha, bloqueia até o próximo interlúdio. Efeito do ritual é manual.</small></div>';
@@ -8879,7 +8899,18 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        if(!target||list.includes(target))return toast('Alvo inválido ou já atendido nesta cena.');
        state.peCurrent-=2;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),resgatarTargets:[...list,target]};logResult('Resgatar da Morte','2 PE','Sucesso de jogo registrado; aplicar ao alvo',1);
      }else if(key==='registrarParanormal'){
-       if(state.origin!=='Influencer Paranormal'||state.nexAutoSceneUses?.registrarParanormal||Number(state.peCurrent)<2)return;state.peCurrent-=2;state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),registrarParanormal:true};
+       if(state.origin!=='Influencer Paranormal'||state.nexAutoSceneUses?.registrarParanormal||Number(state.peCurrent)<2)return;
+       const id=box.querySelector('[data-record-spell]')?.value,spell=id&&d20xRecordableRituals().find(x=>x.key===id);
+       if(id&&!spell)return toast('Ritual indisponível.');
+       if(spell){const choices=state.nexAutoChoices??={};choices.recordedSpells=[...new Set([...(choices.recordedSpells||[]),id])];}
+       state.peCurrent-=2;(state.nexAutoSceneUses??={}).registrarParanormal=spell?'ritual':true;
+       logResult('Registrar o Paranormal','Registro',spell?.name||'Criatura · +5 na resistência',2);
+     }else if(key==='memorizeRecording'){
+       const id=box.querySelector('[data-memory-spell]')?.value;
+       if(state.origin!=='Influencer Paranormal'||state.nexAutoInterludeUses?.recordedSpell||!state.nexAutoChoices?.recordedSpells?.includes(id)||!d20xRecordableRituals().some(x=>x.key===id))return;
+       (state.nexAutoInterludeUses??={}).recordedSpell=id;window.NEX_RITUAL_TOOLS?.refresh?.();
+     }else if(key==='castRecording'){
+       const spell=window.d20xRecordedRitual();if(spell)window.NEX_RITUAL_TOOLS?.castRecording?.();return;
      }else if(['inventorEscolher','inventorTestar','inventorRestaurar'].includes(key)){
        if(state.origin!=='Inventor Paranormal')return;
        if(key==='inventorEscolher'){
@@ -8927,7 +8958,15 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        if(key==='percepcaoParanormal'&&nexPowerAffinity('Percepção Paranormal')){const j=after.findIndex((x,k)=>k!==i&&x<10);if(j>=0&&(await window.d20xAsk('confirm','Repetir também o dado '+(j+1)+' pela afinidade?')))after[j]=roll(20);}}
        state.peCurrent-=cost;l.rolls=after;l.used={...(l.used||{}),[key]:true};logResult('Repetição — '+l.name,'d20',before.join(', ')+' → '+after.join(', '),choose(after)+Number(l.bonus||0),{values:after,chosen:choose(after),faces:20});
      }else if(key==='espiritoCivico'){
-       if(state.origin!=='Servidor Público'||Number(state.peCurrent)<1)return;state.peCurrent--;logResult('Espírito Cívico','Auxílio','Bônus do aliado',2);
+       if(state.origin!=='Servidor Público'||Number(state.peCurrent)<1)return;
+       const allyId=box.querySelector('[data-civic-ally]')?.value,ally=(state.d20xAllies||[]).find(x=>x.id===allyId);
+       if(allyId&&!ally)return toast('Aliado indisponível.');
+       if(ally){
+        const effects=ally.d20xCombatantEffects??=[];
+        if(effects.some(x=>x.id==='espiritoCivico'))return toast('O auxílio anterior ainda está disponível.');
+        effects.push({id:'espiritoCivico',name:'Espírito Cívico',kind:'skill',value:2,period:'scene',once:true});window.D20X_REFRESH_ALLIES?.();
+       }
+       state.peCurrent--;logResult('Espírito Cívico','Auxílio',(ally?.name||'Aliado na mesa')+' · próximo teste',2);
      }else if(key==='multifacetadoReset'){
        if(!nexTrailIs('Combatente','Agente Secreto',99))return;
        const restored=Math.max(0,Number(state.nexAutoMissionUses?.b100MultiSAN)||0);
@@ -10421,7 +10460,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=rituaisExclusivos1"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261230grand"></script>
+<script src="d20x-ritual-tools.js?v=20261230recorded"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
