@@ -2407,7 +2407,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Traço de Inconsistência':return aff?status('Distorção permanente de imagem e voz em gravações'):act('ppDistort','Distorcer imagem digital',2);
    case 'Dead Man Switch':{
     const list=skills.filter(x=>Number(state.skills[x].training)>=5);
-    return !ppWounded()?note('Disponível enquanto estiver machucado.'):!list.length?note('Treine uma perícia para emprestar.'):field('target','Alvo em alcance médio')+pick('skill','Perícia treinada',list)+act('ppShare','Registrar empréstimo')+(s.ppLoans||[]).map(x=>note(x.target+' · '+x.skill+' +'+x.rank)).join('');
+    return !ppWounded()?note('Disponível enquanto estiver machucado.'):!list.length?note('Treine uma perícia para emprestar.'):pick('recipient','Aliado em alcance médio',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)])+field('target','Ou nome na mesa')+pick('skill','Perícia treinada',list)+act('ppShare','Registrar empréstimo')+(s.ppLoans||[]).map(x=>note(x.target+' · '+x.skill+' +'+x.rank)).join('');
    }
    case 'Grilhões de Lodo':return status('Raio 9 m · Fortitude DT '+Math.max(...['for','agi','int','vig','pre'].map(ppDt)))+(s.ppMud?act('ppMudHit','Rolar dano novamente'):act('ppMud','Ativar área e rolar dano',2));
    case 'Salto de Dados':return (s.ppJump?status('Alquebrado e Frustrado nesta cena'+(s.ppStun?' · Pasmo por '+s.ppStun+' rodada(s)':'')):'')+(C.b150Checkpoint?status('PV '+C.b150Checkpoint.pv+' · '+unit+' '+C.b150Checkpoint.pe+' · SAN '+C.b150Checkpoint.san)+act('ppRestore','Restaurar recursos',3)+act('ppClear','Excluir marcador',0,false,true):act('ppSave','Criar marcador · '+(aff?'1 ano':'1 dia'),2));
@@ -3279,7 +3279,7 @@ function cfAction(e){
  const integer=(key,min=0,max=999)=>val(key)!==''&&Number.isInteger(+val(key))&&+val(key)>=min&&+val(key)<=max;
  const selectedRecipient=cfRecipient(val('recipient'));
  const requireRecipient=()=>{if(selectedRecipient)return true;toast('Selecione uma ficha local ou um aliado cadastrado.');return false;};
- const target=(action==='npcTreatment'&&selectedRecipient?.actor?selectedRecipient.label:input('target')),already=list=>(list||[]).some(x=>norm(x)===norm(target));
+ const target=(['npcTreatment','ppShare'].includes(action)&&selectedRecipient?.actor?selectedRecipient.label:input('target')),already=list=>(list||[]).some(x=>norm(x)===norm(target));
  const affinity=ppPowers.has(n)&&ppAffinity(n),last=ppLast();
  const ppShow=(expr,detail,value,roll)=>cfResult(n,expr,detail,value,roll);
  const ppDice=(expr,label)=>{const roll=weaponDice(expr);ppShow(expr,label+' · '+roll.detail,roll.total,roll);return roll;};
@@ -3425,7 +3425,8 @@ function cfAction(e){
   if(!target||!ppWounded()||!state.skills[skill]?.training)return toast('Informe o alvo e uma perícia treinada.');
   const list=s.ppLoans??=[];
   if(new Set([...list.map(x=>norm(x.target)),norm(target)]).size>(affinity?3:1)||new Set([...list.map(x=>x.skill),skill]).size>(affinity?2:1))return toast('Limite de empréstimos atingido.');
-  if(!list.some(x=>norm(x.target)===norm(target)&&x.skill===skill))list.push({target,skill,rank:Number(state.skills[skill].training)});break;
+  if(!list.some(x=>norm(x.target)===norm(target)&&x.skill===skill))list.push({target,allyId:selectedRecipient?.actor?.id,skill,rank:Number(state.skills[skill].training)});
+  window.D20X_REFRESH_ALLIES?.();break;
  }
  case 'ppMud':case 'ppMudHit':{
   if(action==='ppMud'?(s.ppMud||!pay(2)):!s.ppMud)return;
