@@ -118,7 +118,7 @@ window.NEX_SAH={
         "Vontade"
       ],
       "ability": "Invenção Paranormal",
-      "description": "Registre um dispositivo ficcional associado a um ritual básico de 1º círculo: categoria 0, carga de 1 espaço, ativação sem PE. Ação: a mais longa entre padrão e execução do ritual. Teste de Profissão (engenheiro), DT 15 +5 por ativação anterior na missão. Em caso de falha, o item fica indisponível até um interlúdio restaurar seu uso e a DT inicial. Pode trocar o ritual ao iniciar a missão. Resolução manual.",
+      "description": "Registre um dispositivo ficcional associado a um ritual básico de 1º círculo: categoria 0, carga de 1 espaço, ativação sem PE. Ação: a mais longa entre padrão e execução do ritual. Teste de Profissão (engenheiro), DT 15 +5 por ativação anterior na missão. Em caso de falha, o item fica indisponível até um interlúdio restaurar seu uso e a DT inicial. Pode trocar o ritual ao iniciar a missão. A ficha realiza o teste de Profissão e aplica o efeito compatível do ritual; alvos externos e efeitos narrativos são resolvidos na mesa.",
       "official": true,
       "source": "Sobrevivendo ao Horror"
     },
