@@ -2513,7 +2513,7 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Sincronia Paranormal':{
   const left=Number(r.b50SincroniaLeft||0);
   if(!s.b50Sincronia)return act('sync','Vincular aliados',2);
-  return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(pick('syncTarget','Aliado',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)]),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+status('Dados restantes: '+left)+(r.ocAllyDice||[]).map(x=>note((recipients.find(a=>a.actor?.id===x.id)?.label||'Aliado')+' · +'+x.qty+'d20 reservados para INT/PRE')).join('')+(r.ocGiven||[]).map(note).join('')+act('unsync','Encerrar vínculo',0,false,true);
+  return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(pick('syncTarget','Aliado',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)]),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+status('Dados ainda não distribuídos: '+left)+(r.ocGiven||[]).map(x=>note('Destinado nesta rodada: '+x)).join('')+act('unsync','Encerrar vínculo',0,false,true);
  }
  case 'Traçado Conjuratório':return !s.tracado?act('trace','Traçar e entrar no símbolo',1):(C.insideTrace?status('+2 Ocultismo, resistências e DT dos rituais'):status('Fora do símbolo'))+act('step',C.insideTrace?'Sair do símbolo':'Entrar no símbolo');
  case 'Saúde Sobrenatural':return s.saude?used():act('health','Receber '+10*pre+' PV temporários',3);
