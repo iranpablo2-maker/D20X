@@ -12879,6 +12879,26 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
 
     const title=document.createElement('strong');title.textContent='Pastas';side.append(title);
     const folders=[...new Set([baseFolder,...(d.folders||[]),...d.pages.map(p=>p[2]).filter(Boolean),...(d.desktopPhotos||[]).map(p=>p.folder).filter(Boolean)])];
+    function parentOf(n){
+      return d.folderTree?.find?.(pair=>pair[0]===n&&folders.includes(pair[1]))?.[1]||'';
+    }
+    function ancestors(n){
+      const path=[];
+      while(n&&!path.includes(n)){path.unshift(n);n=parentOf(n);}
+      return path;
+    }
+    function reparent(n,to){
+      if(!folders.includes(n)||ancestors(to).includes(n))return false;
+      const edges=(d.folderTree||[]).filter(pair=>pair[0]!==n);
+      if(to)edges.push([n,to]);
+      d.folderTree=edges;return true;
+    }
+    function updateLinks(old,name,remove){
+      const parent=parentOf(old);
+      d.folderTree=(d.folderTree||[]).filter(([child])=>!remove||child!==old)
+        .map(([child,p])=>[child===old?name:child,p===old?(remove?parent:name):p])
+        .filter(([child,p])=>p&&child!==p);
+    }
     const line=document.createElement('div');line.className='pcTools';
     const move=document.createElement('select');move.setAttribute('aria-label','Mover arquivo para outra pasta');move.disabled=locked;
     const add=document.createElement('button');add.type='button';add.textContent='＋ Nova pasta';add.disabled=locked;
@@ -12890,8 +12910,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     move.add(new Option('Área de trabalho',''));
     move.onchange=()=>{if(!locked&&state===deskOwner){page[2]=move.value;page[3]=true;redraw();}};
     folders.forEach(name=>{
-      move.add(new Option('Pasta · '+name,name));
-      const group=document.createElement('details'),label=document.createElement('summary');group.open=name===page[2];label.dataset.nbFolder=name;label.textContent=name;group.append(label);side.append(group);
+      move.add(new Option('Pasta · '+ancestors(name).join(' / '),name));
+      const group=document.createElement('details'),label=document.createElement('summary');group.open=name===page[2];label.dataset.nbFolder=name;label.textContent=ancestors(name).join(" / ");group.append(label);side.append(group);
       d.pages.forEach((p,i)=>{if(p[2]!==name)return;const b=document.createElement('button');b.type='button';b.textContent=p[0]||'Arquivo '+(i+1);b.setAttribute('aria-current',String(i===d.at));b.onclick=()=>{if(deskOwner===state){d.at=i;openDesk();}};b.dataset.nbIndex=i;group.append(b);});
       if(!locked){const plus=document.createElement('button');plus.type='button';plus.textContent='＋ Arquivo';plus.onclick=()=>{if(deskOwner===state){d.at=d.pages.push(['','',name,true])-1;redraw();}};group.append(plus);}
     });move.value=page[2];
@@ -12919,9 +12939,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       if(!mode)refresh();
     }
     function files(list,filter){
-      d.pages.forEach((p,i)=>{if(list===desktop?(!p[2]||(!p[3]&&p[2]===baseFolder)):p[2]===filter){const item=tile(nameOf(p,i),'File',()=>{if(valid()){d.at=i;openDesk();}});item.dataset.nbIndex=i;list.append(item);}});
+      d.pages.forEach((p,i)=>{if(list===desktop?(!p[2]||(!p[3]&&p[2]===baseFolder&&!parentOf(baseFolder))):p[2]===filter){const item=tile(nameOf(p,i),'File',()=>{if(valid()){d.at=i;openDesk();}});item.dataset.nbIndex=i;list.append(item);}});
     }
-    function directory(list){folders.forEach(n=>list.append(tile(n,'Folder',()=>browse(n))));}
+    function directory(list,parent=""){folders.filter(n=>parentOf(n)===parent).forEach(n=>list.append(tile(n,'Folder',()=>browse(n))));}
     const viewer=make('div','nbWindow nbViewer'),photoHead=make('div','nbHead'),photoTitle=make('strong',''),photo=make('img','nbPicture'),upload=make('input','');
     upload.type='file';upload.accept='image/png,image/jpeg,image/webp';upload.hidden=true;
     let viewed=null;
@@ -12989,6 +13009,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       d.iconPositions=icons;
       if(group){
         const target=remove?destination:name;
+        updateLinks(old,name,remove);
         d.folders=[...new Set(folders.map(n=>n===old?target:n))];
         if(baseFolder===old)d.defaultFolder=target;
         d.pages=d.pages.map(p=>p[2]===old?[p[0],p[1],target,true,...p.slice(4)]:p);
@@ -13023,12 +13044,12 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       e.preventDefault();start.hidden=true;popup.replaceChildren();
       const option=(name,run)=>popup.append(button(name,()=>{popup.hidden=true;run();}));
       const tile=e.target.closest('.nbTile'),image=tile?.dataset.photoId?photos().find(p=>p.id===tile.dataset.photoId):e.target.closest('.nbViewer')?viewed:null;
-      const node=e.target.closest('[data-nb-folder],[data-nb-index]');
+      const node=e.target.closest('.nbTile[data-nb-folder],summary[data-nb-folder],[data-nb-index]');
       const kind=image?'photo':node?.dataset.nbFolder?'folder':node?'file':'';
       const key=image?image.id:node?.dataset.nbFolder??Number(node?.dataset.nbIndex);
       if(tile)option('Abrir',()=>tile.click());
       if(kind&&!locked){
-        if(tile&&active==='files'&&folder&&kind!=='folder')option('Mover para a área de trabalho',()=>relocate(tile,''));
+        if(tile&&active==='files'&&folder)option('Mover para a área de trabalho',()=>relocate(tile,''));
         option('Renomear',()=>changeItem(kind,key,false));
         option('Excluir',()=>changeItem(kind,key,true));
       }
@@ -13137,20 +13158,24 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     }
     function relocate(b,to){
       if(!valid()||locked||deskLocked()||(to!==''&&!folders.includes(to)))return;
-      const before=[d.pages,d.desktopPhotos,d.folders];
-      if(b.dataset.photoId){
+      const before=[d.pages,d.desktopPhotos,d.folders,d.folderTree];
+      if(b.dataset.nbFolder){
+        if(parentOf(b.dataset.nbFolder)===to)return;
+        if(!reparent(b.dataset.nbFolder,to))return toast('Não é possível mover uma pasta para dentro dela mesma ou de uma subpasta.');
+      }else if(b.dataset.photoId){
         d.desktopPhotos=photos().map(p=>p.id===b.dataset.photoId?{...p,folder:to}:p);
       }else if(b.dataset.nbIndex!==undefined){
         const index=Number(b.dataset.nbIndex);
         d.pages=d.pages.map((p,i)=>i===index?[p[0],p[1],to,true,...p.slice(4)]:p);
       }else return;
       d.folders=folders.slice();
-      if(save()===false){[d.pages,d.desktopPhotos,d.folders]=before;return;}
+      if(save()===false){[d.pages,d.desktopPhotos,d.folders,d.folderTree]=before;return;}
       openDesk(0,true);
     }
     function targetAt(g){
       const el=document.elementFromPoint(g.x+g.dx,g.y+g.dy);
       if(!el||!screen.contains(el))return null;
+      if(folder&&el.closest('.nbExplorer .nbIcons')&&!el.closest('.nbTile'))return path;
       return el.closest('[data-nb-folder],[data-to-desk]')||(!explorer.hidden&&desktop.contains(el)?desktop:null);
     }
     function trackItem(b,g,dx,dy){
@@ -13200,10 +13225,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
         if(!b.style.gridRow){while(used.has(free))free++;set(i,free%cols,Math.floor(free/cols));}
         if(locked)return;
         dragHandle(b,(dx,dy,g)=>{
-          if(!b.dataset.nbFolder)return trackItem(b,g,dx,dy);
-          g.dx=dx;g.dy=dy;b.style.transform='translate('+dx+'px,'+dy+'px)';b.style.zIndex='2';
+          trackItem(b,g,dx,dy);
         },(g,cancel)=>{
-          if(!b.dataset.nbFolder&&finishItem(b,g,cancel))return;
+          if(finishItem(b,g,cancel))return;
           b.style.transform='';b.style.zIndex='';
           if(cancel||!valid()||deskLocked())return;
           const x=Number(b.style.gridColumn)-1,y=Number(b.style.gridRow)-1;
@@ -13222,8 +13246,10 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       if(!valid()||locked||deskLocked())return;
       const n=prompt('Nome da nova pasta')?.trim();if(!n)return;
       if(folders.includes(n))return toast('Essa pasta já existe.');
+      const priorTree=d.folderTree;
       (d.folders??=[]).push(n);folders.push(n);
-      if(save()===false){d.folders.pop();folders.pop();return;}
+      if(active==='files'&&folder)reparent(n,folder);
+      if(save()===false){d.folderTree=priorTree;d.folders.pop();folders.pop();return;}
       refresh();browse(n);
     }
     function controls(win,close){
@@ -13232,16 +13258,19 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       return line;
     }
     const head=make('div','nbHead'),path=make('strong',''),items=make('div','nbIcons'),tools=make('div','nbTools');
-    head.append(button('‹',()=>browse(''),'','Todas as pastas'),path,controls(explorer,()=>{browse('');show('');}));
+    const up=button('‹',()=>browse(parentOf(folder)),'','Voltar à pasta anterior');
+    head.append(up,path,controls(explorer,()=>{browse('');show('');}));
     if(!locked)tools.append(button('＋ Novo arquivo',()=>createFile(folder)),button('＋ Nova pasta',createFolder));
     const toDesk=button('↗ Área de trabalho',()=>show(''),'nbReturn','Solte aqui para mover para a área de trabalho');
     toDesk.dataset.toDesk='1';tools.append(toDesk);explorer.append(head,tools,items);
     function browse(n){
-      folder=n;path.textContent=n||'Todas as pastas';items.replaceChildren();
+      folder=n;path.textContent=ancestors(n).join(' / ')||'Todas as pastas';path.title=path.textContent;path.dataset.nbFolder=n;
+      up.dataset.nbFolder=parentOf(n);up.title=parentOf(n)?'Mover para '+parentOf(n):'Todas as pastas';
+      items.replaceChildren();directory(items,n);
       if(n){
         files(items,n);pictureTiles(items,n);
-        if(!locked)for(const b of items.children)dragHandle(b,(dx,dy,g)=>trackItem(b,g,dx,dy),(g,cancel)=>finishItem(b,g,cancel));
-      }else directory(items);
+      }
+      if(!locked)for(const b of items.children)dragHandle(b,(dx,dy,g)=>trackItem(b,g,dx,dy),(g,cancel)=>finishItem(b,g,cancel));
       toDesk.hidden=!n||locked;
       if(!items.childElementCount)items.append(make('p','nbEmpty','Pasta vazia'));
       show('files');
@@ -14102,4 +14131,7 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .nbExplorer .nbTile{touch-action:none;user-select:none;cursor:grab}
 #deskSheet.dt7 .nbScreen .nbReturn{margin-left:auto;border:1px dashed #d38390;color:#ffbfca}
 #deskSheet.dt7 .nbScreen .nbReturn.nbDrop{background:#952a39}
+#deskSheet.dt7 .nbExplorer .nbTile{touch-action:none}
+#deskSheet.dt7 .nbScreen .nbGhost *{pointer-events:none!important}
+#deskSheet.dt7 .nbHead .nbDrop{background:#952a39}
 </style></body></html>
