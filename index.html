@@ -1,5 +1,15 @@
 <!doctype html>
-<html lang="pt-BR"><head><base href="/"><script>(()=>{
+<html lang="pt-BR"><head><base href="/">
+<link rel="preload" as="script" href="./d20x-sheet-standard.js?v=20261217range">
+<link rel="preload" as="script" href="d20x-ritual-guides.js?v=20261129sah1">
+<link rel="preload" as="script" href="d20x-sobrevivendo-ao-horror.js?v=poderFeManual1">
+<link rel="preload" as="script" href="d20x-arquivos-secretos.js?v=20261208blaster1">
+<link rel="preload" as="script" href="d20x-homebrew-advanced.js?v=20261223bonusDescription6">
+<link rel="preload" as="script" href="d20x-ritual-tools.js?v=20261229combatenteTatica">
+<link rel="preload" as="script" href="d20x-item-catalog.js?v=20261210accessory3">
+<link rel="preload" as="script" href="d20x-item-modifiers.js?v=20261210accessory3">
+<link rel="preload" as="script" href="d20x-item-editor.js?v=20261230combatInit2">
+<script>(()=>{
  const names={ordem:'Ordem Paranormal',argus:'Argus D20'},areas={menu:'',agents:'personagens',campaigns:'campanhas',threats:'ameacas',homebrew:'homebrews',sheet:'ficha',create:'criar'};
  function path(system,area){
   const key=Object.keys(names).find(k=>names[k]===system);
@@ -4546,7 +4556,7 @@ function renderAttacks(){const list=$('attacksList');if(list)list.innerHTML='';}
 
 function renderInventory(){ $('inventoryList').innerHTML=state.items.length?state.items.map(i=>`<div class="item" data-item-id="${escapeHtml(i.id)}"><div class="item-head"><strong>${escapeHtml(i.name||'Item')}</strong><button class="btn sm" data-delete-item="${escapeHtml(i.id)}">Excluir</button></div><div class="item-grid"><div class="field"><label>Nome</label><input data-item-field="name" value="${escapeHtml(i.name||'')}"></div><div class="field"><label>Quantidade</label><input type="number" min="0" data-item-field="quantity" value="${clamp(int(i.quantity),0,9999)}"></div><div class="field"><label>Detalhes</label><input data-item-field="detail" value="${escapeHtml(i.detail||'')}"></div></div></div>`).join(''):'<p class="hint">Inventário vazio.</p>';}
 function renderPortrait(){const box=$('portraitPreview'); if(!box) return; if(state.photo){box.innerHTML='<img src="'+escapeHtml(state.photo)+'" alt="Foto do personagem">';}else{box.innerHTML='<svg class="d20x-ui-icon d20x-portrait-symbol" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7.8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>';}}
-function renderFields(){const testBar=$('ordemTestBar');if(testBar){testBar.style.display=state.d20xTestSheet===true?'flex':'none';if(state.d20xTestSheet)$('ordemTestClass').value=state.class;}document.querySelectorAll('[data-field]').forEach(el=>{let k=el.dataset.field;el.value=k==='autoRules'?String(state.autoRules!==false):(state[k]??'');});const classSelect=$('class');if(classSelect){const mundane=classSelect.querySelector('option[value="Mundano"],option:last-child');if(mundane)mundane.hidden=int(state.nex)!==0;classSelect.disabled=int(state.nex)===0;}renderPortrait();renderStats();renderAttributes();renderSkills();renderAttacks();renderInventory();}
+function renderFields(){const testBar=$('ordemTestBar');if(testBar){testBar.style.display=state.d20xTestSheet===true?'flex':'none';if(state.d20xTestSheet)$('ordemTestClass').value=state.class;}document.querySelectorAll('[data-field]').forEach(el=>{let k=el.dataset.field;el.value=k==='autoRules'?String(state.autoRules!==false):(state[k]??'');});const classSelect=$('class');if(classSelect){const mundane=classSelect.querySelector('option[value="Mundano"],option:last-child');if(mundane)mundane.hidden=int(state.nex)!==0;classSelect.disabled=int(state.nex)===0;}renderPortrait();renderStats();renderAttributes();if(!window.d20xBatchSheetFields){renderSkills();renderAttacks();renderInventory();}}
 
 const d20xCoinSprite='d20x-coin-sprite.webp?v=20261210';
 const d20xCoinTexture=new Image();
@@ -9174,10 +9184,10 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
  renderSkills=drawSkills;
  renderInventory=drawInventory;
  const oldStats=renderStats;
- renderStats=function(){oldStats();drawSkills();if($id('n16Capacity'))drawInventory();if($id('n16AbilityList'))drawAbilities();};
+ renderStats=function(){oldStats();if(window.d20xBatchSheetFields)return;drawSkills();if($id('n16Capacity'))drawInventory();if($id('n16AbilityList'))drawAbilities();};
  // Update after changing characters, powers, origins, imported JSON.
  const oldFields=renderFields;
- renderFields=function(){oldFields();ensure();$id('n16Prestige').value=state.n16.prestige;$id('n16Rank').value=state.n16.rank;$id('n16Credit').value=state.n16.credit;drawSkills();drawInventory();drawAbilities();};
+ renderFields=function(){const previous=window.d20xBatchSheetFields;window.d20xBatchSheetFields=true;try{oldFields();}finally{window.d20xBatchSheetFields=previous;}ensure();$id('n16Prestige').value=state.n16.prestige;$id('n16Rank').value=state.n16.rank;$id('n16Credit').value=state.n16.credit;drawSkills();renderAttacks();renderInventory();drawAbilities();};
  // Campo de busca de habilidades removido; a listagem exibe todas as habilidades.
  $id('n16InventorySearch').addEventListener('input',e=>{inventoryFilter=e.target.value.toLocaleLowerCase('pt-BR');drawInventory();});
  $id('n16ShowAbility').onclick=()=>$id('n16AbilityForm').classList.toggle('hide');
