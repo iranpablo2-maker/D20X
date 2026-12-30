@@ -12902,14 +12902,14 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   const formats=['Caderno','Bloco de notas','Pasta de investigação','Folha de papel','Livro','Diário','Grimório','Notebook'];
   const patterns=[['Título','Anotações'],['Assunto','Notas'],[],['Título','Texto'],['Capítulo','Página esquerda','Página direita'],['Data','Registro do dia'],['Ritual ou fenômeno','Símbolos e ingredientes','Procedimento e efeitos'],['Nome do arquivo','Conteúdo']];
   function laptop(d,root,locked,firstBoot){
-    const baseFolder=d.defaultFolder||'Documentos';
-    const page=d.pages[d.at],main=document.createElement('div'),bar=document.createElement('div');
+    const baseFolder=d.defaultFolder??'Documentos';
+    const page=d.pages[d.at]||[],main=document.createElement('div'),bar=document.createElement('div');
     const note=root.querySelector('textarea'),caption=document.createElement('span');
     note.setAttribute('aria-label','Texto da nota');
     note.placeholder='Escreva aqui…';
     main.className='pcEditor';main.append(note);root.replaceChildren();
     bar.className='pcBar';caption.textContent=page[0]?.trim()||'Arquivo '+(d.at+1);bar.append(caption);
-    const folders=[...new Set([baseFolder,...(d.folders||[]),...d.pages.map(p=>p[2]).filter(Boolean),...(d.desktopPhotos||[]).map(p=>p.folder).filter(Boolean)])];
+    const folders=[...new Set([...(baseFolder?[baseFolder]:[]),...(d.folders||[]),...d.pages.map(p=>p[2]).filter(Boolean),...(d.desktopPhotos||[]).map(p=>p.folder).filter(Boolean)])];
     function parentOf(n){
       return d.folderTree?.find?.(pair=>pair[0]===n&&folders.includes(pair[1]))?.[1]||'';
     }
@@ -12942,13 +12942,12 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     };
     let folder='',active='',wasOpen=!firstBoot;
     const deskBtn=button('D20X',()=>{start.hidden=!start.hidden;},'nbBrand','Menu Iniciar');
-    const folderBtn=button('Arquivos',()=>show(active==='files'?'':'files'));
     const editBtn=button(nameOf(page,d.at),()=>show(active==='edit'?'':'edit'),'nbCurrent');
     const home=button('▤',()=>show(''),'nbHome','Mostrar área de trabalho');
     function show(mode){
       if(draft)finish(false);popup.hidden=true;active=mode;viewer.hidden=mode!=='photo';photoBtn.setAttribute('aria-pressed',String(mode==='photo'));start.hidden=true;editor.hidden=mode!=='edit';explorer.hidden=mode!=='files';
       if(mode==='edit')wasOpen=true;
-      editBtn.hidden=!wasOpen;editBtn.setAttribute('aria-pressed',String(mode==='edit'));folderBtn.setAttribute('aria-pressed',String(mode==='files'));
+      editBtn.hidden=!wasOpen;editBtn.setAttribute('aria-pressed',String(mode==='edit'));
       by('dpAdd').hidden=locked||mode!=='edit';by('deskDrop').disabled=locked||mode!=='edit';
       by('deskPage').selectedIndex=mode==='edit'?d.at:-1;
       if(!mode)refresh();
@@ -13004,17 +13003,46 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     adjust.onwheel=e=>{if(!draft)return;e.preventDefault();draft.z=dcClamp(draft.z-Math.sign(e.deltaY)*.1,1,3);preview();};
     const arrange=()=>{if(valid()&&!locked&&!deskLocked()){d.iconPositions={};save();show('');}};
     const chooseImage=()=>{upload.value='';upload.click();};
+    async function removeEntries(entries,all=false){
+      if(!valid()||locked||deskLocked())return;
+      const dirs=new Set(all?folders:entries.map(x=>x.nbFolder).filter(Boolean));
+      const indexes=new Set(all?d.pages.map((_,i)=>i):entries.filter(x=>x.nbIndex!=null).map(x=>Number(x.nbIndex)));
+      const images=new Set(entries.map(x=>x.photoId).filter(Boolean));
+      const count=dirs.size+indexes.size+images.size;
+      if(!count)return;
+      const msg=all?'Excluir todos os '+indexes.size+' arquivos e '+dirs.size+' pastas deste Notebook, incluindo as imagens inseridas nos textos? As imagens independentes serão mantidas na área de trabalho.':(count===1?'Excluir “'+(entries[0].nbFolder||photos().find(p=>p.id===entries[0].photoId)?.name||nameOf(d.pages[entries[0].nbIndex],Number(entries[0].nbIndex)))+'”?':'Excluir os '+count+' itens selecionados?')+(dirs.size?' O conteúdo não selecionado será preservado fora das pastas excluídas.':'')+(images.has(d.wallpaperId)?' O fundo original será restaurado.':'');
+      if(!(await window.d20xAsk('confirm',msg))||!valid()||deskLocked())return;
+      const before={...d},icons={...d.iconPositions},remaining=folders.filter(n=>!dirs.has(n));
+      const destinations=new Map(folders.map(n=>[n,ancestors(n).reverse().find(x=>!dirs.has(x))||'']));
+      function surviving(n){return destinations.get(n)||'';}
+      d.folderTree=remaining.map(n=>[n,surviving(parentOf(n))]).filter(pair=>pair[1]);
+      d.folders=remaining;if(dirs.has(baseFolder))d.defaultFolder='';
+      for(const n of dirs)delete icons['folder:'+n];
+      for(const id of images)delete icons['photo:'+id];
+      if(images.has(d.wallpaperId))delete d.wallpaperId;
+      d.desktopPhotos=photos().filter(p=>!images.has(p.id)).map(p=>dirs.has(p.folder)?{...p,folder:surviving(p.folder)}:p);
+      const keep=before.pages.map((_,i)=>i).filter(i=>!indexes.has(i));
+      before.pages.forEach((_,i)=>delete icons['file:'+i]);
+      d.pages=keep.map((i,j)=>{
+        const pos=before.iconPositions?.['file:'+i];if(pos)icons['file:'+j]=pos;
+        const p=before.pages[i];return dirs.has(p[2])?[p[0],p[1],surviving(p[2]),true,...p.slice(4)]:p;
+      });
+      if(Array.isArray(before.pageImages))d.pageImages=keep.map(i=>before.pageImages[i]||[]);
+      d.at=Math.max(0,keep.indexOf(before.at));d.iconPositions=icons;
+      if(save()===false){
+        for(const k of Object.keys(d))if(!(k in before))delete d[k];
+        Object.assign(d,before);return;
+      }
+      openDesk(0,true);
+    }
     async function changeItem(kind,key,remove){
+      if(remove)return removeEntries([kind==='file'?{nbIndex:key}:kind==='folder'?{nbFolder:key}:{photoId:key}]);
       if(!valid()||locked||deskLocked())return;
       const file=kind==='file',group=kind==='folder',pic=kind==='photo'?photos().find(p=>p.id===key):null;
       const old=group?key:file?nameOf(d.pages[key],key):pic?.name;
       if(!old)return;
-      const destination=old==='Documentos'?'Arquivos':'Documentos';
       let name;
-      if(remove){
-        const note=group?' Os arquivos serão movidos para “'+destination+'”.':file&&d.pages.length===1?' Um novo arquivo vazio será criado.':pic&&pic.id===d.wallpaperId?' O fundo original será restaurado.':'';
-        if(!(await window.d20xAsk('confirm','Excluir “'+old+'”?'+note)))return;
-      }else{
+      {
         name=(await window.d20xAsk('prompt','Novo nome',old))?.trim();
         if(!name||name===old)return;
         const names=group?folders:file?d.pages.map(nameOf):photos().map(p=>p.name);
@@ -13023,7 +13051,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       const before={...d},icons={...d.iconPositions};
       d.iconPositions=icons;
       if(group){
-        const target=remove?destination:name;
+        const target=name;
         updateLinks(old,name,remove);
         d.folders=[...new Set(folders.map(n=>n===old?target:n))];
         if(baseFolder===old)d.defaultFolder=target;
@@ -13031,23 +13059,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
         d.desktopPhotos=photos().map(p=>p.folder===old?{...p,folder:target}:p);
         if(!remove&&icons['folder:'+old])icons['folder:'+name]=icons['folder:'+old];
         delete icons['folder:'+old];
-      }else if(file){
-        if(remove){
-          d.pages=d.pages.filter((_,i)=>i!==key);
-          if(Array.isArray(d.pageImages))d.pageImages=d.pageImages.filter((_,i)=>i!==key);
-          if(!d.pages.length)d.pages=[['','',baseFolder]];
-          d.at=Math.min(d.at-(key<d.at?1:0),d.pages.length-1);
-          for(let i=key;i<before.pages.length;i++){
-            const next=icons['file:'+(i+1)];
-            if(next)icons['file:'+i]=next;else delete icons['file:'+i];
-          }
-        }else d.pages=d.pages.map((p,i)=>i===key?[name,...p.slice(1)]:p);
-      }else{
-        if(remove){
-          d.desktopPhotos=photos().filter(p=>p!==pic);delete icons['photo:'+key];
-          if(d.wallpaperId===key)delete d.wallpaperId;
-        }else d.desktopPhotos=photos().map(p=>p===pic?{...p,name}:p);
-      }
+      }else if(file)d.pages=d.pages.map((p,i)=>i===key?[name,...p.slice(1)]:p);
+      else d.desktopPhotos=photos().map(p=>p===pic?{...p,name}:p);
       if(save()===false){
         for(const k of Object.keys(d))if(!(k in before))delete d[k];
         Object.assign(d,before);return;
@@ -13064,6 +13077,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       const key=image?image.id:node?.dataset.nbFolder??Number(node?.dataset.nbIndex);
       if(tile&&selected.has(tile)&&selected.size>1){
         if(active==='files'&&folder&&!locked)option('Mover seleção para a área de trabalho',()=>relocate(tile,''));
+        if(!locked)option('Excluir seleção',()=>removeEntries(groupFor(tile).map(b=>b.dataset)));
         option('Limpar seleção',clearSelection);
       }else if(tile)option('Abrir',()=>tile.click());
       if(kind&&!locked&&!(tile&&selected.has(tile)&&selected.size>1)){
@@ -13078,6 +13092,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
         option('Adicionar imagem',chooseImage);
         option('Novo arquivo',()=>createFile(active==='files'?folder:''));
         option('Nova pasta',createFolder);option('Organizar ícones',arrange);
+        if(folders.length||d.pages.length)option('Excluir todos os arquivos e pastas',()=>removeEntries([],true));
       }
       option('Área de trabalho',()=>show(''));
       const rect=screen.getBoundingClientRect();popup.hidden=false;
@@ -13396,7 +13411,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     shortcut('Voltar à mesa',deskHome,'M20 12H4 M10 6l-6 6 6 6');
     screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
     movable(editor,bar,'editor');movable(explorer,head,'files');movable(viewer,photoHead,'photo');
-    task.append(deskBtn,folderBtn,editBtn,photoBtn,clock,home);
+    task.append(deskBtn,editBtn,photoBtn,clock,home);
     screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,viewer,start,upload,popup,adjust);
     screen.prepend(wallpaper);paintWallpaper();root.append(screen,task);
     function tick(){
@@ -13574,7 +13589,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     by('deskHome').hidden=true;by('deskWork').hidden=false;by('deskLegacy').hidden=!!currentDoc;by('deskEdit').hidden=!currentDoc;
     by('deskName').hidden=by('deskRemove').hidden=!currentDoc;
     if(!currentDoc){syncText();drawBook();return;}
-    const d=currentDoc,locked=deskLocked(),page=d.pages[d.at],sheetEl=by('deskSheet'),picker=by('deskPage');
+    const d=currentDoc,locked=deskLocked(),page=d.pages[d.at]||[],sheetEl=by('deskSheet'),picker=by('deskPage');
     by('deskName').value=d.name;by('deskName').readOnly=locked;
     for(const id of ['deskRemove','deskDrop','deskAdd'])by(id).disabled=locked;
     by('deskAdd').textContent=d.type===7?'＋ Novo arquivo':'＋ Nova página';
@@ -13593,9 +13608,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       el.removeAttribute('data-case-field');el.value=page[k]||'';el.readOnly=locked;
       el.oninput=()=>{if(locked||deskOwner!==state||currentDoc!==d)return;page[k]=el.value;if(!k)picker.options[d.at].textContent=(d.at+1)+' · '+(el.value.trim().slice(0,60)||'Sem título');save();};
     });
-    if(d.type===7)laptop(d,sheetEl,locked,firstBoot);
+    if(d.type===7)laptop(d,sheetEl,locked,firstBoot||!d.pages.length);
     else turnDesk(sheetEl,d.type,dir,oldText);
-    deskPictures(d,sheetEl,locked);
+    if(d.pages.length)deskPictures(d,sheetEl,locked);
   }
   by('deskBack').onclick=deskHome;
   by('deskName').oninput=e=>{if(currentDoc&&deskOwner===state&&!deskLocked()){currentDoc.name=e.target.value.trim()||formats[currentDoc.type];save();}};
@@ -13611,14 +13626,14 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   async function deskChange(action,d=currentDoc){
     if(!d||deskOwner!==state||deskLocked()||!library().includes(d))return;
     if(action==='remove'){if(!(await window.d20xAsk('confirm','Excluir “'+d.name+'” e todo o seu conteúdo?')))return;library().splice(library().indexOf(d),1);save();deskHome();return;}
-    if(action==='add'){const next=blankPage(d.type);if(d.type===7){next[2]=d.pages[d.at][2]??'';next[3]=true;}d.at=d.pages.push(next)-1;}
+    if(action==='add'){const next=blankPage(d.type);if(d.type===7){next[2]=d.pages[d.at]?.[2]??'';next[3]=true;}d.at=d.pages.push(next)-1;}
     else{if(!(await window.d20xAsk('confirm',(d.type===7?'Excluir o arquivo ':'Excluir a página ')+(d.at+1)+' de “'+d.name+'”?')))return;if(d.type===7&&d.iconPositions){
       for(let n=d.at;n<d.pages.length;n++){
         const next=d.iconPositions['file:'+(n+1)];
         if(next)d.iconPositions['file:'+n]=next;else delete d.iconPositions['file:'+n];
       }
     }
-    if(Array.isArray(d.pageImages))d.pageImages.splice(d.at,1);d.pages.splice(d.at,1);if(!d.pages.length)d.pages.push(blankPage(d.type));d.at=Math.min(d.at,d.pages.length-1);}
+    if(Array.isArray(d.pageImages))d.pageImages.splice(d.at,1);d.pages.splice(d.at,1);if(!d.pages.length&&d.type!==7)d.pages.push(blankPage(d.type));d.at=Math.max(0,Math.min(d.at,d.pages.length-1));}
     save();openDesk(action==='add'?1:0);
   }
   by('deskAdd').onclick=()=>deskChange('add');by('deskDrop').onclick=()=>deskChange('drop');by('deskRemove').onclick=()=>deskChange('remove');
@@ -14257,4 +14272,9 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskSheet.dt7 .nbEditor .pcEditor{grid-row:2;padding:0;background:#fffdf6;overflow:hidden}
 #caseFolder #deskEdit #deskSheet.dt7 .nbEditor .pcEditor>textarea{display:block;width:100%;height:100%;max-height:none;min-height:0;margin:0;box-sizing:border-box;padding:clamp(16px,3vw,34px);resize:none;outline:none;border:0;border-radius:0;color:#272323;-webkit-text-fill-color:currentColor;background:#fffdf6;caret-color:#a92837;font:17px/1.65 Georgia,serif;overflow:auto}
 #deskSheet.dt7 .nbEditor textarea::placeholder{color:#82796e}
+
+#caseFolder #deskSheet.dt7 .nbScreen .nbEditor:not(.nbMax){width:min(58%,510px);height:96%}
+#caseFolder #deskSheet.dt7 .nbEditor .pcBar{padding:2px 6px 2px 12px}
+#deskSheet.dt7 .nbContext button{white-space:normal}
+@container(max-width:620px){#caseFolder #deskSheet.dt7 .nbScreen .nbEditor:not(.nbMax){width:88%}}
 </style></body></html>
