@@ -2512,7 +2512,7 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Sincronia Paranormal':{
   const left=Number(r.b50SincroniaLeft||0);
   if(!s.b50Sincronia)return act('sync','Vincular aliados',2);
-  return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(field('ally','Aliado'),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+(r.ocGiven||[]).map(note).join('')+act('unsync','Encerrar vínculo',0,false,true);
+  return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(pick('syncTarget','Aliado',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)]),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+(r.ocGiven||[]).map(note).join('')+act('unsync','Encerrar vínculo',0,false,true);
  }
  case 'Traçado Conjuratório':return !s.tracado?act('trace','Traçar e entrar no símbolo',1):(C.insideTrace?status('+2 Ocultismo, resistências e DT dos rituais'):status('Fora do símbolo'))+act('step',C.insideTrace?'Sair do símbolo':'Entrar no símbolo');
  case 'Saúde Sobrenatural':return s.saude?used():act('health','Receber '+10*pre+' PV temporários',3);
@@ -2575,13 +2575,13 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Plano de Fuga':return status('Ativo · Intelecto em Criar Obstáculos')+act('obstacle','Criar obstáculos com INT')+(s.b50PlanoAuto?status('Sucesso automático já usado na cena'):act('autoEscape','Sucesso automático',2));
  case 'Remoer Memórias':return s.remoerMemorias?used():act('memory','Rolar Intelecto · DT 15',2);
  case 'Resistir à Pressão':return C.cfPressure||s.pressao?status(r.pressaoBonus?'Rodada extra · +2 nas perícias':'Usado nesta investigação')+act('newCase','Nova investigação',0,false,true):act('pressure','Adicionar rodada com +2',5);
- case 'Uma Última Olhada':return s.ultimaOlhada?used():note('Use somente na última rodada da cena de investigação.')+act('last','Adicionar última rodada',2);
+ case 'Uma Última Olhada':return s.ultimaOlhada?status('Rodadas extras nesta cena · +'+(1+Number(!!s.pressao))):note('Use somente na última rodada da cena de investigação.')+act('last','Adicionar última rodada',2);
  case 'Resgatar da Morte':{
   const treated=s.resgatarTargets||[];
   return (treated.length?note('Atendidos nesta cena · '+treated.join(', ')):'')+(Number(state.skills?.Medicina?.training||0)<10?note('Requer Medicina veterana.'):field('target','Personagem atendido')+act('aid','Primeiros socorros · sucesso automático',2));
  }
  case 'Médico da Salvação':return nexTrailIs('Especialista','Médico de Campo',10)?status('Ativo · Paramédico usa d12 de cura')+
-  pair(pick('dice','Cura',Array.from({length:state.nex>=99?4:state.nex>=65?3:state.nex>=40?2:1},(_,i)=>({id:i+2,label:(i+2)+'d12'}))),pick('patient','Alvo',['Aliado','Eu']))+
+  pair(pick('dice','Cura',Array.from({length:state.nex>=99?4:state.nex>=65?3:state.nex>=40?2:1},(_,i)=>({id:i+2,label:(i+2)+'d12'}))),pick('patient','Alvo',['Aliado','Eu',...recipients.filter(x=>x.actor&&x.actor.pv!=null)]))+
   act('heal','Curar',2)+(r.medicoSalvacao?status('Ação de movimento já usada'):act('healMove','Curar como movimento',5)):note('Requer Paramédico.');
  case 'Veterano da Equipe de Trauma':return nexTrailIs('Especialista','Médico de Campo',40)?status('Até 3 condições por atendimento')+act('trauma','Abrir Equipe de Trauma'):note('Requer Equipe de Trauma.');
  case 'Armamento Pesado':return status('Ativo · Proficiência em Armas pesadas');
@@ -3696,13 +3696,20 @@ function cfAction(e){
   s.b50Sincronia=true;r.b50SincroniaPaid=true;r.b50SincroniaLeft=Math.max(0,nexB150Attribute('pre'));r.ocGiven=[];break;
  }
  case 'give':{
-  const qty=Number(val('qty')),ally=input('ally');
-  if(!ally)return toast('Informe o aliado.');
+  const qty=Number(val('qty')),id=val('syncTarget'),dest=id&&cfRecipient(id);
+  if(id&&!dest?.actor)return toast('Aliado indisponível.');
+  const ally=dest?.label||'Participante na mesa';
   if(!s.b50Sincronia||!r.b50SincroniaPaid||!Number.isInteger(qty)||qty<1||qty>r.b50SincroniaLeft)return;
+  if(dest){
+   const pool=r.ocAllyDice??=[];
+   const old=pool.find(x=>x.id===dest.actor.id);
+   if(old)old.qty+=qty;else pool.push({id:dest.actor.id,qty});
+   window.D20X_REFRESH_ALLIES?.();
+  }
   r.b50SincroniaLeft-=qty;const line=ally+' · +'+qty+'d20 em INT ou PRE';
   (r.ocGiven??=[]).push(line);record(line,qty);break;
  }
- case 'unsync':delete s.b50Sincronia;delete r.b50SincroniaPaid;delete r.b50SincroniaLeft;delete r.ocGiven;break;
+ case 'unsync':delete s.b50Sincronia;delete r.b50SincroniaPaid;delete r.b50SincroniaLeft;delete r.ocGiven;delete r.ocAllyDice;window.D20X_REFRESH_ALLIES?.();break;
  case 'trace':if(s.tracado||!pay(1))return;s.tracado=true;c.insideTrace=true;break;
  case 'step':if(s.tracado)c.insideTrace=!c.insideTrace;break;
  case 'health':{
@@ -3786,7 +3793,7 @@ function cfAction(e){
   const count=nexB150Attribute('int'),dice=Array.from({length:count>0?count:2-count},weaponD20),chosen=count>0?Math.max(...dice):Math.min(...dice);
   cfResult(n+' · '+(chosen>=15?'Sucesso':'Falha'),'INT · DT 15',dice.join(', '),chosen,{values:dice,faces:20,chosen},chosen);break;
  }
- case 'pressure':if(c.cfPressure||s.pressao||!pay(5))return;c.cfPressure=true;s.pressao=true;r.pressaoBonus=true;record('Rodada extra · +2 nas perícias. Os aliados aplicam o bônus nas próprias fichas.');break;
+ case 'pressure':if(c.cfPressure||s.pressao||!pay(5))return;c.cfPressure=true;s.pressao=true;r.pressaoBonus=true;record('Rodada extra · +2 nas perícias. Bônus automático para aliados cadastrados nesta ficha.');break;
  case 'newCase':delete c.cfPressure;delete s.pressao;delete r.pressaoBonus;break;
  case 'last':if(s.ultimaOlhada||!pay(2))return;s.ultimaOlhada=true;record('Última rodada de investigação · +1 rodada registrada.');break;
  case 'aid':{
@@ -3798,6 +3805,9 @@ function cfAction(e){
  case 'heal':case 'healMove':{
   const move=action==='healMove',count=Number(val('dice')),self=val('patient')==='Eu';
   if(!nexTrailIs('Especialista','Médico de Campo',10)||move&&r.medicoSalvacao||!Number.isInteger(count)||count<2||count>(state.nex>=99?5:state.nex>=65?4:state.nex>=40?3:2))return;
+  const patient=cfRecipient(val('patient'))?.actor;
+  if(!self&&val('patient')!=='Aliado'&&(!patient||patient.pv==null))return toast('Alvo indisponível.');
+  if(patient&&Number(patient.pv)>=Number(patient.maxPv??9999))return toast('Aliado com PV completos.');
   if(!pay(count+(move?3:0)))return;
   const bonus=state.origin==='Agente de Saúde'?Math.max(0,Number(state.attributes.int)||0):0;
   const roll=weaponDice(count+'d12'+(bonus?'+'+bonus:''));
@@ -3805,6 +3815,12 @@ function cfAction(e){
   if(move)r.medicoSalvacao=true;
   if(self)state.pvCurrent=Math.min(maxValues().pv,Number(state.pvCurrent||0)+roll.total);
   else if(nexTrailIs('Especialista','Médico de Campo',65))r.b189RescueDefense=true;
+  if(patient){
+   const before=Number(patient.pv);
+   patient.pv=Math.min(Number(patient.maxPv??9999),before+roll.total);
+   roll.detail+=' · '+before+' → '+patient.pv+' PV';
+   window.D20X_REFRESH_ALLIES?.();
+  }
   cfResult('Paramédico · Cura',roll.expression,roll.detail,roll.total,roll);break;
  }
  case 'trauma':{
@@ -4206,7 +4222,8 @@ if(fighterList){
     if(!classes.includes(cls)||cls===to)return true;
     (slot(cls)[key]??=[]).push(p);classNames.add(p.name);return false;
    });
-   for(const p of next[key]||[])if(!keep.some(x=>p.id&&x.id===p.id||p.catalogKey&&x.catalogKey===p.catalogKey))keep.push(p);
+   for(const p of next[key]||[])if(!keep.some(x=>p.id&&x.id===p.id||p.catalogKey&&x.catalogKey===p.catalogKey&&
+    !(['Dominar Habilidade Ritualística','Recuperação Flagelante'].includes(p.name)&&p.id&&x.id)))keep.push(p);
    list.splice(0,list.length,...keep);
   }
   move(state.n16?.abilities,'abilities');move(state.powers,'powers');
@@ -4254,7 +4271,7 @@ if(fighterList){
   if(pending&&(pending.kind==='attack'||classNames.has(pending.name)||['perito','ecletico','ataqueEspecial'].includes(pending.id))){
    refund(pending);
   }
-  const active=new Set(('b100Aim b100Sneak b100Defensive b100Impact b100FavoriteOptions cfChain cfLastFirearm sentidoTatico cfInvestigation cfOccurredEvents cfScare folego b100Multi b189Prepared b189RescueDefense b50Sincronia b50SincroniaLeft b50SincroniaPaid b50PlanoAuto b50Sucesso b50Olhos b150AvatarTemp acelerarRitual barreiraDefense pressaoBonus pressao palavrasDevocao ocGiven ocPrediction ocHidden ocMonster premonitorio tracado laminaMalditaItem laminaBuff droneCommand droneReading hunterPreyTarget ratoBiblioteca ratoRevisar metodo eloquencia medicoSalvacao esquivaTatica movimentoTatico incansavel nevoa nevoaDiscount paranoiaDefense paranoiaSkill paranoiaUsed saude sussurros').split(' '));
+  const active=new Set(('b100Aim b100Sneak b100Defensive b100Impact b100FavoriteOptions cfChain cfLastFirearm sentidoTatico cfInvestigation cfOccurredEvents cfScare folego b100Multi b189Prepared b189RescueDefense b50Sincronia b50SincroniaLeft b50SincroniaPaid b50PlanoAuto b50Sucesso b50Olhos b150AvatarTemp acelerarRitual barreiraDefense pressaoBonus pressao palavrasDevocao ocAllyDice ocGiven ocPrediction ocHidden ocMonster premonitorio tracado laminaMalditaItem laminaBuff droneCommand droneReading hunterPreyTarget ratoBiblioteca ratoRevisar metodo eloquencia medicoSalvacao esquivaTatica movimentoTatico incansavel nevoa nevoaDiscount paranoiaDefense paranoiaSkill paranoiaUsed saude sussurros').split(' '));
   for(const bag of [state.nexAutoRoundUses,state.nexAutoSceneUses]){
    for(const k of Object.keys(bag||{}))if(active.has(k)||classNames.has(k.replace(/^b\d+:/,'')))delete bag[k];
   }
