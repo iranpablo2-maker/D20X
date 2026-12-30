@@ -3214,14 +3214,6 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 #d20xSheetAreas textarea,#d20xSheetAreas select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #493b43;background:#09090b;color:#eee8ec;border-radius:5px;padding:10px;line-height:1.55}
 #d20xSheetAreas .d20x-sheet-development-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #d20xSheetAreas .d20x-sheet-history{grid-column:1/-1}
-#d20xSheetAreas .d20x-sheet-nex-field{max-width:240px}
-#d20xSheetAreas .d20x-sheet-progress-card{border:1px solid #43353d;border-radius:6px;background:#1c181d;display:grid;gap:10px;padding:13px}
-#d20xSheetAreas .d20x-sheet-progress-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px}
-#d20xSheetAreas .d20x-sheet-progress-heading strong{color:#f1e3e8;font-size:17px}
-#d20xSheetAreas .d20x-sheet-progress-track{height:7px;border-radius:4px;background:#30272d;overflow:hidden}
-#d20xSheetAreas .d20x-sheet-progress-track span{display:block;height:100%;background:#a92837;width:0}
-#d20xSheetAreas #d20xSheetNavProgressComparison{color:#c7bfc7;margin:0;font-size:13px}
-#d20xSheetAreas button[data-d20x-sheet-action="trail"]{justify-self:start}
 @media(max-width:760px){
  body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation:not([hidden]){display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:4px 10px}
  #d20xSheetNavigation .d20x-sheet-nav-tools{grid-column:2;grid-row:1;justify-self:end}
@@ -3240,8 +3232,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
   <div class="d20x-sheet-nav-sections" role="group" aria-label="Seções do personagem">
     <button type="button" data-d20x-sheet-area="character" aria-pressed="true">Personagem</button>
     <button type="button" data-d20x-sheet-area="investigation" aria-pressed="false">Investigação</button>
-    <button type="button" data-d20x-sheet-area="progression" aria-pressed="false">Progressão</button>
-    <button type="button" data-d20x-sheet-area="development" aria-pressed="false">Desenvolvimento</button>
+    <button type="button" data-d20x-sheet-area="development" aria-pressed="false">História</button>
   </div>
   <div class="d20x-sheet-nav-tools">
     <button type="button" data-d20x-sheet-action="dice"><span aria-hidden="true">🎲</span> Dados</button>
@@ -3527,18 +3518,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
     <h2 id="d20xInvestigationTitle">Investigação</h2>
     <label>Pistas e anotações<textarea data-d20x-sheet-source="notesText" rows="14" placeholder="Registre pistas, suspeitas e anotações da investigação."></textarea></label>
   </section>
-  <section data-d20x-sheet-panel="progression" hidden aria-labelledby="d20xProgressionTitle">
-    <h2 id="d20xProgressionTitle">Progressão</h2>
-    <label class="d20x-sheet-nex-field"><span id="d20xSheetNavNexLabel">NEX</span><select id="d20xSheetNavNex" data-d20x-sheet-source="nex"></select></label>
-    <div class="d20x-sheet-progress-card">
-      <div class="d20x-sheet-progress-heading"><strong id="d20xSheetNavProgressCurrent"></strong><span id="d20xSheetNavProgressNext"></span></div>
-      <div class="d20x-sheet-progress-track" aria-hidden="true"><span id="d20xSheetNavProgressFill"></span></div>
-      <p id="d20xSheetNavProgressComparison" role="status"></p>
-    </div>
-    <button type="button" class="btn" data-d20x-sheet-action="trail">Trilha e habilidades</button>
-  </section>
   <section data-d20x-sheet-panel="development" hidden aria-labelledby="d20xDevelopmentTitle">
-    <h2 id="d20xDevelopmentTitle">Desenvolvimento</h2>
+    <h2 id="d20xDevelopmentTitle">História</h2>
     <div class="d20x-sheet-development-fields">
       <label>Aparência<textarea data-d20x-sheet-source="appearance" rows="4"></textarea></label>
       <label>Personalidade<textarea data-d20x-sheet-source="personality" rows="4"></textarea></label>
@@ -12660,24 +12641,11 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   const by = id => document.getElementById(id);
   const sheet = by('sheetScreen'), nav = by('d20xSheetNavigation'), host = by('d20xSheetAreas');
   if (!sheet || !nav || !host) return;
-  const allowed = new Set(['character','investigation','progression','development']);
+  const allowed = new Set(['character','investigation','development']);
   const buttons = [...nav.querySelectorAll('[data-d20x-sheet-area]')];
   const panels = [...host.querySelectorAll('[data-d20x-sheet-panel]')];
   const mirrors = [...host.querySelectorAll('[data-d20x-sheet-source]')];
   const remainingMain = () => { sheet.dataset.d20xSheetArea = 'character'; buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSheetArea==='character'))); panels.forEach(p=>p.hidden=true); };
-  function syncProgress() {
-    const source = by('nex'), mirror = by('d20xSheetNavNex');
-    if (!source || !mirror) return;
-    if (mirror.innerHTML !== source.innerHTML) mirror.innerHTML = source.innerHTML;
-    mirror.value = source.value;
-    mirror.disabled = source.disabled;
-    by('d20xSheetNavNexLabel').textContent = source.closest('label')?.querySelector('span')?.textContent || 'NEX';
-    for (const [dest,orig] of [['d20xSheetNavProgressCurrent','nexProgressCurrent'],['d20xSheetNavProgressNext','nexProgressNext'],['d20xSheetNavProgressComparison','nexProgressComparison']]) {
-      const value = by(orig)?.textContent || '';
-      if (by(dest).textContent !== value) by(dest).textContent = value;
-    }
-    by('d20xSheetNavProgressFill').style.width = by('nexProgressFill')?.style.width || '0%';
-  }
   function syncText() {
     for (const mirror of mirrors) {
       if (mirror.tagName === 'SELECT') continue;
@@ -12691,7 +12659,6 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     sheet.dataset.d20xSheetArea = area;
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSheetArea===area)));
     panels.forEach(p=>p.hidden = p.dataset.d20xSheetPanel!==area);
-    if (area === 'progression') syncProgress();
     if (area === 'investigation' || area === 'development') syncText();
     window.scrollTo({top:0,behavior:'instant'});
   }
@@ -12703,7 +12670,6 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       source.value = mirror.value;
       source.dispatchEvent(new Event(type,{bubbles:true}));
     }
-    if (mirror.tagName==='SELECT') queueMicrotask(syncProgress);
   }
   host.addEventListener('input', e => { if(e.target.matches('[data-d20x-sheet-source]') && e.target.tagName!=='SELECT') sendToOriginal(e.target,'input'); });
   host.addEventListener('change', e => { if(e.target.matches('[data-d20x-sheet-source]')) sendToOriginal(e.target,'change'); });
@@ -12719,10 +12685,6 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       by('d20xRestModes')?.querySelector('[data-d20x-rest-mode="dice"]')?.click();
       requestAnimationFrame(()=>by('d20x-extra-dice')?.scrollIntoView({block:'nearest',behavior:'smooth'}));
     }
-    if (action === 'trail') {
-      openTab('overview');
-      requestAnimationFrame(()=>by('n19TrailPanel')?.scrollIntoView({block:'nearest',behavior:'smooth'}));
-    }
   }
   nav.addEventListener('click', e=>{
     const button=e.target.closest('button');
@@ -12734,10 +12696,6 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const button=e.target.closest('button[data-d20x-sheet-action]');
     if(button) perform(button.dataset.d20xSheetAction);
   });
-  const progress=by('nexProgressPanel');
-  if(progress) new MutationObserver(()=>{if(sheet.dataset.d20xSheetArea==='progression')syncProgress()}).observe(progress,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style']});
-  const originalNex=by('nex');
-  if(originalNex) new MutationObserver(()=>{if(sheet.dataset.d20xSheetArea==='progression')syncProgress()}).observe(originalNex,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','disabled']});
   new MutationObserver(()=>{if(sheet.classList.contains('hide')||document.body.classList.contains('nex-vtt-sheet-overlay'))remainingMain();}).observe(sheet,{attributes:true,attributeFilter:['class']});
   new MutationObserver(()=>{if(document.body.classList.contains('nex-vtt-sheet-overlay'))remainingMain();}).observe(document.body,{attributes:true,attributeFilter:['class']});
   remainingMain();
