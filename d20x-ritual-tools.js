@@ -1362,6 +1362,7 @@ function castingResultHTML(m,check,sanity,effect){
  if(m.powerOptions?.para?.target)params.target=m.powerOptions.para.target;
  const castingParameters=ritualCastingParams(params);
  const publicEffect='<div class="tk-roll-effect-show">'+
+  (m.targetDT!=null?'<p>DT de resistência do alvo · '+esc(m.targetDT)+(state.nexAutoInterludeUses?.arcLiturgias?.includes(String(m.r.id))&&nexHasSheetPower('Liturgia de Fortalecimento Ritualístico')?' (inclui +2 de Liturgia)':'')+'</p>':'')+
   (m.powerOptions?.grandEffect?'<p><strong>Grão-Mestre · '+esc(m.powerOptions.grandEffect)+'</strong></p>':'')+
   (effect.buff?'<p><strong>Bônus: +'+esc(effect.buff.total)+'</strong></p>':'')+
   '<p>'+esc(effectSummary)+'</p>'+
@@ -1435,6 +1436,10 @@ async function confirmCast(){
  if(powerOptions?.macula)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),maculaCast:true};
  if(powerOptions?.flags.includes('graoMestre')){
   powerOptions.grandEffect=grandEffect(r,true);
+  if(norm(r.element)==='sangue'&&modal.querySelector('#tkGrandTarget')?.value==='ally'){
+   (state.nexAutoSceneUses??={}).grandBlood=true;
+   powerOptions.grandEffect='Aliado · +2d4 de Sangue por dano até o fim da cena. Role no cartão Grão-Mestre em Elemento.';
+  }
   powerOptions.notes=powerOptions.notes.map(x=>x.startsWith('Grão-Mestre · ')?'Grão-Mestre · '+powerOptions.grandEffect:x);
  }
  if(powerOptions?.barrier)state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),barreiraDefense:powerOptions.barrier*2};

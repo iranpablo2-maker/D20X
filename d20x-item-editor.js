@@ -2364,7 +2364,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Espreitar da Besta':return status('Ativo · +'+(aff?10:5)+' Furtividade');
    case 'Instintos Sanguinários':return status('Faro e visão no escuro')+(aff?note('Imune a Flanqueado e Desprevenido.')+resist()+act('ppTrap','Resistir a armadilha com +5'):'');
    case 'Antecipar Vitalidade':return status('Cargas · '+charges+'/'+ppCharges())+(charges<ppCharges()?skill()+act('ppVital','Rolar com +1d20'):'')+(charges?act('ppSleep','Dormir · remover até '+(aff?2:1)+' carga(s)',0,false,true):'');
-   case 'Aura de Pavor':return status('Vontade · DT '+dt)+(s.ppFear?note('Alvo · '+s.ppFear)+act('ppEndFear','Encerrar efeito',0,false,true):'')+field('target',aff?'Alvos separados por vírgulas':'Alvo')+act('ppFear','Ativar aura',2)+(state.nexAutoDayUses?.b50AuraTargets?.length?act('ppDay','Novo dia',0,false,true):'');
+   case 'Aura de Pavor':return status('Vontade · DT '+dt)+(s.ppFear?note('Alvo · '+s.ppFear)+(s.ppFear.includes(',')?'':'<label>Resultado de Vontade do alvo<input type="number" data-cf-field="will" min="-99" max="999"></label>'+act('fearCheck','Resolver resistência'))+act('ppEndFear','Encerrar efeito',0,false,true):'')+field('target',aff?'Alvos separados por vírgulas':'Alvo')+act('ppFear','Ativar aura',2)+(state.nexAutoDayUses?.b50AuraTargets?.length?act('ppDay','Novo dia',0,false,true):'');
    case 'Absorver Conhecimento':return field('question','Pergunta à fonte escrita')+act('ppRead','Consultar fonte',1)+(aff?act('ppOther',C.absorverOutro?'Alvo atual · outra pessoa (−1 '+unit+')':'Aplicar desconto de toque em outra pessoa',0,false,true):'');
    case 'Apatia Herege':return last&&resists.includes(last.name)&&!last.used?.b50Apatia?act('ppRetry','Repetir '+last.name+' contra medo',2):note('Faça uma resistência contra medo primeiro.');
    case 'Conexão Empática':return s.conexaoEmpatica?status('Conectado · '+(s.ppDevice||'Dispositivo'))+(aff?pick('skill','Teste com o dispositivo',skills.filter(x=>['int','pre'].includes(state.skills[x].attr||SKILL_DATA.find(y=>y[0]===x)?.[1])))+act('ppDeviceTest','Rolar com +5'):'')+act('ppDisconnect','Desconectar',0,false,true):field('device','Dispositivo ligado')+act('ppConnect','Conectar na cena',2);
@@ -2444,7 +2444,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Palavras de Devoção':return trained+note('Até '+(2*pre)+' participantes na cena.')+(s.palavrasDevocao?status('RD 5 · Mental até o fim da cena'):act('devote','Ativar RD mental 5',3));
    case 'Personalidade Esotérica':return trained+status('Ativo · +3 '+unit+' máximos');
    case 'Persuasivo':return trained+numberField('penalty','Penalidade do pedido (valor absoluto)',5,1)+act('persuade','Persuadir com penalidade reduzida');
-   case 'Proativo':return trained+note('19 ou 20 em qualquer dado de Iniciativa concede uma ação padrão extra no primeiro turno.');
+   case 'Proativo':return trained+(s.proativoExtra?status('Ação padrão extra no primeiro turno')+act('spendProactive','Usar ação extra'):note('19 ou 20 em qualquer dado de Iniciativa concede uma ação padrão extra no primeiro turno.'));
    case 'Racionalidade Inflexível':return status('Ativo · Intelecto em Vontade e no cálculo de '+unit);
    case 'Talentoso':return trained+numberField('dt','DT para impressionar',15)+act('impress','Impressionar com Artes');
    case 'Vitalidade Reforçada':return status('Ativo · +'+Math.floor(state.nex/5)+' PV máximos · +2 Fortitude');
@@ -2453,7 +2453,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Esquiva Tática':return r.esquivaTatica?roundUsed():act('dodge','Usar segunda esquiva');
    case 'Sentido Tático':if(tacticalCardGeneral(originSource,recordId))return status('Imune a Desprevenido')+field('target','Alvo que sofreu dano')+act('markTarget','Impedir Furtividade',2)+(r.generalTargets||[]).map(note).join('');break;
    case 'Tratamento de Emergência':return note('Ação de NPC · Maria. O alvo fica fraco ao perder os PV temporários.')+field('target','Alvo')+act('npcTreatment','Rolar 2d10+10 PV temporários')+(s[k]||[]).map(note).join('');
-   case 'Arte da Música Macabra':return field('target','Beneficiário')+pick('benefit','Próxima ação',['+5 no dano','+2 na margem de ameaça','+5 no ataque','+9 m de alcance'])+act('music','Conceder efeito',2)+(s.generalMusic?note(s.generalMusic)+act('endMusic','Limpar registro',0,false,true):'');
+   case 'Arte da Música Macabra':return (recipients.length?recipient('Aliado vinculado · bônus de dano'):'')+field('target',recipients.length?'Ou beneficiário na mesa':'Beneficiário')+pick('benefit','Próxima ação',['+5 no dano','+2 na margem de ameaça','+5 no ataque','+9 m de alcance'])+act('music','Conceder efeito',2)+(s.generalMusic?note(s.generalMusic)+act('endMusic','Limpar registro',0,false,true):'');
    case 'Movimentação Tática':return status(generalSpeed()+' m → '+2*generalSpeed()+' m')+act('doubleMove','Mover até cobertura ou inimigo',1);
    case 'Entrada Triunfal':return state.nexAutoSessionUses?.entradaTriunfal?status('Usado nesta sessão'):pick('skill','Primeiro teste',skills.filter(x=>x!=='Furtividade'))+act('entryTest','Rolar com +1d20')+field('ally','Ou transferir a um aliado')+act('entryAlly','Transferir +1d20',0,false,true);
    case 'Cicatrizes Expostas':return s.generalScars?status('+1d8 no dano de arma · −1d20 em Vontade')+act('scarAlert','Rolar teste de calma com Vontade')+act('scarDie','Rolar 1d8 para outro dano')+act('scarOff','Encerrar',0,false,true):act('scarOn','Ativar até o fim da cena');
@@ -2478,7 +2478,7 @@ function cfControls(n,weapons,originSource,recordId){
   if(!cfHas('Especialista em Elemento')||!C.ritualElement)return note('Escolha o elemento em Especialista em Elemento.');
   if(!barrier&&!cfHas('Mestre em Elemento'))return note('Requer Mestre em Elemento.');
   if(state.nex<(barrier?30:60))return note('Requer NEX '+(barrier?30:60)+'%.');
-  return status(C.ritualElement+(barrier&&r.barreiraDefense?' · +'+r.barreiraDefense+' Defesa nesta rodada':''))+cast(match,barrier?'Conjurar com barreira':'Conjurar com efeito adicional');
+  return (!barrier&&s.grandBlood?act("grandBlood","Dano do aliado · +2d4 de Sangue"):"")+status(C.ritualElement+(barrier&&r.barreiraDefense?' · +'+r.barreiraDefense+' Defesa nesta rodada':''))+cast(match,barrier?'Conjurar com barreira':'Conjurar com efeito adicional');
  }
  case 'Fluxo de Poder':{
   if(Number(state.nex)<60)return note('Requer NEX 60%.');
@@ -3356,7 +3356,7 @@ function cfAction(e){
   const names=target.split(',').map(x=>x.trim()).filter(Boolean),day=state.nexAutoDayUses??={},used=day.b50AuraTargets||[];
   if(!names.length||!affinity&&names.length>1||names.some(x=>ppUsed(used,x)))return toast('Confira os alvos e os usos de hoje.');
   if(!pay(2))return;
-  day.b50AuraTargets=[...used,...names];s.ppFear=target;
+  day.b50AuraTargets=[...used,...names];s.ppFear=target;s.ppFearDT=ppDt('pre')+(affinity?5:0);
   ppShow('Vontade · DT',target+' · Apavorado ou Abalado em sucesso',ppDt('pre')+(affinity?5:0));break;
  }
  case 'ppEndFear':delete s.ppFear;break;
@@ -3436,6 +3436,13 @@ function cfAction(e){
  }
  case 'partner':if(c.parceiro||!input('ally'))return toast('Informe o aliado.');c.parceiro=input('ally');break;
  case 'partnerOff':delete c.parceiro;break;
+ case 'spendProactive':if(s.proativoExtra){delete s.proativoExtra;record('Ação extra de Iniciativa consumida.');}break;
+ case 'grandBlood':if(s.grandBlood){const d=weaponDice('2d4');cfResult(n,'Dano extra de Sangue do aliado',d.detail+' · até o fim da cena',d.total,d);}break;
+ case 'fearCheck':{
+  if(!s.ppFear||!integer('will',-99,999))return toast('Informe o resultado da Vontade.');
+  const dt=s.ppFearDT??(ppDt('pre')+(affinity?5:0)),total=Number(val('will'));
+  record(s.ppFear+' · Vontade '+total+' contra DT '+dt+' · '+(total>=dt?'Abalado':'Apavorado'),total);break;
+ }
  case 'supplies':(state.nexAutoMissionUses??={}).provisoes=true;break;
  case 'supplyReset':delete state.nexAutoMissionUses.provisoes;break;
  case 'meditateReset':delete state.nexAutoInterludeUses.meditacao;break;
@@ -3566,7 +3573,15 @@ function cfAction(e){
   r.esquivaTatica=true;cfResult(n,'Reação especial','Segunda esquiva nesta rodada',value);break;
  }
  case 'markTarget':if(!tacticalCardGeneral(entry.dataset.nexAbilityId.split('|')[1],generalId(entry))||!generalTactical()||!target)return toast('Informe o alvo atingido.');if(already(r.generalTargets)||!pay(2))return;(r.generalTargets??=[]).push(target);break;
- case 'music':if(!target)return toast('Informe o beneficiário.');if(!pay(2))return;s.generalMusic=target+' · '+val('benefit');record(s.generalMusic);break;
+ case 'music':{
+  const benefit=val('benefit'),who=selectedRecipient?.label||target;
+  if(!who)return toast('Informe o beneficiário.');
+  if(selectedRecipient&&benefit!=='+5 no dano')return toast('Para este efeito, use o nome do beneficiário na mesa.');
+  if(cfAvailable()<cfCost(2))return toast(cfUnit()+' insuficientes.');
+  if(selectedRecipient&&!cfSendEffect(selectedRecipient,n,'tactic-damage',5,{once:true}))return toast('Não foi possível aplicar o dano. Nenhum recurso gasto.');
+  if(!pay(2))return;
+  s.generalMusic=who+' · '+benefit;record(s.generalMusic);break;
+ }
  case 'endMusic':delete s.generalMusic;break;
  case 'doubleMove':{
   const speed=generalSpeed();if(!speed)return toast('Movimento indisponível.');
