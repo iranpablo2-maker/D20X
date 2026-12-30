@@ -7937,7 +7937,7 @@ function abilityRecords(){
    if(a.source==='Origem: Psicólogo')return nexBatchSkillControl(a)+'<div class="nex-auto-effect"><label>Resistência elegível <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+makeButton('psicologoResistir','Preparar repetição usando Profissão · 2 PE',!!state.nexAutoPending||Number(state.peCurrent)<2)+nexBatchCancelControl('psicologoResistir')+'<small>Somente após falhar em resistência mental da própria ficha.</small></div>';
    // Controles adicionais: somente recursos e dados da ficha de RPG.
    if(a.name==='Luta ou Fuga'&&a.source==='Origem: Profetizado')return '<div class="nex-auto-effect">'+makeButton('profeciaTemp','Confirmar premonição · +2 PE temporários')+'<small>Use somente quando o mestre confirmar o acontecimento previsto. Expira no fim da cena.</small></div>';
-   if(a.name==='Turno Invertido'&&a.source==='Origem: Funcionário de Beira de Estrada')return '<div class="nex-auto-effect">'+makeButton('turnoDescanso','Registrar descanso sem gastar ação',!!state.nexAutoMissionUses?.turnoDescanso)+' '+makeButton('novaMissao','Nova missão')+'<small>Uma vez por missão; aplique as condições de descanso aprovadas pela mesa.</small></div>'+nexBatchSkillControl(a);
+   if(a.name==='Turno Invertido'&&a.source==='Origem: Funcionário de Beira de Estrada')return '<div class="nex-auto-effect">'+makeButton('turnoDescanso','Dormir sem gastar ação',!!state.nexAutoMissionUses?.turnoDescanso)+' '+makeButton('novaMissao','Nova missão')+'<small>Uma vez por missão; aplique as condições de descanso aprovadas pela mesa.</small></div>'+nexBatchSkillControl(a);
    if(a.name==='O Sorriso'&&isTrail('Agente Secreto')){
      const last=state.nexLastSkillRoll,valid=last&&['Diplomacia','Enganação'].includes(last.name)&&!last.used?.sorriso;
      return '<div class="nex-auto-effect d20x-sorriso-actions"><div class="d20x-sorriso-row">'+makeButton('sorrisoRepetir','Ativar · 2 PE',Number(state.peCurrent)<2)+'<small>Último teste elegível: '+escape(valid?last.name:'nenhum')+'. O novo resultado substitui o anterior.</small></div></div>';
@@ -8034,7 +8034,7 @@ function abilityRecords(){
      const used=state.nexAutoInterludeUses?.meditacao;
      return '<div class="nex-auto-effect"><label>Condição <select data-nex-auto-resource-kind><option value="1">Precária</option><option value="2">Normal</option><option value="6">Confortável</option><option value="8">Luxuosa</option></select></label><button type="button" class="btn sm" data-nex-auto-resource="meditacao" '+(used?'disabled':'')+'>Recuperar PE</button> <button type="button" class="btn sm" data-nex-auto-resource="novoInterludio">Novo interlúdio</button></div>';
    }
-   if(a.name==='O Inteligentão'&&a.source==='Origem: Nerd Entusiasta')return '<div class="nex-auto-effect"><button type="button" class="btn sm" data-nex-auto-resource="inteligentao">Rolar leitura · 2d6</button><small>Registra o bônus de leitura para aplicar conforme a mesa.</small></div>';
+   if(a.name==='O Inteligentão'&&a.source==='Origem: Nerd Entusiasta')return '<div class="nex-auto-effect"><small>Ao usar Ler no interlúdio, o bônus de 1d6 passa a 2d6 automaticamente. Ative a reserva para aplicá-la ao próximo teste mental.</small></div>';
    if(a.name==='Perito'&&a.source==='Classe: Especialista'){
      const eligible=SKILL_DATA.map(x=>x[0]).filter(n=>!['Luta','Pontaria'].includes(n)&&nexClassTraining(n)>=5);
      const selects=['peritoSkill1','peritoSkill2'].map((key,i)=>'<label>Perícia '+(i+1)+' <select data-nex-auto-origin-choice="'+key+'"><option value="">Selecione</option>'+eligible.filter(n=>n!==state.nexAutoChoices?.[i===0?'peritoSkill2':'peritoSkill1']).map(n=>'<option value="'+escape(n)+'" '+(state.nexAutoChoices?.[key]===n?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label>').join('');
@@ -8755,7 +8755,8 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        state.peCurrent-=cfg[2];state.nexAutoPending={id:key,name:cfg[1],skill,kind:'skill',bonus:cfg[3],cost:cfg[2],resource:'pe',replaceWith:cfg[4],used:false};
      }else if(key==='turnoDescanso'){
        if(state.origin!=='Funcionário de Beira de Estrada'||state.nexAutoMissionUses?.turnoDescanso)return;
-       state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),turnoDescanso:true};logResult('Turno Invertido','Interlúdio','Descanso sem gastar ação registrado',1);
+       const sleep=document.querySelector('button[data-d20x-rest="sleep"]');if(!sleep||sleep.disabled)return toast('Dormir indisponível.');
+       sleep.click();return;
      }else if(key==='sorrisoRepetir'){
        const l=state.nexLastSkillRoll;if(!nexTrailIs('Combatente','Agente Secreto',40)||Number(state.peCurrent)<2)return;
        if(!l||!['Diplomacia','Enganação'].includes(l.name)||!Array.isArray(l.rolls)||!l.rolls.length||l.used?.sorriso){toast('Não há um teste elegível para repetir. Nenhum PE foi gasto.');return;}
@@ -9412,8 +9413,14 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    const caosRoll=caosActive?rollDie20():null;
    const chosen=caosActive?(pool<=0?Math.min(...rolls,caosRoll):Math.max(...rolls,caosRoll)):(pool<=0?Math.min(...rolls):Math.max(...rolls));
    const bonusRoll=pending?.bonusDie?(()=>{const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]%pending.bonusDie+1;})():0;
-   const prep=state.nexAutoMissionUses||{},reader=nexTrailIs('Especialista','Bibliotecário',40),reading=reader&&((prep.d20xReadingArmed&&state.nexAutoPending?.id!=='leitorContumaz')||pending?.id==='leitorContumaz')&&Number(prep.d20xReading)>0,prepKey=reading?'d20xReading':['agi','for','vig'].includes(attr)?'d20xExercise':['int','pre'].includes(attr)?'d20xReading':'',prepArmed=prepKey&&(prepKey!=='d20xReading'||state.nexAutoPending?.id!=='leitorContumaz'||pending?.id==='leitorContumaz')&&(prep[prepKey+'Armed']||pending?.id==='leitorContumaz'&&prepKey==='d20xReading')&&(Number(prep[prepKey])||0)>0;let prepRoll=0;
-   if(prepArmed){const v=new Uint32Array(1);crypto.getRandomValues(v);const sides=prepKey==='d20xReading'&&reader?8:6;prepRoll=v[0]%sides+1;prep[prepKey]=Math.max(0,Number(prep[prepKey])-1);prep[prepKey+'Armed']=false;others+=prepRoll;namedModifiers.push({name:prepKey==='d20xExercise'?'Exercitar-se (1d6)':'Ler (1d'+sides+')',value:prepRoll});}
+   const prep=state.nexAutoMissionUses||{},reader=nexTrailIs('Especialista','Bibliotecário',40),reading=reader&&((prep.d20xReadingArmed&&state.nexAutoPending?.id!=='leitorContumaz')||pending?.id==='leitorContumaz')&&Number(prep.d20xReading)>0,prepKey=reading?'d20xReading':['agi','for','vig'].includes(attr)?'d20xExercise':['int','pre'].includes(attr)?'d20xReading':'',prepArmed=prepKey&&(prepKey!=='d20xReading'||state.nexAutoPending?.id!=='leitorContumaz'||pending?.id==='leitorContumaz')&&(prep[prepKey+'Armed']||pending?.id==='leitorContumaz'&&prepKey==='d20xReading')&&(Number(prep[prepKey])||0)>0;let prepRoll=0;const prepDice=[],prepFaces=[];
+   if(prepArmed){
+    const sides=prepKey==='d20xReading'&&reader?8:6,count=prepKey==='d20xReading'&&state.origin==='Nerd Entusiasta'&&sides===6?2:1;
+    const v=new Uint32Array(count);crypto.getRandomValues(v);
+    for(const value of v){prepDice.push(value%sides+1);prepFaces.push(sides);}
+    prepRoll=prepDice.reduce((a,b)=>a+b,0);prep[prepKey]=Math.max(0,Number(prep[prepKey])-1);prep[prepKey+'Armed']=false;others+=prepRoll;
+    namedModifiers.push({name:prepKey==='d20xExercise'?'Exercitar-se (1d6)':'Ler ('+count+'d'+sides+')',value:prepRoll});
+   }
    const droneReading=state.nexAutoMissionUses?.droneReading||state.nexAutoSceneUses?.droneReading;if(droneReading&&['int','pre'].includes(attr)&&d20xDroneModel().has('Inteligente')){const v=new Uint32Array(1);crypto.getRandomValues(v);const extra=v[0]%6+1;others+=extra;namedModifiers.push({name:'Drone · Fonte de Dados',value:extra});if(state.nexAutoMissionUses)delete state.nexAutoMissionUses.droneReading;if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.droneReading;}
    if(review&&reviewRest?.actions?.slice().reverse().find(x=>x.kind==='meal')?.meal==='quick'){others+=5;namedModifiers.push({name:'Prato rápido',value:5});}
    const bonus=training+others+bonusRoll+(specialAttack?.attack||0);
@@ -9434,10 +9441,10 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    const rollAnchor=button.getBoundingClientRect();
    const ageCost=d20xAgeTestCost(attr);
    const rollDetail=detail;
-   logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),rollDetail,result,{values:[...rolls,...(caosActive?[caosRoll]:[]),...(bonusRoll?[bonusRoll]:[]),...(prepRoll?[prepRoll]:[])],faces:[...rolls.map(()=>20),...(caosActive?[20]:[]),...(bonusRoll?[pending.bonusDie]:[]),...(prepRoll?[prepKey==='d20xReading'&&reader?8:6]:[])],chosen,inline:true});
+   logResult(label,expression+(bonus>=0?' + ':' - ')+Math.abs(bonus),rollDetail,result,{values:[...rolls,...(caosActive?[caosRoll]:[]),...(bonusRoll?[bonusRoll]:[]),...prepDice],faces:[...rolls.map(()=>20),...(caosActive?[20]:[]),...(bonusRoll?[pending.bonusDie]:[]),...prepFaces],chosen,inline:true});
    nexAutoSpecialSkillCommit(specialAttack);
    if(review&&reviewRest&&Array.isArray(reviewRest.actions)){if(nexTrailIs('Especialista','Bibliotecário',65)&&state.nexAutoSceneUses?.ratoRevisar&&!state.nexAutoSceneUses?.ratoBiblioteca){state.nexAutoSceneUses.ratoBiblioteca=true;delete state.nexAutoSceneUses.ratoRevisar;}const success=result>=reviewDT;reviewRest.actions.push({kind:'review',label:'Revisar caso: '+reviewScene,scene:reviewScene,approach:reviewApproach,skill:name,dt:reviewDT,result,success});reviewRest.reviewPending=success?reviewRest.actions.length-1:null;logResult('Revisar caso',reviewScene,'DT '+reviewDT+' · '+(success?'Sucesso':'Falha'),result);const feedback=document.getElementById('d20xRestCustomFeedback');feedback.textContent='Revisão: '+result+' / DT '+reviewDT+' · '+(success?'Sucesso — confirme o resultado com o mestre':'Falha');feedback.hidden=false;document.getElementById('d20xRestReviewOutcomeChoice').value='';document.getElementById('d20xRestReviewClue').value='';document.getElementById('d20xRestReviewClueWrap').hidden=true;document.getElementById('d20xRestReviewOutcome').hidden=!success;}
-   show({getBoundingClientRect:()=>rollAnchor},review?'Revisar caso · '+label:label,expression,rollDetail,result,false,chosen,{values:[...rolls,...(caosActive?[caosRoll]:[]),...(bonusRoll?[bonusRoll]:[]),...(prepRoll?[prepRoll]:[])],faces:[...rolls.map(()=>20),...(caosActive?[20]:[]),...(bonusRoll?[pending.bonusDie]:[]),...(prepRoll?[prepKey==='d20xReading'&&reader?8:6]:[])]});
+   show({getBoundingClientRect:()=>rollAnchor},review?'Revisar caso · '+label:label,expression,rollDetail,result,false,chosen,{values:[...rolls,...(caosActive?[caosRoll]:[]),...(bonusRoll?[bonusRoll]:[]),...prepDice],faces:[...rolls.map(()=>20),...(caosActive?[20]:[]),...(bonusRoll?[pending.bonusDie]:[]),...prepFaces]});
    if(firstImpression){state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),firstImpression:true};save();}
    if(calculationName==='Iniciativa'&&nexHasSheetPower('Proativo')&&rolls.some(n=>n>=19)){(state.nexAutoSceneUses??={}).proativoExtra=true;toast('Proativo: ação adicional no primeiro turno do RPG.');logResult('Proativo','Iniciativa','Benefício registrado',1);}
    if(pending?.id==='improvisarComponentes')toast(result>=15?'DT 15 atingida; confirme os componentes com o mestre.':'DT 15 não atingida.');
@@ -11814,7 +11821,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
 
   q.value=['0.5','1','2','3'].includes(String(r.quality))?String(r.quality):'1';q.parentElement.dataset.current=q.selectedOptions[0]?.textContent||'Normal';
   const gain=Math.floor(base().peLimit*d20xAgeRest(q.value)),normalRestGain=Math.floor(base().peLimit*Number(q.value)),rested=d20xAgeRest(q.value)>0;
-  $id('d20xRestCount').textContent=String(r.actions.length);
+  $id('d20xRestCount').textContent=String(r.actions.filter(x=>!x.free).length);
   const meal=mealOf(r),unit=Math.max(0,Number(base().peLimit)||0),relaxBonus=!pd&&meal==='favorite'?2:0,group=!pd?Math.max(0,Number(r.groupRelax)||0):0;
   $id('d20xRestSleepBenefit').textContent='+'+(rested?gain+(meal==='nutritious'?unit:0):0)+' PV'+(pd?'':' · +'+(rested?gain+(meal==='energetic'?unit:0):0)+' PE');
   $id('d20xRestRelaxBenefit').textContent='+'+(normalRestGain+relaxBonus+group)+' '+(pd?'PD':'SAN');
@@ -11823,7 +11830,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   $id('d20xRestReviewHint').textContent=meal==='quick'?'+5 no teste de revisão':'Teste conforme a cena';
   const prep=state.nexAutoMissionUses||{},ex=Number(prep.d20xExercise)||0,rd=Number(prep.d20xReading)||0;
   $id('d20xRestExerciseWrap').hidden=!ex;$id('d20xRestReadWrap').hidden=!rd;
-  $id('d20xRestExerciseText').textContent='Exercitar-se · '+ex+' × 1d6';$id('d20xRestReadText').textContent='Ler · '+rd+' × 1d'+(nexTrailIs('Especialista','Bibliotecário',40)?8:6);const reader=nexTrailIs('Especialista','Bibliotecário',40);$id('d20xRestReadBenefit').textContent=reader?'+1d8':'+1d6';$id('d20xRestReadDescription').textContent=reader?'Leitor Contumaz: prepare 1d8 para qualquer perícia. Você pode gastar 2 PE para acrescentar outro 1d8.':'Prepare um bônus de 1d6 para um teste mental elegível. Ative a reserva quando quiser utilizá-la.';$id('d20xRestReadUseLabel').textContent=reader?' Usar na próxima perícia':' Usar no próximo teste mental elegível';
+  $id('d20xRestExerciseText').textContent='Exercitar-se · '+ex+' × 1d6';$id('d20xRestReadText').textContent='Ler · '+rd+' × '+(nexTrailIs('Especialista','Bibliotecário',40)?'1d8':state.origin==='Nerd Entusiasta'?'2d6':'1d6');const reader=nexTrailIs('Especialista','Bibliotecário',40);$id('d20xRestReadBenefit').textContent=reader?'+1d8':state.origin==='Nerd Entusiasta'?'+2d6':'+1d6';$id('d20xRestReadDescription').textContent=reader?'Leitor Contumaz: prepare 1d8 para qualquer perícia. Você pode gastar 2 PE para acrescentar outro 1d8.':'Prepare um bônus de '+(state.origin==='Nerd Entusiasta'?'2d6':'1d6')+' para um teste mental elegível. Ative a reserva quando quiser utilizá-la.';$id('d20xRestReadUseLabel').textContent=reader?' Usar na próxima perícia':' Usar no próximo teste mental elegível';
   $id('d20xRestExerciseUse').checked=!!prep.d20xExerciseArmed;$id('d20xRestReadUse').checked=!!prep.d20xReadingArmed;
   updateMealHint();
   $id('d20xRestPreview').textContent='Dormir: +'+gain+' PV'+(pd?'':' e +'+gain+' PE')+' · Relaxar: +'+gain+' '+(pd?'PD':'SAN')+'.';
@@ -11891,7 +11898,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   const gain=Math.floor(base().peLimit*d20xAgeRest(r.quality||1));
   let label='';
   const meal=mealOf(r),unit=Math.max(0,Number(base().peLimit)||0);
+  const freeSleep=act==='sleep'&&state.origin==='Funcionário de Beira de Estrada'&&!state.nexAutoMissionUses?.turnoDescanso;
   if(act==='sleep'){label='Dormir';const rested=d20xAgeRest(r.quality||1)>0,drone=nexTrailIs('Especialista','Piloto de Drone',65)?2:0;const heal=(rested?gain+(meal==='nutritious'?unit:0):0)+drone;if(state.ritualToolkit?.flageloLockedPV)state.ritualToolkit.flageloLockedPV=Math.max(0,Number(state.ritualToolkit.flageloLockedPV)-heal);resource('pv',heal);if(!pd)resource('pe',(rested?gain+(meal==='energetic'?unit:0):0)+drone);}
+  
   else if(act==='relax'){label='Relaxar';const normalGain=Math.floor(base().peLimit*Number(r.quality||1));resource(pd?'pe':'san',normalGain+(!pd?(meal==='favorite'?2:0)+(Number(r.groupRelax)||0):0));}
   else if(act==='meal'){showExtraPanel('d20xRestMealPanel');return;}
   else if(act==='mealConfirm'){const choice=$id('d20xRestMealChoice').value;if(!mealNames[choice])return;
@@ -11899,7 +11908,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
    if(choice==='favorite'){if(pd){state.temporaryResources={...(state.temporaryResources||{}),pe:(Number(state.temporaryResources?.pe)||0)+2};}else if(!meal&&r.actions.some(x=>x.kind==='relax'))resource('san',2);}
    if(!meal&&r.actions.some(x=>x.kind==='sleep')&&d20xAgeRest(r.quality||1)>0){if(choice==='nutritious')resource('pv',unit);if(choice==='energetic'&&!pd)resource('pe',unit);}
    r.actions.push({kind:'meal',meal:choice,label:mealNames[choice]});logResult('Interlúdio',mealNames[choice],'Refeição registrada',1);closeExtraPanels();feedback(mealNames[choice]+' registrado.');persist();return;}
-  else if(act==='exercise'||act==='read'){const key=act==='exercise'?'d20xExercise':'d20xReading',attr=act==='exercise'?'vig':'int',prep=state.nexAutoMissionUses||(state.nexAutoMissionUses={}),cap=Math.max(0,Number(nexB150Attribute(attr))||0);if((Number(prep[key])||0)>=cap)return toast('Limite de bônus de preparação atingido.');prep[key]=(Number(prep[key])||0)+1;label=act==='exercise'?'Exercitar-se':'Ler';feedback(label+' · +1d'+(act==='read'&&nexTrailIs('Especialista','Bibliotecário',40)?8:6)+' disponível');}
+  else if(act==='exercise'||act==='read'){const key=act==='exercise'?'d20xExercise':'d20xReading',attr=act==='exercise'?'vig':'int',prep=state.nexAutoMissionUses||(state.nexAutoMissionUses={}),cap=Math.max(0,Number(nexB150Attribute(attr))||0);if((Number(prep[key])||0)>=cap)return toast('Limite de bônus de preparação atingido.');prep[key]=(Number(prep[key])||0)+1;label=act==='exercise'?'Exercitar-se':'Ler';feedback(label+' · +'+(act==='read'&&nexTrailIs('Especialista','Bibliotecário',40)?'1d8':act==='read'&&state.origin==='Nerd Entusiasta'?'2d6':'1d6')+' disponível');}
   else if(act==='maintenance'){showExtraPanel('d20xRestMaintenancePanel');return;}
   else if(act==='maintenanceConfirm'){const id=$id('d20xRestMaintenanceItem').value,item=inventoryWeapons().find(i=>String(i.id)===id);if(!item)return toast('Selecione uma arma do inventário.');label='Manutenção: '+item.name;r.actions.push({kind:'maintenance',label,itemId:id});logResult('Interlúdio',label,'Reparo registrado; mestre confirma',1);$id('d20xRestMaintenanceItem').value='';closeExtraPanels();feedback(item.name+' · reparo registrado.');persist();return;}
   else if(act==='review'){showExtraPanel('d20xRestReviewPanel');return;}
@@ -11907,7 +11916,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   else if(act==='other'){if(!customPanel.hidden){closeCustom();return;}closeExtraPanels();customFeedback.hidden=true;customPanel.hidden=false;b.setAttribute('aria-expanded','true');customName.focus();return;}
   else if(act==='customCancel'){closeCustom();return;}
   else if(act==='customConfirm'){label=customName.value.trim();if(!label){toast('Informe o nome da atividade.');customName.focus();return;}const key=customResource.value,skill=customSkill.value,skillBonus=skill?Number(customSkillValue.value):0;if(skill&&(!(skill==='all'||SKILL_DATA.some(([name])=>name===skill))||!Number.isInteger(skillBonus)||skillBonus<1||skillBonus>99)){toast('Informe um bônus de perícia válido.');return;}let recovered=0;if(key){const amount=Number(customValue.value);if(!['pv','pe','san'].includes(key)||(pd&&key==='san')||!Number.isInteger(amount)||amount<1||amount>999){toast('Informe uma quantidade válida.');return;}const field=key+'Current',before=Number(state[field])||0;resource(key,amount);recovered=Math.max(0,(Number(state[field])||0)-before);}r.actions.push({kind:'other',label,skill,skillBonus});const details=[key?'+'+recovered+' '+(pd&&key==='pe'?'PD':key.toUpperCase()):'',skill?'+'+skillBonus+' '+(skill==='all'?'Todas as perícias':skill):''].filter(Boolean).join(' · ');logResult('Interlúdio',label,details||'Ação registrada',key?recovered:skill?skillBonus:r.actions.length);customFeedback.textContent=label+' · '+(details||'Ação registrada');customFeedback.dataset.customSkillFeedback=skill?'true':'false';customFeedback.hidden=false;closeCustom();persist();renderSkills();return;}else return;
-  r.actions.push({kind:act,label});const completed=b.closest('details.d20x-interlude-action');if(completed){completed.open=false;completed.querySelector('summary')?.focus({preventScroll:true});}logResult('Interlúdio',label,'Ação registrada',r.actions.length);persist();
+  if(freeSleep){(state.nexAutoMissionUses??={}).turnoDescanso=true;label='Dormir · Turno Invertido (grátis)';}
+  r.actions.push({kind:act,label,free:freeSleep});const completed=b.closest('details.d20x-interlude-action');if(completed){completed.open=false;completed.querySelector('summary')?.focus({preventScroll:true});}logResult('Interlúdio',label,freeSleep?'Sem gastar ação':'Ação registrada',r.actions.filter(x=>!x.free).length);persist();
  });
  renderExtras();
 })();
