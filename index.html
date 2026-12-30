@@ -12855,12 +12855,34 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     if(cmd==='add'){book.at=book.pages.push({})-1;save();}
     personal=cmd==='personal';drawBook();if(cmd==='add')caseInputs[0].focus();
   });
-  const formats=['Caderno','Bloco de notas','Pasta de investigação','Folha de papel','Livro','Diário','Grimório'];
-  const patterns=[['Título','Anotações'],['Assunto','Notas'],[],['Título','Texto'],['Capítulo','Página esquerda','Página direita'],['Data','Registro do dia'],['Ritual ou fenômeno','Símbolos e ingredientes','Procedimento e efeitos']];
+  const formats=['Caderno','Bloco de notas','Pasta de investigação','Folha de papel','Livro','Diário','Grimório','Notebook'];
+  const patterns=[['Título','Anotações'],['Assunto','Notas'],[],['Título','Texto'],['Capítulo','Página esquerda','Página direita'],['Data','Registro do dia'],['Ritual ou fenômeno','Símbolos e ingredientes','Procedimento e efeitos'],['Nome do arquivo','Conteúdo']];
+  function laptop(d,root,locked){
+    const side=document.createElement('aside'),page=d.pages[d.at],main=document.createElement('div');
+    main.className='pcEditor';main.append(...root.children);root.append(side,main);
+    const title=document.createElement('strong');title.textContent='Pastas';side.append(title);
+    const folders=[...new Set(['Documentos',...(d.folders||[]),...d.pages.map(p=>p[2])])];
+    const line=document.createElement('div');line.className='pcTools';
+    const move=document.createElement('select');move.setAttribute('aria-label','Mover arquivo para outra pasta');move.disabled=locked;
+    const add=document.createElement('button');add.type='button';add.textContent='＋ Nova pasta';add.disabled=locked;
+    line.append(move,add);main.prepend(line);
+    const redraw=()=>{save();openDesk();};
+    add.onclick=()=>{const name=prompt('Nome da nova pasta')?.trim();if(!name||locked||state!==deskOwner)return;
+      if(folders.includes(name))return toast('Essa pasta já existe.');
+      (d.folders??=[]).push(name);d.at=d.pages.push(['','',name])-1;redraw();};
+    move.onchange=()=>{if(!locked&&state===deskOwner){page[2]=move.value;redraw();}};
+    folders.forEach(name=>{
+      move.add(new Option('Pasta · '+name,name));
+      const group=document.createElement('details'),label=document.createElement('summary');group.open=name===page[2];label.textContent=name;group.append(label);side.append(group);
+      d.pages.forEach((p,i)=>{if(p[2]!==name)return;const b=document.createElement('button');b.type='button';b.textContent=p[0]||'Arquivo '+(i+1);b.setAttribute('aria-current',String(i===d.at));b.onclick=()=>{if(deskOwner===state){d.at=i;openDesk();}};group.append(b);});
+      if(!locked){const plus=document.createElement('button');plus.type='button';plus.textContent='＋ Arquivo';plus.onclick=()=>{if(deskOwner===state){d.at=d.pages.push(['','',name])-1;redraw();}};group.append(plus);}
+    });move.value=page[2];
+    main.querySelector('input').addEventListener('input',e=>{side.querySelector('[aria-current=true]').textContent=e.target.value.trim()||'Arquivo '+(d.at+1);});
+  }
   const deskLocked=()=>by('notesText').disabled||by('notesText').readOnly;
   let currentDoc=null,deskOwner=null;
   function library(){if(!Array.isArray(state.d20xDocuments))state.d20xDocuments=[];return state.d20xDocuments;}
-  function blankPage(t){return t===5?[new Date().toLocaleDateString('pt-BR')]:[];}
+  function blankPage(t){return t===7?['','','Documentos']:t===5?[new Date().toLocaleDateString('pt-BR')]:[];}
   function makeDoc(t){return {type:t,name:formats[t]+' '+(library().filter(d=>d.type===t).length+1),pages:[blankPage(t)],at:0};}
   function deskHome(){
     deskOwner=state;currentDoc=null;by('deskWork').hidden=true;by('deskHome').hidden=false;
@@ -12868,7 +12890,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     function tile(t,name,doc){
       const btn=document.createElement('button');btn.type='button';btn.className='deskTile dt'+t;
       const cover=document.createElement('i');cover.setAttribute('aria-hidden','true');const title=document.createElement('strong');title.textContent=name;btn.append(cover,title);
-      if(doc){const sub=document.createElement('small');sub.textContent=formats[t]+' · '+doc.pages.length+(doc.pages.length===1?' página':' páginas');btn.append(sub);}
+      if(doc){const sub=document.createElement('small');sub.textContent=formats[t]+' · '+doc.pages.length+(t===7?(doc.pages.length===1?' arquivo':' arquivos'):(doc.pages.length===1?' página':' páginas'));btn.append(sub);}
       btn.disabled=!doc&&deskLocked();
       btn.onclick=()=>{if(deskOwner!==state)return deskHome();if(doc)currentDoc=doc;else{if(deskLocked())return;currentDoc=makeDoc(t);library().push(currentDoc);save();}openDesk();if(!doc)by('deskName').select();};
       (doc?docs:types).append(btn);
@@ -12883,6 +12905,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const d=currentDoc,locked=deskLocked(),page=d.pages[d.at],sheetEl=by('deskSheet'),picker=by('deskPage');
     by('deskName').value=d.name;by('deskName').readOnly=locked;
     for(const id of ['deskRemove','deskDrop','deskAdd'])by(id).disabled=locked;
+    by('deskAdd').textContent=d.type===7?'＋ Novo arquivo':'＋ Nova página';
+    by('deskDrop').textContent=d.type===7?'Excluir arquivo':'Excluir página';
+    picker.setAttribute('aria-label',d.type===7?'Escolher arquivo':'Escolher página');
     picker.replaceChildren(...d.pages.map((p,n)=>new Option((n+1)+' · '+(p[0]?.trim().slice(0,60)||'Sem título'),String(n))));picker.selectedIndex=d.at;
     sheetEl.replaceChildren();sheetEl.className='dt'+d.type;
     if(d.type===2){sheetEl.classList.add('casePaper');sheetEl.append(by('casePages').querySelector('.caseGrid').cloneNode(true));}
@@ -12891,6 +12916,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       el.removeAttribute('data-case-field');el.value=page[k]||'';el.readOnly=locked;
       el.oninput=()=>{if(locked||deskOwner!==state||currentDoc!==d)return;page[k]=el.value;if(!k)picker.options[d.at].textContent=(d.at+1)+' · '+(el.value.trim().slice(0,60)||'Sem título');save();};
     });
+    if(d.type===7)laptop(d,sheetEl,locked);
   }
   by('deskBack').onclick=deskHome;by('deskOld').onclick=()=>{currentDoc=null;openDesk();};
   by('deskName').oninput=e=>{if(currentDoc&&deskOwner===state&&!deskLocked()){currentDoc.name=e.target.value.trim()||formats[currentDoc.type];save();}};
@@ -12898,9 +12924,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   by('deskPage').onchange=e=>{if(deskOwner!==state)return deskHome();currentDoc.at=e.target.selectedIndex;openDesk();};
   function deskChange(action){
     const d=currentDoc;if(!d||deskOwner!==state||deskLocked()||!library().includes(d))return;
-    if(action==='remove'){if(!confirm('Excluir “'+d.name+'” e todas as suas páginas?'))return;library().splice(library().indexOf(d),1);save();deskHome();return;}
-    if(action==='add')d.at=d.pages.push(blankPage(d.type))-1;
-    else{if(!confirm('Excluir a página '+(d.at+1)+' de “'+d.name+'”?'))return;d.pages.splice(d.at,1);if(!d.pages.length)d.pages.push(blankPage(d.type));d.at=Math.min(d.at,d.pages.length-1);}
+    if(action==='remove'){if(!confirm('Excluir “'+d.name+'” e todo o seu conteúdo?'))return;library().splice(library().indexOf(d),1);save();deskHome();return;}
+    if(action==='add'){const next=blankPage(d.type);if(d.type===7)next[2]=d.pages[d.at][2];d.at=d.pages.push(next)-1;}
+    else{if(!confirm((d.type===7?'Excluir o arquivo ':'Excluir a página ')+(d.at+1)+' de “'+d.name+'”?'))return;d.pages.splice(d.at,1);if(!d.pages.length)d.pages.push(blankPage(d.type));d.at=Math.min(d.at,d.pages.length-1);}
     save();openDesk();
   }
   by('deskAdd').onclick=()=>deskChange('add');by('deskDrop').onclick=()=>deskChange('drop');by('deskRemove').onclick=()=>deskChange('remove');
@@ -13210,4 +13236,22 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt5{border-left:14px solid #366154;background:#f5ede2}
 #deskSheet.dt6{border-color:#493153;background:#e3cfa7;color:#402c42;outline:1px solid #8e6529;outline-offset:-16px}
 @media(max-width:650px){#deskSheet.dt4,#deskSheet.dt6{grid-template-columns:1fr;background:#f3e6c9}#caseFolder #deskName{flex-basis:100%;order:-1}#deskDocs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><style>
+#deskHome .deskTile.dt7 i{width:92px;height:62px;margin-top:24px;border:5px solid #414149;border-radius:5px;background:radial-gradient(ellipse at bottom,#803544,#15141d 80%);box-shadow:0 8px 12px #0008;transform:rotate(2deg)}
+#deskHome .dt7 i:before{content:"D20X";display:grid;height:100%;place-items:center;color:#ffe3df;letter-spacing:2px;font:bold 12px monospace}
+#deskHome .dt7 i:after{content:"";position:absolute;bottom:-13px;left:-13px;width:108px;height:9px;background:linear-gradient(#a3a4ab,#565663);clip-path:polygon(7% 0,93% 0,100% 80%,96% 100%,4% 100%,0 80%)}
+#caseFolder #deskSheet.dt7{display:grid;grid-template-columns:minmax(145px,23%) minmax(0,1fr);background:#111217;border:9px solid #323239;border-radius:12px;padding:0;gap:0;color:#eee;box-shadow:0 5px #595961}
+#deskSheet.dt7 aside{background:#1b1c23;padding:16px 10px;overflow-wrap:anywhere}
+#deskSheet.dt7 aside strong{display:block;margin-bottom:15px;color:#aaaebd;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+#deskSheet.dt7 summary{cursor:pointer;color:#ffb0b8;padding:8px 4px}
+#deskSheet.dt7 aside button{display:block;width:100%;text-align:left;background:transparent;color:#ccc;padding:8px 12px;border-radius:4px;overflow-wrap:anywhere}
+#deskSheet.dt7 aside button:is(:hover,[aria-current=true]){background:#49232e;color:white}
+#deskSheet.dt7 .pcEditor{min-width:0;padding:16px}
+#deskSheet.dt7 .pcTools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+#deskSheet.dt7 .pcTools select{flex:1 1 135px;min-height:34px;background:#20212a;border:1px solid #41414d;color:white;padding:6px}
+#deskSheet.dt7 .pcTools button{background:#a92837;color:white;border-radius:5px;padding:8px}
+#deskSheet.dt7 .pcEditor label{font:12px system-ui;color:#bfc0cb;margin-top:12px}
+#deskSheet.dt7 .pcEditor input,#deskSheet.dt7 .pcEditor textarea{background:none;color:#fafafa;font:15px/1.65 monospace;border-color:#41414d}
+#deskSheet.dt7 .pcEditor input{font:bold 18px/2 system-ui}
+@media(max-width:650px){#caseFolder #deskSheet.dt7{grid-template-columns:1fr}#deskSheet.dt7 aside{max-height:185px;overflow:auto}}
 </style></body></html>
