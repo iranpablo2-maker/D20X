@@ -12846,4 +12846,53 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   // Exibir somente após os controles estarem ligados e o CSS já disponível.
   nav.hidden=false;
 })();
-</script></body></html>
+</script><style id="d20x-ordem-resource-icons-v1">
+/* D20X · barras de recursos de Ordem: ícones fornecidos pelo usuário. */
+#sheetScreen .left .n193-resources{gap:10px}
+#sheetScreen .left .n193-resources>.n193-resource{
+  --d20x-vital-icon-size:58px;
+  position:relative;
+  box-sizing:border-box;
+  min-width:0;
+  min-height:var(--d20x-vital-icon-size);
+  padding-left:calc(var(--d20x-vital-icon-size) + 5px);
+  margin:0!important;
+}
+#sheetScreen .left .n193-resources>.n193-resource::before{
+  content:"";position:absolute;left:0;top:4px;
+  width:var(--d20x-vital-icon-size);height:var(--d20x-vital-icon-size);
+  background-image:url("/assets/d20x-ordem-resource-icons.webp");
+  background-repeat:no-repeat;background-size:409.6% 136.4%;
+  background-position:var(--d20x-vital-icon-x,1.9%) 44.8%;
+  pointer-events:none;
+}
+#sheetScreen .left .n193-resources>.n193-resource:has(>.n193-sanity){--d20x-vital-icon-x:33.5%}
+#sheetScreen .left .n193-resources>.n193-resource:has(>.n193-effort){--d20x-vital-icon-x:65.2%}
+#sheetScreen .left .n193-resources>.n193-resource:has(>.d20x-determination){--d20x-vital-icon-x:97.3%}
+#sheetScreen .left .n193-resources>.n193-resource>.n193-resource-label{
+  display:flex;align-items:center;justify-content:space-between;
+  text-align:left;gap:3px;min-height:22px;margin:0 0 3px;
+  line-height:1.25;flex-wrap:wrap;
+}
+#sheetScreen .left .n193-resources .nex-temp-resource-controls{
+  gap:2px;font-size:10px;margin-left:auto;
+}
+#sheetScreen .left .n193-resources .nex-temp-resource-controls button{
+  width:19px;height:20px;border:0;background:transparent;color:#e5dbe2;font-size:19px;
+}
+#sheetScreen .left .n193-resources .nex-temp-resource-controls button:hover{background:#a92837}
+#sheetScreen .left .n193-resources .nex-temp-resource-controls .nex-temp-input{
+  width:25px;min-width:25px;height:20px;padding:0;border:0;background:transparent;font-size:12px;
+}
+#sheetScreen .left .n193-resources .n193-resource-bar{
+  min-height:39px!important;height:39px!important;
+  grid-template-columns:22px 22px minmax(0,1fr) 22px 22px!important;
+  border:1px solid #ffffff30;border-radius:3px;
+}
+#sheetScreen .left .n193-resources .n193-value{gap:3px;font-variant-numeric:tabular-nums}
+#sheetScreen .left .n193-resources .n193-value input{width:4ch;max-width:45px}
+@media(max-width:480px){
+  #sheetScreen .left .n193-resources>.n193-resource{--d20x-vital-icon-size:52px;padding-left:calc(var(--d20x-vital-icon-size) + 4px)}
+  #sheetScreen .left .n193-resources .n193-resource-bar{grid-template-columns:20px 20px minmax(0,1fr) 20px 20px!important}
+}
+</style></body></html>
