@@ -3584,7 +3584,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <div id="d20xSheetAreas">
   <section id="caseFolder" data-d20x-sheet-panel="investigation" hidden aria-label="Investigação">
 <div id="deskHome"><h2>Mesa de investigação</h2><h3>Novo documento</h3><div id="deskTypes"></div><div class="deskRow"><h3>Meus documentos</h3></div><div id="deskDocs"></div></div>
-<div id="deskWork" hidden><div class="deskMini"><button type="button" id="deskBack">‹ Mesa</button><details id="deskMenu"><summary aria-label="Opções do documento" title="Opções do documento">•••</summary><div id="dcFly"><div class="deskRow" id="dcMain"><label for="deskName">Documento</label><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="dcOpen" aria-expanded="false" aria-controls="dcPanel">Personalizar capa</button><label for="deskPage">Páginas</label><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button><button type="button" id="deskRemove">Excluir documento</button></div>
+<div id="deskWork" hidden><div class="deskMini"><button type="button" id="deskBack">‹ Mesa</button><input type="file" hidden id="dpFile" accept="image/jpeg,image/png,image/webp"><button id="dpAdd" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Inserir imagem</button><details id="deskMenu"><summary aria-label="Opções do documento" title="Opções do documento">•••</summary><div id="dcFly"><div class="deskRow" id="dcMain"><label for="deskName">Documento</label><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="dcOpen" aria-expanded="false" aria-controls="dcPanel">Personalizar capa</button><label id="dpLabel" for="deskPage">Páginas</label><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button><button type="button" id="deskRemove">Excluir documento</button></div>
 <div id="dcPanel" hidden>
 <strong>Personalizar capa</strong><div id="dcPreview"></div><div id="dcZoomBox" hidden><small>Arraste a imagem para ajustar a posição</small><label>Zoom <input type="range" id="dcZoom" min="100" max="300" step="1"><output id="dcPct"></output></label><button type="button" id="dcCenter">Redefinir enquadramento</button></div>
 <div><div class="deskRow"><label>Cor da capa <input id="dcColor" type="color" value="#a92837"></label>
@@ -13038,6 +13038,85 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const start=['perspective(1400px) rotateY('+(dir*42)+'deg)','perspective(1400px) rotateX('+(-dir*40)+'deg)','translateY('+(dir*30)+'px) rotate('+dir+'deg)','translateY('+(dir*38)+'px)','none','translateX('+(dir*36)+'px)'][type];
     sheet.animate([{opacity:.25,transform:start},{opacity:1,transform:'none'}],{duration:290,easing:'ease-out'});
   }
+  function deskPictures(d,root,locked){
+    const index=d.at,page=d.pages[index],host=root.querySelector('.pcEditor')||root;
+    const valid=()=>currentDoc===d&&deskOwner===state&&d.pages[d.at]===page&&index===d.at&&!deskLocked()&&!locked;
+    const add=by('dpAdd'),file=by('dpFile');
+    add.hidden=locked;add.disabled=false;
+    by('dpLabel').textContent=d.type===7?'Arquivos':'Páginas';
+    const layer=document.createElement('div');layer.className='dpLayer';host.append(layer);
+    const pics=()=>d.pageImages?.[index]||[];
+    function commit(list){
+      if(!valid())return false;
+      const before=d.pageImages;
+      d.pageImages=Array.from({length:d.pages.length},(_,i)=>i===index?list:before?.[i]||[]);
+      if(save()===false){d.pageImages=before;return false;}
+      return true;
+    }
+    function draw(selected){
+      layer.replaceChildren();
+      for(const p of pics()){
+        if(!p||typeof p.src!=='string'||!/^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(p.src))continue;
+        const box=document.createElement('div'),img=document.createElement('img');
+        box.className='dpPhoto';img.src=p.src;img.alt='Imagem da página';img.draggable=false;
+        box.append(img);layer.append(box);
+        const pos=()=>{box.style.width=p.w+'%';box.style.left=p.x+'%';box.style.top=p.y+'%';box.style.transform='translate(-'+p.x+'%,-'+p.y+'%)';};
+        pos();if(locked)continue;
+        box.tabIndex=0;box.title='Arraste para mover. Use o canto para redimensionar.';
+        const ctrl=(name,icon,cls)=>{
+          const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name);b.className=cls;b.textContent=icon;box.append(b);return b;
+        };
+        const del=ctrl('Excluir imagem','×','dpDel'),grip=ctrl('Redimensionar imagem','↘','dpGrip');
+        del.onclick=()=>{if(valid()&&confirm('Excluir esta imagem da página?')&&commit(pics().filter(i=>i!==p)))draw();};
+        let drag;
+        box.onpointerdown=e=>{
+          if(!valid()||!layer.isConnected||e.target===del||!e.isPrimary||e.button!==0)return;
+          e.preventDefault();box.focus({preventScroll:true});box.setPointerCapture(e.pointerId);
+          drag={id:e.pointerId,left:e.clientX,top:e.clientY,x:p.x,y:p.y,w:p.w,resize:e.target===grip};
+        };
+        box.onpointermove=e=>{
+          if(!drag||drag.id!==e.pointerId||!valid())return;
+          const dx=e.clientX-drag.left,dy=e.clientY-drag.top;
+          if(drag.resize){
+            p.w=dcClamp(drag.w+100*dx/layer.clientWidth,10,94);
+            pos();
+            p.x=dcClamp(drag.x*(100-drag.w)/(100-p.w),0,100);
+            const h=layer.clientHeight,bh=box.offsetHeight;
+            p.y=dcClamp(drag.y*(h-bh*drag.w/p.w)/Math.max(1,h-bh),0,100);
+          }else{
+            p.x=dcClamp(drag.x+dx*100/Math.max(1,layer.clientWidth-box.offsetWidth),0,100);
+            p.y=dcClamp(drag.y+dy*100/Math.max(1,layer.clientHeight-box.offsetHeight),0,100);
+          }
+          pos();
+        };
+        box.onlostpointercapture=()=>{if(!drag)return;const {x,y,w}=drag;drag=null;if(!commit(pics())){Object.assign(p,{x,y,w});pos();}};
+        box.onkeydown=e=>{
+          if(!valid())return;
+          const k={ArrowLeft:'x',ArrowRight:'x',ArrowUp:'y',ArrowDown:'y','+':'w','-':'w'}[e.key];if(!k)return;
+          e.preventDefault();const old=p[k];p[k]=dcClamp(old+(['ArrowLeft','ArrowUp','-'].includes(e.key)?-2:2),k==='w'?10:0,k==='w'?94:100);
+          if(!commit(pics()))p[k]=old;pos();
+        };
+        if(selected===p)box.focus({preventScroll:true});
+      }
+    }
+    draw();
+    add.onclick=()=>{if(valid()){file.value='';file.click();}};
+    file.onchange=async()=>{
+      const f=file.files[0];if(!f||!valid())return;
+      let bitmap;add.disabled=true;
+      try{
+        if(!['image/jpeg','image/webp','image/png'].includes(f.type)||f.size>12582912)throw Error();
+        bitmap=await createImageBitmap(f);
+        if(!valid()||!layer.isConnected)return;
+        const canvas=document.createElement('canvas'),scale=Math.min(1,1000/Math.max(bitmap.width,bitmap.height));
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+        const p={src:canvas.toDataURL('image/webp',.84),w:36,x:50+pics().length%4*6,y:25+pics().length%4*6};
+        if(commit([...pics(),p]))draw(p);
+      }catch{toast('Escolha uma imagem PNG, JPEG ou WebP de até 12 MB.');}
+      finally{bitmap?.close();add.disabled=false;}
+    };
+  }
   function openDesk(dir=0){
     by('deskMenu').open=false;
     dcClose();by('dcOpen').hidden=!currentDoc||deskLocked();if(currentDoc)dcAccent(currentDoc);
@@ -13064,6 +13143,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     });
     if(d.type===7)laptop(d,sheetEl,locked);
     else turnDesk(sheetEl,d.type,dir,oldText);
+    deskPictures(d,sheetEl,locked);
   }
   by('deskBack').onclick=deskHome;
   by('deskName').oninput=e=>{if(currentDoc&&deskOwner===state&&!deskLocked()){currentDoc.name=e.target.value.trim()||formats[currentDoc.type];save();}};
@@ -13080,7 +13160,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     if(!d||deskOwner!==state||deskLocked()||!library().includes(d))return;
     if(action==='remove'){if(!confirm('Excluir “'+d.name+'” e todo o seu conteúdo?'))return;library().splice(library().indexOf(d),1);save();deskHome();return;}
     if(action==='add'){const next=blankPage(d.type);if(d.type===7)next[2]=d.pages[d.at][2];d.at=d.pages.push(next)-1;}
-    else{if(!confirm((d.type===7?'Excluir o arquivo ':'Excluir a página ')+(d.at+1)+' de “'+d.name+'”?'))return;d.pages.splice(d.at,1);if(!d.pages.length)d.pages.push(blankPage(d.type));d.at=Math.min(d.at,d.pages.length-1);}
+    else{if(!confirm((d.type===7?'Excluir o arquivo ':'Excluir a página ')+(d.at+1)+' de “'+d.name+'”?'))return;if(Array.isArray(d.pageImages))d.pageImages.splice(d.at,1);d.pages.splice(d.at,1);if(!d.pages.length)d.pages.push(blankPage(d.type));d.at=Math.min(d.at,d.pages.length-1);}
     save();openDesk(action==='add'?1:0);
   }
   by('deskAdd').onclick=()=>deskChange('add');by('deskDrop').onclick=()=>deskChange('drop');by('deskRemove').onclick=()=>deskChange('remove');
@@ -13510,4 +13590,34 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 .dcSprite.dt5 .dcFace{left:19.167%;top:6.294%;width:45.333%;height:81.818%}
 .dcSprite.dt6 .dcFace{left:25.667%;top:6.643%;width:55.333%;height:82.517%}
 .dcSprite.dt7 .dcFace{left:14.000%;top:16.783%;width:71.333%;height:46.154%}
+
+#caseFolder #deskWork .deskMini{align-items:center;margin-bottom:12px}
+#caseFolder #deskBack{margin-right:auto}
+#caseFolder #dpFile,#caseFolder #dpAdd[hidden]{display:none}
+#caseFolder #dpAdd,#caseFolder #deskWork #deskMenu summary{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;box-sizing:border-box;padding:0 13px;background:#201d21;color:#f8eff0;border:1px solid #423940;border-radius:8px;font:600 13px system-ui;cursor:pointer;width:auto}
+#caseFolder #dpAdd svg{color:#f6818c}
+#caseFolder #deskWork #deskMenu[open],#caseFolder #deskWork #deskMenu{padding:0;border:none;background:none;box-shadow:none}
+#caseFolder #deskWork #deskMenu summary::before,#caseFolder #deskWork #deskMenu summary::after{content:none!important}
+#caseFolder #deskMenu #dcFly{padding:16px;width:min(320px,83vw);background:#18171b;border-color:#39353c;box-shadow:0 14px 48px #000a}
+#caseFolder #deskMenu #dcMain{gap:8px;grid-template-columns:1fr auto}
+#caseFolder #deskMenu #dcMain label{font:700 11px system-ui;letter-spacing:1.25px;text-transform:uppercase;color:#c9bfc5}
+#caseFolder #deskMenu #dcMain :is(input,select){background:#100f12;border:1px solid #38343a;padding:10px;width:100%;box-sizing:border-box;font:14px system-ui}
+#caseFolder #deskMenu #dcMain button{font:600 13px system-ui;border:none;border-radius:6px;padding:9px;cursor:pointer}
+#caseFolder #deskMenu #dcMain #dcOpen{grid-column:2;grid-row:1;background:transparent;color:#f49aa4;padding:0;text-align:right}
+#caseFolder #deskMenu #dcMain label[for=deskName]{grid-column:1;grid-row:1;align-self:center}
+#caseFolder #deskMenu #dcMain #dpLabel{padding-top:14px;border-top:1px solid #363137}
+#caseFolder #deskMenu #dcMain #deskDrop{background:#30282e;color:#fbd2d5}
+#caseFolder #deskMenu #dcMain #deskRemove{background:transparent;color:#ed8994;padding:12px 0 0;border-top:1px solid #363137;border-radius:0;text-align:left}
+#deskSheet .pcEditor{position:relative}
+#caseFolder #deskSheet .dpLayer{position:absolute;inset:8px;pointer-events:none;z-index:2;display:block}
+#deskSheet .deskLeaf{z-index:3}
+#caseFolder .dpPhoto{position:absolute;display:block;max-height:100%;pointer-events:auto;touch-action:none;user-select:none;cursor:move;box-shadow:0 3px 10px #170e0933}
+#caseFolder .dpPhoto:not([tabindex]){pointer-events:none}
+#caseFolder .dpPhoto img{display:block;width:100%;height:auto;max-height:100cqh;object-fit:contain;pointer-events:none}
+#caseFolder #deskSheet .dpLayer{container-type:size}
+#caseFolder .dpPhoto:focus-within{outline:2px solid #a92837;z-index:4}
+#caseFolder #deskSheet .dpPhoto button{position:absolute;right:0;display:none;width:28px;height:28px;min-width:0;padding:0;border:1px solid #fff8;border-radius:5px;background:#961e32;color:white;font:20px/1 system-ui;touch-action:none}
+#caseFolder #deskSheet .dpPhoto:is(:focus-within,:hover) button{display:grid;place-items:center}
+#caseFolder .dpDel{top:0;cursor:pointer}
+#caseFolder .dpGrip{bottom:0;cursor:nwse-resize}
 </style></body></html>
