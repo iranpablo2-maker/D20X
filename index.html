@@ -13696,7 +13696,10 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     title.oninput=()=>{if(valid()){page[0]=title.value;by('deskPage').options[d.at].textContent=(d.at+1)+' · '+(title.value.trim()||'Mural');save();}};
     const btn=(label,fn,cls)=>{const b=make('button',cls,label);b.type='button';b.onclick=fn;b.disabled=locked;return b;};
     const add=btn('＋ Pista',()=>insert(''),'wallNew'),cancel=btn('Cancelar ligação',()=>select(null),'wallCancel');
-    tools.append(title,add,cancel,hint);view.append(stage);stage.append(wires);root.append(tools,view);
+    const wallActions=make('div','wallActions');
+    wallActions.append(by('deskBack'),by('dpAdd'));
+    by('dcFly').prepend(wallActions);
+    tools.append(title,add,cancel,hint,dcMenu);view.append(stage);stage.append(wires);root.append(tools,view);
     const cards=new Map();let pending=null,z=2;
     function persist(){
       page[1]=board;
@@ -13828,6 +13831,11 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     if(typeof ResizeObserver!=='undefined'){root._deskResize=new ResizeObserver(()=>{cards.forEach(node=>node.reposition());redraw();});root._deskResize.observe(stage);}
   }
   function openDesk(dir=0,firstBoot=false){
+    const mini=by('deskWork').querySelector('.deskMini'),actions=dcMenu.querySelector('.wallActions');
+    if(actions){
+      mini.prepend(by('deskBack'));mini.append(by('dpAdd'),dcMenu);actions.remove();
+    }
+    mini.hidden=currentDoc?.type===8;
     by('deskDrop').onclick=()=>deskChange('drop');
     showDeskMenu(false);
     if(currentDoc)dcAccent(currentDoc);
@@ -14541,7 +14549,7 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt8 .wallTools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px}
 #caseFolder #deskSheet.dt8 .wallTitle{font:600 16px system-ui;flex:1 1 160px;min-width:0;color:white;border:0}
 #deskSheet.dt8 .wallHint{font:12px system-ui;color:#ead8c6}
-#deskSheet.dt8 .wallTools button{background:#a92837;color:white;border:0;border-radius:6px;padding:9px 14px;width:auto;cursor:pointer}
+#deskSheet.dt8 .wallTools>button{background:#a92837;color:white;border:0;border-radius:6px;padding:9px 14px;width:auto;cursor:pointer}
 #deskSheet.dt8 [hidden]{display:none!important}
 #deskSheet.dt8 .wallView{overflow:auto;height:clamp(460px,68vh,820px);border:8px ridge #946043;box-sizing:border-box}
 #deskSheet.dt8 .wallStage{position:relative;isolation:isolate;background:radial-gradient(#60321455 .7px,transparent 1px) 0 0/5px 7px,radial-gradient(#ffdfa144 .8px,transparent 1px) 0 0/7px 6px,linear-gradient(#c48754ab,#a77043bb),url('/mesa-madeira.webp') center/cover}
@@ -14600,4 +14608,13 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskDocs .deskEntry .deskTrash{margin:0 auto 6px;width:auto;height:auto;padding:4px 12px;background:transparent;border:0;color:#ffd6d6;font:600 13px system-ui;text-shadow:0 1px 3px #190500;cursor:pointer}
 #caseFolder #deskDocs .deskEntry .deskTrash:is(:hover,:focus-visible){background:#a92837;color:white}
 #caseFolder #deskDocs .deskEntry .deskTile{padding-bottom:2px}
+
+#caseFolder #deskWork .deskMini[hidden]{display:none!important}
+#caseFolder #deskSheet.dt8 .wallTools{position:relative;z-index:10;padding:6px 10px;gap:8px}
+#caseFolder #deskSheet.dt8 .wallView{position:relative;z-index:0}
+#caseFolder #deskSheet.dt8 .wallTools #deskMenu{margin-left:auto}
+#caseFolder #deskSheet.dt8 .wallActions{display:flex;justify-content:space-between;align-items:center;gap:4px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #40383d}
+#caseFolder #deskSheet.dt8 #deskBack{margin:0}
+#caseFolder #deskSheet.dt8 #dpAdd[hidden]{display:none!important}
+@media(max-width:760px){#caseFolder #deskSheet.dt8 .wallHint{order:5;width:100%}}
 </style></body></html>
