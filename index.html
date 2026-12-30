@@ -3584,7 +3584,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <div id="d20xSheetAreas">
   <section id="caseFolder" data-d20x-sheet-panel="investigation" hidden aria-label="Investigação">
 <div id="deskHome"><h2>Mesa de investigação</h2><h3>Novo documento</h3><div id="deskTypes"></div><div class="deskRow"><h3>Meus documentos</h3></div><div id="deskDocs"></div></div>
-<div id="deskWork" hidden><div class="deskMini"><button type="button" id="deskBack">‹ Mesa</button><input type="file" hidden id="dpFile" accept="image/jpeg,image/png,image/webp"><button id="dpAdd" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Inserir imagem</button><details id="deskMenu"><summary aria-label="Opções do documento" title="Opções do documento">•••</summary><div id="dcFly"><div class="deskRow" id="dcMain"><label for="deskName">Documento</label><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="dcOpen" aria-expanded="false" aria-controls="dcPanel">Personalizar capa</button><label id="dpLabel" for="deskPage">Páginas</label><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button><button type="button" id="deskRemove">Excluir documento</button></div>
+<div id="deskWork" hidden><div class="deskMini"><button type="button" id="deskBack">‹ Mesa</button><input type="file" hidden id="dpFile" accept="image/jpeg,image/png,image/webp"><button id="dpAdd" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Inserir imagem</button><div id="deskMenu"><button type="button" id="deskToggle" aria-label="Opções do documento" title="Opções do documento" aria-expanded="false" aria-controls="dcFly">•••</button><div id="dcFly" hidden><div class="deskRow" id="dcMain"><label for="deskName">Documento</label><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="dcOpen" aria-expanded="false" aria-controls="dcPanel">Personalizar capa</button><label id="dpLabel" for="deskPage">Páginas</label><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button><button type="button" id="deskRemove">Excluir documento</button></div>
 <div id="dcPanel" hidden>
 <strong>Personalizar capa</strong><div id="dcPreview"></div><div id="dcZoomBox" hidden><small>Arraste a imagem para ajustar a posição</small><label>Zoom <input type="range" id="dcZoom" min="100" max="300" step="1"><output id="dcPct"></output></label><button type="button" id="dcCenter">Redefinir enquadramento</button></div>
 <div><div class="deskRow"><label>Cor da capa <input id="dcColor" type="color" value="#a92837"></label>
@@ -3592,7 +3592,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <div class="deskRow"><button type="button" id="dcClear">Remover imagem</button><button type="button" id="dcReset">Restaurar original</button></div>
 <div role="status" id="dcStatus"></div>
 <div class="deskRow"><button type="button" id="dcApply">Aplicar</button><button type="button" id="dcCancel">Cancelar</button></div></div></div>
-</div></details></div><div id="deskLegacy" hidden><div class="caseTools"><button type="button" data-cmd="personal">Pessoal</button><button type="button" data-cmd="cases">Investigação</button><button type="button" data-cmd="add">＋ Nova página</button></div>
+</div></div></div><div id="deskLegacy" hidden><div class="caseTools"><button type="button" data-cmd="personal">Pessoal</button><button type="button" data-cmd="cases">Investigação</button><button type="button" data-cmd="add">＋ Nova página</button></div>
 <div class="casePaper">
 <label id="personalPaper" hidden><span>Anotações pessoais</span><textarea data-d20x-sheet-source="notesText" rows="18" placeholder="Escreva suas anotações…"></textarea></label>
 <div id="casePages"><div class="caseIndex"><select aria-label="Página da investigação"></select><button type="button" data-cmd="delete">Excluir página</button></div>
@@ -12935,10 +12935,15 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     f[k]=dcClamp(f[k]+(/Up|Left/.test(e.key)?5:-5),0,100);dcRefresh();
   };
   dcView.setAttribute('aria-label','Mover imagem com as setas');
-  const dcMenu=by('deskMenu');
-  document.addEventListener('click',e=>{if(dcMenu.open&&!dcMenu.contains(e.target))dcMenu.open=false;});
-  dcMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){dcMenu.open=false;dcMenu.querySelector('summary').focus();}});
-  dcMenu.addEventListener('toggle',()=>{if(!dcMenu.open)dcClose();});
+  const dcMenu=by('deskMenu'),menuToggle=by('deskToggle');
+  function showDeskMenu(open){
+    by('dcFly').hidden=!open;
+    menuToggle.setAttribute('aria-expanded',String(open));
+    if(!open)dcClose();
+  }
+  menuToggle.onclick=()=>showDeskMenu(by('dcFly').hidden);
+  document.addEventListener('click',e=>{if(!by('dcFly').hidden&&!dcMenu.contains(e.target))showDeskMenu(false);});
+  dcMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){showDeskMenu(false);menuToggle.focus();}});
   function dcPaint(el,d){
     const c=/^#[0-9a-f]{6}$/i.test(d.coverColor||'')?d.coverColor:'';
     const pic=typeof d.coverImage==='string'&&/^data:image\/(?:webp|jpeg|png);base64,[a-z0-9+/=]+$/i.test(d.coverImage)?d.coverImage:'';
@@ -12992,7 +12997,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const old={coverColor:d.coverColor,coverImage:d.coverImage,coverFrame:d.coverFrame};if(!dcDraft.coverImage)delete dcDraft.coverFrame;
     for(const k of ['coverColor','coverImage','coverFrame']){if(dcDraft[k])d[k]=dcDraft[k];else delete d[k];}
     if(save()===false){Object.assign(d,old);by('dcStatus').textContent='Sem espaço para salvar a capa.';return;}
-    dcClose();dcAccent(d);dcMenu.open=false;
+    dcAccent(d);showDeskMenu(false);
   };
   function dcAccent(d){
     by('deskWork').style.setProperty('--dcAccent',/^#[0-9a-f]{6}$/i.test(d.coverColor||'')?d.coverColor:'transparent');
@@ -13118,7 +13123,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     };
   }
   function openDesk(dir=0){
-    by('deskMenu').open=false;
+    showDeskMenu(false);
     dcClose();by('dcOpen').hidden=!currentDoc||deskLocked();if(currentDoc)dcAccent(currentDoc);
     by('deskHome').hidden=true;by('deskWork').hidden=false;by('deskLegacy').hidden=!!currentDoc;by('deskEdit').hidden=!currentDoc;
     by('deskName').hidden=by('deskRemove').hidden=!currentDoc;
@@ -13582,7 +13587,9 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder i.dcSprite .dcFace{position:absolute;display:block;overflow:hidden;border-radius:5%;padding:0;margin:0}
 #caseFolder i.dcSprite .dcFace img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #caseFolder i.dcSprite.dt3 .dcFace{border-radius:0;clip-path:polygon(0 0,66% 0,66% 22%,100% 22%,100% 100%,0 100%)}
-.dcSprite.dt0 .dcFace{left:22.000%;top:6.643%;width:62.000%;height:82.168%}
+#caseFolder i.dcSprite.dt0 .dcFace{left:26.7%;top:6.65%;width:57.4%;height:82%;border-radius:0 9% 9% 0 / 0 7% 7% 0;box-shadow:inset 0 0 0 1px #0003}
+#caseFolder i.dcSprite.dt0::before{clip-path:inset(5.9% 15.2% 10% 19% round 7%)}
+#caseFolder i.dcSprite.dt0:has(img)::before{clip-path:inset(5.9% 15.2% 10% 20% round 7%)}
 .dcSprite.dt1 .dcFace{left:20.167%;top:16.434%;width:59.333%;height:72.378%}
 .dcSprite.dt2 .dcFace{left:9.667%;top:33.916%;width:80.000%;height:54.196%}
 .dcSprite.dt3 .dcFace{left:22.333%;top:7.343%;width:54.667%;height:83.566%}
@@ -13620,4 +13627,12 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskSheet .dpPhoto:is(:focus-within,:hover) button{display:grid;place-items:center}
 #caseFolder .dpDel{top:0;cursor:pointer}
 #caseFolder .dpGrip{bottom:0;cursor:nwse-resize}
+
+#caseFolder #deskWork #deskToggle{display:grid;place-items:center;width:40px;height:36px;min-width:0;padding:0;border-radius:8px;background:#201d21;color:white;border:1px solid #423940;letter-spacing:2px;font:700 14px system-ui;cursor:pointer}
+#caseFolder #deskWork #deskToggle[aria-expanded=true]{background:#42242b;border-color:#a92837}
+#deskMenu #dcFly[hidden]{display:none!important}
+#caseFolder #deskMenu #dcMain{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#caseFolder #deskMenu #dcMain #dcOpen{justify-self:end;font-size:12px;white-space:nowrap}
+#caseFolder #deskMenu #dcMain :is(#deskAdd,#deskDrop){width:100%;padding:9px 3px;font-size:12px}
+#caseFolder #deskMenu #dcMain #deskRemove{text-align:center}
 </style></body></html>
