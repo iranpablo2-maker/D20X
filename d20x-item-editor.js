@@ -1626,6 +1626,17 @@ const fighterList=by('n16AbilityList');
 const fighterStyle=document.createElement('style');
 fighterStyle.textContent=`
 #n16AbilityList .cf-tools [hidden],#n16AbilityList .cf-tools .cf-pair:not(:has(button:not([hidden]))):has(button[hidden]){display:none!important}
+#sheetScreen #n16AbilityList .d20x-simple-power button[hidden],
+#sheetScreen #n16AbilityList .d20x-simple-power .d20x-fixed-skill,
+#sheetScreen #n16AbilityList .d20x-simple-power .cf-fixed-choice select,
+#sheetScreen #n16AbilityList .d20x-simple-power:not(.d20x-expanded-tools) .d20x-secondary-action,
+#sheetScreen #n16AbilityList .d20x-simple-power:not(.d20x-expanded-tools) .cf-pair:has(.d20x-secondary-action):not(:has(button:not(.d20x-secondary-action),input,select)){display:none!important}
+#sheetScreen #n16AbilityList .d20x-simple-power .cf-tools{gap:6px;margin:6px 0 2px}
+#sheetScreen #n16AbilityList .d20x-simple-power .cf-tools button{min-height:32px;width:fit-content;max-width:100%;text-align:left}
+#sheetScreen #n16AbilityList .d20x-simple-power .cf-tools strong{color:#9ddab1;font-weight:600}
+#sheetScreen #n16AbilityList .d20x-simple-power .d20x-more-tools{display:block;background:transparent;border:none;color:#ff8592;font-size:12px;font-weight:600;cursor:pointer;padding:6px 0}
+#sheetScreen #n16AbilityList .d20x-simple-power .origin-buttons{display:flex;flex-wrap:wrap}
+#sheetScreen #n16AbilityList .d20x-simple-power .origin-buttons button{width:auto}
 #n16AbilityList .cf-tools{display:grid;gap:8px;margin:10px 0 4px;min-width:0;font-size:12px}
 #n16AbilityList .cf-tools small{font-size:12px;line-height:1.5;color:#d2cbd0}
 #n16AbilityList .cf-tools strong{font-size:12px;color:#ffabb4}
@@ -1807,6 +1818,17 @@ nexOfficialGrantedSkillRows=function(name,raw){
 };
 const ppPowers=new Set(["Aprender Ritual", "Resistir a Elemento", "Expansão de Conhecimento", "Percepção Paranormal", "Precognição", "Visão do Oculto", "Afortunado", "Campo Protetor", "Causalidade Fortuita", "Golpe de Sorte", "Manipular Entropia", "Encarar a Morte", "Escapar da Morte", "Potencial Aprimorado", "Potencial Reaproveitado", "Surto Temporal", "Anatomia Insana", "Arma de Sangue", "Sangue de Ferro", "Sangue Fervente", "Sangue Vivo", "Espreitar da Besta", "Instintos Sanguinários", "Antecipar Vitalidade", "Aura de Pavor", "Absorver Conhecimento", "Apatia Herege", "Conexão Empática", "Valer-se do Caos", "Ferro Maculado", "Placas Sanguinolentas", "Foco Gravitacional", "Ácido Corrosivo", "Conexão Comunicativa", "Transmissão de Perícia", "Transmissão de Poder", "Escudo Espiral Temporal", "Sangue Corrosivo", "Sangue Prazeroso", "Instrumento Elétrico de Combate", "Sobrepor Imprevisível", "Traço de Inconsistência", "Dead Man Switch", "Grilhões de Lodo", "Salto de Dados"]);
 const ppAffinities=new Set(["Resistir a Elemento", "Expansão de Conhecimento", "Percepção Paranormal", "Precognição", "Visão do Oculto", "Afortunado", "Campo Protetor", "Causalidade Fortuita", "Golpe de Sorte", "Manipular Entropia", "Encarar a Morte", "Escapar da Morte", "Potencial Aprimorado", "Potencial Reaproveitado", "Surto Temporal", "Anatomia Insana", "Arma de Sangue", "Sangue de Ferro", "Sangue Fervente", "Sangue Vivo", "Espreitar da Besta", "Instintos Sanguinários", "Antecipar Vitalidade", "Aura de Pavor", "Absorver Conhecimento", "Apatia Herege", "Conexão Empática", "Valer-se do Caos", "Ferro Maculado", "Placas Sanguinolentas", "Foco Gravitacional", "Ácido Corrosivo", "Escudo Espiral Temporal", "Sangue Corrosivo", "Sangue Prazeroso", "Instrumento Elétrico de Combate", "Sobrepor Imprevisível", "Traço de Inconsistência", "Dead Man Switch", "Grilhões de Lodo", "Salto de Dados"]);
+// Resolve healing only on a round transition. Rendering a card never grants PV.
+window.d20xLivingBloodRound=function(){
+ if(!cfHas('Sangue Vivo')||!ppWounded()||typeof window.NEX_TEMP_RESOURCE_CHANGE!=='function')return 0;
+ const scene=state.nexAutoSceneUses??={},round=state.nexAutoRoundUses??={};
+ if(round.sangueVivo||scene.sangueVivoUsed&&!scene.sangueVivo)return 0;
+ const before=Number(state.pvCurrent);
+ const gain=Math.min(ppAffinity('Sangue Vivo')?5:2,ppLimit()-before);
+ scene.sangueVivo=scene.sangueVivoUsed=round.sangueVivo=true;
+ if(gain>0)window.NEX_TEMP_RESOURCE_CHANGE('pv',gain);
+ return Math.max(0,Number(state.pvCurrent)-before);
+};
 const ppWounded=()=>Number(state.pvCurrent)>0&&Number(state.pvCurrent)<=ppLimit();
 const ppAffinity=n=>Number(state.nex)>=50&&!!state.nexAutoChoices?.powerAffinity?.[n]&&cfHas(n);
 const ppGravity=()=>[state.nexAutoChoices?.gravidadeItem,...(ppAffinity('Foco Gravitacional')?state.nexAutoChoices?.ppGravity||[]:[])].filter(Boolean);
@@ -2204,7 +2226,7 @@ function cfControls(n,weapons,originSource,recordId){
  const act=(key,label,cost=0,off=false,alt=false)=>'<button type="button" data-cf="'+key+'"'+(alt?' class="cf-alt"':'')+(off?' disabled':'')+'>'+safe(label+(cost?' · '+cfCost(cost)+' '+unit:''))+'</button>';
  const classCard=(cfPowers.has(n)||specialistPowers.has(n)||occultPowers.has(n))&&!(n==='Sentido Tático'&&tacticalCardGeneral(originSource,recordId));
  const pick=(key,label,list,index=0)=>{
-  const fixed=classCard&&key!=='ammo'&&list.length===1;
+  const fixed=key!=='ammo'&&list.length===1&&(classCard||key==='skill')&&String(list[0]?.id??list[0])!=='';
   return '<label'+(fixed?' class="cf-fixed-choice"':'')+'>'+safe(label)+(fixed?'<small>'+safe(list[0].label??list[0])+'</small>':'')+'<select data-cf-field="'+key+'"'+(fixed?' hidden aria-hidden="true" style="display:none!important"':'')+'>'+list.map((x,i)=>'<option value="'+safe(x.id??x)+'"'+(i===(fixed?0:index)?' selected':'')+'>'+safe(x.label??x)+'</option>').join('')+'</select></label>';
  };
  const pair=(a,b)=>'<div class="cf-pair">'+a+b+'</div>';
@@ -2333,7 +2355,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Arma de Sangue':return aff||s.ppBlade?status((aff?'Permanente · 1d10':'Até o fim da cena · 1d6')+' de Sangue')+act('ppBladeHit','Rolar ataque e dano')+(r.ppExtra?roundUsed():act('ppExtra','Ataque adicional',1)):act('ppBlade','Manifestar arma · 1d6',2);
    case 'Sangue de Ferro':return status('Ativo · +'+2*Math.floor(state.nex/5)+' PV máximos'+(aff?' · +5 Fortitude · Imune a doenças e venenos':''));
    case 'Sangue Fervente':return automatic('ppFever','blood','Atributo',[{id:'for',label:'Força'},{id:'agi',label:'Agilidade'}],C.ppBloodAttr)+status(ppWounded()&&C.ppBloodAttr?'+'+(aff?2:1)+' em '+C.ppBloodAttr.toUpperCase():'Ativa enquanto estiver machucado.');
-   case 'Sangue Vivo':return !ppWounded()?note('Disponível quando estiver machucado e com PV acima de zero.'):s.sangueVivoUsed&&!s.sangueVivo?used():status('Cura até '+ppLimit()+' PV')+(r.sangueVivo?roundUsed():state.pvCurrent<ppLimit()?act('ppRegen','Recuperar até '+(aff?5:2)+' PV nesta rodada'):note('Limite de recuperação atingido.'));
+   case 'Sangue Vivo':return s.sangueVivoUsed&&!s.sangueVivo?used():!ppWounded()?note('Começa quando você fica machucado pela primeira vez na cena, com pelo menos 1 PV.'):status('Automático · +'+(aff?5:2)+' PV por rodada, até '+ppLimit()+' PV');
    case 'Espreitar da Besta':return status('Ativo · +'+(aff?10:5)+' Furtividade');
    case 'Instintos Sanguinários':return status('Faro e visão no escuro')+(aff?note('Imune a Flanqueado e Desprevenido.')+resist()+act('ppTrap','Resistir a armadilha com +5'):'');
    case 'Antecipar Vitalidade':return status('Cargas · '+charges+'/'+ppCharges())+(charges<ppCharges()?skill()+act('ppVital','Rolar com +1d20'):'')+(charges?act('ppSleep','Dormir · remover até '+(aff?2:1)+' carga(s)',0,false,true):'');
@@ -2687,6 +2709,13 @@ function workWeapons(){
   .filter(i=>['Armas simples','Armas táticas'].includes(window.NEX_WEAPON_PROFICIENCY?.(i)?.required))
   .map(i=>i.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 }
+function quickTestCost(activate){
+ const die=activate.closest('.nex-auto-effect')?.querySelector('[data-nex-perito-die]');
+ if(die)return cfCost((Number(die.value)||6)/2-1)+' '+cfUnit();
+ const label=(activate.dataset.originalTestLabel??=activate.textContent).match(/\d+\s*(?:PE|PD|SAN)/i)?.[0];
+ if(!label||!parseInt(label,10))return '';
+ return /SAN/i.test(label)?label:cfCost(parseInt(label,10))+' '+cfUnit();
+}
 function originPanel(entry,n){
  const body=entry.querySelector(':scope>.nexv16-detail');
  if(!body||body.dataset.originReady)return;
@@ -2752,13 +2781,15 @@ function originPanel(entry,n){
   const activate=box.querySelector('[data-nex-auto-activate]'),field=box.querySelector('[data-nex-auto-skill]');
   if(!activate||!field)continue;
   box.classList.add('origin-skill');
-  const cost=activate.textContent.match(/\d+\s*(?:PE|PD|SAN)/i)?.[0];
+  const cost=quickTestCost(activate);
   const roll=document.createElement('button');roll.type='button';roll.className='origin-roll';
   roll.disabled=activate.disabled;
-  const label=()=>{roll.textContent='Rolar '+field.value+(cost?' · '+cost:'')};
+  const label=()=>{roll.textContent='Rolar '+field.value+(parseInt(cost,10)>0?' · '+cost:'')};
   label();field.addEventListener('change',label);
-  activate.textContent='Preparar';activate.title='Aplicar no próximo teste da perícia selecionada';activate.classList.add('origin-prepare');
+  if(!cost)activate.hidden=true;
+  activate.textContent='Preparar para depois';activate.title='Aplicar no próximo teste da perícia selecionada';activate.classList.add('origin-prepare');
   const row=document.createElement('div');row.className='origin-buttons';activate.before(row);row.append(roll,activate);
+  if(field.options.length===1&&field.value)field.closest('label')?.classList.add('d20x-fixed-skill');
   const note=box.querySelector(':scope>small');
   if(note&&/^O efeito ser[aá] usado/i.test(note.textContent))note.remove();
   roll.onclick=()=>{
@@ -2966,6 +2997,58 @@ document.addEventListener('click',e=>{
 },true);
 const arcRestNode=by('d20xRestExerciseText');
 if(arcRestNode)new MutationObserver(arcRestDisplay).observe(arcRestNode,{childList:true,characterData:true,subtree:true});
+function simplifyPowerCards(){
+ for(const card of fighterList.querySelectorAll('details.d20x-simple-power')){
+  const body=card.querySelector(':scope>.nexv16-detail');
+  if(!body)continue;
+  const panel=body.querySelector(':scope>.cf-tools');
+  if(body.dataset.simpleReady&&(!panel||panel.dataset.simpleReady))continue;
+  body.dataset.simpleReady='1';
+  if(panel)panel.dataset.simpleReady='1';
+  // Retain the original controls and their validation, including resource and target checks.
+  for(const activate of body.querySelectorAll('.nex-auto-effect [data-nex-auto-activate]:not(.origin-prepare)')){
+   const box=activate.closest('.nex-auto-effect'),field=box.querySelector('select[data-nex-auto-skill]');
+   if(!field||box.querySelectorAll('[data-nex-auto-activate]').length!==1||box.querySelector('.d20x-direct-test'))continue;
+   const roll=document.createElement('button');
+   roll.type='button';roll.className='btn sm nex-activation-red d20x-direct-test';
+   const update=()=>{
+    const cost=quickTestCost(activate);
+    roll.textContent='Rolar '+field.value+(parseInt(cost,10)>0?' · '+cost:'');
+    roll.disabled=activate.disabled||!field.value;
+   };
+   activate.before(roll);field.addEventListener('change',update);box.querySelector('[data-nex-perito-die]')?.addEventListener('change',update);update();
+   if(field.options.length===1&&field.value)field.closest('label')?.classList.add('d20x-fixed-skill');
+   activate.classList.add('d20x-secondary-action');
+   if(!quickTestCost(activate))activate.hidden=true;
+   else activate.textContent='Preparar para depois';
+   roll.onclick=()=>{
+    if(state.nexAutoPending||activate.disabled)return;
+    const target=field.value,id=activate.dataset.nexAutoActivate;
+    activate.click();
+    const p=state.nexAutoPending;
+    if(p?.kind==='skill'&&p.id===id&&p.skill===target)rollOriginSkill(p);
+   };
+  }
+  const controls=[...body.querySelectorAll(':is(.cf-tools,.nex-auto-effect) button:not([hidden])')];
+  const optional=b=>b.matches('.origin-prepare,.d20x-secondary-action,.cf-alt,.d20x-auto-reset')||/^(Nova (missão|rodada|cena|sessão)|Novo interlúdio|Reiniciar|Resetar|Limpar seleção|Abrir catálogo)/i.test(b.textContent.trim());
+  const protectedAction=b=>b.matches('[data-nex-auto-cancel]')||/^(Cancelar|Encerrar|Desativar|Devolver)/i.test(b.textContent.trim());
+  const primary=controls.find(b=>!optional(b)&&!b.disabled)||controls.find(b=>!optional(b))||controls[0];
+  let secondary=false;
+  for(const b of controls){
+   const hide=b!==primary&&!protectedAction(b)&&(optional(b)||controls.length>2);
+   b.classList.toggle('d20x-secondary-action',hide);
+   secondary||=hide;
+  }
+  let toggle=body.querySelector(':scope>.d20x-more-tools');
+  if(!secondary){toggle?.remove();continue}
+  if(!toggle){
+   toggle=document.createElement('button');toggle.type='button';toggle.className='d20x-more-tools';
+   const sync=()=>{const open=card.classList.contains('d20x-expanded-tools');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Menos opções':'Mais opções'};
+   toggle.onclick=()=>{card.classList.toggle('d20x-expanded-tools');sync()};sync();
+   body.insertBefore(toggle,body.querySelector(':scope>.nex-ability-extra'));
+  }
+ }
+}
 function cfRender(){
  cfRenderIncoming();
  arcCheckNightRitual();arcRestDisplay();
@@ -2986,6 +3069,10 @@ function cfRender(){
  if(current!==passiveStamp){
   passiveStamp=current;
   renderAttacks();
+ }
+ if(cfHas('Sangue Vivo')&&ppWounded()&&!state.nexAutoSceneUses?.sangueVivoUsed){
+  const active=state.nexAutoSceneUses??={};
+  active.sangueVivo=active.sangueVivoUsed=true;
  }
  const scene=state.nexAutoSceneUses;
  if((scene?.sangueVivo||scene?.ppLoans?.length)&&!ppWounded()){
@@ -3060,6 +3147,7 @@ function cfRender(){
   if(box.querySelector('strong'))body.querySelectorAll(':scope > p.hint').forEach(p=>{if(/^(Bônus aplicado automaticamente|Poder automático):/.test(p.textContent.trim()))p.remove()});
   if(desc)desc.after(box);else body.prepend(box);
  }
+ simplifyPowerCards();
 }
 function cfResult(title,expression,detail,total,graphics,natural,modifiers){
  logResult(title,expression,detail,total);
