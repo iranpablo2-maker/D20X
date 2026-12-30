@@ -551,6 +551,7 @@ function grenadeFacts(c){
  const entries=[['Dano',c.damage],['Tipo de dano',c.type],['Dano secundário',c.secondary?c.secondary+' ('+(c.secondaryType||'Normal')+')':''],['Teste','Agilidade'],['Alcance',c.range],['Categoria',c.tier],['Efeito',c.supportName],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration],['Bônus passivo',explosiveBonusText(c)],['Rolagem de efeito',c.effectDice?c.effectDice+' '+c.effectUnit:'']];
  return entries.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!==''&&String(v).trim()!=='—').map(([label,value])=>'<div><span class="nex-combat-stat-label">'+safe(label)+':</span> <b>'+safe(value)+'</b></div>').join('');
 }
+const inventoryQty=item=>'<span class="d20x-inventory-quantity" title="Quantidade: '+safe(stock(item))+'">×'+safe(stock(item))+'</span>';
 function card(item,expanded=false){
  const d=detail(item),weapon=d.category==='Arma',id=safe(item.id);
  const contained=!item.d20xSeal&&!d.d20xSeal?window.D20XContainedRitual?.itemRitual(item):null;
@@ -579,7 +580,7 @@ function card(item,expanded=false){
  if(consumable){
   const short=consumable.damage?'<span>Dano: <b>'+safe(consumable.damage)+' '+safe(consumable.type)+'</b></span>':'<span>Efeito: <b>'+safe(consumable.effectDice?consumable.effectDice+' rodada(s) de Fatigado':'Sem dano direto')+'</b></span>';
   return '<details class="nex-item-card-new nex-ref-weapon" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
-    '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span><span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name)+'</strong><span class="nex-ref-damage">'+short+'</span></span>'+
+    '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span><span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name)+'</strong><span class="nex-ref-damage">'+short+inventoryQty(item)+'</span></span>'+
     '<span class="nex-item-equipped-label nex-ref-equip" title="Exibir no Combate"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Exibir '+safe(d.name)+' no Combate" '+(item.equipped&&stock(item)>0?'checked':'')+(stock(item)===0?' disabled':'')+'></span></summary>'+
     '<div class="nex-ref-body"><div class="nex-ref-subtitle">'+(consumable.authorial?'Meus Bebês · '+(consumable.support?'Suporte':'Explosivos'):'Consumível de combate · RPG')+'</div><div class="nex-ref-fields">'+[['Categoria',d.tier],['Espaços',d.spaces],['Quantidade',d.quantity]].map(x=>'<div><span>'+safe(x[0])+':</span> <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
     '<p class="nex-ref-description">'+descriptionText((eligibleBasicSource?window.NEX_BASIC_ITEM_SUMMARY?.(summaryItem):'')||window.NEX_COMPACT_ABILITY_TEXT?.(consumable.effect)?.summary||consumable.effect)+'</p><details class="nex-ability-extra" style="margin:6px 0"><summary style="color:#f04455;font-weight:700;cursor:pointer">Mais informações</summary><div>Consulte a publicação oficial para conferir as regras completas, condições e limitações.</div></details><div class="nex-ref-actions"><button type="button" data-nex-item-remove="'+id+'" class="nex-item-remove">Remover</button><button type="button" data-nex-item-edit="'+id+'" class="nex-item-edit">Editar</button></div></div></details>';
@@ -597,12 +598,12 @@ function card(item,expanded=false){
   ...(Number(d.quantity)!==1?[['Quantidade',d.quantity]]:[])
  ];
  if(weapon){
-  const displayCrit=multi?'x'+safe(multi):(critical?safe(critical):'—');
+  const displayCrit=safe(critText||'—');
   const weaponInfo=[['Categoria',displayedTier],['Tipo',d.damageType],['Espaços',d.effectiveSpaces??d.spaces],...(Number(d.quantity)!==1?[['Quantidade',d.quantity]]:[]),...(String(d.secondary||'').trim()&&!/^(?:—|-)$/i.test(String(d.secondary).trim())?[['Dano secundário',d.secondary]]:[])];
   return '<details class="nex-item-card-new nex-ref-weapon" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
     '<summary class="nex-ref-heading"><span class="nex-item-chevron" aria-hidden="true">⌄</span>'+
       '<span class="nex-ref-titleblock"><strong class="nex-ref-name">'+safe(d.name||'Arma')+(favorite?' <span style="color:#e44855;font-size:11px">★ Favorita</span>':'')+'</strong>'+
-      '<span class="nex-ref-damage"><span>Dano: <b>'+safe(d.damage||'—')+'</b></span><span>Crítico: <b>'+displayCrit+'</b></span></span></span>'+
+      '<span class="nex-ref-damage"><span>Dano: <b>'+safe(d.damage||'—')+'</b></span><span>Crítico: <b>'+displayCrit+'</b></span>'+inventoryQty(item)+'</span></span>'+
     '<span class="nex-item-equipped-label nex-ref-equip" title="Equipar arma"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name||'arma')+'" '+(item.equipped&&stock(item)>0?'checked':'')+(stock(item)===0?' disabled':'')+'></span></summary>'+
     '<div class="nex-ref-body">'+
      '<div class="nex-ref-subtitle">'+safe(d.proficiency||'')+
@@ -619,7 +620,7 @@ function card(item,expanded=false){
  return '<details class="nex-item-card-new" data-item-id="'+id+'"'+(expanded?' open':'')+'>'+
  '<summary><span class="nex-item-chevron" aria-hidden="true">⌄</span>'+
  '<span class="nex-item-main"><strong>'+safe(d.name||'Item')+'</strong>'+
- '<span class="nex-item-short">'+quick.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1])!=='').map(x=>'<span>'+safe(x[0])+': <b>'+safe(x[1])+'</b></span>').join('')+'</span></span>'+
+ '<span class="nex-item-short">'+quick.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1])!=='').map(x=>'<span>'+safe(x[0])+': <b>'+safe(x[1])+'</b></span>').join('')+inventoryQty(item)+'</span></span>'+
  (weapon||isCrowbar(item)||isSoqueira(item)||d.category==='Proteção'||window.NEX_ITEM_MODS?.typeOf(d)==='accessory'?'<span class="nex-item-equipped-label nex-ref-equip" title="Equipar ou vestir item" aria-label="Equipar item: '+safe(d.name)+'"><input type="checkbox" data-nex-item-equipped="'+id+'" aria-label="Equipar '+safe(d.name)+'" '+(item.equipped&&stock(item)>0?'checked':'')+(stock(item)===0?' disabled':'')+'></span>':'')+'</summary>'+
  '<div class="nex-item-card-body"><div class="nex-item-subtitle">'+safe(subtitle)+'</div>'+
  '<div class="nex-item-card-stats">'+stats.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='').map(x=>'<div>'+safe(x[0])+': <b>'+safe(x[1])+'</b></div>').join('')+'</div>'+
@@ -634,10 +635,16 @@ function card(item,expanded=false){
 let lastExpandedIds=new Set(), inventoryExpansionInitialized=false;
 function enhance(){
  const list=by('inventoryList');if(!list)return;
- const ids=[...list.querySelectorAll('.nexv16-entry[data-item-id]')].map(e=>e.dataset.itemId);
- if(!ids.length)return;
- const currentItems=ids.map(find).filter(Boolean);
- list.innerHTML=currentItems.map((item,index)=>card(item,inventoryExpansionInitialized&&lastExpandedIds.has(String(item.id)))).join('');
+ const entries=[...list.querySelectorAll('.nexv16-entry[data-item-id]')];
+ if(!entries.length)return;
+ // Renderizar cada item isoladamente: um registro antigo incompleto não invalida os demais.
+ for(const entry of entries){
+  const item=find(entry.dataset.itemId);if(!item)continue;
+  try{
+   const opened=entry.open||lastExpandedIds.has(String(item.id));
+   entry.outerHTML=card(item,opened);
+  }catch(error){console.warn('D20X: item em modo de compatibilidade',error);}
+ }
 }
 const priorRender=renderInventory;
 renderInventory=function(){
@@ -655,6 +662,7 @@ renderInventory=function(){
  const result=priorRender.apply(this,arguments);
  enhance();queueMicrotask(refreshCombatCards);return result;
 };
+window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
 document.addEventListener('toggle',event=>{
  const details=event.target;
  if(!details?.matches?.('#inventoryList .nex-item-card-new'))return;
@@ -3940,7 +3948,6 @@ if(fighterList){
  cfRender();
 }
 
-window.NEX_ITEM_EDITOR={open,enhance,weaponDetails:detail,equipItem};
 })();
 
 // Resistências derivadas da ficha. Nunca gravar efeitos temporários nas linhas manuais.
