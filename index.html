@@ -3238,8 +3238,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen>.shell>.layout{padding-top:8px!imp
 html[data-nex-restoring="sheet"] .topbar,html[data-nex-restoring="sheet"] .nex-ref-nav{visibility:hidden!important}
 html[data-nex-restoring="sheet"] body::before{content:"Carregando ficha…";position:fixed;inset:0;display:grid;place-items:center;color:#ded4d8;font:600 14px/1.4 Arial,sans-serif;pointer-events:none}
 body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)):has(#d20xSheetNavigation:not([hidden])) .topbar>.topinner{display:none!important}
+body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)):has(#d20xSheetNavigation:not([hidden])) .topbar{min-height:0!important;height:auto!important;padding:0!important}
 body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation:not([hidden]){
- display:flex!important;align-items:center;gap:14px;justify-content:space-between;padding:5px 18px;min-height:50px;max-width:1540px;margin:0 auto;box-sizing:border-box;background:transparent;
+ display:flex!important;align-items:center;gap:14px;justify-content:space-between;padding:3px 18px;min-height:46px;max-width:1540px;margin:0 auto;box-sizing:border-box;background:transparent;
 }
 #d20xSheetNavigation button{font:600 13px/1.35 Arial,sans-serif;min-height:36px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;background:transparent;color:#c9c3c9;padding:7px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}
 #d20xSheetNavigation button:hover{color:#fff;background:#23191d;border-color:#58323a}
