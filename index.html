@@ -3584,7 +3584,14 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <div id="d20xSheetAreas">
   <section id="caseFolder" data-d20x-sheet-panel="investigation" hidden aria-label="Investigação">
 <div id="deskHome"><h2>Mesa de investigação</h2><h3>Novo documento</h3><div id="deskTypes"></div><div class="deskRow"><h3>Meus documentos</h3></div><div id="deskDocs"></div></div>
-<div id="deskWork" hidden><div class="deskRow"><button type="button" id="deskBack">‹ Mesa</button><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="deskRemove">Excluir documento</button></div>
+<div id="deskWork" hidden><div class="deskRow"><button type="button" id="deskBack">‹ Mesa</button><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="dcOpen" aria-expanded="false" aria-controls="dcPanel">Personalizar capa</button><button type="button" id="deskRemove">Excluir documento</button></div>
+<div id="dcPanel" hidden>
+<div id="dcPreview" aria-hidden="true"></div>
+<div><div class="deskRow"><label>Cor da capa <input id="dcColor" type="color" value="#a92837"></label>
+<label>Imagem <input id="dcFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div>
+<div class="deskRow"><button type="button" id="dcClear">Remover imagem</button><button type="button" id="dcReset">Restaurar original</button></div>
+<div role="status" id="dcStatus"></div>
+<div class="deskRow"><button type="button" id="dcApply">Aplicar</button><button type="button" id="dcCancel">Cancelar</button></div></div></div>
 <div id="deskLegacy" hidden><div class="caseTools"><button type="button" data-cmd="personal">Pessoal</button><button type="button" data-cmd="cases">Investigação</button><button type="button" data-cmd="add">＋ Nova página</button></div>
 <div class="casePaper">
 <label id="personalPaper" hidden><span>Anotações pessoais</span><textarea data-d20x-sheet-source="notesText" rows="18" placeholder="Escreva suas anotações…"></textarea></label>
@@ -4464,7 +4471,7 @@ function d20xRefreshAbilityResourceLabels(root){
  for(const el of elements)for(const attr of ['title','aria-label','placeholder'])if(el.hasAttribute(attr))update(el,attr,el.getAttribute(attr),v=>el.setAttribute(attr,v));
 }
 function d20xResetAbandonedDrone(){if(state.class==='Especialista'&&state.trailByClass?.Especialista==='Piloto de Drone')return;const C=state.nexAutoChoices;if(!C?.droneProfile)return;delete C.droneProfile;for(const bag of [state.nexAutoSceneUses,state.nexAutoRoundUses,state.nexAutoMissionUses,state.nexAutoInterludeUses])if(bag)for(const k of Object.keys(bag))if(/^drone/i.test(k))delete bag[k];}
-function save(show=false){d20xResetAbandonedDrone();d20xApegoSyncCondition();try{localStorage.setItem(KEY,JSON.stringify(state));if(show)toast('Ficha salva neste navegador.');}catch(e){toast('Não foi possível salvar. Exporte um backup em JSON.');}}
+function save(show=false){d20xResetAbandonedDrone();d20xApegoSyncCondition();try{localStorage.setItem(KEY,JSON.stringify(state));if(show)toast('Ficha salva neste navegador.');}catch(e){toast('Não foi possível salvar. Exporte um backup em JSON.');return false;}}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function nexItemBonuses(){return window.NEX_ITEM_MODS?.equippedBonuses?.(state.items)||{defense:0,presence:0,damageReduction:0,skills:{}};}
@@ -12884,12 +12891,72 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   function library(){if(!Array.isArray(state.d20xDocuments))state.d20xDocuments=[];return state.d20xDocuments;}
   function blankPage(t){return t===7?['','','Documentos']:t===5?[new Date().toLocaleDateString('pt-BR')]:[];}
   function makeDoc(t){return {type:t,name:formats[t]+' '+(library().filter(d=>d.type===t).length+1),pages:[blankPage(t)],at:0};}
+  const dcPalette=['#285370','#d7a440','#af7030','#d1bd99','#832c2b','#215442','#40214f','#34303c'];
+  let dcDraft=null,dcSeq=0;
+  function dcPaint(el,d){
+    const c=/^#[0-9a-f]{6}$/i.test(d.coverColor||'')?d.coverColor:'';
+    const pic=typeof d.coverImage==='string'&&/^data:image\/(?:webp|jpeg|png);base64,[a-z0-9+/=]+$/i.test(d.coverImage)?d.coverImage:'';
+    if(!c&&!pic)return;
+    el.className='dcArt dcKind'+d.type;
+    el.style.setProperty('--dc',c||dcPalette[d.type]);
+    if(pic){const img=document.createElement('img');img.alt='';img.src=pic;el.append(img);}
+    else el.textContent=['✎','≡','⌕','¶','✦','❖','☾','D20X'][d.type];
+  }
+  function dcClose(){
+    dcSeq++;dcDraft=null;by('dcPanel').hidden=true;by('dcOpen').setAttribute('aria-expanded','false');
+    by('dcFile').value='';by('dcPreview').replaceChildren();by('dcStatus').textContent='';by('dcApply').disabled=false;
+  }
+  function dcDraw(){
+    const el=document.createElement('i');dcPaint(el,dcDraft);
+    if(!el.className)el.className='dcOriginal deskTile dt'+dcDraft.type;
+    by('dcPreview').replaceChildren(el);by('dcClear').disabled=!dcDraft.coverImage;
+    by('dcColor').value=dcDraft.coverColor||dcPalette[dcDraft.type];
+  }
+  by('dcOpen').onclick=()=>{
+    if(dcDraft)return dcClose();
+    if(!currentDoc||deskOwner!==state||deskLocked())return;
+    dcDraft={doc:currentDoc,type:currentDoc.type,coverColor:currentDoc.coverColor,coverImage:currentDoc.coverImage};
+    by('dcPanel').hidden=false;by('dcOpen').setAttribute('aria-expanded','true');dcDraw();
+  };
+  by('dcCancel').onclick=dcClose;
+  by('dcColor').oninput=e=>{if(dcDraft){dcDraft.coverColor=e.target.value;dcDraw();}};
+  by('dcClear').onclick=by('dcReset').onclick=e=>{
+    if(!dcDraft)return;
+    dcSeq++;by('dcApply').disabled=false;by('dcStatus').textContent='';by('dcFile').value='';
+    dcDraft.coverImage='';if(e.currentTarget.id==='dcReset')dcDraft.coverColor='';dcDraw();
+  };
+  by('dcFile').onchange=async e=>{
+    const file=e.target.files[0];if(!file||!dcDraft)return;
+    const seq=++dcSeq;by('dcApply').disabled=true;by('dcStatus').textContent='Preparando imagem…';
+    let bitmap;
+    try{
+      if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>12582912)throw Error();
+      bitmap=await createImageBitmap(file);if(seq!==dcSeq)return;
+      const canvas=document.createElement('canvas'),scale=Math.min(1,384/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+      dcDraft.coverImage=canvas.toDataURL('image/webp',.82);dcDraw();by('dcStatus').textContent='';
+    }catch{if(seq===dcSeq)by('dcStatus').textContent='Escolha uma imagem PNG, JPEG ou WebP de até 12 MB.';}
+    finally{bitmap?.close();if(seq===dcSeq)by('dcApply').disabled=false;}
+  };
+  by('dcApply').onclick=()=>{
+    const d=currentDoc;
+    if(!dcDraft||dcDraft.doc!==d||deskOwner!==state||deskLocked()||!library().includes(d))return dcClose();
+    const old={coverColor:d.coverColor,coverImage:d.coverImage};
+    for(const k of ['coverColor','coverImage']){if(dcDraft[k])d[k]=dcDraft[k];else delete d[k];}
+    if(save()===false){Object.assign(d,old);by('dcStatus').textContent='Sem espaço para salvar a capa.';return;}
+    dcClose();dcAccent(d);
+  };
+  function dcAccent(d){
+    by('deskWork').style.setProperty('--dcAccent',/^#[0-9a-f]{6}$/i.test(d.coverColor||'')?d.coverColor:'transparent');
+  }
   function deskHome(){
+    dcClose();
     deskOwner=state;currentDoc=null;by('deskWork').hidden=true;by('deskHome').hidden=false;
     const types=by('deskTypes'),docs=by('deskDocs');types.replaceChildren();docs.replaceChildren();
     function tile(t,name,doc){
       const btn=document.createElement('button');btn.type='button';btn.className='deskTile dt'+t;
-      const cover=document.createElement('i');cover.setAttribute('aria-hidden','true');const title=document.createElement('strong');title.textContent=name;btn.append(cover,title);
+      const cover=document.createElement('i');cover.setAttribute('aria-hidden','true');const title=document.createElement('strong');title.textContent=name;btn.append(cover,title);if(doc)dcPaint(cover,doc);
       if(doc){const sub=document.createElement('small');sub.textContent=formats[t]+' · '+doc.pages.length+(t===7?(doc.pages.length===1?' arquivo':' arquivos'):(doc.pages.length===1?' página':' páginas'));btn.append(sub);}
       btn.disabled=!doc&&deskLocked();
       btn.onclick=()=>{if(deskOwner!==state)return deskHome();if(doc)currentDoc=doc;else{if(deskLocked())return;currentDoc=makeDoc(t);library().push(currentDoc);save();}openDesk();if(!doc)by('deskName').select();};
@@ -12925,6 +12992,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     sheet.animate([{opacity:.25,transform:start},{opacity:1,transform:'none'}],{duration:290,easing:'ease-out'});
   }
   function openDesk(dir=0){
+    dcClose();by('dcOpen').hidden=!currentDoc||deskLocked();if(currentDoc)dcAccent(currentDoc);
     by('deskHome').hidden=true;by('deskWork').hidden=false;by('deskLegacy').hidden=!!currentDoc;by('deskEdit').hidden=!currentDoc;
     by('deskName').hidden=by('deskRemove').hidden=!currentDoc;
     if(!currentDoc){syncText();drawBook();return;}
@@ -13263,6 +13331,23 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder .deskRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 #caseFolder .deskRow button,#caseFolder .deskRow select,#caseFolder .deskRow input{border-radius:5px;border:1px solid #67434a;background:#21171b;color:#ffe7df;padding:9px 12px;width:auto;min-width:0}
 #caseFolder .deskRow button:hover{background:#802634;text-decoration:none}
+#dcPanel:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;background:#191719;border:1px solid #533037;border-radius:10px;padding:14px;color:#eee}
+#dcPanel>div{min-width:0;max-width:100%}
+#dcPanel label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+#dcPanel input[type=file]{max-width:100%;width:240px}
+#dcPanel input[type=color]{padding:2px;width:54px;height:36px;cursor:pointer}
+#dcPanel #dcApply{background:#a92837;color:white}
+#dcPreview{width:148px;display:grid;place-items:center}
+#caseFolder #dcPreview .dcOriginal{width:146px;aspect-ratio:300/286;padding:0;background:url('/mesa-modelos.webp') var(--x) 46.46465% / 682.66667% auto no-repeat;clip-path:inset(0 var(--cut))}
+#deskWork #deskSheet{box-shadow:0 -4px var(--dcAccent,transparent)}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt{display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;box-sizing:border-box;width:min(78%,112px);aspect-ratio:4/5;height:auto;background:linear-gradient(115deg,#fff2,transparent 50%,#0003),var(--dc);border-radius:4px 9px 9px 4px;box-shadow:inset 6px 0 #0003,inset 8px 0 #fff2,0 3px #d8cbb6,0 6px 10px #0007;clip-path:none;padding:9px 8px 9px 13px;font:700 28px Georgia;color:#fff1c8;text-shadow:0 1px 4px #211205}
+#caseFolder i.dcArt img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px #fff5}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt:is(.dcKind2,.dcKind7){aspect-ratio:4/3;width:min(96%,145px);font-size:18px;margin-block:14px}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind0{border-left:6px dotted #bec1c7}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind1{border-top:10px solid #0004}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind3{border-radius:0;clip-path:polygon(0 0,84% 0,100% 14%,100% 100%,0 100%)}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind5{border-right:7px solid #131514}
+#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind7{border-bottom:7px solid #aaa;box-shadow:0 5px 8px #0008}
 #deskDocs .deskEntry{position:relative;min-width:0}
 #deskDocs .deskEntry .deskTile{width:100%}
 #caseFolder #deskDocs .deskTrash{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:34px;height:34px;min-width:0;padding:0;background:#211416;border:1px solid #94525a;border-radius:8px;color:#ff959e;cursor:pointer}
