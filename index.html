@@ -4990,7 +4990,7 @@ function nex12RenderTrail(shouldSave=false){const opts=nexTrailOptions(state.cla
 function nex12RenderPowerList(){const list=$('powerList');list.innerHTML=state.powers.length?state.powers.map(p=>`<article class="v12-card"><div class="v12-inline"><strong>${escapeHtml(p.name)}</strong><span class="v12-badge">NEX ${int(p.nex)}%</span></div><p>${escapeHtml(p.note||'Poder registrado pelo jogador.')}</p><div class="v12-actions"><button class="btn sm" data-nex12-delete-power="${escapeHtml(p.id)}">Remover</button></div></article>`).join(''):'<div class="v12-empty">Nenhum poder escolhido.</div>';}
 function nex12RitualAllowed(){if(state.d20xTestSheet===true)return 4;const nex=int(state.nex);if(state.class==='Ocultista')return nex>=85?4:nex>=55?3:nex>=25?2:1;if(!nex12HasRitualPower())return 0;return nex>=75?3:nex>=45?2:1;}
 function nex12HasRitualPower(){if(state.d20xTestSheet===true)return true;return [...(state.powers||[]),...(state.n16?.abilities||[])].some(p=>/aprender\s+ritual/i.test(String(p.name||'')))||(typeof nexHasSheetPower==='function'&&nexHasSheetPower('Aprender Ritual'));}
-function nex12CanShowRituals(){return state.class==='Ocultista' || nex12HasRitualPower();}
+function nex12CanShowRituals(){return state.class==='Ocultista' || nex12HasRitualPower() || (state.origin==='Ferido por Ritual'&&state.rituals?.some(r=>String(r.id)===state.nexAutoChoices?.maculaRitual));}
 function nex12UpdateTabVisibility(){const ritualTab=document.querySelector('[data-tab="rituals"]');const ritualView=$('rituals');const homebrewTab=document.querySelector('[data-tab="homebrew"]');if(homebrewTab)homebrewTab.style.display='none'; if(ritualTab) ritualTab.style.display=nex12CanShowRituals()?'':'none'; const castingTab=document.querySelector('[data-tab="casting"]');const castingView=$('casting');const canCast=nex12CanShowRituals();if(castingTab){castingTab.style.display=canCast?'':'none';castingTab.hidden=!canCast;}if(!canCast&&castingView&&castingView.classList.contains('active')){const fallback=document.querySelector('[data-tab="overview"]');if(fallback)fallback.click();} if(!nex12CanShowRituals() && ritualView && ritualView.classList.contains('active')){const fallback=document.querySelector('[data-tab="overview"]'); if(fallback) fallback.click();}}
 
 function nex12RenderRitualList(){const allowed=nex12RitualAllowed();const show=nex12CanShowRituals();$('ritualLimit').textContent=state.class==='Ocultista'?(allowed?'Até '+allowed+'º círculo':'Sem círculo liberado'):show?'Acesso liberado por poder':'Requer acesso a rituais';if(!show){$('ritualList').innerHTML='<div class="v12-empty">Rituais só aparecem para Ocultistas ou para personagens com um poder que permita aprender ritual.</div>';nex12UpdateTabVisibility();return;}$('ritualList').innerHTML=state.rituals.length?state.rituals.map(r=>{const cost=NEX12_BASE_COST[int(r.circle)] + int(r.extra),permitted=(state.class==='Ocultista')?(allowed&&int(r.circle)<=allowed):true;return `<article class="v12-card"><div class="v12-inline"><strong>${escapeHtml(r.name)}</strong><span class="v12-badge">${int(r.circle)}º • ${escapeHtml(r.element)} • ${cost} PE</span></div><p>${escapeHtml(r.note||'Sem notas.')}</p><p>${state.class==='Ocultista'?(permitted?'Círculo liberado pela progressão básica de Ocultista.':'Verifique se o círculo já foi liberado para seu NEX.'):'Ritual disponível por efeito ou poder que concede acesso a rituais.'}</p><div class="v12-actions"><button class="btn sm" data-nex12-cast="${escapeHtml(r.id)}">Gastar ${cost} PE</button><button class="btn sm" data-nex12-remove-ritual="${escapeHtml(r.id)}">Remover</button></div></article>`;}).join(''):'<div class="v12-empty">Nenhum ritual cadastrado.</div>';nex12UpdateTabVisibility();}
@@ -8794,7 +8794,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        }else return;
        save();renderStats();return;
      }
-     if(key==='novaRodada'){state.nexTrailLastMelee=null;state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;d20xApegoRound();if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);const aim=state.nexAutoRoundUses?.b100Aim,remaining=Number(aim?.remaining||1)-1;state.nexAutoRoundUses=aim&&remaining>0?{b100Aim:{...aim,remaining}}:{};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
+     if(key==='novaRodada'){(state.nexAutoSceneUses??={}).d20xTurnAdvanced=true;window.D20X_COMBATANT_EFFECTS?.expire('round');state.nexTrailLastMelee=null;state.nexTrailForcaExtra=false;state.nexTrailForcaPending=null;d20xApegoRound();if(state.nexAutoSceneUses?.b189Prepared)state.nexAutoSceneUses.b189Prepared=Math.max(0,Number(state.nexAutoSceneUses.b189Prepared)-1);const aim=state.nexAutoRoundUses?.b100Aim,remaining=Number(aim?.remaining||1)-1;state.nexAutoRoundUses=aim&&remaining>0?{b100Aim:{...aim,remaining}}:{};if(typeof renderAttacks==='function')queueMicrotask(renderAttacks);if(state.nexAutoSceneUses?.sangueVivo&&(Number(state.pvCurrent)<=0||Number(state.pvCurrent)>Math.floor(maxValues().pv/2)))state.nexAutoSceneUses.sangueVivo=false;}
      else if(key==='profeciaTemp'){
        if(state.origin!=='Profetizado'||!true)return;
        nexAbilityTempGrant('pe',2,true);state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),profeciaTemp:true};logResult('Luta ou Fuga','PE temporários','Premonição confirmada',2);
@@ -10581,7 +10581,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261210accessory3"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=20261230simplePowers6"></script>
+<script src="d20x-item-editor.js?v=20261230allies7"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -12532,6 +12532,12 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-d20x-dron
  if(label==='Furtividade'&&a.d20xCombatantEffects?.some(e=>e.kind==='stealth-block'))toast('Sentido Tático · este teste não permite se esconder de quem marcou.');
 
  const api=window.D20X_COMBATANT_EFFECTS,points=api?.points(a,label,fear)||[],dice=api?.dice(a,label)||[];
+ const sync=state.nexAutoRoundUses?.ocAllyDice?.find(x=>x.id===a.id);
+ if(sync&&state.nexAutoSceneUses?.b50Sincronia&&['int','pre'].includes(key)&&nexHasSheetPower('Sincronia Paranormal')){
+   dice.push({name:'Sincronia Paranormal',value:sync.qty});
+   state.nexAutoRoundUses.ocAllyDice=state.nexAutoRoundUses.ocAllyDice.filter(x=>x!==sync);
+   save();
+ }
  if(state.nexAutoRoundUses?.pressaoBonus&&nexHasSheetPower('Resistir à Pressão')&&Object.hasOwn(state.skills||{},label)&&!points.some(x=>x.name==='Resistir à Pressão'))points.push({name:'Resistir à Pressão',value:2});
  if(state.nexAutoSceneUses?.npcCare?.[a.id]?.weak&&['agi','for','vig'].includes(key))dice.push({name:'Fraco',value:-1});
  const n=allyAttrValue(a,key)+dice.reduce((sum,x)=>sum+x.value,0),totalBonus=bonus+points.reduce((sum,x)=>sum+x.value,0),count=n<=0?2-n:n,rolls=[];
