@@ -3613,7 +3613,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
   <div id="nex51SheetMount" class="nex51-sheet-mount"></div>
   <div class="n193-resources" aria-label="Pontos máximos e pontos atuais">
     <div class="n193-resource">
-      <label class="n193-resource-label" for="pvCurrent">VIDA</label>
+      <div class="n193-resource-label"><label for="pvCurrent">VIDA</label></div>
       <div class="n193-resource-bar n193-life">
         <button type="button" data-resource-change="pv" data-resource-delta="-5" aria-label="Perder 5 PV">«</button>
         <button type="button" data-resource-change="pv" data-resource-delta="-1" aria-label="Perder 1 PV">‹</button>
@@ -3636,7 +3636,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 
     </div>
     <div class="n193-resource">
-      <label class="n193-resource-label" for="peCurrent">ESFORÇO</label>
+      <div class="n193-resource-label"><label for="peCurrent">ESFORÇO</label></div>
       <div class="n193-resource-bar n193-effort">
         <button type="button" data-resource-change="pe" data-resource-delta="-5" aria-label="Gastar 5 PE">«</button>
         <button type="button" data-resource-change="pe" data-resource-delta="-1" aria-label="Gastar 1 PE">‹</button>
@@ -4751,8 +4751,8 @@ function bind(){
   event.preventDefault();event.stopPropagation();nexApplySanLoss(0);
  },true);
  for(const n of LEVELS){let opt=document.createElement('option');opt.value=n;opt.textContent=n+'%';$('nex').append(opt);}
- document.addEventListener('input',e=>{const el=e.target;if(el.matches('[data-field]')){const k=el.dataset.field;state[k]=k==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(k==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}renderStats();save();}if(el.matches('[data-attr]')){state.attributes[el.dataset.attr]=d20xAttrEditValue(el.dataset.attr,el.value);el.classList.toggle("nex-digit-12",[1,2].includes(state.attributes[el.dataset.attr]));const d=document.querySelector('[data-attr-display="'+el.dataset.attr+'"]');if(d)d.textContent=state.attributes[el.dataset.attr];renderStats();save();}if(el.matches('[data-attack-field]')){const a=state.attacks.find(x=>String(x.id)===el.closest('[data-attack-id]').dataset.attackId);if(a){a[el.dataset.attackField]=el.value;if(el.dataset.attackField==='secondary'){const button=el.closest('[data-attack-id]')?.querySelector('[data-roll-secondary]');if(button)button.hidden=!String(el.value||'').trim();}save();}}if(el.matches('[data-item-field]')){const i=state.items.find(x=>String(x.id)===el.closest('[data-item-id]').dataset.itemId);if(i){i[el.dataset.itemField]=el.type==='number'?int(el.value):el.value;save();}}});
- document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-field]')){state[el.dataset.field]=el.dataset.field==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(el.dataset.field==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}if(el.dataset.field==='origin'){const advanced=nex55AdvancedOrigins().find(o=>o.name===state.origin);if(advanced&&advanced.skills.length===2){nex55ApplyOriginToData(state,advanced);renderSkills();}}renderStats();if(el.dataset.field==='origin')renderAttacks();if(el.dataset.field==='class'||el.dataset.field==='nex'||el.dataset.field==='origin')applyClass();save();}if(el.matches('[data-skill]')){state.skills[el.dataset.skill].training=int(el.value);save();}});
+ document.addEventListener('input',e=>{const el=e.target;if(el.matches('#pvCurrent,#peCurrent,#sanCurrent')&&typeof window.NEX_TEMP_RESOURCE_SET==='function')return;if(el.matches('[data-field]')){const k=el.dataset.field;state[k]=k==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(k==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}renderStats();save();}if(el.matches('[data-attr]')){state.attributes[el.dataset.attr]=d20xAttrEditValue(el.dataset.attr,el.value);el.classList.toggle("nex-digit-12",[1,2].includes(state.attributes[el.dataset.attr]));const d=document.querySelector('[data-attr-display="'+el.dataset.attr+'"]');if(d)d.textContent=state.attributes[el.dataset.attr];renderStats();save();}if(el.matches('[data-attack-field]')){const a=state.attacks.find(x=>String(x.id)===el.closest('[data-attack-id]').dataset.attackId);if(a){a[el.dataset.attackField]=el.value;if(el.dataset.attackField==='secondary'){const button=el.closest('[data-attack-id]')?.querySelector('[data-roll-secondary]');if(button)button.hidden=!String(el.value||'').trim();}save();}}if(el.matches('[data-item-field]')){const i=state.items.find(x=>String(x.id)===el.closest('[data-item-id]').dataset.itemId);if(i){i[el.dataset.itemField]=el.type==='number'?int(el.value):el.value;save();}}});
+ document.addEventListener('change',e=>{const el=e.target;if(el.matches('#pvCurrent,#peCurrent,#sanCurrent')&&typeof window.NEX_TEMP_RESOURCE_SET==='function')return;if(el.matches('[data-field]')){state[el.dataset.field]=el.dataset.field==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);if(el.dataset.field==='nex'){if(int(state.nex)===0){if(state.class!=='Mundano')state.nex0PreviousClass=state.class;state.class='Mundano';}else if(state.class==='Mundano')state.class=['Combatente','Especialista','Ocultista'].includes(state.nex0PreviousClass)?state.nex0PreviousClass:'Combatente';renderFields();}if(el.dataset.field==='origin'){const advanced=nex55AdvancedOrigins().find(o=>o.name===state.origin);if(advanced&&advanced.skills.length===2){nex55ApplyOriginToData(state,advanced);renderSkills();}}renderStats();if(el.dataset.field==='origin')renderAttacks();if(el.dataset.field==='class'||el.dataset.field==='nex'||el.dataset.field==='origin')applyClass();save();}if(el.matches('[data-skill]')){state.skills[el.dataset.skill].training=int(el.value);save();}});
  document.addEventListener('click',e=>{const attr=e.target.closest('#attributes .attr');if(attr){const inp=attr.querySelector('.attr-hidden-input');if(inp){inp.focus();inp.select&&inp.select();}return;}const b=e.target.closest('button');if(!b)return;if(b.matches('[data-tab]')){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===b.dataset.tab));}if(b.matches('[data-reset]')){const k=b.dataset.reset;const m=maxValues();state[k==='san'?'sanCurrent':k+'Current']=m[k];renderStats();save();}if(b.matches('[data-roll-attr]')){const k=b.dataset.rollAttr;attributeRoll(k,ATTRIBUTE_NAMES[k],0);}if(b.matches('[data-roll-skill]')){const name=b.dataset.rollSkill;const s=state.skills[name];attributeRoll(s.attr,name,int(s.training));}if(b.matches('[data-delete-attack]')){state.attacks=state.attacks.filter(x=>String(x.id)!==b.dataset.deleteAttack);renderAttacks();save();}if(b.matches('[data-delete-item]')){state.items=state.items.filter(x=>String(x.id)!==b.dataset.deleteItem);renderInventory();save();}if(b.matches('[data-roll-attack]')){const a=state.attacks.find(x=>String(x.id)===b.dataset.rollAttack);if(a)dice(a.test,a.name+' — teste',nexAutoAttackConsume('attack',a.id));}if(b.matches('[data-roll-damage]')){const a=state.attacks.find(x=>String(x.id)===b.dataset.rollDamage);if(a)nexRollAttackDamage(a,(state.origin==='Ex-Militar'?2:0)+nexAutoAttackConsume('damage',a.id));}if(b.matches('[data-roll-secondary]')){const a=state.attacks.find(x=>String(x.id)===b.dataset.rollSecondary);if(a)nexRollAttackDamage(a,0,true);}});
  $('addAttack').onclick=null;$('addItem').onclick=()=>{const full=window.NEX_CARRY?.remaining?.()<=0;state.items.push({id:++idCounter,name:'Novo item',quantity:1,category:'Geral',spaces:full?0:1,detail:''});renderInventory();save();if(full)toast('Carga cheia: novo item criado com 0 espaços.');};
 $('portraitPreview')?.addEventListener('click',()=>$('portraitInput').click());
@@ -5279,7 +5279,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  function captureDisplayedFields(){
    if($('sheetScreen').classList.contains('hide'))return;
    document.querySelectorAll('#sheetScreen [data-field]').forEach(el=>{
-     if(el.disabled||el.readOnly)return;
+     if(el.disabled||el.readOnly||el.matches('#pvCurrent,#peCurrent,#sanCurrent'))return;
      const key=el.dataset.field;
      state[key]=key==='autoRules'?(el.value==='true'):(el.type==='number'?int(el.value):el.value);
    });
@@ -9428,7 +9428,8 @@ document.addEventListener('click',function(e){
  if(!['pv','pe','san'].includes(key))return;
  const field=key==='san'?'sanCurrent':key+'Current';
  if(typeof window.NEX_TEMP_RESOURCE_CHANGE==='function'){
-  window.NEX_TEMP_RESOURCE_CHANGE(key,int(btn.dataset.resourceDelta));
+  e.preventDefault();
+  window.NEX_TEMP_RESOURCE_CHANGE(key,int(btn.dataset.resourceDelta),true);
  }else{
   state[field]=clamp(int(state[field])+int(btn.dataset.resourceDelta),0,maxValues()[key]);
   renderStats();save();
@@ -9439,7 +9440,7 @@ document.addEventListener('change',function(e){
  if(!el.matches('#pvCurrent,#peCurrent,#sanCurrent'))return;
  const key=el.id==='sanCurrent'?'san':el.id.slice(0,2);
  if(typeof window.NEX_TEMP_RESOURCE_SET==='function'){
-  window.NEX_TEMP_RESOURCE_SET(key,int(el.value));
+  window.NEX_TEMP_RESOURCE_SET(key,int(el.value),true);
   el.value=String(Math.max(0,Number(state[el.id])||0)+Math.max(0,Number(state.temporaryResources?.[key])||0));
  }else{
   state[el.id]=clamp(int(el.value),0,maxValues()[key]);
@@ -10843,7 +10844,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
  };
  // A ficha mantém os pontos normais em state.pvCurrent/peCurrent/sanCurrent,
  // enquanto a reserva temporária fica isolada em temporaryResources.
- function showResource(key,caps,reserves){
+ function showResource(key,caps,reserves,force=false){
   const baseCap=Math.max(0,Number(caps[key])||0);
   const t=reserves[key];
   const recoverable=key==='pv'?d20xFlageloPVCap(baseCap):baseCap;
@@ -10859,7 +10860,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
   if(now)now.textContent=String(total);
   if(max)max.textContent=String(maximum);
   if(input){
-   if(document.activeElement!==input||Number(input.value)>recoverable+t||Number(input.value)<0)input.value=String(total);
+   if(force||document.activeElement!==input||Number(input.value)>recoverable+t||Number(input.value)<0)input.value=String(total);
    input.max=String(recoverable+t);
    if(key==='pv'){
     const barBox=input.closest('.n193-resource-bar');
@@ -10883,18 +10884,39 @@ body > #nexVttSheetClose[hidden]{display:none!important}
   const box=input?.closest('.n193-resource-bar');
   if(box)box.style.setProperty('--nex-resource-fill',percentText);
   const tempInput=document.getElementById('nexTemp-'+key);
-  if(tempInput && document.activeElement!==tempInput)tempInput.value=String(t);
+  if(tempInput&&(force||document.activeElement!==tempInput))tempInput.value=String(t);
  }
  renderStats=function(){
   originalRenderStats();
   const caps=baseMaxValues(),reserves=temps();
   for(const key of keys)showResource(key,caps,reserves);
  };
- function applyDelta(key,amount){
+ // A barra muda já no clique; as áreas pesadas da ficha são atualizadas em lote.
+ let resourceRefreshTimer=null,resourceRefreshState=null;
+ function refreshResource(key,fast,changed){
+  if(fast){
+   showResource(key,baseMaxValues(),temps(),true);
+   if(!changed)return;
+   if(typeof d20xApegoSyncCondition==='function')d20xApegoSyncCondition();
+   if(resourceRefreshTimer===null||resourceRefreshState!==state){
+    if(resourceRefreshTimer!==null)clearTimeout(resourceRefreshTimer);
+    resourceRefreshState=state;
+    resourceRefreshTimer=setTimeout(()=>{
+     const current=resourceRefreshState;resourceRefreshTimer=null;resourceRefreshState=null;
+     if(state===current)renderStats();
+    },160);
+   }
+  }else{
+   if(resourceRefreshTimer!==null){clearTimeout(resourceRefreshTimer);resourceRefreshTimer=null;resourceRefreshState=null;}
+   renderStats();
+  }
+  if((changed||!fast)&&typeof save==='function')save();
+ }
+ function applyDelta(key,amount,fast=false){
   if(!keys.includes(key))return;
-  const delta=Math.trunc(Number(amount)||0), t=temps();
+  const delta=Math.trunc(Number(amount)||0),t=temps();
   const field=fieldOf(key),baseCap=Math.max(0,Number(baseMaxValues()[key])||0),cap=key==='pv'?d20xFlageloPVCap(baseCap):baseCap;
-  const original=limit(state[field],0,cap);
+  const original=limit(state[field],0,cap),oldTemp=t[key];
   if(delta<0){
    const cost=-delta;
    const used=Math.min(t[key],cost);
@@ -10905,25 +10927,22 @@ body > #nexVttSheetClose[hidden]{display:none!important}
    // Cura e recuperação não recriam pontos temporários já gastos.
    state[field]=Math.min(cap,original+delta);
   }
-  renderStats();
-  if(typeof save==='function')save();
+  refreshResource(key,fast,Number(state[field])!==original||t[key]!==oldTemp);
  }
  window.NEX_TEMP_RESOURCE_CHANGE=applyDelta;
- window.NEX_TEMP_RESOURCE_SET=(key,target)=>{
+ window.NEX_TEMP_RESOURCE_SET=(key,target,fast=false)=>{
   if(!keys.includes(key))return;
   const field=fieldOf(key),t=temps(),baseCap=Math.max(0,Number(baseMaxValues()[key])||0),cap=key==='pv'?d20xFlageloPVCap(baseCap):baseCap;
   const total=limit(state[field],0,cap)+t[key];
   const desired=limit(target,0,cap+t[key]);
-  applyDelta(key,desired-total);
+  applyDelta(key,desired-total,fast);
  };
  function setTemp(key,next){
   if(!keys.includes(key))return;
-  const t=temps(),value=limit(next,0,9999);
-  if(value===t[key])return;
+  const t=temps(),value=limit(next,0,9999),changed=value!==t[key];
   t[key]=value;
   // Não altera os pontos normais: bônus temporário tem reserva própria.
-  renderStats();
-  if(typeof save==='function')save();
+  refreshResource(key,true,changed);
  }
  const labels={pv:['pvCurrent','PV'],pe:['peCurrent','PE'],san:['sanCurrent','SAN']};
  for(const key of keys){
@@ -10932,7 +10951,7 @@ body > #nexVttSheetClose[hidden]{display:none!important}
   if(!heading||heading.querySelector('.nex-temp-resource-controls'))continue;
   const controls=document.createElement('span');
   controls.className='nex-temp-resource-controls';
-  controls.innerHTML='<span>Temp.</span><button type="button" data-nex-temp="'+key+'" data-nex-delta="-1" aria-label="Remover 1 '+label+' temporário">‹</button><input class="nex-temp-input" type="number" id="nexTemp-'+key+'" min="0" max="9999" inputmode="numeric" aria-label="'+label+' temporários"><button type="button" data-nex-temp="'+key+'" data-nex-delta="1" aria-label="Adicionar 1 '+label+' temporário">›</button>';
+  controls.innerHTML='<span class="nex-temp-title">TEMP</span><button type="button" data-nex-temp="'+key+'" data-nex-delta="-1" aria-label="Remover 1 '+label+' temporário">‹</button><input class="nex-temp-input" type="number" id="nexTemp-'+key+'" min="0" max="9999" inputmode="numeric" aria-label="'+label+' temporários"><button type="button" data-nex-temp="'+key+'" data-nex-delta="1" aria-label="Adicionar 1 '+label+' temporário">›</button>';
   heading.appendChild(controls);
  }
  document.addEventListener('click',event=>{
@@ -11696,7 +11715,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   if(peBar){peBar.classList.toggle('d20x-determination',pd);for(const button of peBar.querySelectorAll('[data-resource-change="pe"]')){const delta=Number(button.dataset.resourceDelta);button.setAttribute('aria-label',(delta<0?'Gastar ':'Recuperar ')+Math.abs(delta)+' '+(pd?'PD':'PE'));}}
   if(peInput)peInput.setAttribute('aria-label',pd?'PD atuais':'PE atuais');$id('peMaxText')?.setAttribute('title',pd?'PD máximos':'PE máximo');
   const turnLabel=$id('peTurnNotice')?.querySelector('span');if(turnLabel)turnLabel.textContent=pd?'PD / TURNO':'PE / TURNO';
-  if(pe){const t=[...pe.childNodes].find(n=>n.nodeType===3);if(t)t.nodeValue=pd?'DETERMINAÇÃO':'ESFORÇO';}
+  if(pe){const title=pe.querySelector('label[for="peCurrent"]');if(title){const name=pd?'DETERMINAÇÃO':'ESFORÇO';if(title.textContent!==name)title.textContent=name;}const temp=pe.querySelector('.nex-temp-input');if(temp)temp.setAttribute('aria-label',pd?'PD temporários':'PE temporários');}
   $id('d20xPdNote').textContent=pd?'PD substitui PE e SAN na barra principal. O seletor mostra o nível equivalente ao NEX. Ao desativar, PE e SAN voltam ao máximo. Algumas interações de SAN ainda precisam de revisão.':'Opção disponível para as três classes básicas, com progressão automática. Ao ativar, PD começa no máximo.';
 
   q.value=['0.5','1','2','3'].includes(String(r.quality))?String(r.quality):'1';
@@ -12898,14 +12917,18 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
 #sheetScreen .left .n193-resources>.n193-resource>.n193-resource-label label{color:#fff!important;font:inherit}
 #sheetScreen .left .n193-resources>.n193-resource>#d20xChagasQuick{grid-column:2}
 #sheetScreen .left .n193-resources .nex-temp-resource-controls{
-  gap:2px;font-size:10px;margin-left:auto;
+  display:grid;grid-template-columns:auto 22px 4ch 22px;align-items:center;justify-items:center;
+  gap:2px;font-size:10px;margin-left:auto;color:#fff!important;line-height:1;
 }
+#sheetScreen .left .n193-resources .nex-temp-resource-controls .nex-temp-title{color:#fff!important;font-weight:600}
 #sheetScreen .left .n193-resources .nex-temp-resource-controls button{
-  width:19px;height:20px;border:0;background:transparent;color:#e5dbe2;font-size:19px;
+  display:grid;place-items:center;width:22px;min-width:22px;height:24px;min-height:24px;margin:0;padding:0;
+  border:0;background:transparent;color:#fff;font:400 19px/1 Arial,sans-serif;touch-action:manipulation;
 }
 #sheetScreen .left .n193-resources .nex-temp-resource-controls button:hover{background:#a92837}
 #sheetScreen .left .n193-resources .nex-temp-resource-controls .nex-temp-input{
-  width:25px;min-width:25px;height:20px;padding:0;border:0;background:transparent;font-size:12px;
+  box-sizing:border-box;width:100%;min-width:0;max-width:none;height:24px;min-height:0;margin:0;padding:0!important;border:0;background:transparent;
+  color:#fff;text-align:center!important;font:700 12px/24px Arial,sans-serif;font-variant-numeric:tabular-nums;
 }
 #sheetScreen .left .n193-resources .n193-resource-bar{
   grid-column:2;grid-row:2;z-index:1;
@@ -12915,8 +12938,14 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   grid-template-columns:22px 22px minmax(0,1fr) 22px 22px!important;
   border:1px solid #ffffff30;border-radius:3px;
 }
-#sheetScreen .left .n193-resources .n193-value{gap:3px;font-variant-numeric:tabular-nums}
-#sheetScreen .left .n193-resources .n193-value input{width:4ch;max-width:45px}
+#sheetScreen .left .n193-resources .n193-resource-bar>button{
+  display:grid;place-items:center;text-align:center!important;padding:0!important;line-height:1;touch-action:manipulation;
+}
+#sheetScreen .left .n193-resources .n193-value{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:3px;width:100%;min-width:0;font-variant-numeric:tabular-nums;
+}
+#sheetScreen .left .n193-resources .n193-value>span:first-child{text-align:right}
+#sheetScreen .left .n193-resources .n193-value input{width:100%;max-width:none;min-width:0;text-align:left;padding:0!important}
 @media(max-width:480px){
   #sheetScreen .left .n193-resources>.n193-resource{--d20x-vital-icon-size:52px;--d20x-vital-overlap:16px}
   #sheetScreen .left .n193-resources .n193-resource-bar{grid-template-columns:20px 20px minmax(0,1fr) 20px 20px!important}
