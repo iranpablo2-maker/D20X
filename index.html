@@ -5160,6 +5160,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
          if(view.section!=='content')pick('[data-n17-section]','n17Section',view.section);
          pick('#d20xAbilityFilters [data-d20x-ability-filter]','d20xAbilityFilter',view.filter);
          root.querySelectorAll('details[data-nex-ability-id]').forEach(el=>{if(view.open?.includes(el.dataset.nexAbilityId))el.open=true;});
+         if(view.investigation&&D20XRoutes.reload)document.querySelector('button[data-d20x-sheet-area="investigation"]')?.click();
         }
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
          if(document.body.dataset.d20xScreen!==restoredScreen)return;
@@ -6482,6 +6483,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    const previous=JSON.parse(sessionStorage.getItem('nex_navigation_screen_v1')||'null');
    if(previous?.screen)sessionStorage.setItem('nex_navigation_screen_v1',JSON.stringify({...previous,agentId:previous.screen==='sheet'?active:previous.agentId,scrollY:window.scrollY||0,
     view:previous.screen==='sheet'&&!nexCampaignLiveEdit?{
+     investigation:document.getElementById('sheetScreen')?.dataset.d20xSheetArea==='investigation',
      tab:document.querySelector('#sheetScreen .right>.view.active')?.id||document.querySelector('#sheetScreen .tabs .active')?.dataset.tab,
      section:document.body.dataset.n17Section,book:document.getElementById('d20xRitualModes')?.dataset.book==='1',
      filter:document.querySelector('#d20xAbilityFilters [aria-pressed="true"],#d20xAbilityFilters .active')?.dataset.d20xAbilityFilter,
