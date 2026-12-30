@@ -3584,7 +3584,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <div id="d20xSheetAreas">
   <section id="caseFolder" data-d20x-sheet-panel="investigation" hidden aria-label="Investigação">
 <div id="deskHome"><h2>Mesa de investigação</h2><h3>Novo documento</h3><div id="deskTypes"></div><div class="deskRow"><h3>Meus documentos</h3></div><div id="deskDocs"></div></div>
-<div id="deskWork" hidden><div class="deskRow"><button type="button" id="deskBack">‹ Mesa</button><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="dcOpen" aria-expanded="false" aria-controls="dcPanel">Personalizar capa</button><button type="button" id="deskRemove">Excluir documento</button></div>
+<div id="deskWork" hidden><div class="deskMini"><button type="button" id="deskBack">‹ Mesa</button><details id="deskMenu"><summary aria-label="Opções do documento" title="Opções do documento">•••</summary><div class="deskRow"><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button><input id="deskName" aria-label="Nome do documento" maxlength="100"><button type="button" id="dcOpen" aria-expanded="false" aria-controls="dcPanel">Personalizar capa</button><button type="button" id="deskRemove">Excluir documento</button></div>
 <div id="dcPanel" hidden>
 <div id="dcPreview" aria-hidden="true"></div>
 <div><div class="deskRow"><label>Cor da capa <input id="dcColor" type="color" value="#a92837"></label>
@@ -3592,12 +3592,12 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <div class="deskRow"><button type="button" id="dcClear">Remover imagem</button><button type="button" id="dcReset">Restaurar original</button></div>
 <div role="status" id="dcStatus"></div>
 <div class="deskRow"><button type="button" id="dcApply">Aplicar</button><button type="button" id="dcCancel">Cancelar</button></div></div></div>
-<div id="deskLegacy" hidden><div class="caseTools"><button type="button" data-cmd="personal">Pessoal</button><button type="button" data-cmd="cases">Investigação</button><button type="button" data-cmd="add">＋ Nova página</button></div>
+</details></div><div id="deskLegacy" hidden><div class="caseTools"><button type="button" data-cmd="personal">Pessoal</button><button type="button" data-cmd="cases">Investigação</button><button type="button" data-cmd="add">＋ Nova página</button></div>
 <div class="casePaper">
 <label id="personalPaper" hidden><span>Anotações pessoais</span><textarea data-d20x-sheet-source="notesText" rows="18" placeholder="Escreva suas anotações…"></textarea></label>
 <div id="casePages"><div class="caseIndex"><select aria-label="Página da investigação"></select><button type="button" data-cmd="delete">Excluir página</button></div>
 <div class="caseGrid"><div class="caseBrief"><label class="cf0"><span>Título / identificador</span><textarea data-case-field="0" rows="1" placeholder="Nome do caso"></textarea></label><label class="cf1"><span>Objetivo</span><textarea data-case-field="1" rows="4" placeholder="O que precisamos descobrir?"></textarea></label><label class="cf2"><span>Resumo</span><textarea data-case-field="2" rows="4" placeholder="Registre os acontecimentos…"></textarea></label></div><label class="cf3"><span>Perguntas</span><textarea data-case-field="3" rows="4" placeholder="O que ainda falta esclarecer?"></textarea></label><label class="cf4"><span>Pistas</span><textarea data-case-field="4" rows="4" placeholder="Anote evidências e fontes…"></textarea></label><label class="cf5"><span>Lembrete</span><textarea data-case-field="5" rows="4" placeholder="Próximo passo…"></textarea></label></div></div>
-</div></div><div id="deskEdit"><div class="deskRow"><button type="button" id="deskPrev" aria-label="Página anterior">‹</button><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskNext" aria-label="Próxima página">›</button><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button></div><div id="deskSheet"></div></div></div></section>
+</div></div><div id="deskEdit"><button type="button" id="deskPrev" aria-label="Página anterior">‹</button><div id="deskSheet"></div><button type="button" id="deskNext" aria-label="Próxima página">›</button></div></div></section>
   <section id="storyFolder" data-d20x-sheet-panel="development" hidden aria-labelledby="d20xDevelopmentTitle">
 <h2 id="d20xDevelopmentTitle">História</h2>
 <div class="storyPaper">
@@ -12992,6 +12992,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     sheet.animate([{opacity:.25,transform:start},{opacity:1,transform:'none'}],{duration:290,easing:'ease-out'});
   }
   function openDesk(dir=0){
+    by('deskMenu').open=false;
     dcClose();by('dcOpen').hidden=!currentDoc||deskLocked();if(currentDoc)dcAccent(currentDoc);
     by('deskHome').hidden=true;by('deskWork').hidden=false;by('deskLegacy').hidden=!!currentDoc;by('deskEdit').hidden=!currentDoc;
     by('deskName').hidden=by('deskRemove').hidden=!currentDoc;
@@ -13391,4 +13392,35 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .pcEditor input,#deskSheet.dt7 .pcEditor textarea{background:none;color:#fafafa;font:15px/1.65 monospace;border-color:#41414d}
 #deskSheet.dt7 .pcEditor input{font:bold 18px/2 system-ui}
 @media(max-width:650px){#caseFolder #deskSheet.dt7{grid-template-columns:1fr}#deskSheet.dt7 aside{max-height:185px;overflow:auto}}
+
+#deskWork .deskMini{display:flex;justify-content:space-between;align-items:flex-start;margin:0 0 6px;gap:8px}
+#deskWork #deskBack,#deskMenu summary{background:transparent;color:#efdfd3;border:0;cursor:pointer;padding:5px 8px;width:auto;list-style:none;font:600 14px system-ui}
+#deskMenu summary{margin-left:auto;width:fit-content;letter-spacing:3px}
+#deskMenu summary::-webkit-details-marker{display:none}
+#deskWork #deskMenu{min-width:0;max-width:480px}
+#deskWork #deskMenu[open]{padding:6px;background:#191619;border:1px solid #56373b;border-radius:8px}
+#deskMenu .deskRow{margin:5px;gap:6px}
+#deskMenu .deskRow :is(input,select,button){max-width:100%}
+#deskMenu :is(#deskName,#deskPage){flex-basis:100%}
+#deskEdit:not([hidden]){display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;max-width:var(--paper,100%);margin:auto}
+#deskEdit:has(.dt0){--paper:980px}
+#deskEdit:has(.dt1){--paper:780px}
+#deskEdit:has(.dt3){--paper:920px}
+#deskEdit:has(.dt5){--paper:890px}
+#deskEdit:not([hidden]):has(.dt7){display:block}
+#deskEdit #deskSheet{grid-column:2;grid-row:1;width:100%;box-sizing:border-box;min-width:0}
+#deskEdit #deskPrev{grid-column:1}
+#deskEdit #deskNext{grid-column:3}
+#caseFolder #deskEdit :is(#deskPrev,#deskNext){grid-row:1;min-width:0;width:100%;padding:14px 0;background:transparent;color:#ffeadd;border:none;font:36px Georgia}
+#deskEdit :is(#deskPrev,#deskNext):disabled{opacity:.22}
+#deskEdit #deskSheet.dt0{--lines:76vh}
+#deskEdit #deskSheet.dt1{--lines:62vh}
+#deskEdit #deskSheet.dt3{--lines:90vh}
+#deskEdit #deskSheet.dt4{--lines:80vh}
+#deskEdit #deskSheet.dt5{--lines:72vh}
+#deskEdit #deskSheet.dt6{--lines:78vh}
+#deskEdit #deskSheet.dt7{--lines:66vh}
+#deskEdit #deskSheet:not(.casePaper) textarea{min-height:max(420px,var(--lines,70vh))}
+#caseFolder #deskSheet.dt2 .caseGrid{min-height:max(560px,78vh)}
+@media(max-width:650px){#deskEdit:not([hidden]):not(:has(.dt7)){grid-template-columns:22px minmax(0,1fr) 22px}#deskWork #deskBack{white-space:nowrap}#deskEdit #deskSheet:not(.casePaper) textarea{min-height:max(360px,65svh)}}
 </style></body></html>
