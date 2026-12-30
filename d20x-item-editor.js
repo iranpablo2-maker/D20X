@@ -868,6 +868,7 @@ const hasOriginEffect=origin=>state.origin===origin||hasFlashbackOrigin(origin);
 const flashbackProficiency=window.NEX_WEAPON_PROFICIENCY;
 if(typeof flashbackProficiency==='function')window.NEX_WEAPON_PROFICIENCY=function(item){
  const result=flashbackProficiency.apply(this,arguments);
+ if(nexHellHunterProfs().includes(result.required))return {...result,allowed:true};
  if(hasFlashbackOrigin('Operário')&&result.required==='Armas táticas'&&item?.name===state.nexAutoChoices?.workWeapon)return {...result,allowed:true};
  return result;
 };
