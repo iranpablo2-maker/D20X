@@ -13023,6 +13023,10 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
 </style><style>
 @media(min-width:1024px){
 body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area="character"]>.shell>.nex216-identity>.nex216-fields{
-grid-template-columns:repeat(2,minmax(0,365px))!important;justify-content:space-evenly!important;column-gap:clamp(20px,4vw,70px)!important}
+grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:32px!important}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area="character"]>.shell:has(>#d20xSheetHeaderActions>#d20xOtherFormBar[hidden]){grid-template-columns:minmax(0,1fr) calc(124px + max(0px, (100% - 1100px)/2))!important;column-gap:24px!important}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area="character"]>.shell:has(>#d20xSheetHeaderActions>#d20xOtherFormBar[hidden])>.nex216-identity{margin-left:max(0px, (100% - 952px))!important}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area="character"]>.shell:has(>#d20xSheetHeaderActions>#d20xOtherFormBar[hidden])>#d20xSheetHeaderActions{width:124px!important;justify-self:start!important}
+
 }
 </style></body></html>
