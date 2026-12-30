@@ -13131,26 +13131,19 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       const node=e.target.closest('.nbTile[data-nb-folder],summary[data-nb-folder],[data-nb-index]');
       const kind=image?'photo':node?.dataset.nbFolder?'folder':node?'file':'';
       const key=image?image.id:node?.dataset.nbFolder??Number(node?.dataset.nbIndex);
+      popup.hidden=true;
+      if(!writable())return;
       if(tile&&selected.has(tile)&&selected.size>1){
-        if(active==='files'&&folder&&!locked)option('Mover seleção para a área de trabalho',()=>relocate(tile,''));
-        if(!locked)option('Excluir seleção',()=>removeEntries(groupFor(tile).map(b=>b.dataset)));
-        option('Limpar seleção',clearSelection);
-      }else if(tile)option('Abrir',()=>tile.click());
-      if(kind&&!locked&&!(tile&&selected.has(tile)&&selected.size>1)){
-        if(tile&&active==='files'&&folder)option('Mover para a área de trabalho',()=>relocate(tile,''));
+        const batch=groupFor(tile).map(b=>b.dataset);
+        option('Excluir seleção',()=>removeEntries(batch));
+      }else if(kind){
         option('Renomear',()=>changeItem(kind,key,false));
         option('Excluir',()=>changeItem(kind,key,true));
-      }
-      if(image&&!locked)option('Definir como papel de parede',()=>setWallpaper(image.id));
-      if(e.target.closest('.nbBin')){popup.replaceChildren();option('Abrir Lixeira',openTrash);if(!locked&&trash().length)option('Esvaziar lixeira',emptyTrash);}else if(!locked&&!kind){
-        if(currentPhoto())option('Ajustar papel de parede',fitPhoto);
-        if(d.wallpaperId)option('Restaurar papel de parede',()=>setWallpaper(null));
-        option('Adicionar imagem',chooseImage);
-        option('Novo arquivo',()=>createFile(active==='files'?folder:''));
-        option('Nova pasta',createFolder);option('Organizar ícones',arrange);
-        if(folders.length||d.pages.length)option('Excluir todos os arquivos e pastas',()=>removeEntries([],true));
-      }
-      option('Área de trabalho',()=>show(''));
+      }else if(e.target.closest('.nbIcons')&&!e.target.closest('.nbBin')){
+        const targetFolder=items.contains(e.target)?folder:'';
+        option('Novo arquivo',()=>createFile(targetFolder));
+        option('Nova pasta',()=>createFolder(targetFolder));
+      }else return;
       const rect=screen.getBoundingClientRect();popup.hidden=false;
       popup.style.left=dcClamp(e.clientX-rect.left,0,Math.max(0,screen.clientWidth-popup.offsetWidth-4))+'px';
       popup.style.top=dcClamp(e.clientY-rect.top,0,Math.max(0,screen.clientHeight-popup.offsetHeight-4))+'px';
@@ -13416,13 +13409,14 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       if(!valid()||locked||deskLocked())return;
       d.at=d.pages.push(['','',name||'',true])-1;redraw();
     }
-    async function createFolder(){
+    async function createFolder(target){
+      const parent=typeof target==='string'?target:(active==='files'?folder:'');
       if(!valid()||locked||deskLocked())return;
       const n=(await window.d20xAsk('prompt','Nome da nova pasta'))?.trim();if(!n)return;
       if(folders.includes(n))return toast('Essa pasta já existe.');
       const priorTree=d.folderTree;
       (d.folders??=[]).push(n);folders.push(n);
-      if(active==='files'&&folder)reparent(n,folder);
+      if(parent)reparent(n,parent);
       if(save()===false){d.folderTree=priorTree;d.folders.pop();folders.pop();return;}
       refresh();browse(n);
     }
@@ -13478,9 +13472,18 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     };
     if(!locked){
       shortcut('Novo arquivo',()=>createFile(''),'M5 3h9l5 5v13H5z M14 3v6h5 M9 14h6 M12 11v6');
-      shortcut('Nova pasta',createFolder,'M2 6V4h8l2 3h10v13H2z M9 13h6 M12 10v6');
+      shortcut('Nova pasta',()=>createFolder(''),'M2 6V4h8l2 3h10v13H2z M9 13h6 M12 10v6');
       shortcut('Importar imagem',chooseImage,'M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 6 M8 7h1v1H8z');
       tools.append(button('＋ Imagem',chooseImage));
+      const settings=make('details','nbPreferences');
+      settings.append(make('summary','','Opções do Notebook'));
+      const setting=(name,fn)=>{const el=button(name,()=>{start.hidden=true;settings.open=false;fn();});settings.append(el);return el;};
+      setting('Organizar ícones',arrange);
+      const adjustBg=setting('Ajustar papel de parede',fitPhoto);
+      const resetBg=setting('Restaurar papel de parede',()=>setWallpaper(null));
+      deskBtn.addEventListener('click',()=>{adjustBg.hidden=resetBg.hidden=!currentPhoto();});
+      setting('Excluir todos os arquivos e pastas',()=>removeEntries([],true));
+      start.append(settings);
     }
     shortcut('Voltar à mesa',deskHome,'M20 12H4 M10 6l-6 6 6 6');
     screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
@@ -14489,4 +14492,9 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt8 .wallImage{width:100%;height:126px;object-fit:contain;display:block;background:#282221}
 #deskSheet.dt8 .wallStage>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:100000;overflow:visible}
 #deskSheet.dt8 .wallStage path{fill:none;stroke:#c20d24;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 2px 1px #36000090)}
+
+#deskSheet.dt7 .nbPreferences summary{cursor:pointer;font:12px system-ui;color:#ddd;padding:8px}
+#deskSheet.dt7 .nbPreferences button{width:100%;white-space:normal}
+#deskSheet.dt7 .nbPreferences button:last-child{color:#ff9fa7}
+#caseFolder #deskSheet.dt7 .nbContext{width:155px}
 </style></body></html>
