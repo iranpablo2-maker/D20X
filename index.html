@@ -12859,7 +12859,20 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   const patterns=[['Título','Anotações'],['Assunto','Notas'],[],['Título','Texto'],['Capítulo','Página esquerda','Página direita'],['Data','Registro do dia'],['Ritual ou fenômeno','Símbolos e ingredientes','Procedimento e efeitos'],['Nome do arquivo','Conteúdo']];
   function laptop(d,root,locked){
     const side=document.createElement('aside'),page=d.pages[d.at],main=document.createElement('div');
-    main.className='pcEditor';main.append(...root.children);root.append(side,main);
+    main.className='pcEditor';main.append(...root.children);
+    const bar=document.createElement('div'),status=document.createElement('div');
+    bar.className='pcBar';status.className='pcStatus';
+    bar.innerHTML='<button type="button" aria-expanded="true" aria-controls="pcFolders" title="Mostrar ou ocultar pastas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>Pastas</button><strong>D20X</strong><span></span>';
+    side.id='pcFolders';
+    const toggle=bar.firstElementChild;
+    toggle.onclick=()=>{side.hidden=!side.hidden;toggle.setAttribute('aria-expanded',String(!side.hidden));};
+    const syncBar=()=>{
+      bar.lastElementChild.textContent=page[0]?.trim()||'Arquivo '+(d.at+1);
+      status.textContent=(page[2]||'Documentos')+'   /   '+d.pages.length+(d.pages.length===1?' arquivo':' arquivos')+'   ·   '+(page[1]||'').length+' caracteres';
+    };
+    main.querySelectorAll('label').forEach(l=>l.querySelector('input,textarea').setAttribute('aria-label',l.firstElementChild.textContent));
+    main.addEventListener('input',syncBar);syncBar();
+    root.append(bar,side,main,status);
     const title=document.createElement('strong');title.textContent='Pastas';side.append(title);
     const folders=[...new Set(['Documentos',...(d.folders||[]),...d.pages.map(p=>p[2])])];
     const line=document.createElement('div');line.className='pcTools';
@@ -13554,4 +13567,25 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 
 #caseFolder #deskMenu #dcMain :is(#deskAdd,#deskDrop){width:100%;padding:9px 3px;font-size:12px}
 #caseFolder #deskMenu #dcMain #deskRemove{text-align:center}
+
+#caseFolder #deskEdit:has(>#deskSheet.dt7){position:relative;width:95%;margin:18px auto 34px;isolation:isolate}
+#deskEdit:has(>#deskSheet.dt7)::before,#deskEdit:has(>#deskSheet.dt7)::after{content:"";position:absolute;pointer-events:none;z-index:2}
+#deskEdit:has(>#deskSheet.dt7)::before{left:calc(50% - 4px);top:6px;width:8px;height:8px;background:radial-gradient(circle at 38% 35%,#8999b2 5%,#20293a 24%,#07080c 58%);border-radius:50%;box-shadow:0 0 0 1px #36363c}
+#deskEdit:has(>#deskSheet.dt7)::after{bottom:-13px;left:-2.5%;width:105%;height:16px;border-radius:3px 3px 28px 28px/3px 3px 13px 13px;background:linear-gradient(#48484f,#9999a1) center top/17% 5px no-repeat,linear-gradient(#bbbbc2,#72727b 36%,#414147 70%,#19191d);box-shadow:0 8px 15px #000b}
+#caseFolder #deskEdit #deskSheet.dt7{border:12px solid #101014;border-width:20px 12px 22px;border-radius:18px 18px 6px 6px;box-shadow:0 0 0 1px #52525b,0 0 0 3px #29292d;grid-template-rows:auto 1fr auto;background:#121318;--lines:clamp(310px,52vh,660px)}
+#deskSheet.dt7 .pcBar,#deskSheet.dt7 .pcStatus{grid-column:1/-1;display:flex;align-items:center;gap:14px;background:#25262e;padding:8px 14px;color:#d9d9e3;font:12px system-ui;min-width:0}
+#deskSheet.dt7 .pcBar strong{letter-spacing:2px;color:#fff;border-left:1px solid #484954;padding-left:14px}
+#deskSheet.dt7 .pcBar span,#deskSheet.dt7 .pcStatus{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#deskSheet.dt7 .pcBar button{display:flex;align-items:center;gap:7px;width:auto;background:none;border:0;padding:4px;color:#f3dfe3;cursor:pointer}
+#deskSheet.dt7 .pcBar button:hover{color:#ff8999}
+#deskSheet.dt7 .pcStatus{display:block;color:#c6c6cf;text-align:right;font-size:11px;border-top:1px solid #34353d;background:#1b1c22}
+#deskSheet.dt7 #pcFolders[hidden]{display:none}
+#deskSheet.dt7 #pcFolders[hidden]+.pcEditor{grid-column:1/-1}
+#deskSheet.dt7 #pcFolders{border-right:1px solid #303139}
+#deskSheet.dt7 #pcFolders button[aria-current=true]{box-shadow:inset 3px 0 #dc5265}
+#deskSheet.dt7 .pcEditor{background:linear-gradient(135deg,#17181f,#101116)}
+#deskSheet.dt7 .pcEditor label>span{display:none}
+#deskSheet.dt7 .pcTools{margin-bottom:8px}
+#deskSheet.dt7 .pcEditor textarea{caret-color:#ff8295}
+@media(max-width:650px){#caseFolder #deskEdit #deskSheet.dt7{border-width:20px 5px 14px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto}#deskSheet.dt7 .pcEditor{padding:10px}#deskSheet.dt7 .pcBar{gap:8px;padding:6px}#deskSheet.dt7 #pcFolders{max-height:145px}}
 </style></body></html>
