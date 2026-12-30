@@ -3334,7 +3334,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 </style>
 </head><body>
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
-<script src="d20x-sobrevivendo-ao-horror.js?v=transcender2"></script>
+<script src="d20x-sobrevivendo-ao-horror.js?v=inventor12"></script>
 <script src="d20x-arquivos-secretos.js?v=20261230seals10"></script>
 <header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div><nav id="d20xSheetNavigation" hidden aria-label="Navegação da ficha">
   <button type="button" class="d20x-sheet-nav-logo" data-d20x-sheet-action="home" title="Voltar ao menu do D20X" aria-label="Voltar ao menu do D20X"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" width="39" height="39" alt="D20X"></button>
@@ -4160,7 +4160,7 @@ function nexB100WeaponEffects(item,d){
  if(intuitive)margin+=2;
  const extraDice=(improvised?1:0)+(melee&&nexHasSheetPower('Golpe Pesado')?1:0)+(favorite&&nexTrailIs('Combatente','Aniquilador',99)?1:0);
  const flatDamage=(unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?10:5):0)+(item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?nexB150Attribute('pre'):0)+(firearm&&nexHasSheetPower('Balística Avançada')?2:0)+(!firearm&&tactical&&(melee||ranged)&&nexHasSheetPower('Ninja Urbano')?2:0)+(ranged&&nexHasSheetPower('Tiro Certeiro')?Math.max(0,Number(state.attributes?.agi)||0):0)+(firearm&&nexTrailIs('Combatente','Incursor',10)?Number(skill.training||0)+Number(skill.other||0)+nexOfficialGrantedSkillBonus('Tática',skill.training)+nexOfficialSkillBonus('Tática')-nexSkillRowsTotal(d20xCustomInterludeSkillRows('Tática')):0);
- return {margin,multiplier,extraDice,flatDamage,attackBonus:unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?4:2):0,intuitive,laminaBuff:d20xLamina(10)&&S.laminaMalditaItem===String(item.id)?S.laminaBuff:null,skillOverride:nexTrailIs('Ocultista','Lâmina Paranormal',10)&&S.laminaMalditaItem===String(item.id)?'Ocultismo':item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?'Artes':'',penalty:(nexHasSheetPower('Combate Defensivo')&&R.b100Defensive?1:0)+nexB189PairPenalty(),unarmedDice:unarmed&&nexHasSheetPower('Artista Marcial')?(nex>=70?'1d10':nex>=35?'1d8':'1d6'):'',maxCritical:firearm&&nexTrailIs('Especialista','Atirador de Elite',99),sneakDice:sneak?(nex>=99?4:nex>=65?3:nex>=40?2:1)*(S.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0,ignoreRD:(selected?.perfurantes?selected.perfurantes*5:0)+(intuitiveEnhanced?10:0),wide:selected?.amplo||0,aimed:Boolean(aimed),favoriteChoice:Boolean(selected),sneak:Boolean(sneak),melee};
+ return {margin,multiplier,extraDice,flatDamage,attackBonus:unarmedBuff?(nexPowerAffinity('Ácido Corrosivo')?4:2):0,intuitive,laminaBuff:d20xLamina(10)&&S.laminaMalditaItem===String(item.id)?S.laminaBuff:(state.ritualToolkit?.active||[]).find(a=>a.fromInventor&&a.weaponId===String(item.id))?.weaponBuff||null,skillOverride:nexTrailIs('Ocultista','Lâmina Paranormal',10)&&S.laminaMalditaItem===String(item.id)?'Ocultismo':item.nexB189Instrument&&nexHasSheetPower('Instrumento Elétrico de Combate')?'Artes':'',penalty:(nexHasSheetPower('Combate Defensivo')&&R.b100Defensive?1:0)+nexB189PairPenalty(),unarmedDice:unarmed&&nexHasSheetPower('Artista Marcial')?(nex>=70?'1d10':nex>=35?'1d8':'1d6'):'',maxCritical:firearm&&nexTrailIs('Especialista','Atirador de Elite',99),sneakDice:sneak?(nex>=99?4:nex>=65?3:nex>=40?2:1)*(S.b189Prepared&&nexTrailIs('Especialista','Infiltrador',65)?2:1):0,ignoreRD:(selected?.perfurantes?selected.perfurantes*5:0)+(intuitiveEnhanced?10:0),wide:selected?.amplo||0,aimed:Boolean(aimed),favoriteChoice:Boolean(selected),sneak:Boolean(sneak),melee};
 }
 window.NEX_B100_WEAPON=nexB100WeaponEffects;
 // Efeitos numéricos de avatares sobrenaturais do RPG, sem alterar os campos-base.
@@ -7778,6 +7778,19 @@ function abilityRecords(){
   const nex=Number(state.nex),limit=nex>=85?4:nex>=55?3:nex>=25?2:nex>=5?1:0;
   return (window.NEX_RITUAL_CATALOG?.()||[]).filter(x=>x.key&&x.source!=='Homebrew'&&Number(x.circle)>=1&&Number(x.circle)<=limit&&!window.NEX_TRAIL_RITUAL_REQUIREMENT?.(x));
  }
+ function d20xInventorCatalog(){return (window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>Number(r.circle)===1&&r.source==='Livro básico');}
+ function d20xInventorDevice(){return state.origin==='Inventor Paranormal'?(state.items||[]).find(i=>i.d20xInventorDevice&&Number(i.quantity??1)>0):null;}
+ function d20xInventorStore(r){
+   const old=d20xInventorDevice(),name='Invenção Paranormal · '+r.name,description='Dispositivo · '+r.element+' · ritual de 1º círculo · sem PE.';
+   const record={id:old?.id||'inventor-'+Date.now().toString(36),name,category:'Item Paranormal',quantity:1,spaces:1,equipped:false,detail:description,description,d20xInventorDevice:r.key,nexInfo:{name,category:'Item Paranormal',tier:'0',baseTier:'0',spaces:1,description}};
+   if(!old&&window.NEX_CARRY?.canAddItem?.(record)===false){toast('Libere 1 espaço para o dispositivo.');return null;}
+   state.items=[...(state.items||[]).filter(i=>!i.d20xInventorDevice),record];state.nexAutoChoices={...(state.nexAutoChoices||{}),inventorDeviceId:String(record.id)};return record;
+ }
+ window.d20xInventorRitual=()=>{
+   if(state.origin!=='Inventor Paranormal'||state.nexAutoInterludeUses?.inventorFail)return null;
+   const device=d20xInventorDevice(),r=d20xInventorCatalog().find(x=>x.key===state.nexAutoChoices?.inventorRitual);
+   return device&&r&&device.d20xInventorDevice===r.key?{...r,id:'inventor-cast-'+device.id,catalogKey:r.key,note:r.description||'',extra:0}:null;
+ };
  window.d20xRecordedRitual=()=>{
   if(state.origin!=='Influencer Paranormal'||!state.nexAutoInterludeUses?.recordedSpell)return null;
   const x=d20xRecordableRituals().find(x=>x.key===state.nexAutoInterludeUses.recordedSpell);
@@ -8059,8 +8072,8 @@ function abilityRecords(){
     return '<div class="nex-auto-effect">'+action+inter+'</div>'+(state.nexAutoSceneUses?.registrarParanormal===true?'<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+escape(n)+'</option>').join('')+'</select></label><button class="btn sm" type="button" data-nex-auto-activate="registroPresenca" '+(state.nexAutoPending?'disabled':'')+'>Preparar +5</button></div>':'');
    }
    if(a.name==='Invenção Paranormal'&&a.source==='Origem: Inventor Paranormal'){
-     const rituals=(window.NEX_RITUAL_CATALOG?.()||[]).filter(r=>Number(r.circle)===1&&r.source==='Livro básico');
-     return '<div class="nex-auto-effect">'+selector('Ritual vinculado',rituals.map(r=>[r.key,r.name+' · '+r.element]),state.nexAutoChoices?.inventorRitual)+makeButton('inventorEscolher','Vincular ritual',!!state.nexAutoMissionUses?.inventorRitual)+makeButton('inventorTestar','Testar Profissão · DT '+(15+5*Number(state.nexAutoInterludeUses?.inventorUses||0)),!!state.nexAutoInterludeUses?.inventorFail||!state.nexAutoChoices?.inventorRitual)+' '+(state.nexAutoInterludeUses?.inventorFail?makeButton('inventorRestaurar','Restaurar no interlúdio'):'')+' '+makeButton('novaMissao','Nova missão')+'<small>Sem custo de PE; em falha, bloqueia até um novo interlúdio. Efeito do ritual é manual.</small></div>';
+     const rituals=d20xInventorCatalog();
+     return '<div class="nex-auto-effect">'+selector('Ritual vinculado',rituals.map(r=>[r.key,r.name+' · '+r.element]),state.nexAutoChoices?.inventorRitual)+makeButton('inventorEscolher','Vincular ritual',!!state.nexAutoMissionUses?.inventorRitual)+makeButton('inventorTestar','Ativar invenção · DT '+(15+5*Number(state.nexAutoInterludeUses?.inventorUses||0)),!!state.nexAutoInterludeUses?.inventorFail||!state.nexAutoChoices?.inventorRitual)+' '+(state.nexAutoInterludeUses?.inventorFail?makeButton('inventorRestaurar','Restaurar no interlúdio'):'')+' '+makeButton('novaMissao','Nova missão')+'<small>Categoria 0 · 1 espaço · ativação sem PE. Em falha, bloqueia até um novo interlúdio.</small></div>';
    }
    if(a.name==='Grimório Ritualístico'&&isTrail('Graduado'))return '<div class="nex-auto-effect">'+selector('Ritual conhecido',(state.rituals||[]).map(r=>[r.id,r.name]))+makeButton('grimoireToggle','Alternar registro no grimório')+'<small>No grimório: '+escape((state.rituals||[]).filter(r=>(state.nexAutoChoices?.grimoireIds||[]).includes(String(r.id))).map(r=>r.name).join(', ')||'nenhum')+'. A execução e o limite de aprendizado continuam manuais.</small></div>';
    if(/habilidade.*aprimorada/i.test(a.name)&&a.id)return '<div class="nex-auto-effect">'+selector('Ritual com DT de resistência',(state.rituals||[]).map(r=>[r.id,r.name]),state.nexAutoEnhancements?.[String(a.id)])+'<button type="button" class="btn sm" data-nex-auto-resource="aprimorarDT" data-ability-key="'+escape(String(a.id))+'">Aplicar bônus de DT</button><small>+2 por primeira aquisição; duas no mesmo ritual: +5.</small></div>';
@@ -8965,15 +8978,17 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        if(key==='inventorEscolher'){
          if(state.nexAutoMissionUses?.inventorRitual)return;
          const r=(window.NEX_RITUAL_CATALOG?.()||[]).find(r=>r.key===box.querySelector('[data-nex-auto-resource-kind]')?.value&&Number(r.circle)===1&&r.source==='Livro básico');if(!r)return;
-         state.nexAutoChoices={...(state.nexAutoChoices||{}),inventorRitual:r.key};state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),inventorRitual:true};
+         if(!d20xInventorStore(r))return;state.nexAutoChoices={...(state.nexAutoChoices||{}),inventorRitual:r.key};state.nexAutoMissionUses={...(state.nexAutoMissionUses||{}),inventorRitual:true};
        }else if(key==='inventorRestaurar'){if(!state.nexAutoInterludeUses?.inventorFail)return;delete state.nexAutoInterludeUses.inventorFail;delete state.nexAutoInterludeUses.inventorUses;}
        else{
          if(!state.nexAutoChoices?.inventorRitual||state.nexAutoInterludeUses?.inventorFail)return;
          const device=(window.NEX_RITUAL_CATALOG?.()||[]).find(x=>x.key===state.nexAutoChoices.inventorRitual);
          if(!device)return toast('Vincule um ritual disponível.');
-         const skill=state.skills?.['Profissão']||{},n=Math.max(0,Math.min(20,nexB150Attribute(skill.attr||'int'))),rolls=Array.from({length:n||2},()=>roll(20));
-         const train=Number(skill.training||0),v=(n?Math.max(...rolls):Math.min(...rolls))+train+Number(skill.other||0)+nexOfficialSkillBonus('Profissão')+nexOfficialGrantedSkillBonus('Profissão',train),uses=Number(state.nexAutoInterludeUses?.inventorUses||0),dt=15+5*uses;
-         state.nexAutoInterludeUses={...(state.nexAutoInterludeUses||{}),inventorUses:uses+1,inventorFail:v<dt};const customText=nexSkillRowsText(d20xConsumeCustomInterludeSkills('Profissão'));logResult('Invenção Paranormal · '+device.name,'Profissão · DT '+dt,rolls.join(', ')+' · '+(v>=dt?'Sucesso':'Falha')+(customText?' · '+customText:''),v);
+         if(!d20xInventorDevice()){
+           if(state.nexAutoChoices?.inventorDeviceId)return toast('Dispositivo ausente do inventário. Vincule novamente na próxima missão.');
+           if(!d20xInventorStore(device))return;save();renderStats();if(typeof renderInventory==='function')renderInventory();
+         }
+         window.NEX_RITUAL_TOOLS?.openInventor?.();return;
        }
      }else if(key==='grimoireToggle'){
        if(!nexTrailIs('Ocultista','Graduado',40))return;const id=box.querySelector('[data-nex-auto-resource-kind]')?.value;if(!(state.rituals||[]).some(r=>String(r.id)===id))return;
@@ -10537,7 +10552,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=rituaisExclusivos1"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261230recorded"></script>
+<script src="d20x-ritual-tools.js?v=20261230inventor12"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
