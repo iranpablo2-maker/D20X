@@ -3187,7 +3187,20 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen>.shell>.layout{padding-top:8px!imp
 <script src="d20x-ritual-guides.js?v=20261129sah1"></script>
 <script src="d20x-sobrevivendo-ao-horror.js?v=poderFeManual1"></script>
 <script src="d20x-arquivos-secretos.js?v=20261208blaster1"></script>
-<header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div></header>
+<header class="topbar"><div class="topinner"><button type="button" id="n17MenuToggle" class="n17-menu-button" aria-expanded="false" aria-controls="n17Drawer" aria-label="Abrir menu">☰</button><button type="button" class="brand" id="nexBrandHome" aria-label="Voltar ao menu principal" title="Voltar ao menu principal"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" alt="" width="44" height="44" style="display:block;object-fit:contain;border:0;background:transparent;border-radius:6px"><span><h1>D20X</h1><span class="subtitle">PLATAFORMA UNIVERSAL DE RPG</span></span></button><div class="actions"><button type="button" id="nexAccountOpen" class="btn sm" style="display:inline-flex!important;align-items:center;justify-content:center;background:#A92837;color:white;border:1px solid #c64657;border-radius:7px;min-height:36px;padding:6px 12px;font-weight:750;white-space:nowrap">Conta D20X</button><button class="btn sm" id="menuHeaderButton" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">⌂ Menu principal</button><button class="btn sm" id="newChar" type="button" style="display:none!important" hidden tabindex="-1" aria-hidden="true">＋ Nova ficha</button><button class="btn sm" id="importBtn" style="display:none!important" aria-hidden="true" tabindex="-1">Importar</button><button class="btn sm" id="exportBtn" style="display:none!important" aria-hidden="true" tabindex="-1">↓ Exportar</button><input type="file" id="fileInput" accept="application/json,.json" hidden><span id="n17SaveIndicator" hidden aria-hidden="true"></span></div></div><nav id="d20xSheetNavigation" aria-label="Navegação da ficha">
+  <button type="button" class="d20x-sheet-nav-logo" data-d20x-sheet-action="home" title="Voltar ao menu do D20X" aria-label="Voltar ao menu do D20X"><img src="./d20x-logo.png?v=20261126originalHD" onerror="this.onerror=null;this.src='./d20x-logo.svg?v=20261126transparent'" width="39" height="39" alt="D20X"></button>
+  <div class="d20x-sheet-nav-sections" role="group" aria-label="Seções do personagem">
+    <button type="button" data-d20x-sheet-area="character" aria-pressed="true">Personagem</button>
+    <button type="button" data-d20x-sheet-area="investigation" aria-pressed="false">Investigação</button>
+    <button type="button" data-d20x-sheet-area="progression" aria-pressed="false">Progressão</button>
+    <button type="button" data-d20x-sheet-area="development" aria-pressed="false">Desenvolvimento</button>
+  </div>
+  <div class="d20x-sheet-nav-tools">
+    <button type="button" data-d20x-sheet-action="dice"><span aria-hidden="true">🎲</span> Dados</button>
+    <button type="button" data-d20x-sheet-action="settings" aria-haspopup="dialog" aria-controls="d20xAttrArtDialog"><span aria-hidden="true">⚙</span> Configurações</button>
+  </div>
+</nav>
+</header>
 <nav class="nex-ref-nav" aria-label="Navegação principal">
  <div class="nex-ref-nav-inner">
   <button type="button" data-nexnav="systems"><svg class="d20x-ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span>Sistemas</span></button><button type="button" data-nexnav="agents"><svg class="d20x-ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Personagens</span></button>
@@ -3461,6 +3474,31 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen>.shell>.layout{padding-top:8px!imp
   </div>
 </section>
 <div id="d20xSheetHeaderActions"><div id="d20xOtherFormBar" hidden></div><div id="d20xRoundSceneActions" aria-label="Rodadas e cenas"><button type="button" class="btn sm" id="d20xNewRound" data-nex-auto-new-round title="Avançar uma rodada, atualizar durações e sustentar rituais"><span aria-hidden="true">↻</span> Nova rodada</button><button type="button" class="btn sm" id="d20xNewScene" data-nex-auto-new-scene title="Encerrar os efeitos da cena atual e reiniciar os usos por cena"><span aria-hidden="true">↻</span> Nova cena</button></div></div>
+<div id="d20xSheetAreas">
+  <section data-d20x-sheet-panel="investigation" hidden aria-labelledby="d20xInvestigationTitle">
+    <h2 id="d20xInvestigationTitle">Investigação</h2>
+    <label>Pistas e anotações<textarea data-d20x-sheet-source="notesText" rows="14" placeholder="Registre pistas, suspeitas e anotações da investigação."></textarea></label>
+  </section>
+  <section data-d20x-sheet-panel="progression" hidden aria-labelledby="d20xProgressionTitle">
+    <h2 id="d20xProgressionTitle">Progressão</h2>
+    <label class="d20x-sheet-nex-field"><span id="d20xSheetNavNexLabel">NEX</span><select id="d20xSheetNavNex" data-d20x-sheet-source="nex"></select></label>
+    <div class="d20x-sheet-progress-card">
+      <div class="d20x-sheet-progress-heading"><strong id="d20xSheetNavProgressCurrent"></strong><span id="d20xSheetNavProgressNext"></span></div>
+      <div class="d20x-sheet-progress-track" aria-hidden="true"><span id="d20xSheetNavProgressFill"></span></div>
+      <p id="d20xSheetNavProgressComparison" role="status"></p>
+    </div>
+    <button type="button" class="btn" data-d20x-sheet-action="trail">Trilha e habilidades</button>
+  </section>
+  <section data-d20x-sheet-panel="development" hidden aria-labelledby="d20xDevelopmentTitle">
+    <h2 id="d20xDevelopmentTitle">Desenvolvimento</h2>
+    <div class="d20x-sheet-development-fields">
+      <label>Aparência<textarea data-d20x-sheet-source="appearance" rows="4"></textarea></label>
+      <label>Personalidade<textarea data-d20x-sheet-source="personality" rows="4"></textarea></label>
+      <label>Objetivo<textarea data-d20x-sheet-source="objective" rows="4"></textarea></label>
+      <label class="d20x-sheet-history">História do personagem<textarea data-d20x-sheet-source="backstory" rows="7"></textarea></label>
+    </div>
+  </section>
+</div>
 <div class="layout">
 <aside class="col left"><div class="panel">
 <div id="attributes" class="attributes" aria-label="Atributos do agente"></div><p id="attributeBudget" class="hint" style="text-align:center">Pontos distribuídos: 4 / 4 (NEX inicial)</p><p class="hint" id="attributeEffectsNote" style="text-align:center;margin:7px 0 12px;line-height:1.55">Limite: 9 por atributo. Vigor aumenta PV; Presença aumenta PE. Sanidade depende da classe e do NEX (livro 1.3).</p>
@@ -12569,4 +12607,134 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
 #agentsPanel .agent-card-actions:has(>:nth-child(4)),#mainMenu .home-agent .actions:has(>:nth-child(4)){grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.75fr) minmax(0,1.15fr)}
 #agentsPanel .agent-card-actions>.btn,#mainMenu .home-agent .actions>.btn{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;box-sizing:border-box;white-space:nowrap;text-align:center;line-height:1.25;padding:7px 3px;font-size:11px}
 @media(max-width:400px){#agentsPanel .agent-card-actions>.btn,#mainMenu .home-agent .actions>.btn{font-size:10px;padding-inline:2px}}
-</style></body></html>
+</style><style id="d20x-sheet-navigation-style">/* D20X — navegação compacta da ficha, sem alterar as abas internas. */
+#d20xSheetNavigation{display:none}
+body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) .topbar>.topinner{display:none!important}
+body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation{
+ display:flex!important;align-items:center;gap:14px;justify-content:space-between;padding:5px 18px;min-height:50px;max-width:1540px;margin:0 auto;box-sizing:border-box;background:transparent;
+}
+#d20xSheetNavigation button{font:600 13px/1.35 Arial,sans-serif;min-height:36px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;background:transparent;color:#c9c3c9;padding:7px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}
+#d20xSheetNavigation button:hover{color:#fff;background:#23191d;border-color:#58323a}
+#d20xSheetNavigation button:focus-visible{outline:2px solid #df727f;outline-offset:2px}
+#d20xSheetNavigation button[aria-pressed="true"]{border-color:#a92837;background:#28161c;color:#f7e7eb}
+#d20xSheetNavigation .d20x-sheet-nav-logo{padding:0 6px 0 0;flex:none;min-height:40px;line-height:0}
+#d20xSheetNavigation .d20x-sheet-nav-logo img{display:block;width:39px;height:39px;object-fit:contain}
+#d20xSheetNavigation .d20x-sheet-nav-sections{display:flex;align-items:center;gap:3px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
+#d20xSheetNavigation .d20x-sheet-nav-tools{display:flex;align-items:center;gap:4px;flex:none}
+#d20xSheetNavigation .d20x-sheet-nav-tools button{border-color:#40333b}
+#d20xSheetNavigation .d20x-sheet-nav-tools span{font-size:17px;line-height:1;color:#df8291}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static) #d20xAttrArtToggle{display:none!important}
+#d20xSheetAreas{display:none}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area]:not([data-d20x-sheet-area="character"])>.shell>:is(.nex216-identity,#d20xSheetHeaderActions,.layout){display:none!important}
+body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data-d20x-sheet-area]:not([data-d20x-sheet-area="character"]) #d20xSheetAreas{display:block;margin:16px auto 30px;max-width:1080px}
+#d20xSheetAreas section[hidden]{display:none!important}
+#d20xSheetAreas section:not([hidden]){display:grid;gap:15px;border:1px solid #3d333a;border-radius:8px;background:#121214;padding:18px;box-sizing:border-box}
+#d20xSheetAreas h2{font-size:18px;line-height:1.3;color:#f4eff2;margin:0 0 3px;border-bottom:1px solid #68343f;padding:0 0 10px}
+#d20xSheetAreas label{display:grid;gap:7px;font-size:13px;font-weight:600;color:#d5c6cd;min-width:0}
+#d20xSheetAreas textarea,#d20xSheetAreas select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #493b43;background:#09090b;color:#eee8ec;border-radius:5px;padding:10px;line-height:1.55}
+#d20xSheetAreas .d20x-sheet-development-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#d20xSheetAreas .d20x-sheet-history{grid-column:1/-1}
+#d20xSheetAreas .d20x-sheet-nex-field{max-width:240px}
+#d20xSheetAreas .d20x-sheet-progress-card{border:1px solid #43353d;border-radius:6px;background:#1c181d;display:grid;gap:10px;padding:13px}
+#d20xSheetAreas .d20x-sheet-progress-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px}
+#d20xSheetAreas .d20x-sheet-progress-heading strong{color:#f1e3e8;font-size:17px}
+#d20xSheetAreas .d20x-sheet-progress-track{height:7px;border-radius:4px;background:#30272d;overflow:hidden}
+#d20xSheetAreas .d20x-sheet-progress-track span{display:block;height:100%;background:#a92837;width:0}
+#d20xSheetAreas #d20xSheetNavProgressComparison{color:#c7bfc7;margin:0;font-size:13px}
+#d20xSheetAreas button[data-d20x-sheet-action="trail"]{justify-self:start}
+@media(max-width:760px){
+ body:not(.nex-vtt-sheet-overlay):has(#sheetScreen:not(.hide):not(.nex-shared-sheet-static)) #d20xSheetNavigation{display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:4px 10px}
+ #d20xSheetNavigation .d20x-sheet-nav-tools{grid-column:2;grid-row:1;justify-self:end}
+ #d20xSheetNavigation .d20x-sheet-nav-sections{grid-column:1/-1;grid-row:2;gap:3px}
+ #d20xSheetNavigation button{font-size:12px;padding:6px 8px;min-height:33px}
+ #d20xSheetAreas section:not([hidden]){padding:12px}
+ #d20xSheetAreas .d20x-sheet-development-fields{grid-template-columns:minmax(0,1fr)}
+}
+</style><script id="d20x-sheet-navigation-runtime">(() => {
+  'use strict';
+  const by = id => document.getElementById(id);
+  const sheet = by('sheetScreen'), nav = by('d20xSheetNavigation'), host = by('d20xSheetAreas');
+  if (!sheet || !nav || !host) return;
+  const allowed = new Set(['character','investigation','progression','development']);
+  const buttons = [...nav.querySelectorAll('[data-d20x-sheet-area]')];
+  const panels = [...host.querySelectorAll('[data-d20x-sheet-panel]')];
+  const mirrors = [...host.querySelectorAll('[data-d20x-sheet-source]')];
+  const remainingMain = () => { sheet.dataset.d20xSheetArea = 'character'; buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSheetArea==='character'))); panels.forEach(p=>p.hidden=true); };
+  function syncProgress() {
+    const source = by('nex'), mirror = by('d20xSheetNavNex');
+    if (!source || !mirror) return;
+    if (mirror.innerHTML !== source.innerHTML) mirror.innerHTML = source.innerHTML;
+    mirror.value = source.value;
+    mirror.disabled = source.disabled;
+    by('d20xSheetNavNexLabel').textContent = source.closest('label')?.querySelector('span')?.textContent || 'NEX';
+    for (const [dest,orig] of [['d20xSheetNavProgressCurrent','nexProgressCurrent'],['d20xSheetNavProgressNext','nexProgressNext'],['d20xSheetNavProgressComparison','nexProgressComparison']]) {
+      const value = by(orig)?.textContent || '';
+      if (by(dest).textContent !== value) by(dest).textContent = value;
+    }
+    by('d20xSheetNavProgressFill').style.width = by('nexProgressFill')?.style.width || '0%';
+  }
+  function syncText() {
+    for (const mirror of mirrors) {
+      if (mirror.tagName === 'SELECT') continue;
+      const source = by(mirror.dataset.d20xSheetSource);
+      if (source && document.activeElement !== mirror) mirror.value = source.value;
+      if (source) mirror.disabled = source.disabled;
+    }
+  }
+  function selectArea(area) {
+    if (!allowed.has(area)) return;
+    sheet.dataset.d20xSheetArea = area;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSheetArea===area)));
+    panels.forEach(p=>p.hidden = p.dataset.d20xSheetPanel!==area);
+    if (area === 'progression') syncProgress();
+    if (area === 'investigation' || area === 'development') syncText();
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  function sendToOriginal(mirror, type) {
+    const source = by(mirror.dataset.d20xSheetSource);
+    if (!source || source.disabled) return;
+    if (mirror.tagName==='SELECT' && !Array.from(source.options).some(o=>o.value===mirror.value&&!o.disabled&&!o.hidden)) return;
+    if (source.value !== mirror.value || type === 'change') {
+      source.value = mirror.value;
+      source.dispatchEvent(new Event(type,{bubbles:true}));
+    }
+    if (mirror.tagName==='SELECT') queueMicrotask(syncProgress);
+  }
+  host.addEventListener('input', e => { if(e.target.matches('[data-d20x-sheet-source]') && e.target.tagName!=='SELECT') sendToOriginal(e.target,'input'); });
+  host.addEventListener('change', e => { if(e.target.matches('[data-d20x-sheet-source]')) sendToOriginal(e.target,'change'); });
+  function openTab(name) {
+    selectArea('character');
+    sheet.querySelector('.tabs [data-tab="'+name+'"]')?.click();
+  }
+  function perform(action) {
+    if (action === 'home') by('nexBrandHome')?.click();
+    if (action === 'settings') by('d20xAttrArtToggle')?.click();
+    if (action === 'dice') {
+      openTab('d20x-rest-and-conditions');
+      by('d20xRestModes')?.querySelector('[data-d20x-rest-mode="dice"]')?.click();
+      requestAnimationFrame(()=>by('d20x-extra-dice')?.scrollIntoView({block:'nearest',behavior:'smooth'}));
+    }
+    if (action === 'trail') {
+      openTab('overview');
+      requestAnimationFrame(()=>by('n19TrailPanel')?.scrollIntoView({block:'nearest',behavior:'smooth'}));
+    }
+  }
+  nav.addEventListener('click', e=>{
+    const button=e.target.closest('button');
+    if (!button) return;
+    if (button.dataset.d20xSheetArea) selectArea(button.dataset.d20xSheetArea);
+    if (button.dataset.d20xSheetAction) perform(button.dataset.d20xSheetAction);
+  });
+  host.addEventListener('click', e=>{
+    const button=e.target.closest('button[data-d20x-sheet-action]');
+    if(button) perform(button.dataset.d20xSheetAction);
+  });
+  const progress=by('nexProgressPanel');
+  if(progress) new MutationObserver(()=>{if(sheet.dataset.d20xSheetArea==='progression')syncProgress()}).observe(progress,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style']});
+  const originalNex=by('nex');
+  if(originalNex) new MutationObserver(()=>{if(sheet.dataset.d20xSheetArea==='progression')syncProgress()}).observe(originalNex,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','disabled']});
+  new MutationObserver(()=>{if(sheet.classList.contains('hide')||document.body.classList.contains('nex-vtt-sheet-overlay'))remainingMain();}).observe(sheet,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{if(document.body.classList.contains('nex-vtt-sheet-overlay'))remainingMain();}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  remainingMain();
+})();
+</script></body></html>
