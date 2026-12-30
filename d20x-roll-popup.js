@@ -219,6 +219,25 @@
  #uRollDialog .dx-universal-action{margin-top:9px;width:100%}
  #uRollChoices .u-native-roll>strong{font-size:22px}
  #uRollChoices .u-native-dice{display:flex;flex-wrap:wrap;gap:5px}
+ /* D20X: resultado compacto e dados em destaque em todas as janelas de rolagem. */
+ :is(#nex-roll20-stack,#nex25RollPopup,#nexAttributeRollPopup,#d20xGenericGraphicResult,#nexWeaponRollPopup,#uRollDialog,#nexTkCastDialog){--dx-die-size:64px;--dx-d100-size:104px}
+ .dx-card .dx-stats,#nexTkCastDialog .tk-roll-result .tk-roll-content,#nexWeaponRollPopup#nexWeaponRollPopup .nex-weapon-roll-stats,#uRollChoices .u-native-roll>strong{padding:5px 0!important;margin-bottom:5px!important}
+ .dx-card .dx-stats b,#nexTkCastDialog .tk-roll-result .tk-roll-stat strong,#nexWeaponRollPopup#nexWeaponRollPopup .nex-weapon-roll-value,#uRollChoices .u-native-roll>strong{font-size:20px!important;line-height:1.12!important}
+ .dx-card .dx-stats small,#nexTkCastDialog .tk-roll-result .tk-roll-stat span,#nexWeaponRollPopup#nexWeaponRollPopup .nex-weapon-roll-label{font-size:10px!important;margin-top:2px!important;line-height:1.2!important}
+ #nex-roll20-stack .dx-card .dx-row .d20x-graphic-die:not(.is-d100),
+ .dx-card .dx-row .d20x-graphic-die:not(.is-d100),
+ #nexTkCastDialog.nex-tk-result-compact .d20x-roll-group .d20x-graphic-die:not(.is-d100),
+ #nexWeaponRollPopup#nexWeaponRollPopup .d20x-graphic-roll .d20x-graphic-die:not(.is-d100),
+ #uRollDialog .d20x-graphic-die:not(.is-d100){width:var(--dx-die-size,64px)!important;height:var(--dx-die-size,64px)!important;flex:0 0 var(--dx-die-size,64px)!important}
+ #nex-roll20-stack .dx-card .dx-row .d20x-graphic-die.is-d100,
+ .dx-card .dx-row .d20x-graphic-die.is-d100,
+ #nexTkCastDialog.nex-tk-result-compact .d20x-roll-group .d20x-graphic-die.is-d100,
+ #nexWeaponRollPopup#nexWeaponRollPopup .d20x-graphic-roll .d20x-graphic-die.is-d100,
+ #uRollDialog .d20x-graphic-die.is-d100{width:var(--dx-d100-size,104px)!important;height:var(--dx-d100-size,104px)!important;flex:0 0 var(--dx-d100-size,104px)!important}
+ #nex-roll20-stack .dx-card .dx-row .d20x-graphic-roll,.dx-card .dx-row .d20x-graphic-roll,#nexTkCastDialog .d20x-roll-group .d20x-graphic-roll,#nexWeaponRollPopup .d20x-graphic-roll{gap:4px!important;flex-wrap:wrap!important;overflow:visible!important;max-height:none!important}
+ @media(max-width:420px){
+  :is(#nex-roll20-stack,#nex25RollPopup,#nexAttributeRollPopup,#d20xGenericGraphicResult,#nexWeaponRollPopup,#uRollDialog,#nexTkCastDialog){--dx-die-size:56px;--dx-d100-size:94px}
+ }
  `;
  document.head.append(theme);
  const part=(tag,cls,value)=>{
