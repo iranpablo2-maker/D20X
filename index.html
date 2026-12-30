@@ -3590,7 +3590,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <label id="personalPaper" hidden><span>Anotações pessoais</span><textarea data-d20x-sheet-source="notesText" rows="18" placeholder="Escreva suas anotações…"></textarea></label>
 <div id="casePages"><div class="caseIndex"><select aria-label="Página da investigação"></select><button type="button" data-cmd="delete">Excluir página</button></div>
 <div class="caseGrid"><div class="caseBrief"><label class="cf0"><span>Título / identificador</span><textarea data-case-field="0" rows="1" placeholder="Nome do caso"></textarea></label><label class="cf1"><span>Objetivo</span><textarea data-case-field="1" rows="4" placeholder="O que precisamos descobrir?"></textarea></label><label class="cf2"><span>Resumo</span><textarea data-case-field="2" rows="4" placeholder="Registre os acontecimentos…"></textarea></label></div><label class="cf3"><span>Perguntas</span><textarea data-case-field="3" rows="4" placeholder="O que ainda falta esclarecer?"></textarea></label><label class="cf4"><span>Pistas</span><textarea data-case-field="4" rows="4" placeholder="Anote evidências e fontes…"></textarea></label><label class="cf5"><span>Lembrete</span><textarea data-case-field="5" rows="4" placeholder="Próximo passo…"></textarea></label></div></div>
-</div></div><div id="deskEdit"><div class="deskRow"><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button></div><div id="deskSheet"></div></div></div></section>
+</div></div><div id="deskEdit"><div class="deskRow"><button type="button" id="deskPrev" aria-label="Página anterior">‹</button><select id="deskPage" aria-label="Escolher página"></select><button type="button" id="deskNext" aria-label="Próxima página">›</button><button type="button" id="deskAdd">＋ Nova página</button><button type="button" id="deskDrop">Excluir página</button></div><div id="deskSheet"></div></div></div></section>
   <section id="storyFolder" data-d20x-sheet-panel="development" hidden aria-labelledby="d20xDevelopmentTitle">
 <h2 id="d20xDevelopmentTitle">História</h2>
 <div class="storyPaper">
@@ -12904,7 +12904,27 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     formats.forEach((f,t)=>tile(t,f,null));library().forEach(d=>tile(d.type,d.name,d));
     if(!docs.childElementCount)docs.textContent='Escolha um modelo acima para criar seu primeiro documento.';
   }
-  function openDesk(){
+  function turnDesk(sheet,type,dir,oldText){
+    if(!dir||type===7||!sheet.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(type===4||type===6){
+      const half=getComputedStyle(sheet).gridTemplateColumns.split(' ').length===2;
+      const leaf=document.createElement('div');
+      leaf.className='deskLeaf';leaf.setAttribute('aria-hidden','true');
+      leaf.textContent=oldText;
+      Object.assign(leaf.style,{width:half?'50%':'100%',left:half&&dir>0?'50%':'0',transformOrigin:dir>0?'left center':'right center'});
+      sheet.append(leaf);
+      const anim=leaf.animate([{transform:'perspective(1600px) rotateY(0deg)'},{transform:'perspective(1600px) rotateY('+(-dir*89)+'deg)',filter:'brightness(.75)'}],{duration:260,easing:'ease-in'});
+      anim.onfinish=anim.oncancel=()=>leaf.remove();
+      if(half){
+        const next=sheet.children[dir>0?1:2];
+        if(next)next.animate([{transform:'perspective(1600px) rotateY('+(dir*88)+'deg)',opacity:0},{transform:'none',opacity:1}],{delay:240,duration:240,easing:'ease-out',fill:'backwards'});
+      }
+      return;
+    }
+    const start=['perspective(1400px) rotateY('+(dir*42)+'deg)','perspective(1400px) rotateX('+(-dir*40)+'deg)','translateY('+(dir*30)+'px) rotate('+dir+'deg)','translateY('+(dir*38)+'px)','none','translateX('+(dir*36)+'px)'][type];
+    sheet.animate([{opacity:.25,transform:start},{opacity:1,transform:'none'}],{duration:290,easing:'ease-out'});
+  }
+  function openDesk(dir=0){
     by('deskHome').hidden=true;by('deskWork').hidden=false;by('deskLegacy').hidden=!!currentDoc;by('deskEdit').hidden=!currentDoc;
     by('deskName').hidden=by('deskRemove').hidden=!currentDoc;
     if(!currentDoc){syncText();drawBook();return;}
@@ -12915,6 +12935,10 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     by('deskDrop').textContent=d.type===7?'Excluir arquivo':'Excluir página';
     picker.setAttribute('aria-label',d.type===7?'Escolher arquivo':'Escolher página');
     picker.replaceChildren(...d.pages.map((p,n)=>new Option((n+1)+' · '+(p[0]?.trim().slice(0,60)||'Sem título'),String(n))));picker.selectedIndex=d.at;
+    const oldFields=sheetEl.querySelectorAll('textarea');
+    const oldText=oldFields[dir>0&&sheetEl.clientWidth>0&&getComputedStyle(sheetEl).gridTemplateColumns.split(' ').length===2?1:0]?.value||'';
+    by('deskPrev').hidden=by('deskNext').hidden=d.type===7;
+    by('deskPrev').disabled=d.at===0;by('deskNext').disabled=d.at>=d.pages.length-1;
     sheetEl.replaceChildren();sheetEl.className='dt'+d.type;
     if(d.type===2){sheetEl.classList.add('casePaper');sheetEl.append(by('casePages').querySelector('.caseGrid').cloneNode(true));}
     else patterns[d.type].forEach((name,k)=>{const label=document.createElement('label'),span=document.createElement('span'),el=document.createElement(k?'textarea':'input');span.textContent=name;el.placeholder=k?'Escreva aqui…':name;label.append(span,el);sheetEl.append(label);});
@@ -12923,17 +12947,25 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       el.oninput=()=>{if(locked||deskOwner!==state||currentDoc!==d)return;page[k]=el.value;if(!k)picker.options[d.at].textContent=(d.at+1)+' · '+(el.value.trim().slice(0,60)||'Sem título');save();};
     });
     if(d.type===7)laptop(d,sheetEl,locked);
+    else turnDesk(sheetEl,d.type,dir,oldText);
   }
   by('deskBack').onclick=deskHome;
   by('deskName').oninput=e=>{if(currentDoc&&deskOwner===state&&!deskLocked()){currentDoc.name=e.target.value.trim()||formats[currentDoc.type];save();}};
   by('deskName').onblur=e=>{if(currentDoc)e.target.value=currentDoc.name;};
-  by('deskPage').onchange=e=>{if(deskOwner!==state)return deskHome();currentDoc.at=e.target.selectedIndex;openDesk();};
+  function goDeskPage(index){
+    if(deskOwner!==state||!currentDoc)return deskHome();
+    if(index<0||index>=currentDoc.pages.length||index===currentDoc.at)return;
+    const dir=Math.sign(index-currentDoc.at);currentDoc.at=index;openDesk(dir);
+  }
+  by('deskPrev').onclick=()=>goDeskPage(currentDoc.at-1);
+  by('deskNext').onclick=()=>goDeskPage(currentDoc.at+1);
+  by('deskPage').onchange=e=>goDeskPage(e.target.selectedIndex);
   function deskChange(action,d=currentDoc){
     if(!d||deskOwner!==state||deskLocked()||!library().includes(d))return;
     if(action==='remove'){if(!confirm('Excluir “'+d.name+'” e todo o seu conteúdo?'))return;library().splice(library().indexOf(d),1);save();deskHome();return;}
     if(action==='add'){const next=blankPage(d.type);if(d.type===7)next[2]=d.pages[d.at][2];d.at=d.pages.push(next)-1;}
     else{if(!confirm((d.type===7?'Excluir o arquivo ':'Excluir a página ')+(d.at+1)+' de “'+d.name+'”?'))return;d.pages.splice(d.at,1);if(!d.pages.length)d.pages.push(blankPage(d.type));d.at=Math.min(d.at,d.pages.length-1);}
-    save();openDesk();
+    save();openDesk(action==='add'?1:0);
   }
   by('deskAdd').onclick=()=>deskChange('add');by('deskDrop').onclick=()=>deskChange('drop');by('deskRemove').onclick=()=>deskChange('remove');
   function syncText() {
@@ -13242,6 +13274,15 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet:not(.casePaper) :is(input,textarea){background:transparent;border:none;border-radius:0;color:inherit;width:100%;min-width:0;padding:0;font:17px/30px Georgia}
 #deskSheet:not(.casePaper) input{font-size:23px;border-bottom:1px solid #89796688}
 #deskSheet:not(.casePaper) textarea{min-height:49vh;resize:vertical;background:repeating-linear-gradient(transparent 0 29px,#71695d44 29px 30px);background-attachment:local}
+#caseFolder :is(#deskNext,#deskPrev){font:26px/1 Georgia;min-width:38px;padding:4px}
+#caseFolder :is(#deskNext,#deskPrev)[hidden]{display:none}
+#deskSheet{position:relative;overflow:clip}
+#deskSheet.dt0{transform-origin:left center}
+#deskSheet.dt1{transform-origin:center top}
+#deskSheet:is(.dt4,.dt6)>label:nth-child(2){transform-origin:right center}
+#deskSheet:is(.dt4,.dt6)>label:nth-child(3){transform-origin:left center}
+#deskSheet .deskLeaf{position:absolute;top:0;bottom:0;pointer-events:none;overflow:hidden;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;background:linear-gradient(90deg,#e6d5b9,#fcf6e8 12%,#f3e7d0);padding:100px 26px 20px;font:16px/30px Georgia;box-shadow:0 3px 20px #29150455}
+#deskSheet.dt6 .deskLeaf{background:#e3cfa7}
 #deskSheet.dt0{border-left:16px dotted #385065}
 #deskSheet.dt1{background:#fff0af;border-top:16px solid #bf9039}
 #deskSheet.dt3 textarea{background:none!important}
