@@ -13073,10 +13073,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     popup.onfocusout=e=>{if(e.relatedTarget&&!popup.contains(e.relatedTarget))popup.hidden=true;};
     screen.addEventListener('pointerdown',e=>{if(!popup.contains(e.target))popup.hidden=true;});
     screen.onkeydown=e=>{if(e.key==='Escape'){popup.hidden=start.hidden=true;if(draft)finish(false);}};
-    if(!locked){
-      const fit=button('Ajustar papel de parede',fitPhoto);start.append(fit);
-      deskBtn.addEventListener('click',()=>{fit.hidden=!currentPhoto();});
-    }
+
     function paintWallpaper(){
       const item=d.wallpaperId&&photos().find(p=>p.id===d.wallpaperId);
       const custom=!!item&&/^data:image\/(?:webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(item.src);
@@ -13370,15 +13367,19 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     editor.append(bar,side,main,status);
 
     main.querySelector('input').addEventListener('input',()=>{editBtn.textContent=editBtn.title=nameOf(page,d.at);editBtn.setAttribute('aria-label',editBtn.title);cap.textContent=editBtn.title;refresh();});
-    start.append(make('strong','','D20X'),button('Área de trabalho',()=>show('')),button('Todas as pastas',()=>browse('')));
-    if(!locked)start.append(button('Novo arquivo',()=>createFile('')),button('Nova pasta',createFolder));
+    const shortcut=(text,action,icon)=>{
+      const b=button(text,()=>{start.hidden=true;action();});
+      const mark=make('span','',text);
+      b.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon+'"/></svg>';
+      b.append(mark);start.append(b);
+    };
     if(!locked){
-      const importPhoto=()=>{start.hidden=true;upload.click();};
-      start.append(button('Adicionar imagem',importPhoto),button('Organizar ícones',()=>{if(valid()&&!deskLocked()){d.iconPositions={};save();show('');}}));
-      tools.append(button('＋ Imagem',importPhoto));
+      shortcut('Novo arquivo',()=>createFile(''),'M5 3h9l5 5v13H5z M14 3v6h5 M9 14h6 M12 11v6');
+      shortcut('Nova pasta',createFolder,'M2 6V4h8l2 3h10v13H2z M9 13h6 M12 10v6');
+      shortcut('Importar imagem',chooseImage,'M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 6 M8 7h1v1H8z');
+      tools.append(button('＋ Imagem',chooseImage));
     }
-    if(!locked)start.append(button('Restaurar papel de parede',()=>setWallpaper(null)));
-    start.append(button('Voltar à mesa',deskHome));
+    shortcut('Voltar à mesa',deskHome,'M20 12H4 M10 6l-6 6 6 6');
     screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
     movable(editor,bar,'editor');movable(explorer,head,'files');movable(viewer,photoHead,'photo');
     task.append(deskBtn,folderBtn,editBtn,photoBtn,clock,home);
@@ -14230,4 +14231,10 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .nbCount{position:absolute;top:3px;right:3px;border-radius:16px;background:#ad2342;color:white;font:bold 13px system-ui;padding:3px 8px}
 #deskSheet.dt7 .nbScreen>.nbIcons,#deskSheet.dt7 .nbExplorer .nbIcons{user-select:none}
 #deskSheet.dt7 .nbScreen>.nbIcons .nbTile{margin:3px;padding:7px 2px}
+
+#caseFolder #deskSheet.dt7 .nbScreen .nbStart:not(.nbContext){width:192px;padding:6px;gap:2px}
+#caseFolder #deskSheet.dt7 .nbStart:not(.nbContext)>button{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:34px;background:transparent;color:#f4eff3;padding:8px 10px;font:13px system-ui}
+#caseFolder #deskSheet.dt7 .nbStart:not(.nbContext)>button:is(:hover,:focus-visible){background:#49232e}
+#caseFolder #deskSheet.dt7 .nbStart:not(.nbContext)>button:last-child:not(:only-child){border-top:1px solid #403a45;margin-top:3px}
+#deskSheet.dt7 .nbStart:not(.nbContext) svg{color:#fa8290;flex:none}
 </style></body></html>
