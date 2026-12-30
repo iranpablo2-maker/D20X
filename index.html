@@ -12942,11 +12942,13 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   function dcPaint(el,d){
     const c=/^#[0-9a-f]{6}$/i.test(d.coverColor||'')?d.coverColor:'';
     const pic=typeof d.coverImage==='string'&&/^data:image\/(?:webp|jpeg|png);base64,[a-z0-9+/=]+$/i.test(d.coverImage)?d.coverImage:'';
-    if(!c&&!pic)return;
-    el.className='dcArt dcKind'+d.type;
-    el.style.setProperty('--dc',c||dcPalette[d.type]);
-    if(pic){const img=document.createElement('img');img.alt='';img.src=pic;img.draggable=false;dcPlace(img,d.coverFrame);el.append(img);}
-    else el.textContent=['✎','≡','⌕','¶','✦','❖','☾','D20X'][d.type];
+    el.className='dcSprite dt'+d.type;
+    if(c)el.style.setProperty('--dcTint',c);
+    if(pic){
+      const frame=document.createElement('span'),img=document.createElement('img');
+      frame.className='dcFace';img.alt='';img.src=pic;img.draggable=false;
+      dcPlace(img,d.coverFrame);frame.append(img);el.append(frame);
+    }
   }
   function dcClose(){
     dcSeq++;dcDraft=null;by('dcPanel').hidden=true;by('dcOpen').setAttribute('aria-expanded','false');
@@ -12954,7 +12956,6 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   }
   function dcDraw(){
     const el=document.createElement('i');dcPaint(el,dcDraft);
-    if(!el.className)el.className='dcOriginal deskTile dt'+dcDraft.type;
     by('dcPreview').replaceChildren(el);dcView.tabIndex=dcDraft.coverImage?0:-1;dcRefresh();by('dcClear').disabled=!dcDraft.coverImage;
     by('dcColor').value=dcDraft.coverColor||dcPalette[dcDraft.type];
   }
@@ -13362,14 +13363,14 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskHome .deskTile strong{font:700 16px/1.15 Georgia,serif}
 #deskHome .deskTile i{display:block;width:min(100%,146px);aspect-ratio:300/286;flex:none;background:url('/mesa-modelos.webp') var(--x) 46.46465% / 682.66667% auto no-repeat;clip-path:inset(0 var(--cut));transition:transform .16s}
 #deskHome .deskTile:is(:hover,:focus-visible) i{transform:translateY(-4px)}
-.deskTile.dt0{--x:0.51487%;--cut:8.3333%}
-.deskTile.dt1{--x:14.21625%;--cut:13.8333%}
-.deskTile.dt2{--x:28.66133%;--cut:3.6667%}
-.deskTile.dt3{--x:42.62014%;--cut:17.3333%}
-.deskTile.dt4{--x:55.26316%;--cut:11.3333%}
-.deskTile.dt5{--x:69.07895%;--cut:9.8333%}
-.deskTile.dt6{--x:82.89474%;--cut:11.3333%}
-.deskTile.dt7{--x:98.22654%;--cut:0.0000%}
+.deskTile.dt0,.dcSprite.dt0{--x:0.51487%;--cut:8.3333%}
+.deskTile.dt1,.dcSprite.dt1{--x:14.21625%;--cut:13.8333%}
+.deskTile.dt2,.dcSprite.dt2{--x:28.66133%;--cut:3.6667%}
+.deskTile.dt3,.dcSprite.dt3{--x:42.62014%;--cut:17.3333%}
+.deskTile.dt4,.dcSprite.dt4{--x:55.26316%;--cut:11.3333%}
+.deskTile.dt5,.dcSprite.dt5{--x:69.07895%;--cut:9.8333%}
+.deskTile.dt6,.dcSprite.dt6{--x:82.89474%;--cut:11.3333%}
+.deskTile.dt7,.dcSprite.dt7{--x:98.22654%;--cut:0.0000%}
 #caseFolder #deskHome h3,#caseFolder #deskDocs,#caseFolder .deskTile small{color:#ffead0;text-shadow:0 1px 3px #170800}
 #deskHome{container:desk / inline-size}
 #deskTypes{grid-template-columns:repeat(8,minmax(0,1fr))}
@@ -13385,17 +13386,17 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #dcPanel input[type=color]{padding:2px;width:54px;height:36px;cursor:pointer}
 #dcPanel #dcApply{background:#a92837;color:white}
 #dcPreview{width:148px;display:grid;place-items:center}
-#caseFolder #dcPreview .dcOriginal{width:146px;aspect-ratio:300/286;padding:0;background:url('/mesa-modelos.webp') var(--x) 46.46465% / 682.66667% auto no-repeat;clip-path:inset(0 var(--cut))}
+
 #deskWork #deskSheet{box-shadow:0 -4px var(--dcAccent,transparent)}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt{display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;box-sizing:border-box;width:min(78%,112px);aspect-ratio:4/5;height:auto;background:linear-gradient(115deg,#fff2,transparent 50%,#0003),var(--dc);border-radius:4px 9px 9px 4px;box-shadow:inset 6px 0 #0003,inset 8px 0 #fff2,0 3px #d8cbb6,0 6px 10px #0007;clip-path:none;padding:9px 8px 9px 13px;font:700 28px Georgia;color:#fff1c8;text-shadow:0 1px 4px #211205}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt:has(>img){padding:0;overflow:hidden;position:relative}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt>img{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center;border:0;border-radius:0;box-shadow:none}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt:is(.dcKind2,.dcKind7){aspect-ratio:4/3;width:min(96%,145px);font-size:18px;margin-block:14px}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind0{border-left:6px dotted #bec1c7}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind1{border-top:10px solid #0004}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind3{border-radius:0;clip-path:polygon(0 0,84% 0,100% 14%,100% 100%,0 100%)}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind5{border-right:7px solid #131514}
-#caseFolder :is(#deskDocs,#dcPreview) i.dcArt.dcKind7{border-bottom:7px solid #aaa;box-shadow:0 5px 8px #0008}
+
+
+
+
+
+
+
+
+
 #deskDocs .deskEntry{position:relative;min-width:0}
 #deskDocs .deskEntry .deskTile{width:100%}
 #caseFolder #deskDocs .deskTrash{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:34px;height:34px;min-width:0;padding:0;background:#211416;border:1px solid #94525a;border-radius:8px;color:#ff959e;cursor:pointer}
@@ -13486,12 +13487,27 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskMenu #dcPreview{width:100%;user-select:none}
 #deskMenu #dcPreview:has(img){touch-action:none;cursor:grab}
 #deskMenu #dcPreview:active{cursor:grabbing}
-#caseFolder #deskMenu #dcPreview i.dcArt{width:min(72%,172px);margin:4px auto}
-#caseFolder #deskMenu #dcPreview i.dcArt:is(.dcKind2,.dcKind7){width:min(90%,220px)}
+
+
 #deskMenu #dcZoomBox{width:100%;text-align:center;font-size:13px;color:#decdd2}
 #deskMenu #dcZoomBox label{display:flex;flex-wrap:nowrap;margin-top:8px}
 #deskMenu #dcZoom{min-width:0;flex:1;accent-color:#cf4152}
 #deskMenu #dcCenter{background:none;border:none;color:#ff9baa;font-size:12px;padding:6px}
 #deskMenu #dcPanel .deskRow{margin:8px 0}
 #deskMenu #dcPanel .deskRow button{flex:1;font-size:12px;padding:9px 5px}
+
+#caseFolder :is(#dcPreview,#deskDocs) i.dcSprite{display:block;position:relative;isolation:isolate;aspect-ratio:300/286;background:url('/mesa-modelos.webp') var(--x) 46.46465% / 682.66667% auto no-repeat;clip-path:inset(0 var(--cut));padding:0}
+#caseFolder #dcPreview i.dcSprite{width:min(100%,280px)}
+.dcSprite::before{content:"";position:absolute;inset:0;background:var(--dcTint,transparent);mix-blend-mode:color;mask:url('/mesa-modelos.webp') var(--x) 46.46465% / 682.66667% auto no-repeat;pointer-events:none}
+#caseFolder i.dcSprite .dcFace{position:absolute;display:block;overflow:hidden;border-radius:5%;padding:0;margin:0}
+#caseFolder i.dcSprite .dcFace img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#caseFolder i.dcSprite.dt3 .dcFace{border-radius:0;clip-path:polygon(0 0,66% 0,66% 22%,100% 22%,100% 100%,0 100%)}
+.dcSprite.dt0 .dcFace{left:22.000%;top:6.643%;width:62.000%;height:82.168%}
+.dcSprite.dt1 .dcFace{left:20.167%;top:16.434%;width:59.333%;height:72.378%}
+.dcSprite.dt2 .dcFace{left:9.667%;top:33.916%;width:80.000%;height:54.196%}
+.dcSprite.dt3 .dcFace{left:22.333%;top:7.343%;width:54.667%;height:83.566%}
+.dcSprite.dt4 .dcFace{left:25.000%;top:5.245%;width:56.333%;height:83.566%}
+.dcSprite.dt5 .dcFace{left:19.167%;top:6.294%;width:45.333%;height:81.818%}
+.dcSprite.dt6 .dcFace{left:25.667%;top:6.643%;width:55.333%;height:82.517%}
+.dcSprite.dt7 .dcFace{left:14.000%;top:16.783%;width:71.333%;height:46.154%}
 </style></body></html>
