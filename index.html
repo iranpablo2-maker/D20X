@@ -12909,7 +12909,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const editBtn=button(nameOf(page,d.at),()=>show(active==='edit'?'':'edit'),'nbCurrent');
     const home=button('▤',()=>show(''),'nbHome','Mostrar área de trabalho');
     function show(mode){
-      active=mode;viewer.hidden=mode!=='photo';photoBtn.setAttribute('aria-pressed',String(mode==='photo'));start.hidden=true;editor.hidden=mode!=='edit';explorer.hidden=mode!=='files';
+      if(draft)finish(false);popup.hidden=true;active=mode;viewer.hidden=mode!=='photo';photoBtn.setAttribute('aria-pressed',String(mode==='photo'));start.hidden=true;editor.hidden=mode!=='edit';explorer.hidden=mode!=='files';
       if(mode==='edit')wasOpen=true;
       editBtn.hidden=!wasOpen;editBtn.setAttribute('aria-pressed',String(mode==='edit'));folderBtn.setAttribute('aria-pressed',String(mode==='files'));
       by('dpAdd').hidden=locked||mode!=='edit';by('deskDrop').disabled=locked||mode!=='edit';
@@ -12927,11 +12927,78 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const photoBtn=button('▧',()=>show(active==='photo'?'':'photo'),'nbPhotoTask','Imagens');
     photoBtn.hidden=true;
     const wallpaper=make('img','nbWallpaper');wallpaper.alt='';wallpaper.draggable=false;
+    const popup=make('div','nbStart nbContext'),adjust=make('div','nbAdjust'),strip=make('div','nbStrip');
+    popup.hidden=adjust.hidden=true;popup.tabIndex=-1;
+    const zoom=make('input',''),percent=make('output','');
+    zoom.type='range';zoom.min=100;zoom.max=300;zoom.step=1;zoom.setAttribute('aria-label','Zoom do papel de parede');
+    let draft=null,drag=null;
+    const currentPhoto=()=>photos().find(p=>p.id===d.wallpaperId);
+    function preview(){
+      dcPlace(wallpaper,draft);zoom.value=Math.round(draft.z*100);percent.textContent=zoom.value+'%';
+    }
+    function finish(apply){
+      const p=currentPhoto();
+      if(apply&&p&&draft&&valid()&&!locked&&!deskLocked()){
+        const before=p.frame;p.frame={...draft};
+        if(save()===false){p.frame=before;return;}
+      }
+      draft=drag=null;adjust.hidden=true;screen.classList.remove('nbAdjusting');paintWallpaper();
+    }
+    function fitPhoto(){
+      const p=currentPhoto();if(!p||!valid()||locked||deskLocked())return;
+      show('');draft=dcFrame(p.frame);adjust.hidden=false;screen.classList.add('nbAdjusting');preview();zoom.focus({preventScroll:true});
+    }
+    zoom.oninput=()=>{if(draft){draft.z=Number(zoom.value)/100;preview();}};
+    strip.append(make('small','','Arraste para posicionar'),zoom,percent,button('Centralizar',()=>{draft=dcFrame();preview();}),button('Cancelar',()=>finish(false)),button('Aplicar',()=>finish(true)));
+    adjust.append(strip);
+    adjust.onpointerdown=e=>{
+      if(e.target!==adjust||e.button!==0||!draft||!wallpaper.naturalWidth)return;
+      const w=screen.clientWidth,h=screen.clientHeight,k=draft.z*Math.max(w/wallpaper.naturalWidth,h/wallpaper.naturalHeight);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,f:{...draft},dx:wallpaper.naturalWidth*k-w,dy:wallpaper.naturalHeight*k-h};
+      adjust.setPointerCapture(e.pointerId);
+    };
+    adjust.onpointermove=e=>{
+      if(!drag||drag.id!==e.pointerId||!draft)return;
+      if(drag.dx>.01)draft.x=dcClamp(drag.f.x-100*(e.clientX-drag.x)/drag.dx,0,100);
+      if(drag.dy>.01)draft.y=dcClamp(drag.f.y-100*(e.clientY-drag.y)/drag.dy,0,100);
+      preview();
+    };
+    adjust.onlostpointercapture=()=>drag=null;
+    adjust.onwheel=e=>{if(!draft)return;e.preventDefault();draft.z=dcClamp(draft.z-Math.sign(e.deltaY)*.1,1,3);preview();};
+    const arrange=()=>{if(valid()&&!locked&&!deskLocked()){d.iconPositions={};save();show('');}};
+    const chooseImage=()=>{upload.value='';upload.click();};
+    screen.oncontextmenu=e=>{
+      if(e.target.closest('input,textarea,select')||draft)return;
+      e.preventDefault();start.hidden=true;popup.replaceChildren();
+      const option=(name,run)=>popup.append(button(name,()=>{popup.hidden=true;run();}));
+      const tile=e.target.closest('.nbTile'),image=tile?.dataset.photoId?photos().find(p=>p.id===tile.dataset.photoId):e.target.closest('.nbViewer')?viewed:null;
+      if(tile)option('Abrir',()=>tile.click());
+      if(image&&!locked)option('Definir como papel de parede',()=>setWallpaper(image.id));
+      if(!locked){
+        if(currentPhoto())option('Ajustar papel de parede',fitPhoto);
+        if(d.wallpaperId)option('Restaurar papel de parede',()=>setWallpaper(null));
+        option('Adicionar imagem',chooseImage);
+        option('Novo arquivo',()=>createFile(active==='files'?folder:'Documentos'));
+        option('Nova pasta',createFolder);option('Organizar ícones',arrange);
+      }
+      option('Área de trabalho',()=>show(''));
+      const rect=screen.getBoundingClientRect();popup.hidden=false;
+      popup.style.left=dcClamp(e.clientX-rect.left,0,Math.max(0,screen.clientWidth-popup.offsetWidth-4))+'px';
+      popup.style.top=dcClamp(e.clientY-rect.top,0,Math.max(0,screen.clientHeight-popup.offsetHeight-4))+'px';
+      popup.focus({preventScroll:true});
+    };
+    popup.onfocusout=e=>{if(e.relatedTarget&&!popup.contains(e.relatedTarget))popup.hidden=true;};
+    screen.addEventListener('pointerdown',e=>{if(!popup.contains(e.target))popup.hidden=true;});
+    screen.onkeydown=e=>{if(e.key==='Escape'){popup.hidden=start.hidden=true;if(draft)finish(false);}};
+    if(!locked){
+      const fit=button('Ajustar papel de parede',fitPhoto);start.append(fit);
+      deskBtn.addEventListener('click',()=>{fit.hidden=!currentPhoto();});
+    }
     function paintWallpaper(){
       const item=d.wallpaperId&&photos().find(p=>p.id===d.wallpaperId);
       const custom=!!item&&/^data:image\/(?:webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(item.src);
       wallpaper.hidden=!custom;
-      if(custom)wallpaper.src=item.src;else wallpaper.removeAttribute('src');
+      if(custom){wallpaper.src=item.src;dcPlace(wallpaper,item.frame);}else wallpaper.removeAttribute('src');
       screen.classList.toggle('nbCustom',custom);
     }
     function setWallpaper(id){
@@ -13015,7 +13082,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       for(const p of photos()){
         if(!p||!/^data:image\/(webp|png|jpeg);base64,/i.test(p.src))continue;
         const b=tile(p.name,'Image',()=>viewImage(p)),img=make('img','nbThumb');
-        img.alt='';img.src=p.src;img.draggable=false;b.firstElementChild.replaceWith(img);desktop.append(b);ids.push('photo:'+p.id);
+        b.dataset.photoId=p.id;img.alt='';img.src=p.src;img.draggable=false;b.firstElementChild.replaceWith(img);desktop.append(b);ids.push('photo:'+p.id);
       }
       const nodes=[...desktop.children],used=new Map(),cols=Math.max(1,Math.floor(desktop.clientWidth/92)),rows=Math.max(1,Math.floor(desktop.clientHeight/98));
       const positions=d.iconPositions||{},maxRow=rows+Math.ceil(nodes.length/cols);
@@ -13089,7 +13156,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
     movable(editor,bar,'editor');movable(explorer,head,'files');movable(viewer,photoHead,'photo');
     task.append(deskBtn,folderBtn,editBtn,photoBtn,clock,home);
-    screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,viewer,start,upload);
+    screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,viewer,start,upload,popup,adjust);
     screen.prepend(wallpaper);paintWallpaper();root.append(screen,task);
     function tick(){
       if(!valid())return;
@@ -13787,7 +13854,7 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskMenu #dcMain :is(#deskAdd,#deskDrop){width:100%;padding:9px 3px;font-size:12px}
 #caseFolder #deskMenu #dcMain #deskRemove{text-align:center}
 
-#caseFolder #deskEdit:has(>#deskSheet.dt7){position:relative;width:95%;margin:18px auto 34px;isolation:isolate}
+#caseFolder #deskEdit:has(>#deskSheet.dt7){position:relative;width:98%;margin:0 auto 12px;isolation:isolate}
 #deskEdit:has(>#deskSheet.dt7)::before{content:"";position:absolute;pointer-events:none;z-index:2}
 #deskEdit:has(>#deskSheet.dt7)::before{left:calc(50% - 4px);top:6px;width:8px;height:8px;background:radial-gradient(circle at 38% 35%,#8999b2 5%,#20293a 24%,#07080c 58%);border-radius:50%;box-shadow:0 0 0 1px #36363c}
 
@@ -13906,4 +13973,15 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .nbViewer .nbHead .nbSetWallpaper{background:#932739;color:white}
 #deskSheet.dt7 .nbStart{max-height:95%;overflow:auto}
 @container(max-width:620px){#deskSheet.dt7 .nbViewer .nbHead .nbSetWallpaper{order:4;width:100%}}
+
+#caseFolder #deskWork:has(#deskSheet.dt7) .deskMini{margin:0 0 3px}
+#caseFolder #deskSheet.dt7 .nbContext{z-index:12;bottom:auto;max-width:96%;padding:6px;gap:1px}
+#deskSheet.dt7 .nbAdjust{position:absolute;inset:0;z-index:10;cursor:grab;touch-action:none;user-select:none}
+#deskSheet.dt7 .nbAdjust:active{cursor:grabbing}
+#deskSheet.dt7 .nbAdjusting>.nbIcons{visibility:hidden}
+#deskSheet.dt7 .nbStrip{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;background:#15151ef5;padding:10px;border-radius:10px;cursor:auto;color:#fff}
+#deskSheet.dt7 .nbStrip button{color:white;background:#373740;border:none;padding:7px 10px;border-radius:5px;width:auto;font:12px system-ui}
+#deskSheet.dt7 .nbStrip button:last-child{background:#a92837}
+#caseFolder #deskSheet.dt7 .nbStrip input[type=range]{width:140px;max-width:60%;accent-color:#d54b60;padding:0}
+#deskSheet.dt7 .nbStrip output{font:12px monospace}
 </style></body></html>
