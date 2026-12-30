@@ -2391,7 +2391,7 @@ function cfControls(n,weapons,originSource,recordId){
     const list=melee.filter(x=>!x.hand);
     return s[k]?status('+'+(aff?4:2)+' ataque · +'+(aff?10:5)+' dano químico')+weapon(melee.filter(x=>s.ppAcid?x.id===s.ppAcid:x.hand),act('attack','Atacar'))+(s.ppAcid?note('Se a arma não for amaldiçoada, retire-a do inventário ao fim da cena.'):''):pick('acid','Aplicar em',[{id:'hand',label:'Ataque desarmado'},...list])+act('ppAcid','Ativar até o fim da cena',1);
    }
-   case 'Conexão Comunicativa':return num('count','Outros portadores em até 90 m',C.comunicativaCount||0,0,99)+resist()+act('ppNetwork','Resistir à comunicação dos Alheios');
+   case 'Conexão Comunicativa':return choices('count','Outros portadores em até 90 m',Array.from({length:100},(_,i)=>({id:String(i),label:i+' · +'+(2*i)})),String(C.comunicativaCount||0)).replace('<select ','<select data-passive-choice="ppNetworkCount" ')+status('Resistência à comunicação dos Alheios: +'+(2*(Number(C.comunicativaCount)||0)))+resist()+act('ppNetwork','Rolar resistência');
    case 'Transmissão de Perícia':return s.transmissaoSkill?status(s.transmissaoSkill.skill+' · atributo '+s.transmissaoSkill.attr+' · treino +'+s.transmissaoSkill.training+' · até o fim da cena')+act('ppBorrowRoll','Rolar perícia recebida'):skill('Perícia do portador')+pair(num('value','Atributo',3,0,9),pick('rank','Treinamento',['0','5','10','15']))+act('ppBorrow','Receber perícia',2);
    case 'Transmissão de Poder':{
     const list=[...ppPowers].filter(x=>x!==n&&!cfHas(x)&&x!=='Aprender Ritual'&&x!=='Expansão de Conhecimento');
@@ -2405,7 +2405,7 @@ function cfControls(n,weapons,originSource,recordId){
     return !i?act('ppBind','Vincular instrumento ao inventário'):i.equipped?status('Artes · 2d8 + '+pre+' de Energia')+weapon(weapons.filter(x=>x.id===String(i.id)),act('attack','Atacar'))+(aff?note('Escolha os alvos em alcance curto.'):''):(window.NEX_WEAPON_PROFICIENCY?.({...detail(i),section:'Armas'})?.allowed===false?note('Vinculado · requer proficiência em armas táticas para equipar.'):act('ppEquip','Equipar instrumento'));
    }
    case 'Sobrepor Imprevisível':return r.ppRolls?r.ppRolls.map((v,i)=>act('ppChoose'+i,'Dado '+(i+1)+' · '+(v%2?'−':'+')+v)).join(''):r.sobrepor?status('Iniciativa · '+(r.ppInit>0?'+':'')+(r.ppInit||0)+' nesta rodada'):act('ppInitiative','Rolar '+(aff?2:1)+'d20',2);
-   case 'Traço de Inconsistência':return aff?status('Distorção permanente de imagem e voz em gravações'):act('ppDistort','Distorcer imagem digital',2);
+   case 'Traço de Inconsistência':return (aff?status('Distorção permanente de imagem e voz em gravações'):note('Reação: distorce a identidade em uma imagem digital.'))+field('recording','Registro fictício (opcional)','Ex.: gravação da câmera')+act('ppDistort',aff?'Registrar distorção de imagem e voz':'Distorcer imagem digital',aff?0:2)+(s.ppDistortions||[]).slice(-4).map(x=>note(x)).join('');
    case 'Dead Man Switch':{
     const list=skills.filter(x=>Number(state.skills[x].training)>=5);
     return !ppWounded()?note('Disponível enquanto estiver machucado.'):!list.length?note('Treine uma perícia para emprestar.'):pick('recipient','Aliado em alcance médio',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)])+field('target','Ou nome na mesa')+pick('skill','Perícia treinada',list)+act('ppShare','Registrar empréstimo')+(s.ppLoans||[]).map(x=>note(x.target+' · '+x.skill+' +'+x.rank)).join('');
@@ -2467,7 +2467,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Arte da Música Macabra':return (recipients.length?recipient('Aliado vinculado'):'')+field('target',recipients.length?'Ou beneficiário na mesa':'Beneficiário')+pick('benefit','Próxima ação',['+5 no dano','+2 na margem de ameaça','+5 no ataque','+9 m de alcance'])+act('music','Conceder efeito',2)+(s.generalMusic?note(s.generalMusic)+act('endMusic','Limpar registro',0,false,true):'');
    case 'Movimentação Tática':return status(generalSpeed()+' m → '+2*generalSpeed()+' m')+act('doubleMove','Mover até cobertura ou inimigo',1);
    case 'Entrada Triunfal':return state.nexAutoSessionUses?.entradaTriunfal?status('Usado nesta sessão'):pick('skill','Primeiro teste',skills.filter(x=>x!=='Furtividade'))+act('entryTest','Rolar com +1d20')+field('ally','Ou transferir a um aliado')+act('entryAlly','Transferir +1d20',0,false,true);
-   case 'Cicatrizes Expostas':return s.generalScars?status('+1d8 no dano de arma · −1d20 em Vontade')+act('scarAlert','Rolar teste de calma com Vontade')+act('scarDie','Rolar 1d8 para outro dano')+act('scarOff','Encerrar',0,false,true):act('scarOn','Ativar até o fim da cena');
+   case 'Cicatrizes Expostas':return s.generalScars?status('+1d8 no dano do mesmo tipo · −1d20 em Vontade e calma')+act('scarAlert','Rolar teste de calma com Vontade')+act('scarDie','Rolar 1d8 para outro dano')+act('scarOff','Encerrar',0,false,true):act('scarOn','Ativar até o fim da cena');
    case 'Ruído de Comunicação':return field('target','Alvo')+numberField('modifier','Modificador em dados',1,-20,20)+act('noise','Inverter sinal',4)+(s.generalNoise||[]).map(note).join('');
    case 'Muito Sorrateiro':return status('Ativo · +3 Furtividade')+(s[k]!=null?status('Visibilidade inicial · −'+s[k]):act('visibility','Reduzir visibilidade · 1d4'));
    case 'Especialista Esotérico':return cfHas('Domínio Esotérico')?cast(rituals,'Conjurar com até 3 catalisadores'):note('Requer Domínio Esotérico.');
@@ -2513,7 +2513,7 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Sincronia Paranormal':{
   const left=Number(r.b50SincroniaLeft||0);
   if(!s.b50Sincronia)return act('sync','Vincular aliados',2);
-  return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(pick('syncTarget','Aliado',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)]),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+(r.ocGiven||[]).map(note).join('')+act('unsync','Encerrar vínculo',0,false,true);
+  return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(pick('syncTarget','Aliado',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)]),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+status('Dados restantes: '+left)+(r.ocAllyDice||[]).map(x=>note((recipients.find(a=>a.actor?.id===x.id)?.label||'Aliado')+' · +'+x.qty+'d20 reservados para INT/PRE')).join('')+(r.ocGiven||[]).map(note).join('')+act('unsync','Encerrar vínculo',0,false,true);
  }
  case 'Traçado Conjuratório':return !s.tracado?act('trace','Traçar e entrar no símbolo',1):(C.insideTrace?status('+2 Ocultismo, resistências e DT dos rituais'):status('Fora do símbolo'))+act('step',C.insideTrace?'Sair do símbolo':'Entrar no símbolo');
  case 'Saúde Sobrenatural':return s.saude?used():act('health','Receber '+10*pre+' PV temporários',3);
@@ -3402,7 +3402,8 @@ function cfAction(e){
   c.gravidadeItem=ids[0]||'';c.ppGravity=ids.slice(1);renderInventory();break;
  }
  case 'ppAcid':if(!s[k]&&pay(1)){s[k]=true;s.ppAcid=val('acid')==='hand'?'':val('acid');}break;
- case 'ppNetwork':if(!integer('count',0,99))return;c.comunicativaCount=Number(val('count'));test(skill,0,c.comunicativaCount*2);break;
+ case 'ppNetworkCount':if(!integer('count',0,99))return;c.comunicativaCount=Number(val('count'));break;
+ case 'ppNetwork':if(!integer('count',0,99)||!['Fortitude','Reflexos','Vontade'].includes(skill))return;c.comunicativaCount=Number(val('count'));test(skill,0,c.comunicativaCount*2);break;
  case 'ppBorrow':if(!s.transmissaoSkill&&integer('value',0,9)&&state.skills[skill]&&[0,5,10,15].includes(+val('rank'))&&pay(2))s.transmissaoSkill={skill,attr:+val('value'),training:+val('rank')};break;
  case 'ppBorrowRoll':if(s.transmissaoSkill)test(s.transmissaoSkill.skill);break;
  case 'ppReceive':{
@@ -3429,7 +3430,7 @@ function cfAction(e){
   const value=r.ppRolls?.[action==='ppChoose1'?1:0];if(!value)return;
   r.ppInit=value%2?-value:value;r.sobrepor=true;ppShow('Ajuste de Iniciativa',r.ppRolls.join(', '),r.ppInit,{values:r.ppRolls,faces:20,chosen:value});delete r.ppRolls;break;
  }
- case 'ppDistort':if(!affinity&&pay(2))record('Imagem distorcida na gravação.');break;
+ case 'ppDistort':{if(!affinity&&!pay(2))return;const label=(input('recording')||'Registro digital')+' · '+(affinity?'Imagem e voz distorcidas':'Identidade distorcida na imagem');(s.ppDistortions??=[]).push(label);s.ppDistortions=s.ppDistortions.slice(-30);record(label);break;}
  case 'ppShare':{
   if(!target||!ppWounded()||!state.skills[skill]?.training)return toast('Informe o alvo e uma perícia treinada.');
   const list=s.ppLoans??=[];
@@ -3601,7 +3602,7 @@ function cfAction(e){
  case 'rational':test('Vontade',0,0,0,'int');break;
  case 'impress':if(!integer('dt'))return toast('Informe a DT.');test('Artes');break;
  case 'fort':test('Fortitude');break;
- case 'will':case 'scarAlert':test('Vontade');break;
+ case 'will':case 'scarAlert':if(action==='scarAlert'&&!scarsActive())return;test('Vontade');break;
  case 'dodge':{
   if(r.esquivaTatica)return;
   const value=Number(by('nex20Dodge')?.textContent);
@@ -3632,6 +3633,7 @@ function cfAction(e){
  case 'scarOn':s.generalScars=true;break;
  case 'scarOff':delete s.generalScars;break;
  case 'scarDie':case 'doctor':case 'visibility':{
+  if(action==='scarDie'&&!scarsActive())return;
   if(action==='doctor'&&!integer('amount'))return toast('Informe o valor do item.');
   if(action==='visibility'&&s[k]!=null)return;
   const roll=weaponDice(action==='visibility'?'1d4':action==='doctor'?'1d8+'+val('amount'):'1d8');
@@ -3703,7 +3705,7 @@ function cfAction(e){
   const start=action==='sync';
   if(start?!!s.b50Sincronia:(!s.b50Sincronia||r.b50SincroniaPaid))return;
   if(!pay(start?2:1))return;
-  s.b50Sincronia=true;r.b50SincroniaPaid=true;r.b50SincroniaLeft=Math.max(0,nexB150Attribute('pre'));r.ocGiven=[];break;
+  s.b50Sincronia=true;r.b50SincroniaPaid=true;r.b50SincroniaLeft=Math.max(0,nexB150Attribute('pre'));r.ocGiven=[];r.ocAllyDice=[];window.D20X_REFRESH_ALLIES?.();break;
  }
  case 'give':{
   const qty=Number(val('qty')),id=val('syncTarget'),dest=id&&cfRecipient(id);
@@ -3970,7 +3972,8 @@ function cfAction(e){
   if(before>=cap)return toast('Recurso já está no máximo.');
   const tacticHeal=key==='pv'?cfTakeTactical(state,'heal'):0;if(tacticHeal){roll.total+=tacticHeal;roll.detail+=' + '+tacticHeal+' (Tática de Abordagem)';}
   s.folego=true;window.NEX_TEMP_RESOURCE_CHANGE(key,roll.total+vig);
-  cfResult(n+' · '+(key==='pe'?cfUnit():'PV'),'1d8 + '+vig,roll.total+' + '+vig+' · recuperado',state[key+'Current']-before,roll);break;
+  const actual=state[key+'Current']-before,base=roll.values[0],limit=actual-(base+vig+tacticHeal);
+  cfResult(n+' · '+(key==='pe'?cfUnit():'PV'),'1d8 + '+vig,'Dado '+base+' + VIG '+vig+(tacticHeal?' + Tática '+tacticHeal:'')+' · recuperado '+actual,actual,roll,base,{base,points:[{name:'Vigor',value:vig},{name:'Tática de Abordagem',value:tacticHeal},{name:'Limite do recurso',value:limit}]});break;
  }
  case 'plan':{
   if(state.nexAutoTaticaReserve>0||state.nexAutoInterludeUses?.cfTacticalPlan)return;
