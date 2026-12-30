@@ -1059,7 +1059,7 @@ renderAttacks=function(){
    '<div class="nex-combat-weapon-details" '+(collapsed?'hidden':'')+'>'+
      '<div class="nex-combat-weapon-summary">Dano: <b>'+safe(w.damageExpression||damage||'—')+'</b>　Crítico: <b>'+safe(w.threshold<20?w.threshold+'–20':w.threshold)+' ×'+safe(w.multiplier)+'</b></div>'+
     passiveDamageRows(d,w.effects).map(([name,v])=>'<div class="passive-damage">'+safe(name)+' · +'+v+' no dano</div>').join('')+
-    (!w.effects.melee&&/disparo|fogo/i.test(d.kind||'')?'<label class="nex-energy-option"><input type="checkbox" data-cf-melee-target> Alvo em combate corpo a corpo'+(cfHas('Tiro Certeiro')?' · sem penalidade':' · −5')+'</label>':'')+
+    (!w.effects.melee&&/disparo|fogo/i.test(d.kind||'')?'<label class="nex-energy-option"><input type="checkbox" data-cf-melee-target> Alvo em combate corpo a corpo'+(nexHasSheetPower('Tiro Certeiro')?' · sem penalidade':' · −5')+'</label>':'')+
     (nexHasSheetPower('Saque Rápido')&&cfLoaded(item.id)?'<small>Carregada · '+cfLoaded(item.id).loaded+'/'+cfLoaded(item.id).capacity+'</small>':'')+
     (w.ammoInfo?'<div><span class="nex-combat-stat-label">Munição:</span> <b>'+safe(w.ammoInfo.name)+(w.extraDamage?' · +'+safe(w.extraDamage):'')+'</b></div>':'')+
     (w.ammo&&typeof nexHasSheetPower==='function'&&nexHasSheetPower('Chuva de Balas')&&Number(w.ammo.quantity)>0&&/fogo/i.test(String(d.kind||''))?'<label class="nex-energy-option">Chuva de Balas · pacotes a descartar <input type="number" min="0" max="'+Math.min(25,Math.trunc(Number(w.ammo.quantity)))+'" value="0" step="1" data-nex-ability-pack-count></label><small>Pacotes no inventário · '+safe(w.ammo.quantity)+' · +2 dados por pacote descartado</small>':'')+
