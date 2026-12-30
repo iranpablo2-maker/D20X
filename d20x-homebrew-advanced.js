@@ -2572,7 +2572,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      message('Não foi possível salvar: '+String(error?.message||error));
    }
  });
- $('nex51List').addEventListener('click',e=>{
+ $('nex51List').addEventListener('click',async e=>{
    const btn=e.target.closest('button');if(!btn)return;
    const id=btn.dataset.nex52Settings||btn.dataset.nex52Edit||btn.dataset.nex52Delete||btn.dataset.nex52View||btn.dataset.nex52Duplicate;
    if(!id)return;const item=read().find(x=>x.id===id);if(!item)return;
@@ -2588,7 +2588,7 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      try{const items=read(),deleted=readDeletedIds();let newId;do{newId='hb_'+crypto.randomUUID().replace(/-/g,'');}while(deleted.has(newId)||items.some(x=>x.id===newId));const copy=normalize({...JSON.parse(JSON.stringify(item)),id:newId,name:item.name.slice(0,80)+' (Cópia)',originShareId:'',originItemId:'',originalCreatorUid:''});write([...items,copy]);renderLibrary();document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));window.dispatchEvent(new Event('nex-auto-local-change'));message('Ameaça duplicada.');}catch(error){console.error(error);message('Não foi possível duplicar a ameaça.');}return;
    }
    if(btn.dataset.nex52Delete){
-     if(!confirm('Excluir "'+item.name+'" da biblioteca? As fichas que já receberam este conteúdo não serão alteradas.'))return;
+     if(!(await window.d20xAsk('confirm','Excluir "'+item.name+'" da biblioteca? As fichas que já receberam este conteúdo não serão alteradas.')))return;
      try{markDeletedId(id);write(read().filter(x=>x.id!==id));if(read().some(x=>x.id===id))throw Error('Ameaça ainda presente após a exclusão');renderLibrary();document.dispatchEvent(new Event('nex-advanced-homebrew-library-changed'));window.dispatchEvent(new Event('nex-auto-local-change'));message('Homebrew excluído da biblioteca.');}
      catch(error){console.error(error);message('Falha ao salvar a exclusão.');}
      return;
@@ -2604,9 +2604,9 @@ const allySheetStyle=document.createElement('style');allySheetStyle.textContent=
      message(result?'Homebrew adicionado à ficha escolhida.':'Esse homebrew já está na ficha.');
    }catch(error){console.error(error);message('Falha ao adicionar homebrew: '+String(error.message||error));}
  });
- sheet.addEventListener('click',e=>{
+ sheet.addEventListener('click',async e=>{
    const b=e.target.closest('[data-nex52-detach]');if(!b)return;
-   if(!confirm('Remover esse homebrew da ficha atual?'))return;
+   if(!(await window.d20xAsk('confirm','Remover esse homebrew da ficha atual?')))return;
    try{api().detach(b.dataset.nex52Detach);renderSheet();message('Homebrew removido da ficha.');}
    catch(error){console.error(error);message('Não foi possível remover o homebrew.');}
  });

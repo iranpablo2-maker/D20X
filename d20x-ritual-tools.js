@@ -934,7 +934,7 @@ function activeDurationCards(){
  }).join('')+'</details>';
 }
 
-function quickDamageRoll(rid,version='Normal',directGrad=false){
+async function quickDamageRoll(rid,version='Normal',directGrad=false){
  if(rejectExclusiveCast(rid))return;
  if(window.d20xLamina?.(10)){
   const blade=learned().find(x=>String(x.id)===String(rid));
@@ -966,7 +966,7 @@ function quickDamageRoll(rid,version='Normal',directGrad=false){
  const cost=finalPrice(r,version,para?.valid?2:0),religion=exorcUseReligion();
  if(cost>pe()){toast('PE insuficiente.');return;}
  if(cost>availableTurnPE()){toast('Limite de PE por turno excedido.');return;}
- if(/Afinidade necessária/i.test(enhance)&&!confirm('Esta versão exige afinidade. Confirma que o personagem possui?'))return;
+ if(/Afinidade necessária/i.test(enhance)&&!(await window.d20xAsk('confirm','Esta versão exige afinidade. Confirma que o personagem possui?')))return;
  const effect=computeEffect(para?.damageDice?{...fields,damageDice:para.damageDice}:fields);
  if(!effect){toast('Fórmula de efeito inválida.');return;}
  const check=norm(r.element)==='medo'?null:occultismRoll(cost,0,religion?'Religião':'Ocultismo');
@@ -1375,7 +1375,7 @@ function castingResultHTML(m,check,sanity,effect){
   graphics+bonusSummary+publicEffect+
   '<details class="tk-roll-more"><summary>Detalhes da rolagem</summary><div class="tk-roll-more-body">'+infoRows+'</div></details></div>';
 }
-function confirmCast(){
+async function confirmCast(){
  if(castCommitted)return;
  const m=castMath();if(!m)return;
  const {r,d,v,total,enhance,extra,powerOptions,seal}=m;
@@ -1391,7 +1391,7 @@ function confirmCast(){
  if(seal&&!seal.known&&v!=='Normal')return toast('Você precisa conhecer o ritual para usar uma versão avançada.');
  if(v!=='Normal'&&enhancePrice(enhance)===null&&(seal?m.manualExtra===0:extra===0)){toast('Informe o custo extra da versão aprimorada.');return;}
  const required=Math.max(requirement(enhance),v==='Discente'?Number(d.discenteCircle)||0:v==='Verdadeiro'?Number(d.verdadeiroCircle)||0:0);
- if(/Afinidade necessária/i.test(enhance)&&!confirm('O aprimoramento exige afinidade. Confirma que seu personagem cumpre este requisito?'))return;
+ if(/Afinidade necessária/i.test(enhance)&&!(await window.d20xAsk('confirm','O aprimoramento exige afinidade. Confirma que seu personagem cumpre este requisito?')))return;
  if(powerOptions?.barrier&&total>Number(maxValues().peLimit)+nexRitualCastingLimitBonus())return toast('Barreira do Oculto excede o limite de PE da conjuração.');
  if(split.paidPE>pe()){toast('PE insuficientes: necessários '+split.paidPE+', disponíveis '+pe()+'.');return;}
  if(split.paidPE>availableTurnPE()){toast('Limite de PE por turno excedido. Restam '+availableTurnPE()+' PE neste turno.');return;}
@@ -1480,7 +1480,7 @@ function handleLearn(key){
  update();
  toast(r.name+' adicionado à ficha.');
 }
-host.addEventListener('click',e=>{
+host.addEventListener('click',async e=>{
  const btn=e.target.closest('button');if(!btn)return;
  if(btn.hasAttribute('data-tk-exorc-quick-religion')){if(castPowerAvailable('revelacaoMal')){exorcReligionOwner=exorcUseReligion()?null:state;top();}return;}
  if(btn.dataset.tkExorcQuickCatalyst){if(['ampliador','range','area'].includes(exorcPreparedChoice())&&['range','area'].includes(btn.dataset.tkExorcQuickCatalyst)){exorcPrepared={owner:state,choice:btn.dataset.tkExorcQuickCatalyst};top();}return;}
@@ -1494,7 +1494,7 @@ host.addEventListener('click',e=>{
   const card=btn.closest('[data-book-cast]');
   gradCasting=card?btn.dataset.tkCast:null;
   if(card){const r=gradRecord();if(!r||!window.D20XGrad.bookAction(r).includes('data-grad="cast"')){gradCasting=null;return;}}
-  try{quickDamageRoll(btn.dataset.tkCast,btn.dataset.tkVersion||'Normal');}finally{if(!modal.open)gradCasting=null;}
+  try{await quickDamageRoll(btn.dataset.tkCast,btn.dataset.tkVersion||'Normal');}finally{if(!modal.open)gradCasting=null;}
   return;
  }
  if(btn.dataset.tkFluxo)return sustainPair(host.querySelector('#tkFluxo1')?.value,host.querySelector('#tkFluxo2')?.value);
@@ -1508,7 +1508,7 @@ host.addEventListener('click',e=>{
   const result=endScene();update();toast(result);return;
  }
  if(btn.dataset.tkClear){
-  if(!confirm('Apagar apenas o histórico de rituais desta ficha? Isso não restaura PE.'))return;
+  if(!(await window.d20xAsk('confirm','Apagar apenas o histórico de rituais desta ficha? Isso não restaura PE.')))return;
   kit().history=[];update();return;
  }
  if(btn.dataset.tkDeleteCombo){

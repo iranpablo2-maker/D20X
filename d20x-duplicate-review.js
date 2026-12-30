@@ -89,13 +89,13 @@
      try {if(window.NEX17.backupAll()!==true){feedback('O backup não foi iniciado. Não é seguro excluir fichas.');return;} backupReady=true;by('nexDuplicateConfirmed').disabled=false;feedback('Verifique se o navegador baixou o arquivo JSON completo. Depois marque a confirmação.');update();}
      catch(e){feedback('Não foi possível preparar o backup. Nenhuma exclusão será liberada.');}
    };
-   by('nexDuplicateRemove').onclick=()=>{
+   by('nexDuplicateRemove').onclick=async ()=>{
      const ids=selected();
      if(!ids.length||!backupReady||!by('nexDuplicateConfirmed').checked||by('nexDuplicatePhrase').value!=='EXCLUIR')return;
      for(const group of groups){
        if(group.every(a=>ids.includes(a.id))){feedback('Seleção bloqueada: preserve pelo menos uma ficha de cada grupo.');return;}
      }
-     if(!window.confirm('Excluir somente '+ids.length+' ficha(s) selecionada(s) deste navegador? A recuperação dependerá do backup JSON.'))return;
+     if(!(await window.d20xAsk('confirm','Excluir somente '+ids.length+' ficha(s) selecionada(s) deste navegador? A recuperação dependerá do backup JSON.')))return;
      try{
        const expected=ids.map(id=>({id,fingerprint:snapshot.get(id)}));
        bridge().remove(expected);

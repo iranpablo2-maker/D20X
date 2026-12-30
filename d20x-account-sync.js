@@ -325,7 +325,7 @@ else{
  };
  $('nexLegacyDelete').onclick=async()=>{
    if(!current||!exported||privacyBusy||exported.uid!==current.uid||!$('nexLegacyConfirm').checked||!localStorage.getItem(migrationKey(current.uid)))return;
-   if(!confirm('Excluir definitivamente os registros antigos desta conta? O backup e as fichas locais não serão apagados.'))return;
+   if(!(await window.d20xAsk('confirm','Excluir definitivamente os registros antigos desta conta? O backup e as fichas locais não serão apagados.')))return;
    const uid=current.uid,token=generation,signature=exported.signature;
    privacyBusy=true;updateDeleteButton();
    let deleted=0;

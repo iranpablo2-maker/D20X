@@ -1,5 +1,47 @@
 <!doctype html>
-<html lang="pt-BR"><head><base href="/"><script>(()=>{
+<html lang="pt-BR"><head><base href="/"><style>
+dialog#dxQuestion{position:fixed;inset:0;margin:auto;width:min(390px,92vw);box-sizing:border-box;max-height:88dvh;padding:22px;background:#19191e;color:#f6f3f3;border:1px solid #44383e;border-radius:14px;box-shadow:0 20px 90px #000b;text-align:left;font:15px/1.5 system-ui}
+#dxQuestion:not([open]){display:none!important}
+#dxQuestion::backdrop{background:#060508a8;backdrop-filter:blur(3px)}
+#dxQuestion form{display:grid;gap:15px;margin:0}
+#dxQuestion strong{font:650 18px system-ui;color:white}
+#dxQuestion p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d7d3d7;font:14px/1.55 system-ui}
+#dxQuestion input{box-sizing:border-box;width:100%;padding:10px 12px;background:#101014;border:1px solid #64515b;border-radius:7px;color:white;font:15px system-ui}
+#dxQuestion footer{display:flex;justify-content:flex-end;gap:9px;position:static;background:none;margin:3px 0 0;padding:0;border:0}
+#dxQuestion button{border:1px solid #47434b;padding:10px 16px;width:auto;background:#292830;color:white;border-radius:7px;cursor:pointer;font:600 14px system-ui}
+#dxQuestion button[type=submit]{background:#a92837;border-color:#c63e50}
+#dxQuestion button:hover{filter:brightness(1.2)}
+#dxQuestion :focus-visible{outline:2px solid #ff96a1;outline-offset:2px}
+</style><script>
+window.d20xAsk=function(kind,message,initial=''){
+  const inputMode=kind==='prompt',notice=kind==='alert',cancelled=inputMode?null:false;
+  if(document.getElementById('dxQuestion'))return Promise.resolve(cancelled);
+  return new Promise(resolve=>{
+    const box=document.createElement('dialog'),form=document.createElement('form');
+    box.id='dxQuestion';box.setAttribute('aria-labelledby','dxQuestionTitle');box.setAttribute('aria-describedby','dxQuestionText');
+    const deletion=!inputMode&&/^(Excluir|Apagar|Remover)\b/i.test(message);
+    const title=document.createElement('strong'),text=document.createElement('p');
+    title.id='dxQuestionTitle';title.textContent=inputMode?'D20X':notice?'Aviso':deletion?'Confirmar exclusão':'Confirmar ação';
+    text.id='dxQuestionText';text.textContent=message;form.append(title,text);
+    const field=document.createElement('input');
+    if(inputMode){field.value=initial;field.autocomplete='off';field.setAttribute('aria-label',message);form.append(field);}
+    const actions=document.createElement('footer'),back=document.createElement('button'),ok=document.createElement('button');
+    back.type='button';back.textContent='Cancelar';ok.type='submit';
+    ok.textContent=notice?'Entendi':deletion?'Excluir':inputMode&&/nome/i.test(message)?'Salvar':'Confirmar';
+    if(!notice)actions.append(back);
+    actions.append(ok);form.append(actions);box.append(form);
+    function finish(value){if(box.open)box.close();box.remove();resolve(value);}
+    back.onclick=()=>finish(cancelled);
+    box.oncancel=e=>{e.preventDefault();finish(cancelled);};
+    box.onclose=()=>{box.remove();resolve(cancelled);};
+    form.onsubmit=e=>{e.preventDefault();finish(inputMode?field.value:true);};
+    box.addEventListener('keydown',e=>e.stopPropagation());
+    box.addEventListener('click',e=>{e.stopPropagation();if(e.target===box)finish(cancelled);});
+    document.body.append(box);box.showModal();
+    if(inputMode)field.select();else (notice?ok:back).focus();
+  });
+};
+</script><script>(()=>{
  const names={ordem:'Ordem Paranormal',argus:'Argus D20'},areas={menu:'',agents:'personagens',campaigns:'campanhas',threats:'ameacas',homebrew:'homebrews',sheet:'ficha',create:'criar'};
  function path(system,area){
   const key=Object.keys(names).find(k=>names[k]===system);
@@ -27,7 +69,7 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js">
-<link rel="modulepreload" href="./d20x-account-sync.js?v=20261217fast"><script src="./d20x-systems.js?v=20261211active2"></script><style id="d20x-defense-first-paint">
+<link rel="modulepreload" href="./d20x-account-sync.js?v=20261230dialogs"><script src="./d20x-systems.js?v=20261211active2"></script><style id="d20x-defense-first-paint">
 #sheetScreen #nex20ArmorName,#sheetScreen #n193Resistances,#sheetScreen #n193Proficiencies{display:none!important}
 #sheetScreen .n193-defense-line:has(> #nex20ArmorName),#sheetScreen .n193-defense-line:has(> #n193Resistances),#sheetScreen .n193-defense-line:has(> #n193Proficiencies){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important}
 #sheetScreen .nex-reaction-bonus button,#sheetScreen .nex-reaction-bonus input{border:1px solid #A92837!important}
@@ -4772,7 +4814,7 @@ $('portraitInput')?.addEventListener('change',async event=>{
   state.photo=cropped;renderPortrait();save();toast('Foto do personagem atualizada.');
  }catch(error){toast(error.message||'Não foi possível editar a foto.');}
 });
-$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nex-personagem-'+(state.name||'agente').replace(/[^a-z0-9_-]/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>500000){toast('Arquivo muito grande.');return;}try{state=normalize(JSON.parse(await file.text()));renderFields();save(true);}catch(error){toast('Não foi possível importar o JSON.');}e.target.value='';};$('newChar').onclick=()=>{if(!confirm('Criar nova ficha? Exporte a atual antes, caso queira guardá-la.'))return;state=defaults();log=[];renderFields();save(true);};}
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nex-personagem-'+(state.name||'agente').replace(/[^a-z0-9_-]/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>500000){toast('Arquivo muito grande.');return;}try{state=normalize(JSON.parse(await file.text()));renderFields();save(true);}catch(error){toast('Não foi possível importar o JSON.');}e.target.value='';};$('newChar').onclick=async ()=>{if(!(await window.d20xAsk('confirm','Criar nova ficha? Exporte a atual antes, caso queira guardá-la.')))return;state=defaults();log=[];renderFields();save(true);};}
 bind();renderFields();save();
 
 // Integração da interface compacta com os cálculos existentes.
@@ -4942,13 +4984,13 @@ function nex12Setup(){
  $('addRitual').onclick=()=>{if(!nex12CanShowRituals())return toast('Esta ficha ainda não possui acesso a rituais.');const name=$('ritualName').value.trim();if(!name)return toast('Informe o nome do ritual.');if(state.rituals.length>=100)return toast('Limite de 100 rituais.');state.rituals.push({id:String(++idCounter),name:name.slice(0,90),circle:clamp(int($('ritualCircle').value),1,4),element:$('ritualElement').value,extra:clamp(int($('ritualExtra').value),0,99),note:($('ritualNote').value.trim()||NEX12_RITUALS.find(t=>t[0]===name)?.[3]||'').slice(0,1000)});$('ritualName').value='';$('ritualNote').value='';$('ritualTemplate').value='';$('nexRitualTemplateDescription').textContent='';nex12RenderRitualList();save();};
  $('saveHomebrew').onclick=()=>{const name=$('hbName').value.trim();if(!name)return toast('Informe um nome de origem.');if(NEX12_ORIGIN_MAP[name])return toast('Esse nome pertence a uma origem oficial.');if(state.homebrew.length>=80&&!state.homebrew.some(x=>x.name===name))return toast('Limite de 80 origens.');const s1=$('hbSkill1').value,s2=$('hbSkill2').value;const entry={name:name.slice(0,80),skills:[s1,s2].filter(Boolean),ability:$('hbAbility').value.trim().slice(0,90)||name,pvStep:clamp(int($('hbPv').value),0,20),damage:clamp(int($('hbDamage').value),0,20),description:$('hbDescription').value.trim().slice(0,1200),official:false};const ix=state.homebrew.findIndex(x=>x.name===name);if(ix>=0)state.homebrew[ix]=entry;else state.homebrew.push(entry);nex12PopulateOrigins();nex12RenderHomebrew();renderStats();save(true);document.dispatchEvent(new Event('nex-homebrew-changed'));};
  $('clearHomebrew').onclick=nex12ResetHB;
- document.addEventListener('click',e=>{const attr=e.target.closest('#attributes .attr');if(attr){const inp=attr.querySelector('.attr-hidden-input');if(inp){inp.focus();inp.select&&inp.select();}return;}const b=e.target.closest('button');if(!b)return;
+ document.addEventListener('click',async e=>{const attr=e.target.closest('#attributes .attr');if(attr){const inp=attr.querySelector('.attr-hidden-input');if(inp){inp.focus();inp.select&&inp.select();}return;}const b=e.target.closest('button');if(!b)return;
  if(b.dataset.nex12DeletePower){state.powers=state.powers.filter(x=>x.id!==b.dataset.nex12DeletePower);nex12RenderPowerList();save();}
  if(b.dataset.nex12RemoveRitual){state.rituals=state.rituals.filter(x=>x.id!==b.dataset.nex12RemoveRitual);nex12RenderRitualList();save();}
  if(b.dataset.nex12Cast){const r=state.rituals.find(x=>x.id===b.dataset.nex12Cast);if(!r)return;const cost=d20xConditionCost(NEX12_BASE_COST[int(r.circle)]+int(r.extra));if(state.peCurrent<cost)return toast('PE insuficiente.');state.peCurrent-=cost;renderStats();save();toast(cost+' PE gastos.');}
  if(b.dataset.nex12EditHb){const o=state.homebrew.find(x=>x.name===b.dataset.nex12EditHb);if(!o)return;$('hbName').value=o.name;$('hbAbility').value=o.ability;$('hbSkill1').value=o.skills[0]||'';$('hbSkill2').value=o.skills[1]||'';$('hbPv').value=o.pvStep;$('hbDamage').value=o.damage;$('hbDescription').value=o.description||'';}
  if(b.dataset.nex12UseHb){state.origin=b.dataset.nex12UseHb;nex12PopulateOrigins();applyClass();renderAttacks();nex12RenderHomebrew();save();toast('Origem aplicada à ficha.');}
- if(b.dataset.nex12DeleteHb){if(!confirm('Excluir esta origem personalizada?'))return;state.homebrew=state.homebrew.filter(x=>x.name!==b.dataset.nex12DeleteHb);if(state.origin===b.dataset.nex12DeleteHb)state.origin='';nex12PopulateOrigins();nex12RenderHomebrew();renderStats();save();document.dispatchEvent(new Event('nex-homebrew-changed'));}
+ if(b.dataset.nex12DeleteHb){if(!(await window.d20xAsk('confirm','Excluir esta origem personalizada?')))return;state.homebrew=state.homebrew.filter(x=>x.name!==b.dataset.nex12DeleteHb);if(state.origin===b.dataset.nex12DeleteHb)state.origin='';nex12PopulateOrigins();nex12RenderHomebrew();renderStats();save();document.dispatchEvent(new Event('nex-homebrew-changed'));}
  });
  document.addEventListener('change',e=>{if(e.target.matches('[data-field="class"],[data-field="nex"]')){nex12RenderTrail();nex12RenderRitualList();nex12UpdateTabVisibility();}if(e.target.matches('[data-field="origin"]')){renderStats();renderAttacks();nex12UpdateTabVisibility();if(typeof drawAbilities==='function')drawAbilities();}});
  // Rehydrate after importing a JSON from an earlier version.
@@ -5883,13 +5925,13 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  $('agentsBackup').onclick=()=>$('exportBtn').click();
  $('agentsBackupAll').onclick=()=>window.NEX17.backupAll();
  $('nexToggleCopies').onclick=()=>{nexShowPreservedCopies=!nexShowPreservedCopies;renderAgents();};
- $('nexDeleteAllAgents').onclick=()=>{
+ $('nexDeleteAllAgents').onclick=async ()=>{
    if(!storageReady){toast('Aguarde a recuperação do armazenamento local.');return;}
    if(!agents.length){toast('Não há fichas para excluir.');return;}
-   if(!confirm('Para começar com a lista vazia, baixe primeiro um backup completo das '+agents.length+' fichas. Baixar agora?'))return;
+   if(!(await window.d20xAsk('confirm','Para começar com a lista vazia, baixe primeiro um backup completo das '+agents.length+' fichas. Baixar agora?')))return;
    if(window.NEX17.backupAll()!==true){toast('A limpeza foi cancelada: não foi possível gerar o backup.');return;}
-   if(!confirm('O backup JSON foi salvo e conferido no seu aparelho? Cancele se o download falhou.'))return;
-   if(prompt('Digite APAGAR para retirar TODAS as fichas deste navegador (não afeta outros aparelhos):')!=='APAGAR')return;
+   if(!(await window.d20xAsk('confirm','O backup JSON foi salvo e conferido no seu aparelho? Cancele se o download falhou.')))return;
+   if((await window.d20xAsk('prompt','Digite APAGAR para retirar TODAS as fichas deste navegador (não afeta outros aparelhos):'))!=='APAGAR')return;
    if(!persist()){toast('A exclusão foi cancelada: o salvamento local não está disponível.');return;}
    try{
      removeAgentsSafely(agents.map(a=>({id:a.id,fingerprint:JSON.stringify(a)})),true);
@@ -5902,7 +5944,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    if(file.size>12000000){toast('O backup ultrapassa o limite de 12 MB.');return;}
    let parsed;try{parsed=JSON.parse(await file.text());}catch{toast('Backup inválido: não é um JSON.');return;}
    if(parsed?.format!=='nex-backup-all'||!Array.isArray(parsed.agents)||parsed.agents.length>200||!parsed.agents.every(a=>a && typeof a.id==='string' && a.data && typeof a.data==='object' && !Array.isArray(a.data))){toast('Este arquivo não é um backup completo válido do D20X.');return;}
-   if(!confirm('Restaurar este backup com '+parsed.agents.length+' ficha(s)? A coleção atual será substituída. Exporte seus dados atuais antes de continuar.'))return;
+   if(!(await window.d20xAsk('confirm','Restaurar este backup com '+parsed.agents.length+' ficha(s)? A coleção atual será substituída. Exporte seus dados atuais antes de continuar.')))return;
    // Restaurar um backup é uma decisão explícita: os IDs daquele arquivo
    // deixam de ser bloqueados, mas só se a restauração for realmente salva.
    const previous={agents,campaigns,active,state,removed:new Set(removedAgentIds)};
@@ -6006,7 +6048,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    campaign.sessions.push({id:createId(),title:title.slice(0,100),date:date.slice(0,10),notes:notes.slice(0,800)});
    saveCampaignChanges();toast('Sessão registrada.');
  });
- $('campaignList').addEventListener('click',e=>{
+ $('campaignList').addEventListener('click',async e=>{
    const btn=e.target.closest('button');if(!btn)return;
    if(btn.dataset.campaignAddAgent){
      const campaign=campaigns.find(c=>c.id===btn.dataset.campaignAddAgent);if(!campaign)return;
@@ -6023,7 +6065,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
    }
    if(btn.dataset.campaignRemoveSession){
      const campaign=campaigns.find(c=>c.id===btn.dataset.campaignRemoveSession);if(!campaign)return;
-     if(!confirm('Excluir esta sessão do diário da campanha?'))return;
+     if(!(await window.d20xAsk('confirm','Excluir esta sessão do diário da campanha?')))return;
      campaign.sessions=(Array.isArray(campaign.sessions)?campaign.sessions:[]).filter(x=>x.id!==btn.dataset.sessionId);
      saveCampaignChanges();
    }
@@ -6324,7 +6366,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
  $('menuImport').onclick=()=>$('importBtn').click();
  $('campaignBack').onclick=showHome;
  $('campaignAdd').onclick=()=>{const name=$('campaignName').value.trim();if(!name){toast('Escreva o nome da campanha.');return;}campaigns.unshift({id:createId(),name, note:$('campaignNote').value.trim()});localStorage.setItem(CAMP_KEY,JSON.stringify(campaigns));$('campaignName').value='';$('campaignNote').value='';persist();renderCampaigns();toast('Campanha registrada.');};
- document.addEventListener('click',e=>{
+ document.addEventListener('click',async e=>{
    const b=e.target.closest('button');if(!b)return;
    if(b.dataset.home){const key=b.dataset.home;if(key==='agents'){showAgents();return;}if(key==='new')createAgent();if(key==='campaigns'){renderCampaigns();visible('campaigns');}if(key==='homebrew'){showHomebrew();return;}if(key==='threats'){visible('threats');return;}return;}
    if(b.dataset.openAgent){openAgent(b.dataset.openAgent);return;}
@@ -6337,7 +6379,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      catch(error){console.error('NEX: exclusão bloqueada',error);toast('A exclusão foi bloqueada para proteger seus dados.');}
      return;
    }
-   if(b.dataset.removeCampaign){if(!confirm('Excluir esta campanha?'))return;campaigns=campaigns.filter(x=>x.id!==b.dataset.removeCampaign);localStorage.setItem(CAMP_KEY,JSON.stringify(campaigns));persist();renderCampaigns();}
+   if(b.dataset.removeCampaign){if(!(await window.d20xAsk('confirm','Excluir esta campanha?')))return;campaigns=campaigns.filter(x=>x.id!==b.dataset.removeCampaign);localStorage.setItem(CAMP_KEY,JSON.stringify(campaigns));persist();renderCampaigns();}
  });
  // Preserve compatibility with V1.2's original new-sheet and JSON import controls.
  $('newChar').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();createAgent();},true);
@@ -8255,7 +8297,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
     }
    });
    document.addEventListener('input',event=>{const box=event.target.closest('.d20x-negociador-controls');if(box)nexSyncTrailCost(box);});
-  document.addEventListener('click',event=>{
+  document.addEventListener('click',async event=>{
     const flagOpen=event.target.closest('[data-flagelo-open]'),flagAction=event.target.closest('[data-flagelo-action]'),flagCircle=event.target.closest('[data-flagelo-circle]');
     if(flagOpen){event.preventDefault();window.NEX_RITUAL_TOOLS?.openConduit?.(flagOpen.dataset.flageloOpen);return;}
     if(flagCircle){event.preventDefault();const box=flagCircle.closest('.nex-auto-effect'),n=Number(flagCircle.dataset.flageloCircle);box.querySelector('[data-flagelo-circle-value]').value=n;box.querySelectorAll('[data-flagelo-circle]').forEach(b=>b.setAttribute('aria-pressed',String(b===flagCircle)));box.querySelector('[data-flagelo-action="agonia"]').textContent='Receber '+n+' '+(state.d20xNoSanity?'PD':'PE')+' temporários';return;}
@@ -8442,7 +8484,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
          else if(cls==='Combatente'&&stage===3&&p.element==='Energia'){const n=Number(select);if(![1,2,4].includes(n))return;const gain=sum(n,4),before=Number(state.peCurrent)||0;state.peCurrent=Math.min(maxValues().pe,before+gain);record('PE recuperados',state.peCurrent-before);}
          else if(cls==='Combatente'&&stage===3&&p.element==='Morte'){const before=Number(state.peCurrent)||0;state.peCurrent=Math.min(maxValues().pe,before+2);record('PE recuperados',state.peCurrent-before);}
          else return;
-       }else if(key==='b150ClearMark'&&name==='Salto de Dados'){if(!confirm('Excluir marcador da ficha?'))return;set('nexAutoChoices','b150Checkpoint',null);}
+       }else if(key==='b150ClearMark'&&name==='Salto de Dados'){if(!(await window.d20xAsk('confirm','Excluir marcador da ficha?')))return;set('nexAutoChoices','b150Checkpoint',null);}
        else if(['Compreensão de Maldições','Reproduzir Maldição','Maldição Suprema'].includes(name)){
          const cat=Number(select);if(!valid(cat,0,4))return;
          const supreme=name==='Maldição Suprema'||name==='Reproduzir Maldição'&&nexTrailIs('Ocultista','Maledictólogo',99),dt=10+5*Math.max(0,cat-(supreme?3:0));
@@ -8836,7 +8878,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
        const before=[...l.rolls],after=[...before],choose=xs=>l.lower?Math.min(...xs):Math.max(...xs);
        if(key==='mapaCeleste'){for(let i=0;i<after.length;i++)after[i]=roll(20);if(choose(after)<choose(before))after.splice(0,after.length,...before);}
        else{const i=Number((key==='solucoes'?box.querySelector('[data-nex-auto-resource-kind]:checked'):box.querySelector('[data-nex-auto-resource-kind]'))?.value);if(!Number.isInteger(i)||i<0||i>=before.length||(key==='percepcaoParanormal'&&before[i]>=10))return;const v=roll(20);after[i]=key==='solucoes'?(l.lower?Math.min(v,before[i]):Math.max(v,before[i])):v;
-       if(key==='percepcaoParanormal'&&nexPowerAffinity('Percepção Paranormal')){const j=after.findIndex((x,k)=>k!==i&&x<10);if(j>=0&&confirm('Repetir também o dado '+(j+1)+' pela afinidade?'))after[j]=roll(20);}}
+       if(key==='percepcaoParanormal'&&nexPowerAffinity('Percepção Paranormal')){const j=after.findIndex((x,k)=>k!==i&&x<10);if(j>=0&&(await window.d20xAsk('confirm','Repetir também o dado '+(j+1)+' pela afinidade?')))after[j]=roll(20);}}
        state.peCurrent-=cost;l.rolls=after;l.used={...(l.used||{}),[key]:true};logResult('Repetição — '+l.name,'d20',before.join(', ')+' → '+after.join(', '),choose(after)+Number(l.bonus||0),{values:after,chosen:choose(after),faces:20});
      }else if(key==='espiritoCivico'){
        if(state.origin!=='Servidor Público'||Number(state.peCurrent)<1)return;state.peCurrent--;logResult('Espírito Cívico','Auxílio','Bônus do aliado',2);
@@ -8881,7 +8923,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
      }else if(key==='sobrepor'){
        if(!nexHasSheetPower('Sobrepor Imprevisível')||Number(state.peCurrent)<2)return;
        const rolls=[roll(20)];if(nexPowerAffinity('Sobrepor Imprevisível'))rolls.push(roll(20));
-       const v=rolls.length===2&&confirm('Escolher o segundo dado ('+rolls[1]+') em vez do primeiro ('+rolls[0]+')?')?rolls[1]:rolls[0];
+       const v=rolls.length===2&&(await window.d20xAsk('confirm','Escolher o segundo dado ('+rolls[1]+') em vez do primeiro ('+rolls[0]+')?'))?rolls[1]:rolls[0];
        const bonus=v%2===0?v:-v;state.peCurrent-=2;state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),sobrepor:true};
        logResult('Sobrepor Imprevisível — Iniciativa','1d20',rolls.join(', '),bonus);
      }else if(key==='criarSelo'||key==='novoInterludioSelos'||key==='usarSelo'){
@@ -10313,14 +10355,14 @@ const PARANORMAL=[
  updateProgress();
 })();
 </script>
-<script src="d20x-duplicate-review.js?v=2055"></script>
-<script src="d20x-homebrew-advanced.js?v=20261223bonusDescription6"></script>
+<script src="d20x-duplicate-review.js?v=20261230dialogs"></script>
+<script src="d20x-homebrew-advanced.js?v=20261230dialogs"></script>
 <script src="d20x-rituais-metadados.js?v=20261127license1"></script>
 <script src="d20x-source-references.js?v=20261129archivesItems"></script>
 
 <script src="d20x-rituais-ficha.js?v=rituaisExclusivos1"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261229combatenteTatica"></script>
+<script src="d20x-ritual-tools.js?v=20261230dialogs"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
@@ -11246,7 +11288,7 @@ render();
 
 </script>
 <script src="./firebase-config.js?v=20261130d20xProject"></script>
-<script type="module" src="./d20x-account-sync.js?v=20261217fast"></script>
+<script type="module" src="./d20x-account-sync.js?v=20261230dialogs"></script>
 <script type="module" src="./d20x-homebrew-share.js?v=20261223shareSystem5"></script><script type="module" src="./d20x-sheet-share.js?v=20261223shareSystem9"></script>
 <!-- Indicadores de salvamento são atualizados somente pelo armazenamento local. -->
 <script id="nex-threat-single-scroll">
@@ -11339,7 +11381,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
  const sections={campaignPanel:'campaigns',threatsPanel:'threats',homebrewScreen:'homebrew'};
  const esc=v=>String(v??'');
  function read(key){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch{return[]}}
- function write(key,rows){try{localStorage.setItem(key,JSON.stringify(rows));return true}catch{alert('Não foi possível salvar o registro.');return false}}
+ function write(key,rows){try{localStorage.setItem(key,JSON.stringify(rows));return true}catch{(window.d20xAsk('alert','Não foi possível salvar o registro.'));return false}}
  function renderStandardLibrary(host,system,area){
  const argus=system==='Argus D20',threat=area==='threats',key=argus?'d20x_argus_'+area+'_v1':'d20x_universal_records:'+encodeURIComponent(system)+':'+area;
  const argusBackgroundType=value=>{const type=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return type==='humanoide-amaldicoada'?'humanoide-amaldicoado':type;};
@@ -11374,7 +11416,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
  const abilities=field('Habilidades / efeitos','textarea','full');abilities.rows=3;
  const note=field('Descrição e anotações','textarea','full');note.rows=4;
  const image=field('Retrato (opcional)','input','full');image.type='file';image.accept='image/png,image/jpeg,image/webp';let photo='';
- image.onchange=()=>{const f=image.files[0];if(!f)return;if(f.size>1000000){alert('Escolha uma imagem de até 1 MB.');image.value='';return;}const reader=new FileReader();reader.onload=()=>{photo=String(reader.result)};reader.readAsDataURL(f)};
+ image.onchange=()=>{const f=image.files[0];if(!f)return;if(f.size>1000000){(window.d20xAsk('alert','Escolha uma imagem de até 1 MB.'));image.value='';return;}const reader=new FileReader();reader.onload=()=>{photo=String(reader.result)};reader.readAsDataURL(f)};
  const actions=make('div','nex52-form-actions'),save=btn('Salvar','btn primary');save.type='submit';actions.append(btn('Cancelar','btn',()=>{editor.hidden=true;editing=null}),save);form.append(actions);editor.append(form);host.append(editor);
  const details=make('section','d20x-threat-details');details.hidden=true;host.append(details);
  const grid=make('div',threat?'d20x-standard-threat-list':'nex52-list');host.append(grid);
@@ -11388,7 +11430,7 @@ body.nex-vtt-sheet-overlay.nex-character-roll-toast-active #nexAttributeRollPopu
  const q=search.value.trim().toLocaleLowerCase('pt-BR'),rows=[...source,...read(key)].filter(r=>r&&typeof r==='object'&&(group==='Todos'||groupOf(r)===group)&&(level==='Todas'||r.category===level)&&(!q||[r.name,r.category,r.type,r.note,r.notes].some(v=>String(v??'').toLocaleLowerCase('pt-BR').includes(q))));
  count.textContent=(threat?'Ameaças e NPCs: ':'Homebrew: ')+rows.length;grid.replaceChildren();if(!rows.length){grid.append(make('div','nex52-empty','Nenhum registro nesta categoria.'));return;}
  for(const r of rows){const card=make('article',threat?'monster':'nex52-card nex52-card-'+(groupOf(r)==='Itens'?'item':groupOf(r)==='Paranormal'?'ritual':'ability'));if(argus&&threat)card.dataset.argusType=argusBackgroundType(r.type);if(threat&&validPhoto(r.photo)){const emblem=make('div','emblem','');const im=make('img');im.src=r.photo;im.alt='';emblem.append(im);card.append(emblem)}const body=make('div',threat?'details':'nex52-card-data');body.append(make('strong','',r.name||'Sem nome'),make(threat?'small':'span','',[r.category,r.type,r.level?'Nível '+r.level:''].filter(Boolean).join(' · ')));const stats=[r.pv!=null&&r.pv!==''?'PV '+r.pv:'',r.pm!=null&&r.pm!==''?'PM '+r.pm:'',r.defense!=null&&r.defense!==''?'Defesa '+r.defense:''].filter(Boolean);if(!threat&&stats.length)body.append(make('small','',stats.join(' · ')));if(!threat&&(r.note||r.notes))body.append(make('p','',String(r.notes??r.note).slice(0,220)));const controls=make('div',threat?'d20x-threat-actions':'nex52-card-controls');
- if(!r.builtin){const menu=make('div','nex52-settings');menu.hidden=true;const gear=btn('⚙','nex52-gear',()=>{menu.hidden=!menu.hidden;gear.setAttribute('aria-expanded',String(!menu.hidden))});gear.setAttribute('aria-label','Opções de '+r.name);gear.setAttribute('aria-expanded','false');menu.append(btn('Duplicar','btn sm',()=>{const copy={...r,id:crypto.randomUUID(),name:(r.name||'Registro')+' (cópia)'};if(write(key,read(key).concat(copy)))draw()}),btn('Excluir','btn sm',()=>{if(confirm('Excluir este registro?')&&write(key,read(key).filter(x=>x.id!==r.id)))draw()}));controls.append(gear,menu);}
+ if(!r.builtin){const menu=make('div','nex52-settings');menu.hidden=true;const gear=btn('⚙','nex52-gear',()=>{menu.hidden=!menu.hidden;gear.setAttribute('aria-expanded',String(!menu.hidden))});gear.setAttribute('aria-label','Opções de '+r.name);gear.setAttribute('aria-expanded','false');menu.append(btn('Duplicar','btn sm',()=>{const copy={...r,id:crypto.randomUUID(),name:(r.name||'Registro')+' (cópia)'};if(write(key,read(key).concat(copy)))draw()}),btn('Excluir','btn sm',async ()=>{if((await window.d20xAsk('confirm','Excluir este registro?'))&&write(key,read(key).filter(x=>x.id!==r.id)))draw()}));controls.append(gear,menu);}
  const fullSheet=threat||['Ameaças','NPCs'].includes(groupOf(r));controls.append(btn(fullSheet?'Ver ficha':r.builtin?'Ver':'Editar',threat?'btn primary sm':'nex52-open',()=>fullSheet||r.builtin?showDetails(r):openEditor(r)));card.append(body,controls);grid.append(card);}
  }
  form.onsubmit=e=>{e.preventDefault();const n=name.value.trim();if(!n)return;const rows=read(key),original=editing?rows.find(x=>x.id===editing.id):null;const row={...original,id:original?.id||crypto.randomUUID(),name:n,category:category.value,type:subtype.value,level:suggested.value,photo,movement:movement.value,size:size.value,saves:saves.value,skills:skillList.value,resistances:resist.value,immunities:immunities.value,weaknesses:weakness.value,attacks:attacks.value,abilities:abilities.value,attributes:attributes.value,[argus?'notes':'note']:note.value};if(original&&Object.hasOwn(original,argus?'note':'notes'))row[argus?'note':'notes']=note.value;for(const k in statInputs)row[k]=statInputs[k].value;const next=original?rows.map(x=>x.id===row.id?row:x):rows.concat(row);if(write(key,next)){editor.hidden=true;editing=null;draw()}};
@@ -11420,7 +11462,7 @@ function renderLocal(host,system,area){
   const query=search.value.trim().toLocaleLowerCase('pt-BR');const official=argus&&threat?(window.D20X_ARGUS_SUPPLEMENTS?.threats||[]):[];const rows=[...official,...read(key)].filter(row=>{if(!row||typeof row!=='object')return false;const cat=row.category||(brew?'Geral':threat?'Criatura':'');return (category==='Todos'||cat===category)&&(!query||[row.name,row.notes??row.note,row.type,cat].some(v=>String(v??'').toLocaleLowerCase('pt-BR').includes(query)))});
   count.textContent=label+'s: '+rows.length;grid.replaceChildren();
   if(!rows.length){grid.append(node('div','home-empty','Nenhum registro nesta categoria.'));return;}
-  for(const row of rows){const card=node('article','d20x-local-card');const art=node('div','d20x-local-art',campaign?'✦':threat?'◇':'▤');art.setAttribute('aria-hidden','true');const body=node('div','d20x-local-body');body.append(node('strong','',esc(row.name||'Sem nome')),node('small','muted',campaign?'Campanha local':(row.category||(brew?'Geral':'Criatura'))),node('p','d20x-local-description',esc(row.notes??row.note??'')));const controls=node('div','d20x-local-actions');if(row.builtin&&argus&&threat){body.append(node('p','muted',row.type+' · Nível '+row.level+' · PV '+row.pv+' · PM '+row.pm+' · Defesa '+row.defense));const view=button('Ver ficha',true);view.onclick=()=>{const modal=node('dialog','d20x-local-dialog');modal.append(node('h2','',row.name),node('p','muted','Ameaças · '+row.category+' · '+row.type+' · Nível '+row.level),node('p','','PV '+row.pv+' · PM '+row.pm+' · Defesa '+row.defense),node('h3','','Atributos (modificadores)'),node('p','',Object.entries(row.attributes).map(([k,v])=>k+' '+v).join(' · ')),node('h3','','Ataques'),node('p','',row.attacks),node('h3','','Habilidades'),node('p','',row.abilities));const close=button('Fechar',true);close.onclick=()=>modal.close();modal.append(close);modal.addEventListener('close',()=>modal.remove(),{once:true});document.body.append(modal);modal.showModal()};controls.append(view);}else{const edit=button(campaign?'Acessar':'Editar',true);edit.onclick=()=>open(row);const del=button('Excluir');del.onclick=()=>{if(confirm('Excluir este registro?')&&write(key,read(key).filter(x=>x.id!==row.id)))draw()};controls.append(del,edit);}body.append(controls);card.append(art,body);grid.append(card)}
+  for(const row of rows){const card=node('article','d20x-local-card');const art=node('div','d20x-local-art',campaign?'✦':threat?'◇':'▤');art.setAttribute('aria-hidden','true');const body=node('div','d20x-local-body');body.append(node('strong','',esc(row.name||'Sem nome')),node('small','muted',campaign?'Campanha local':(row.category||(brew?'Geral':'Criatura'))),node('p','d20x-local-description',esc(row.notes??row.note??'')));const controls=node('div','d20x-local-actions');if(row.builtin&&argus&&threat){body.append(node('p','muted',row.type+' · Nível '+row.level+' · PV '+row.pv+' · PM '+row.pm+' · Defesa '+row.defense));const view=button('Ver ficha',true);view.onclick=()=>{const modal=node('dialog','d20x-local-dialog');modal.append(node('h2','',row.name),node('p','muted','Ameaças · '+row.category+' · '+row.type+' · Nível '+row.level),node('p','','PV '+row.pv+' · PM '+row.pm+' · Defesa '+row.defense),node('h3','','Atributos (modificadores)'),node('p','',Object.entries(row.attributes).map(([k,v])=>k+' '+v).join(' · ')),node('h3','','Ataques'),node('p','',row.attacks),node('h3','','Habilidades'),node('p','',row.abilities));const close=button('Fechar',true);close.onclick=()=>modal.close();modal.append(close);modal.addEventListener('close',()=>modal.remove(),{once:true});document.body.append(modal);modal.showModal()};controls.append(view);}else{const edit=button(campaign?'Acessar':'Editar',true);edit.onclick=()=>open(row);const del=button('Excluir');del.onclick=async ()=>{if((await window.d20xAsk('confirm','Excluir este registro?'))&&write(key,read(key).filter(x=>x.id!==row.id)))draw()};controls.append(del,edit);}body.append(controls);card.append(art,body);grid.append(card)}
  }
  search.oninput=draw;
  form.onsubmit=e=>{e.preventDefault();const n=name.value.trim();if(!n)return;const all=read(key);const original=editing?all.find(x=>x.id===editing.id):null;const row={...(original||{}),id:original?.id||crypto.randomUUID(),name:n,[argus?'notes':'note']:note.value};if(original&&Object.prototype.hasOwnProperty.call(original,argus?'note':'notes'))row[argus?'note':'notes']=note.value;if(categories.length)row.category=kind.value||defaultCategory;const next=original?all.map(x=>x.id===row.id?row:x):all.concat(row);if(write(key,next)){dialog.close();draw()}};
@@ -11430,8 +11472,8 @@ function renderLocal(host,system,area){
  function select(index){if(!names[index])return;for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.sectionSystem)===index));empty.hidden=true;root.toggleAttribute('data-system-alt',id==='threatsPanel'&&index!==0);if(id==='homebrewScreen'){window.NEX51?.setLibrarySystem?.(names[index]);local.hidden=true;local.replaceChildren();return;}root.toggleAttribute('data-campaign-non-ordem',id==='campaignPanel'&&index!==0);const legacyKey=names[index]==='Argus D20'?'d20x_argus_campaigns_v1':'d20x_universal_records:'+encodeURIComponent(names[index])+':campaigns';local.hidden=index===0||(id==='campaignPanel'&&!read(legacyKey).length);if(!local.hidden)renderLocal(local,names[index],area);if(id==='campaignPanel')document.getElementById('nexCampaignRoomFrame').contentWindow?.postMessage({type:'d20x-campaign-system',system:names[index],scoped:!!document.body.dataset.d20xActiveSystem},location.origin);}
  if(id==='campaignPanel'){const frame=document.getElementById('nexCampaignRoomFrame');window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow)return;if(event.data?.type==='d20x-campaign-system-created'||event.data?.type==='d20x-campaign-system-opened'){const i=names.indexOf(event.data.system);if(i>=0){if(event.data.type==='d20x-campaign-system-opened'&&event.data.fromInvite){if(!window.NEX17?.openSharedArea?.(names[i],'campaigns',true))select(i);}else select(i);}}if(event.data?.type==='nex-campaign-ui-ready'){const i=Number(bar.querySelector('[aria-pressed=true]')?.dataset.sectionSystem)||0;frame.contentWindow?.postMessage({type:'d20x-campaign-system',system:names[i],scoped:!!document.body.dataset.d20xActiveSystem},location.origin)}})}
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-section-system]');if(b)select(Number(b.dataset.sectionSystem))});}
- document.addEventListener('click',e=>{const b=e.target.closest('[data-universal-copy],[data-universal-delete]');if(!b)return;const key='nex_universal_sheets_v1',rows=read(key),id=b.dataset.universalCopy||b.dataset.universalDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.universalCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if(confirm('Excluir esta ficha?')&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-argus-copy],[data-argus-delete]');if(!b)return;const key='d20x_argus_sheets_v1',rows=read(key),id=b.dataset.argusCopy||b.dataset.argusDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.argusCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(cp.argusData){cp.argusData.id=cp.id;cp.argusData.name=cp.name}if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if(confirm('Excluir esta ficha?')&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
+ document.addEventListener('click',async e=>{const b=e.target.closest('[data-universal-copy],[data-universal-delete]');if(!b)return;const key='nex_universal_sheets_v1',rows=read(key),id=b.dataset.universalCopy||b.dataset.universalDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.universalCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if((await window.d20xAsk('confirm','Excluir esta ficha?'))&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
+ document.addEventListener('click',async e=>{const b=e.target.closest('[data-argus-copy],[data-argus-delete]');if(!b)return;const key='d20x_argus_sheets_v1',rows=read(key),id=b.dataset.argusCopy||b.dataset.argusDelete,row=rows.find(x=>x.id===id);if(!row)return;if(b.dataset.argusCopy){const cp=JSON.parse(JSON.stringify(row));cp.id=crypto.randomUUID();cp.name=(row.name||'Personagem')+' (cópia)';if(cp.argusData){cp.argusData.id=cp.id;cp.argusData.name=cp.name}if(write(key,rows.concat(cp)))window.NEX17.openAgents()}else if((await window.d20xAsk('confirm','Excluir esta ficha?'))&&write(key,rows.filter(x=>x.id!==id)))window.NEX17.openAgents()});
  const params=new URLSearchParams(location.search),area=params.get('area'),sys=params.get('system');if(area&&!['Ordem Paranormal','Argus D20'].includes(sys)){window.addEventListener('load',()=>{const app=window.NEX17;if(!app)return;const action={home:'openHome',agents:'openAgents',campaigns:'openCampaigns',threats:'openThreats',homebrew:'openHomebrew'}[area];if(!action)return;app[action]();if(area==='agents'){[...document.querySelectorAll('[data-character-filter]')].find(b=>b.dataset.characterFilter===sys)?.click()}else{const id=Object.keys(sections).find(k=>sections[k]===area);if(id&&names.includes(sys))document.querySelector('#'+id+' [data-section-system="'+names.indexOf(sys)+'"]')?.click()}}, {once:true});}
 })();</script><script id="d20x-browser-save-guard">
 (()=>{document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&String(event.key).toLowerCase()==='s'){event.preventDefault();event.stopPropagation();}},true);document.addEventListener('contextmenu',event=>{const target=event.target;if(target instanceof Element&&target.closest('input,textarea,[contenteditable="true"]'))return;event.preventDefault();},false);})();
@@ -12212,7 +12254,7 @@ fileInput.addEventListener('change',async()=>{const file=fileInput.files?.[0];fi
 resetButton.addEventListener('click',()=>{if(!draft||draftOwner!==state)return;draft.pos=positions(themes[0].pos);drawEditor();});
 by('d20xCustomCancel').addEventListener('click',()=>{discard();feedback.textContent='Edição cancelada.';});
 saveButton.addEventListener('click',()=>{if(!draft||draftOwner!==state||!validImage(draft.image)||!draft.name.trim()||importButton.disabled)return;const rows=customs(),existing=rows.findIndex(t=>t.id===draft.id);if(existing<0&&rows.length>=MAX_CUSTOM){feedback.textContent='Limite de 10 temas por ficha.';return;}const name=draft.name.trim().slice(0,60);const id=existing>=0?rows[existing].id:customKey+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));const item={id,name,image:draft.image,pos:positions(draft.pos)};if(existing>=0)rows[existing]=item;else rows.push(item);store(rows);state.d20xAttributeTheme=id;apply();if(reportSave('Tema salvo e aplicado.')){draft=null;draftOwner=null;}else draft.id=id;draw();});
-list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(draft){feedback.textContent='Salve ou cancele a edição antes de escolher outro tema.';return;}const rows=customs(),id=b.dataset.customUse||b.dataset.customEdit||b.dataset.customDelete,t=rows.find(x=>x.id===id);if(!t)return;if(b.dataset.customEdit){begin(t);return;}if(b.dataset.customDelete){if(!confirm('Excluir o tema '+t.name+'?'))return;store(rows.filter(x=>x.id!==id));if(state.d20xAttributeTheme===id)state.d20xAttributeTheme='padrao';apply();draw();reportSave('Tema excluído.');return;}store(rows);state.d20xAttributeTheme=id;apply();draw();reportSave('Tema aplicado.');});
+list.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(draft){feedback.textContent='Salve ou cancele a edição antes de escolher outro tema.';return;}const rows=customs(),id=b.dataset.customUse||b.dataset.customEdit||b.dataset.customDelete,t=rows.find(x=>x.id===id);if(!t)return;if(b.dataset.customEdit){begin(t);return;}if(b.dataset.customDelete){if(!(await window.d20xAsk('confirm','Excluir o tema '+t.name+'?')))return;store(rows.filter(x=>x.id!==id));if(state.d20xAttributeTheme===id)state.d20xAttributeTheme='padrao';apply();draw();reportSave('Tema excluído.');return;}store(rows);state.d20xAttributeTheme=id;apply();draw();reportSave('Tema aplicado.');});
 function testDicePreview(random=false){const f=Number(by('d20xTestDiceType').value)||20;const v=random?Math.floor(Math.random()*f)+1:Math.ceil(f/2);let html=d20xGraphicRollDice([v],v,f);if(!random)html=html.replace(/ is-animated/g,'').replace(/data-animate="1"/g,'data-animate="0"');by('d20xGraphicDicePreview').innerHTML=html;}
 function settingsTab(key){document.getElementById('d20xSettingsDice').hidden=key!=='dice';if(key==='dice'){by('d20xGraphicDice').checked=state.d20xGraphicDice===true;by('d20xAnimatedDice').checked=state.d20xAnimatedDice===true;by('d20xSolidDice').checked=state.d20xSolidDice===true;testDicePreview();}document.getElementById('d20xSettingsArt').hidden=key!=='art';document.getElementById('d20xSettingsRules').hidden=key!=='rules';dialog.querySelectorAll('[data-d20x-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d20xSettingsTab===key)));}
 by('d20xGraphicDice').addEventListener('change',e=>{state.d20xGraphicDice=e.target.checked;if(!e.target.checked){state.d20xSolidDice=false;state.d20xAnimatedDice=false;by('d20xSolidDice').checked=false;by('d20xAnimatedDice').checked=false;}save();testDicePreview();});
@@ -12847,11 +12889,11 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     save();
   });
   pageSelect.onchange=()=>{const book=caseBook();book.at=pageSelect.selectedIndex;drawBook();if(!caseInputs[0].readOnly)save();};
-  folder.addEventListener('click',e=>{
+  folder.addEventListener('click',async e=>{
     const btn=e.target.closest('button[data-cmd]');if(!btn||btn.disabled)return;
     const book=caseBook(),cmd=btn.dataset.cmd;
     if(cmd==='delete'){
-      if(!confirm('Excluir “'+caseTitle(book.pages[book.at],book.at)+'” e suas anotações?'))return;
+      if(!(await window.d20xAsk('confirm','Excluir “'+caseTitle(book.pages[book.at],book.at)+'” e suas anotações?')))return;
       book.pages.splice(book.at,1);book.at=Math.max(0,Math.min(book.at,book.pages.length-1));caseBook();save();
     }
     if(cmd==='add'){book.at=book.pages.push({})-1;save();}
@@ -12904,7 +12946,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const add=document.createElement('button');add.type='button';add.textContent='＋ Nova pasta';add.disabled=locked;
     line.append(move,add);main.prepend(line);
     const redraw=()=>{save();openDesk();};
-    add.onclick=()=>{const name=prompt('Nome da nova pasta')?.trim();if(!name||locked||state!==deskOwner)return;
+    add.onclick=async ()=>{const name=(await window.d20xAsk('prompt','Nome da nova pasta'))?.trim();if(!name||locked||state!==deskOwner)return;
       if(folders.includes(name))return toast('Essa pasta já existe.');
       (d.folders??=[]).push(name);d.at=d.pages.push(['','',name,true])-1;redraw();};
     move.add(new Option('Área de trabalho',''));
@@ -12989,7 +13031,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     adjust.onwheel=e=>{if(!draft)return;e.preventDefault();draft.z=dcClamp(draft.z-Math.sign(e.deltaY)*.1,1,3);preview();};
     const arrange=()=>{if(valid()&&!locked&&!deskLocked()){d.iconPositions={};save();show('');}};
     const chooseImage=()=>{upload.value='';upload.click();};
-    function changeItem(kind,key,remove){
+    async function changeItem(kind,key,remove){
       if(!valid()||locked||deskLocked())return;
       const file=kind==='file',group=kind==='folder',pic=kind==='photo'?photos().find(p=>p.id===key):null;
       const old=group?key:file?nameOf(d.pages[key],key):pic?.name;
@@ -12998,9 +13040,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       let name;
       if(remove){
         const note=group?' Os arquivos serão movidos para “'+destination+'”.':file&&d.pages.length===1?' Um novo arquivo vazio será criado.':pic&&pic.id===d.wallpaperId?' O fundo original será restaurado.':'';
-        if(!confirm('Excluir “'+old+'”?'+note))return;
+        if(!(await window.d20xAsk('confirm','Excluir “'+old+'”?'+note)))return;
       }else{
-        name=prompt('Novo nome',old)?.trim();
+        name=(await window.d20xAsk('prompt','Novo nome',old))?.trim();
         if(!name||name===old)return;
         const names=group?folders:file?d.pages.map(nameOf):photos().map(p=>p.name);
         if(names.some(n=>n!==old&&n.toLocaleLowerCase()===name.toLocaleLowerCase()))return toast('Esse nome já está em uso.');
@@ -13094,8 +13136,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     function closePhoto(){viewed=null;photo.removeAttribute('src');photoBtn.hidden=true;show('');}
     photoHead.append(photoTitle);
     if(!locked)photoHead.append(button('Definir como papel de parede',()=>{if(viewed&&photos().includes(viewed))setWallpaper(viewed.id);},'nbSetWallpaper'));
-    if(!locked)photoHead.append(button('Excluir',()=>{
-      if(!valid()||deskLocked()||!viewed||!confirm('Excluir “'+viewed.name+'” da área de trabalho?'))return;
+    if(!locked)photoHead.append(button('Excluir',async ()=>{
+      if(!valid()||deskLocked()||!viewed||!(await window.d20xAsk('confirm','Excluir “'+viewed.name+'” da área de trabalho?')))return;
       const old=photos(),previous=d.wallpaperId;d.desktopPhotos=old.filter(p=>p!==viewed);
       if(previous===viewed.id)delete d.wallpaperId;
       if(save()===false){d.desktopPhotos=old;d.wallpaperId=previous;return;}
@@ -13329,9 +13371,9 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       if(!valid()||locked||deskLocked())return;
       d.at=d.pages.push(['','',name||'',true])-1;redraw();
     }
-    function createFolder(){
+    async function createFolder(){
       if(!valid()||locked||deskLocked())return;
-      const n=prompt('Nome da nova pasta')?.trim();if(!n)return;
+      const n=(await window.d20xAsk('prompt','Nome da nova pasta'))?.trim();if(!n)return;
       if(folders.includes(n))return toast('Essa pasta já existe.');
       const priorTree=d.folderTree;
       (d.folders??=[]).push(n);folders.push(n);
@@ -13504,7 +13546,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
           const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name);b.className=cls;b.textContent=icon;box.append(b);return b;
         };
         const del=ctrl('Excluir imagem','×','dpDel'),grip=ctrl('Redimensionar imagem','↘','dpGrip');
-        del.onclick=()=>{if(valid()&&confirm('Excluir esta imagem da página?')&&commit(pics().filter(i=>i!==p)))draw();};
+        del.onclick=async ()=>{if(valid()&&(await window.d20xAsk('confirm','Excluir esta imagem da página?'))&&commit(pics().filter(i=>i!==p)))draw();};
         let drag;
         box.onpointerdown=e=>{
           if(!valid()||!layer.isConnected||e.target===del||!e.isPrimary||e.button!==0)return;
@@ -13594,11 +13636,11 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   by('deskPrev').onclick=()=>goDeskPage(currentDoc.at-1);
   by('deskNext').onclick=()=>goDeskPage(currentDoc.at+1);
   by('deskPage').onchange=e=>goDeskPage(e.target.selectedIndex);
-  function deskChange(action,d=currentDoc){
+  async function deskChange(action,d=currentDoc){
     if(!d||deskOwner!==state||deskLocked()||!library().includes(d))return;
-    if(action==='remove'){if(!confirm('Excluir “'+d.name+'” e todo o seu conteúdo?'))return;library().splice(library().indexOf(d),1);save();deskHome();return;}
+    if(action==='remove'){if(!(await window.d20xAsk('confirm','Excluir “'+d.name+'” e todo o seu conteúdo?')))return;library().splice(library().indexOf(d),1);save();deskHome();return;}
     if(action==='add'){const next=blankPage(d.type);if(d.type===7){next[2]=d.pages[d.at][2]??'';next[3]=true;}d.at=d.pages.push(next)-1;}
-    else{if(!confirm((d.type===7?'Excluir o arquivo ':'Excluir a página ')+(d.at+1)+' de “'+d.name+'”?'))return;if(d.type===7&&d.iconPositions){
+    else{if(!(await window.d20xAsk('confirm',(d.type===7?'Excluir o arquivo ':'Excluir a página ')+(d.at+1)+' de “'+d.name+'”?')))return;if(d.type===7&&d.iconPositions){
       for(let n=d.at;n<d.pages.length;n++){
         const next=d.iconPositions['file:'+(n+1)];
         if(next)d.iconPositions['file:'+n]=next;else delete d.iconPositions['file:'+n];
