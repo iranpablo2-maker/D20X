@@ -12903,23 +12903,12 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   const patterns=[['Título','Anotações'],['Assunto','Notas'],[],['Título','Texto'],['Capítulo','Página esquerda','Página direita'],['Data','Registro do dia'],['Ritual ou fenômeno','Símbolos e ingredientes','Procedimento e efeitos'],['Nome do arquivo','Conteúdo']];
   function laptop(d,root,locked,firstBoot){
     const baseFolder=d.defaultFolder||'Documentos';
-    const side=document.createElement('aside'),page=d.pages[d.at],main=document.createElement('div');
-    main.className='pcEditor';main.append(...root.children);
-    const bar=document.createElement('div'),status=document.createElement('div');
-    bar.className='pcBar';status.className='pcStatus';
-    bar.innerHTML='<button type="button" aria-expanded="true" aria-controls="pcFolders" title="Mostrar ou ocultar pastas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>Pastas</button><strong>D20X</strong><span></span>';
-    side.id='pcFolders';
-    const toggle=bar.firstElementChild;
-    toggle.onclick=()=>{side.hidden=!side.hidden;toggle.setAttribute('aria-expanded',String(!side.hidden));};
-    const syncBar=()=>{
-      bar.lastElementChild.textContent=page[0]?.trim()||'Arquivo '+(d.at+1);
-      status.textContent=(page[2]||'Área de trabalho')+'   /   '+d.pages.length+(d.pages.length===1?' arquivo':' arquivos')+'   ·   '+(page[1]||'').length+' caracteres';
-    };
-    main.querySelectorAll('label').forEach(l=>l.querySelector('input,textarea').setAttribute('aria-label',l.firstElementChild.textContent));
-    main.addEventListener('input',syncBar);syncBar();
-
-
-    const title=document.createElement('strong');title.textContent='Pastas';side.append(title);
+    const page=d.pages[d.at],main=document.createElement('div'),bar=document.createElement('div');
+    const note=root.querySelector('textarea'),caption=document.createElement('span');
+    note.setAttribute('aria-label','Texto da nota');
+    note.placeholder='Escreva aqui…';
+    main.className='pcEditor';main.append(note);root.replaceChildren();
+    bar.className='pcBar';caption.textContent=page[0]?.trim()||'Arquivo '+(d.at+1);bar.append(caption);
     const folders=[...new Set([baseFolder,...(d.folders||[]),...d.pages.map(p=>p[2]).filter(Boolean),...(d.desktopPhotos||[]).map(p=>p.folder).filter(Boolean)])];
     function parentOf(n){
       return d.folderTree?.find?.(pair=>pair[0]===n&&folders.includes(pair[1]))?.[1]||'';
@@ -12941,23 +12930,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
         .map(([child,p])=>[child===old?name:child,p===old?(remove?parent:name):p])
         .filter(([child,p])=>p&&child!==p);
     }
-    const line=document.createElement('div');line.className='pcTools';
-    const move=document.createElement('select');move.setAttribute('aria-label','Mover arquivo para outra pasta');move.disabled=locked;
-    const add=document.createElement('button');add.type='button';add.textContent='＋ Nova pasta';add.disabled=locked;
-    line.append(move,add);main.prepend(line);
     const redraw=()=>{save();openDesk();};
-    add.onclick=async ()=>{const name=(await window.d20xAsk('prompt','Nome da nova pasta'))?.trim();if(!name||locked||state!==deskOwner)return;
-      if(folders.includes(name))return toast('Essa pasta já existe.');
-      (d.folders??=[]).push(name);d.at=d.pages.push(['','',name,true])-1;redraw();};
-    move.add(new Option('Área de trabalho',''));
-    move.onchange=()=>{if(!locked&&state===deskOwner){page[2]=move.value;page[3]=true;redraw();}};
-    folders.forEach(name=>{
-      move.add(new Option('Pasta · '+ancestors(name).join(' / '),name));
-      const group=document.createElement('details'),label=document.createElement('summary');group.open=name===page[2];label.dataset.nbFolder=name;label.textContent=ancestors(name).join(" / ");group.append(label);side.append(group);
-      d.pages.forEach((p,i)=>{if(p[2]!==name)return;const b=document.createElement('button');b.type='button';b.textContent=p[0]||'Arquivo '+(i+1);b.setAttribute('aria-current',String(i===d.at));b.onclick=()=>{if(deskOwner===state){d.at=i;openDesk();}};b.dataset.nbIndex=i;group.append(b);});
-      if(!locked){const plus=document.createElement('button');plus.type='button';plus.textContent='＋ Arquivo';plus.onclick=()=>{if(deskOwner===state){d.at=d.pages.push(['','',name,true])-1;redraw();}};group.append(plus);}
-    });move.value=page[2];
-    main.querySelector('input').addEventListener('input',e=>{side.querySelector('[aria-current=true]').textContent=e.target.value.trim()||'Arquivo '+(d.at+1);});
     const make=(tag,cls,txt='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;return el;};
     const button=(txt,fn,cls='',tip=txt)=>{const b=make('button',cls,txt);b.type='button';b.title=tip;b.setAttribute('aria-label',tip);b.onclick=fn;return b;};
     const screen=make('div','nbScreen'),desktop=make('div','nbIcons'),editor=make('div','nbWindow nbEditor'),explorer=make('div','nbWindow nbExplorer'),task=make('div','nbTask'),start=make('div','nbStart'),clock=make('time','nbTime');
@@ -13404,11 +13377,10 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       if(!items.childElementCount)items.append(make('p','nbEmpty','Pasta vazia'));
       show('files');
     }
-    const cap=bar.lastElementChild;
-    bar.append(controls(editor,()=>{wasOpen=false;show('');}));
-    editor.append(bar,side,main,status);
 
-    main.querySelector('input').addEventListener('input',()=>{editBtn.textContent=editBtn.title=nameOf(page,d.at);editBtn.setAttribute('aria-label',editBtn.title);cap.textContent=editBtn.title;refresh();});
+    bar.append(controls(editor,()=>{wasOpen=false;show('');}));
+    editor.append(bar,main);
+
     const shortcut=(text,action,icon)=>{
       const b=button(text,()=>{start.hidden=true;action();});
       const mark=make('span','',text);
@@ -14279,4 +14251,10 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskSheet.dt7 .nbStart:not(.nbContext)>button:is(:hover,:focus-visible){background:#49232e}
 #caseFolder #deskSheet.dt7 .nbStart:not(.nbContext)>button:last-child:not(:only-child){border-top:1px solid #403a45;margin-top:3px}
 #deskSheet.dt7 .nbStart:not(.nbContext) svg{color:#fa8290;flex:none}
+
+#caseFolder #deskSheet.dt7 .nbWindow.nbEditor{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#caseFolder #deskSheet.dt7 .nbEditor .pcBar{padding:5px 8px 5px 16px}
+#caseFolder #deskSheet.dt7 .nbEditor .pcEditor{grid-row:2;padding:0;background:#fffdf6;overflow:hidden}
+#caseFolder #deskEdit #deskSheet.dt7 .nbEditor .pcEditor>textarea{display:block;width:100%;height:100%;max-height:none;min-height:0;margin:0;box-sizing:border-box;padding:clamp(16px,3vw,34px);resize:none;outline:none;border:0;border-radius:0;color:#272323;-webkit-text-fill-color:currentColor;background:#fffdf6;caret-color:#a92837;font:17px/1.65 Georgia,serif;overflow:auto}
+#deskSheet.dt7 .nbEditor textarea::placeholder{color:#82796e}
 </style></body></html>
