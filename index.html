@@ -12945,7 +12945,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const editBtn=button(nameOf(page,d.at),()=>show(active==='edit'?'':'edit'),'nbCurrent');
     const home=button('▤',()=>show(''),'nbHome','Mostrar área de trabalho');
     function show(mode){
-      if(draft)finish(false);popup.hidden=true;active=mode;viewer.hidden=mode!=='photo';photoBtn.setAttribute('aria-pressed',String(mode==='photo'));start.hidden=true;editor.hidden=mode!=='edit';explorer.hidden=mode!=='files';
+      if(draft)finish(false);popup.hidden=true;active=mode;binWindow.hidden=mode!=='bin';viewer.hidden=mode!=='photo';photoBtn.setAttribute('aria-pressed',String(mode==='photo'));start.hidden=true;editor.hidden=mode!=='edit';explorer.hidden=mode!=='files';
       if(mode==='edit')wasOpen=true;
       editBtn.hidden=!wasOpen;editBtn.setAttribute('aria-pressed',String(mode==='edit'));
       by('dpAdd').hidden=locked||mode!=='edit';by('deskDrop').disabled=locked||mode!=='edit';
@@ -13003,37 +13003,93 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     adjust.onwheel=e=>{if(!draft)return;e.preventDefault();draft.z=dcClamp(draft.z-Math.sign(e.deltaY)*.1,1,3);preview();};
     const arrange=()=>{if(valid()&&!locked&&!deskLocked()){d.iconPositions={};save();show('');}};
     const chooseImage=()=>{upload.value='';upload.click();};
+    const trash=()=>Array.isArray(d.recycleBin)?d.recycleBin:[];
+    const writable=()=>valid()&&!locked&&!deskLocked();
+    function persistTrash(next){
+      if(!writable())return false;
+      const before={...d};
+      Object.assign(d,next);
+      if(save()===false){
+        for(const k of Object.keys(next))if(!(k in before))delete d[k];
+        Object.assign(d,before);return false;
+      }
+      return true;
+    }
+    function restoreTrash(entries){
+      if(!writable()||!entries.length||entries.some(e=>!trash().includes(e)))return;
+      const names=new Set(folders),tree=[...(d.folderTree||[])],pages=d.pages.slice(),pics=photos().slice();
+      const attachments=pages.map((_,i)=>d.pageImages?.[i]||[]);
+      function unique(name,taken){
+        let value=name,n=2;while(taken.has(value))value=name+' ('+(n++)+')';return value;
+      }
+      for(const entry of entries){
+        const mapping=new Map();
+        for(const [name,parent] of entry.dirs){
+          const restored=unique(name,names);names.add(restored);mapping.set(name,restored);
+          const dest=mapping.get(parent)||(folders.includes(parent)?parent:'');
+          if(dest)tree.push([restored,dest]);
+        }
+        const destination=n=>mapping.get(n)||(folders.includes(n)?n:'');
+        for(const item of entry.files){
+          const p=item.data.slice();p[2]=destination(p[2]);p[3]=true;
+          p[0]=unique(p[0]||item.name,new Set(pages.filter(q=>q[2]===p[2]).map((q,i)=>nameOf(q,i))));
+          pages.push(p);attachments.push(item.images);
+        }
+        for(const image of entry.photos){
+          const restored={...image,folder:destination(image.folder)};
+          restored.name=unique(image.name,new Set(pics.map(p=>p.name)));
+          restored.id=unique(image.id,new Set(pics.map(p=>p.id)));
+          pics.push(restored);
+        }
+      }
+      if(persistTrash({pages,pageImages:attachments,desktopPhotos:pics,folders:[...names],folderTree:tree,recycleBin:trash().filter(e=>!entries.includes(e))}))openDesk(0,true);
+    }
+    async function emptyTrash(){
+      const items=trash();
+      if(!writable()||!items.length)return;
+      if(!(await window.d20xAsk('confirm','Excluir permanentemente todo o conteúdo da Lixeira deste Notebook? Essa ação não pode ser desfeita.')))return;
+      if(items===trash()&&persistTrash({recycleBin:[]})){refresh();openTrash();}
+    }
     async function removeEntries(entries,all=false){
-      if(!valid()||locked||deskLocked())return;
+      if(!writable())return;
       const dirs=new Set(all?folders:entries.map(x=>x.nbFolder).filter(Boolean));
       const indexes=new Set(all?d.pages.map((_,i)=>i):entries.filter(x=>x.nbIndex!=null).map(x=>Number(x.nbIndex)));
       const images=new Set(entries.map(x=>x.photoId).filter(Boolean));
-      const count=dirs.size+indexes.size+images.size;
-      if(!count)return;
-      const msg=all?'Excluir todos os '+indexes.size+' arquivos e '+dirs.size+' pastas deste Notebook, incluindo as imagens inseridas nos textos? As imagens independentes serão mantidas na área de trabalho.':(count===1?'Excluir “'+(entries[0].nbFolder||photos().find(p=>p.id===entries[0].photoId)?.name||nameOf(d.pages[entries[0].nbIndex],Number(entries[0].nbIndex)))+'”?':'Excluir os '+count+' itens selecionados?')+(dirs.size?' O conteúdo não selecionado será preservado fora das pastas excluídas.':'')+(images.has(d.wallpaperId)?' O fundo original será restaurado.':'');
-      if(!(await window.d20xAsk('confirm',msg))||!valid()||deskLocked())return;
-      const before={...d},icons={...d.iconPositions},remaining=folders.filter(n=>!dirs.has(n));
-      const destinations=new Map(folders.map(n=>[n,ancestors(n).reverse().find(x=>!dirs.has(x))||'']));
-      function surviving(n){return destinations.get(n)||'';}
-      d.folderTree=remaining.map(n=>[n,surviving(parentOf(n))]).filter(pair=>pair[1]);
-      d.folders=remaining;if(dirs.has(baseFolder))d.defaultFolder='';
+      const roots=[...dirs].filter(n=>!ancestors(n).slice(0,-1).some(a=>dirs.has(a)));
+      const batches=[],byRoot=new Map();
+      function batch(kind,name){
+        const e={kind,name,dirs:[],files:[],photos:[]};batches.push(e);return e;
+      }
+      for(const n of roots)byRoot.set(n,batch('Pasta',n));
+      const owner=n=>byRoot.get(ancestors(n).find(p=>byRoot.has(p)));
+      for(const n of folders.slice().sort((a,b)=>ancestors(a).length-ancestors(b).length)){
+        const e=owner(n);if(e){dirs.add(n);e.dirs.push([n,parentOf(n)]);}
+      }
+      d.pages.forEach((p,i)=>{
+        const e=owner(p[2]);if(!e&&!indexes.has(i))return;
+        indexes.add(i);const name=nameOf(p,i);
+        (e||batch('Arquivo',name)).files.push({name,data:p,images:d.pageImages?.[i]||[]});
+      });
+      for(const p of photos()){
+        const e=all?null:owner(p.folder);if(!e&&!images.has(p.id))continue;
+        images.add(p.id);(e||batch('Imagem',p.name)).photos.push(p);
+      }
+      if(!batches.length)return;
+      const msg=all?'Mover todos os arquivos e pastas deste Notebook para a Lixeira? As imagens independentes ficarão na área de trabalho.':
+        'Mover '+(batches.length===1?'“'+batches[0].name+'”':batches.length+' itens')+' para a Lixeira'+(dirs.size?', incluindo o conteúdo das pastas':'')+'?';
+      if(!(await window.d20xAsk('confirm',msg))||!writable())return;
+      const icons={...d.iconPositions},remaining=folders.filter(n=>!dirs.has(n));
       for(const n of dirs)delete icons['folder:'+n];
       for(const id of images)delete icons['photo:'+id];
-      if(images.has(d.wallpaperId))delete d.wallpaperId;
-      d.desktopPhotos=photos().filter(p=>!images.has(p.id)).map(p=>dirs.has(p.folder)?{...p,folder:surviving(p.folder)}:p);
-      const keep=before.pages.map((_,i)=>i).filter(i=>!indexes.has(i));
-      before.pages.forEach((_,i)=>delete icons['file:'+i]);
-      d.pages=keep.map((i,j)=>{
-        const pos=before.iconPositions?.['file:'+i];if(pos)icons['file:'+j]=pos;
-        const p=before.pages[i];return dirs.has(p[2])?[p[0],p[1],surviving(p[2]),true,...p.slice(4)]:p;
-      });
-      if(Array.isArray(before.pageImages))d.pageImages=keep.map(i=>before.pageImages[i]||[]);
-      d.at=Math.max(0,keep.indexOf(before.at));d.iconPositions=icons;
-      if(save()===false){
-        for(const k of Object.keys(d))if(!(k in before))delete d[k];
-        Object.assign(d,before);return;
-      }
-      openDesk(0,true);
+      d.pages.forEach((_,i)=>delete icons['file:'+i]);
+      const keep=d.pages.map((_,i)=>i).filter(i=>!indexes.has(i));
+      keep.forEach((i,j)=>{const pos=d.iconPositions?.['file:'+i];if(pos)icons['file:'+j]=pos;});
+      const next={recycleBin:[...batches,...trash()],folders:remaining,folderTree:(d.folderTree||[]).filter(([n])=>!dirs.has(n)),iconPositions:icons,
+        desktopPhotos:photos().filter(p=>!images.has(p.id)).map(p=>dirs.has(p.folder)?{...p,folder:''}:p),
+        pages:keep.map(i=>d.pages[i]),pageImages:keep.map(i=>d.pageImages?.[i]||[]),at:Math.max(0,keep.indexOf(d.at))};
+      if(dirs.has(baseFolder))next.defaultFolder='';
+      if(images.has(d.wallpaperId))next.wallpaperId=null;
+      if(persistTrash(next))openDesk(0,true);
     }
     async function changeItem(kind,key,remove){
       if(remove)return removeEntries([kind==='file'?{nbIndex:key}:kind==='folder'?{nbFolder:key}:{photoId:key}]);
@@ -13068,7 +13124,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       openDesk(0,true);
     }
     screen.oncontextmenu=e=>{
-      if(e.target.closest('input,textarea,select')||draft)return;
+      if(e.target.closest('input,textarea,select,.nbTrash')||draft)return;
       e.preventDefault();start.hidden=true;popup.replaceChildren();
       const option=(name,run)=>popup.append(button(name,()=>{popup.hidden=true;run();}));
       const tile=e.target.closest('.nbTile'),image=tile?.dataset.photoId?photos().find(p=>p.id===tile.dataset.photoId):e.target.closest('.nbViewer')?viewed:null;
@@ -13086,7 +13142,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
         option('Excluir',()=>changeItem(kind,key,true));
       }
       if(image&&!locked)option('Definir como papel de parede',()=>setWallpaper(image.id));
-      if(!locked&&!kind){
+      if(e.target.closest('.nbBin')){popup.replaceChildren();option('Abrir Lixeira',openTrash);if(!locked&&trash().length)option('Esvaziar lixeira',emptyTrash);}else if(!locked&&!kind){
         if(currentPhoto())option('Ajustar papel de parede',fitPhoto);
         if(d.wallpaperId)option('Restaurar papel de parede',()=>setWallpaper(null));
         option('Adicionar imagem',chooseImage);
@@ -13124,13 +13180,8 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     function closePhoto(){viewed=null;photo.removeAttribute('src');photoBtn.hidden=true;show('');}
     photoHead.append(photoTitle);
     if(!locked)photoHead.append(button('Definir como papel de parede',()=>{if(viewed&&photos().includes(viewed))setWallpaper(viewed.id);},'nbSetWallpaper'));
-    if(!locked)photoHead.append(button('Excluir',async ()=>{
-      if(!valid()||deskLocked()||!viewed||!(await window.d20xAsk('confirm','Excluir “'+viewed.name+'” da área de trabalho?')))return;
-      const old=photos(),previous=d.wallpaperId;d.desktopPhotos=old.filter(p=>p!==viewed);
-      if(previous===viewed.id)delete d.wallpaperId;
-      if(save()===false){d.desktopPhotos=old;d.wallpaperId=previous;return;}
-      paintWallpaper();closePhoto();
-    }));
+    if(!locked)photoHead.append(button('Excluir',()=>{if(viewed)removeEntries([{photoId:viewed.id}]);}));
+    by('deskDrop').onclick=()=>removeEntries([{nbIndex:d.at}]);
     photoHead.append(controls(viewer,closePhoto));viewer.append(photoHead,photo);
     upload.onchange=async()=>{
       const file=upload.files[0];if(!file||locked||deskLocked())return;
@@ -13210,6 +13261,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       },true);
       list.addEventListener('pointerdown',e=>{
         if(e.button!==0||!e.isPrimary)return;
+        if(e.target.closest('.nbBin'))return;
         if(ownerList!==list)clearSelection();
         ownerList=list;
         const b=e.target.closest('.nbTile'),add=e.ctrlKey||e.metaKey;
@@ -13266,7 +13318,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       const el=document.elementFromPoint(g.x+g.dx,g.y+g.dy);
       if(!el||!screen.contains(el))return null;
       if(folder&&el.closest('.nbExplorer .nbIcons')&&!el.closest('.nbTile'))return path;
-      return el.closest('[data-nb-folder],[data-to-desk]')||(!explorer.hidden&&desktop.contains(el)?desktop:null);
+      return el.closest('.nbBin,[data-nb-folder],[data-to-desk]')||(!explorer.hidden&&desktop.contains(el)?desktop:null);
     }
     function trackItem(b,g,dx,dy){
       g.dx=dx;g.dy=dy;
@@ -13288,7 +13340,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       g.batch.forEach(el=>{el.style.opacity='';el.style.pointerEvents='';});
       if(cancel||!valid()||deskLocked())return true;
       if(!over)return false;
-      relocate(b,over.dataset.nbFolder||'');return true;
+      if(over.classList.contains('nbBin'))removeEntries(g.batch.map(el=>el.dataset));else relocate(b,over.dataset.nbFolder||'');return true;
     }
     function pictureTiles(list,filter){
       for(const p of photos()){
@@ -13315,7 +13367,11 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       if(prior)clearSelection();
       desktop.replaceChildren();directory(desktop);files(desktop);
       pictureTiles(desktop,'');
-      const ids=Array.from(desktop.children,b=>b.dataset.photoId?'photo:'+b.dataset.photoId:b.dataset.nbFolder?'folder:'+b.dataset.nbFolder:'file:'+b.dataset.nbIndex);
+      const binIcon=button('',openTrash,'nbBin','Lixeira');
+      binIcon.innerHTML='<svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#f7f9ff" stroke-width="2" stroke-linejoin="round"><path fill="#a9b4ce55" d="M7 11h26l-3 25H10z"/><path d="M5 8h30M15 8V4h10v4M15 16l1 15m9-15-1 15m-4-15v15"/></svg>';
+      binIcon.append(make('span','',trash().length?'Lixeira ('+trash().length+')':'Lixeira'));
+      desktop.append(binIcon);
+      const ids=Array.from(desktop.children,b=>b.classList.contains('nbBin')?'recycle':b.dataset.photoId?'photo:'+b.dataset.photoId:b.dataset.nbFolder?'folder:'+b.dataset.nbFolder:'file:'+b.dataset.nbIndex);
       const nodes=[...desktop.children],used=new Map(),cols=Math.max(1,Math.floor(desktop.clientWidth/92)),rows=Math.max(1,Math.floor(desktop.clientHeight/98));
       const positions=d.iconPositions||{},maxRow=rows+Math.ceil(nodes.length/cols);
       function set(i,col,row){
@@ -13331,7 +13387,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       nodes.forEach((b,i)=>{
         b.dataset.iconId=ids[i];if(prior?.has(ids[i])){ownerList=desktop;mark(b,true);anchor=b;}
         if(!b.style.gridRow){while(used.has(free))free++;set(i,free%cols,Math.floor(free/cols));}
-        if(locked)return;
+        if(locked||b.classList.contains('nbBin'))return;
         dragHandle(b,(dx,dy,g)=>{
           trackItem(b,g,dx,dy);
         },(g,cancel)=>{
@@ -13374,6 +13430,23 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       line.append(button('—',()=>show(''),'','Minimizar'),button('□',()=>win.classList.toggle('nbMax'),'','Alternar tamanho'),button('×',close,'','Fechar'));
       return line;
     }
+    const binWindow=make('div','nbWindow nbExplorer nbTrash'),binBar=make('div','nbHead'),binTools=make('div','nbTools'),binList=make('div','nbBinList');
+    binBar.append(make('strong','','Lixeira'),controls(binWindow,()=>show('')));
+    binWindow.append(binBar,binTools,binList);
+    movable(binWindow,binBar,'trash');
+    function openTrash(){
+      clearSelection();binTools.replaceChildren();binList.replaceChildren();
+      if(!trash().length)binList.append(make('p','nbEmpty','A Lixeira está vazia.'));
+      else if(!locked)binTools.append(button('Restaurar tudo',()=>restoreTrash(trash())),button('Esvaziar lixeira',emptyTrash));
+      for(const entry of trash()){
+        const row=make('div','nbBinRow'),info=make('div','');
+        info.append(make('strong','',entry.name),make('small','',entry.kind==='Pasta'?'Pasta · '+(entry.files.length+entry.photos.length+entry.dirs.length-1)+' itens':entry.kind));
+        row.append(info);
+        if(!locked)row.append(button('Restaurar',()=>restoreTrash([entry])));
+        binList.append(row);
+      }
+      show('bin');
+    }
     const head=make('div','nbHead'),path=make('strong',''),items=make('div','nbIcons'),tools=make('div','nbTools');
     const up=button('‹',()=>browse(parentOf(folder)),'','Voltar à pasta anterior');
     head.append(up,path,controls(explorer,()=>{browse('');show('');}));
@@ -13412,7 +13485,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
     movable(editor,bar,'editor');movable(explorer,head,'files');movable(viewer,photoHead,'photo');
     task.append(deskBtn,editBtn,photoBtn,clock,home);
-    screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,viewer,start,upload,popup,adjust);
+    screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,viewer,binWindow,start,upload,popup,adjust);
     screen.prepend(wallpaper);paintWallpaper();root.append(screen,task);
     function tick(){
       if(!valid())return;
@@ -13584,6 +13657,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     };
   }
   function openDesk(dir=0,firstBoot=false){
+    by('deskDrop').onclick=()=>deskChange('drop');
     showDeskMenu(false);
     if(currentDoc)dcAccent(currentDoc);
     by('deskHome').hidden=true;by('deskWork').hidden=false;by('deskLegacy').hidden=!!currentDoc;by('deskEdit').hidden=!currentDoc;
@@ -14277,4 +14351,13 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskSheet.dt7 .nbEditor .pcBar{padding:2px 6px 2px 12px}
 #deskSheet.dt7 .nbContext button{white-space:normal}
 @container(max-width:620px){#caseFolder #deskSheet.dt7 .nbScreen .nbEditor:not(.nbMax){width:88%}}
+
+#deskSheet.dt7 .nbBin{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-width:0;padding:3px;background:none;border:1px solid transparent;border-radius:8px;color:white;font:12px system-ui;text-shadow:0 1px 4px black}
+#deskSheet.dt7 .nbBin:hover{background:#ffffff18;border-color:#ffffff38}
+#deskSheet.dt7 .nbBin svg{filter:drop-shadow(0 2px 3px #0009)}
+#deskSheet.dt7 .nbBinList{overflow:auto;min-height:0;padding:10px}
+#deskSheet.dt7 .nbBinRow{display:flex;align-items:center;justify-content:space-between;padding:10px;gap:8px;border-bottom:1px solid #ffffff20;font:13px system-ui;overflow-wrap:anywhere}
+#deskSheet.dt7 .nbBinRow small{display:block;color:#bfbeca;margin-top:4px}
+#deskSheet.dt7 .nbBinRow button{color:white;background:#393840;border:none;padding:8px;border-radius:6px}
+#deskSheet.dt7 .nbTrash .nbTools button:last-child{background:#a92837}
 </style></body></html>
