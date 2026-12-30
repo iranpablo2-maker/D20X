@@ -10606,7 +10606,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261230paranormal11"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=20261230effects10"></script>
+<script src="d20x-item-editor.js?v=20261230effects13"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
@@ -12564,6 +12564,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-d20x-dron
    dice.push({name:'Sincronia Paranormal',value:sync.qty});
    state.nexAutoRoundUses.ocAllyDice=state.nexAutoRoundUses.ocAllyDice.filter(x=>x!==sync);
    save();
+   renderStats();
  }
  if(state.nexAutoRoundUses?.pressaoBonus&&nexHasSheetPower('Resistir à Pressão')&&Object.hasOwn(state.skills||{},label)&&!points.some(x=>x.name==='Resistir à Pressão'))points.push({name:'Resistir à Pressão',value:2});
  if(state.nexAutoSceneUses?.npcCare?.[a.id]?.weak&&['agi','for','vig'].includes(key))dice.push({name:'Fraco',value:-1});
