@@ -12859,7 +12859,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   });
   const formats=['Caderno','Bloco de notas','Pasta de investigação','Folha de papel','Livro','Diário','Grimório','Notebook'];
   const patterns=[['Título','Anotações'],['Assunto','Notas'],[],['Título','Texto'],['Capítulo','Página esquerda','Página direita'],['Data','Registro do dia'],['Ritual ou fenômeno','Símbolos e ingredientes','Procedimento e efeitos'],['Nome do arquivo','Conteúdo']];
-  function laptop(d,root,locked){
+  function laptop(d,root,locked,firstBoot){
     const side=document.createElement('aside'),page=d.pages[d.at],main=document.createElement('div');
     main.className='pcEditor';main.append(...root.children);
     const bar=document.createElement('div'),status=document.createElement('div');
@@ -12874,7 +12874,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     };
     main.querySelectorAll('label').forEach(l=>l.querySelector('input,textarea').setAttribute('aria-label',l.firstElementChild.textContent));
     main.addEventListener('input',syncBar);syncBar();
-    root.append(bar,side,main,status);
+
 
     const title=document.createElement('strong');title.textContent='Pastas';side.append(title);
     const folders=[...new Set(['Documentos',...(d.folders||[]),...d.pages.map(p=>p[2])])];
@@ -12894,6 +12894,79 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       if(!locked){const plus=document.createElement('button');plus.type='button';plus.textContent='＋ Arquivo';plus.onclick=()=>{if(deskOwner===state){d.at=d.pages.push(['','',name])-1;redraw();}};group.append(plus);}
     });move.value=page[2];
     main.querySelector('input').addEventListener('input',e=>{side.querySelector('[aria-current=true]').textContent=e.target.value.trim()||'Arquivo '+(d.at+1);});
+    const make=(tag,cls,txt='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;return el;};
+    const button=(txt,fn,cls='',tip=txt)=>{const b=make('button',cls,txt);b.type='button';b.title=tip;b.setAttribute('aria-label',tip);b.onclick=fn;return b;};
+    const screen=make('div','nbScreen'),desktop=make('div','nbIcons'),editor=make('div','nbWindow nbEditor'),explorer=make('div','nbWindow nbExplorer'),task=make('div','nbTask'),start=make('div','nbStart'),clock=make('time','nbTime');
+    const valid=()=>currentDoc===d&&state===deskOwner&&root.contains(screen);
+    const nameOf=(p,i)=>p[0]?.trim()||'Arquivo '+(i+1);
+    const tile=(label,kind,fn)=>{
+      const b=button('',fn,'nbTile',label);
+      b.append(make('i','nb'+kind),make('span','',label));return b;
+    };
+    let folder='',active='',wasOpen=!firstBoot;
+    const deskBtn=button('D20X',()=>{start.hidden=!start.hidden;},'nbBrand','Menu Iniciar');
+    const folderBtn=button('Arquivos',()=>show(active==='files'?'':'files'));
+    const editBtn=button(nameOf(page,d.at),()=>show(active==='edit'?'':'edit'),'nbCurrent');
+    const home=button('▤',()=>show(''),'nbHome','Mostrar área de trabalho');
+    function show(mode){
+      active=mode;desktop.inert=!!mode;start.hidden=true;editor.hidden=mode!=='edit';explorer.hidden=mode!=='files';
+      if(mode==='edit')wasOpen=true;
+      editBtn.hidden=!wasOpen;editBtn.setAttribute('aria-pressed',String(mode==='edit'));folderBtn.setAttribute('aria-pressed',String(mode==='files'));
+      by('dpAdd').hidden=locked||mode!=='edit';by('deskDrop').disabled=locked||mode!=='edit';
+      by('deskPage').selectedIndex=mode==='edit'?d.at:-1;
+      if(!mode)refresh();
+    }
+    function files(list,filter){
+      d.pages.forEach((p,i)=>{if(!filter||(p[2]||'Documentos')===filter)list.append(tile(nameOf(p,i),'File',()=>{if(valid()){d.at=i;openDesk();}}));});
+    }
+    function directory(list){folders.forEach(n=>list.append(tile(n,'Folder',()=>browse(n))));}
+    function refresh(){desktop.replaceChildren();directory(desktop);files(desktop);}
+    function createFile(name){
+      if(!valid()||locked||deskLocked())return;
+      d.at=d.pages.push(['','',name||'Documentos'])-1;redraw();
+    }
+    function createFolder(){
+      if(!valid()||locked||deskLocked())return;
+      const n=prompt('Nome da nova pasta')?.trim();if(!n)return;
+      if(folders.includes(n))return toast('Essa pasta já existe.');
+      (d.folders??=[]).push(n);folders.push(n);
+      if(save()===false){d.folders.pop();folders.pop();return;}
+      refresh();browse(n);
+    }
+    function controls(win,close){
+      const line=make('div','nbControls');
+      line.append(button('—',()=>show(''),'','Minimizar'),button('□',()=>win.classList.toggle('nbMax'),'','Alternar tamanho'),button('×',close,'','Fechar'));
+      return line;
+    }
+    const head=make('div','nbHead'),path=make('strong',''),items=make('div','nbIcons'),tools=make('div','nbTools');
+    head.append(button('‹',()=>browse(''),'','Todas as pastas'),path,controls(explorer,()=>{browse('');show('');}));
+    if(!locked)tools.append(button('＋ Novo arquivo',()=>createFile(folder)),button('＋ Nova pasta',createFolder));
+    explorer.append(head,tools,items);
+    function browse(n){
+      folder=n;path.textContent=n||'Todas as pastas';items.replaceChildren();
+      if(n)files(items,n);else directory(items);
+      if(!items.childElementCount)items.append(make('p','nbEmpty','Pasta vazia'));
+      show('files');
+    }
+    const cap=bar.lastElementChild;
+    bar.append(controls(editor,()=>{wasOpen=false;show('');}));
+    editor.append(bar,side,main,status);
+
+    main.querySelector('input').addEventListener('input',()=>{editBtn.textContent=editBtn.title=nameOf(page,d.at);editBtn.setAttribute('aria-label',editBtn.title);cap.textContent=editBtn.title;refresh();if(folder) {items.replaceChildren();files(items,folder);}});
+    start.append(make('strong','','D20X'),button('Área de trabalho',()=>show('')),button('Todas as pastas',()=>browse('')));
+    if(!locked)start.append(button('Novo arquivo',()=>createFile('Documentos')),button('Nova pasta',createFolder));
+    start.append(button('Voltar à mesa',deskHome));
+    screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
+    task.append(deskBtn,folderBtn,editBtn,clock,home);
+    screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,start);
+    root.append(screen,task);
+    function tick(){
+      if(!valid())return;
+      const now=new Date();clock.textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});clock.title=now.toLocaleDateString('pt-BR');
+      setTimeout(tick,60000-now.getSeconds()*1000);
+    }
+    tick();refresh();browse('');show(firstBoot?'':'edit');
+
   }
   const deskLocked=()=>by('notesText').disabled||by('notesText').readOnly;
   let currentDoc=null,deskOwner=null;
@@ -12940,7 +13013,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       const cover=document.createElement('i');cover.setAttribute('aria-hidden','true');const title=document.createElement('strong');title.textContent=name;btn.append(cover,title);if(doc)dcPaint(cover,doc);
       if(doc){const sub=document.createElement('small');sub.textContent=formats[t]+' · '+doc.pages.length+(t===7?(doc.pages.length===1?' arquivo':' arquivos'):(doc.pages.length===1?' página':' páginas'));btn.append(sub);}
       btn.disabled=!doc&&deskLocked();
-      btn.onclick=()=>{if(deskOwner!==state)return deskHome();if(doc)currentDoc=doc;else{if(deskLocked())return;currentDoc=makeDoc(t);library().push(currentDoc);save();}openDesk();if(!doc)by('deskName').select();};
+      btn.onclick=()=>{if(deskOwner!==state)return deskHome();if(doc)currentDoc=doc;else{if(deskLocked())return;currentDoc=makeDoc(t);library().push(currentDoc);save();}openDesk(0,true);if(!doc)by('deskName').select();};
       if(!doc){types.append(btn);return;}
       const entry=document.createElement('div');entry.className='deskEntry';entry.append(btn);docs.append(entry);
       if(deskLocked())return;
@@ -13051,7 +13124,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       finally{bitmap?.close();add.disabled=false;}
     };
   }
-  function openDesk(dir=0){
+  function openDesk(dir=0,firstBoot=false){
     showDeskMenu(false);
     if(currentDoc)dcAccent(currentDoc);
     by('deskHome').hidden=true;by('deskWork').hidden=false;by('deskLegacy').hidden=!!currentDoc;by('deskEdit').hidden=!currentDoc;
@@ -13075,7 +13148,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       el.removeAttribute('data-case-field');el.value=page[k]||'';el.readOnly=locked;
       el.oninput=()=>{if(locked||deskOwner!==state||currentDoc!==d)return;page[k]=el.value;if(!k)picker.options[d.at].textContent=(d.at+1)+' · '+(el.value.trim().slice(0,60)||'Sem título');save();};
     });
-    if(d.type===7)laptop(d,sheetEl,locked);
+    if(d.type===7)laptop(d,sheetEl,locked,firstBoot);
     else turnDesk(sheetEl,d.type,dir,oldText);
     deskPictures(d,sheetEl,locked);
   }
@@ -13084,7 +13157,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
   by('deskName').onblur=e=>{if(currentDoc)e.target.value=currentDoc.name;};
   function goDeskPage(index){
     if(deskOwner!==state||!currentDoc)return deskHome();
-    if(index<0||index>=currentDoc.pages.length||index===currentDoc.at)return;
+    if(index<0||index>=currentDoc.pages.length||(index===currentDoc.at&&currentDoc.type!==7))return;
     const dir=Math.sign(index-currentDoc.at);currentDoc.at=index;openDesk(dir);
   }
   by('deskPrev').onclick=()=>goDeskPage(currentDoc.at-1);
@@ -13613,4 +13686,51 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 
 
 
+
+#caseFolder #deskEdit #deskSheet.dt7{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(430px,68vh,800px) 44px;--lines:34vh;container-type:inline-size}
+#deskSheet.dt7 .nbScreen{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 78% 55%,#87253466,transparent 45%),linear-gradient(145deg,#0b0c13 30%,#34131e 68%,#100f17)}
+#deskSheet.dt7 .nbLogo{position:absolute;right:7%;top:39%;color:#ffdbce66;font:900 11cqw/1 system-ui;letter-spacing:-.07em;pointer-events:none}
+#deskSheet.dt7 :is(.nbTask,.nbScreen) button{cursor:pointer}
+#deskSheet.dt7 .nbIcons{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));align-content:start;gap:10px;padding:16px;overflow:auto;min-height:0}
+#deskSheet.dt7 .nbScreen>.nbIcons{position:absolute;inset:0}
+#deskSheet.dt7 button.nbTile{display:flex;align-items:center;flex-direction:column;gap:9px;border:1px solid transparent;background:none;padding:10px 3px;border-radius:8px;color:white;font:500 12px/1.3 system-ui;text-shadow:0 1px 4px black;min-width:0}
+#deskSheet.dt7 button.nbTile:hover,#deskSheet.dt7 button.nbTile:focus-visible{background:#ffffff18;border-color:#ffffff38}
+#deskSheet.dt7 .nbTile span{overflow-wrap:anywhere;max-width:100%}
+#deskSheet.dt7 .nbTile i{display:block;position:relative;filter:drop-shadow(0 4px 4px #0006)}
+.nbFolder{width:44px;height:30px;margin-top:8px;border-radius:4px;background:linear-gradient(#ffe299,#d98a29);box-shadow:inset 0 2px #fff1c3}
+.nbFolder:before{content:"";position:absolute;left:1px;top:-6px;width:20px;height:6px;background:#df9c3b;border-radius:4px 6px 0 0}
+.nbFile{width:30px;height:38px;background:linear-gradient(225deg,transparent 7px,#fff 7px,#d6deee);border-radius:3px}
+.nbFile:after{content:"";position:absolute;inset:14px 6px 8px;background:repeating-linear-gradient(#65748a 0 2px,transparent 2px 5px)}
+#deskSheet.dt7 .nbWindow{position:absolute;inset:4%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#14141b;border:1px solid #47434f;border-radius:10px;box-shadow:0 16px 45px #0009;overflow:hidden}
+#deskSheet.dt7 .nbWindow.nbMax{inset:0;border-radius:0}
+#deskSheet.dt7 .nbExplorer{grid-template-rows:auto auto 1fr}
+#deskSheet.dt7 .nbEditor{grid-template-columns:minmax(140px,22%) minmax(0,1fr)}
+#deskSheet.dt7 .nbEditor :is(.pcEditor,aside){overflow:auto;min-height:0}
+#caseFolder #deskSheet.dt7 .pcEditor textarea{min-height:32vh}
+#deskSheet.dt7 :is(.nbHead,.nbTask,.nbTools,.nbControls){display:flex;align-items:center;gap:6px;padding:6px 10px;background:#24242e}
+#deskSheet.dt7 .nbHead strong{font:600 13px system-ui;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#deskSheet.dt7 .nbControls{padding:0;gap:2px;margin-left:auto;background:none}
+#deskSheet.dt7 .nbTools{background:none}
+#deskSheet.dt7 :is(.nbStart,.nbHead,.nbTask,.nbTools,.nbControls) button{padding:7px 10px;border:0;border-radius:5px;background:#ffffff0d;color:#eee;font:500 12px system-ui;width:auto;white-space:nowrap}
+#deskSheet.dt7 .nbTask{background:#16161ef5;border-top:1px solid #ffffff17}
+#deskSheet.dt7 .nbTask .nbBrand{background:#a92837;font-weight:800;letter-spacing:1px}
+#deskSheet.dt7 .nbTask .nbCurrent{overflow:hidden;text-overflow:ellipsis;max-width:36%}
+#deskSheet.dt7 .nbTime{margin-left:auto;font:12px monospace}
+#deskSheet.dt7 .nbTask [aria-pressed=true]{box-shadow:inset 0 -2px #f07182}
+#deskSheet.dt7 .nbStart{position:absolute;bottom:6px;left:6px;background:#212029;border:1px solid #49454d;border-radius:10px;display:grid;gap:4px;padding:12px;width:210px;box-shadow:0 8px 35px #0009}
+#deskSheet.dt7 .nbStart strong{color:#ff8396;padding:8px}
+#deskSheet.dt7 .nbStart button{text-align:left}
+#deskSheet.dt7 :is(.nbStart,.nbHead,.nbTask,.nbTools,.nbControls) button:hover{background:#623241}
+#deskSheet.dt7 .nbControls button:last-child:hover{background:#ac2537}
+#deskSheet.dt7 :is(.nbScreen,.nbTask) [hidden]{display:none!important}
+@container(max-width:620px){
+#deskSheet.dt7 .nbWindow{inset:0}
+#deskSheet.dt7 .nbEditor{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+#deskSheet.dt7 .nbEditor .pcEditor{grid-row:3}
+#deskSheet.dt7 .nbEditor #pcFolders{max-height:105px}
+#deskSheet.dt7 .pcBar strong,#deskSheet.dt7 .nbHome{display:none}
+#deskSheet.dt7 :is(.nbControls,.nbTask) button{padding:7px 6px}
+#deskSheet.dt7 .nbTask{padding:4px;gap:3px}
+#deskSheet.dt7 .nbIcons{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));padding:8px}
+}
 </style></body></html>
