@@ -13126,7 +13126,10 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     screen.oncontextmenu=e=>{
       if(e.target.closest('input,textarea,select,.nbTrash')||draft)return;
       e.preventDefault();start.hidden=true;popup.replaceChildren();
-      const option=(name,run)=>popup.append(button(name,()=>{popup.hidden=true;run();}));
+      const option=(name,run)=>{
+        const entry=button('',()=>{popup.hidden=true;run();},'nbAction',name);
+        entry.append(make('span','nbLabel',name.replace(/^[+＋]\s*/,'')));popup.append(entry);
+      };
       const tile=e.target.closest('.nbTile'),image=tile?.dataset.photoId?photos().find(p=>p.id===tile.dataset.photoId):e.target.closest('.nbViewer')?viewed:null;
       const node=e.target.closest('.nbTile[data-nb-folder],summary[data-nb-folder],[data-nb-index]');
       const kind=image?'photo':node?.dataset.nbFolder?'folder':node?'file':'';
@@ -13309,6 +13312,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     }
     function targetAt(g){
       const el=document.elementFromPoint(g.x+g.dx,g.y+g.dy);
+      if(el&&task.contains(el)&&!explorer.hidden)return task;
       if(!el||!screen.contains(el))return null;
       if(folder&&el.closest('.nbExplorer .nbIcons')&&!el.closest('.nbTile'))return path;
       return el.closest('.nbBin,[data-nb-folder],[data-to-desk]')||(!explorer.hidden&&desktop.contains(el)?desktop:null);
@@ -13446,8 +13450,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const up=button('‹',()=>browse(parentOf(folder)),'','Voltar à pasta anterior');
     head.append(up,path,controls(explorer,()=>{browse('');show('');}));
     if(!locked)tools.append(button('＋ Novo arquivo',()=>createFile(folder)),button('＋ Nova pasta',createFolder));
-    const toDesk=button('↗ Área de trabalho',()=>show(''),'nbReturn','Solte aqui para mover para a área de trabalho');
-    toDesk.dataset.toDesk='1';tools.append(toDesk);explorer.append(head,tools,items);
+    explorer.classList.add('nbResizable');explorer.append(head,tools,items);
     function browse(n){
       clearSelection();folder=n;path.textContent=ancestors(n).join(' / ')||'Todas as pastas';path.title=path.textContent;path.dataset.nbFolder=n;
       up.dataset.nbFolder=parentOf(n);up.title=parentOf(n)?'Mover para '+parentOf(n):'Todas as pastas';
@@ -13456,7 +13459,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
         files(items,n);pictureTiles(items,n);
       }
       if(!locked)for(const b of items.children)dragHandle(b,(dx,dy,g)=>trackItem(b,g,dx,dy),(g,cancel)=>finishItem(b,g,cancel));
-      toDesk.hidden=!n||locked;
+
       if(!items.childElementCount)items.append(make('p','nbEmpty','Pasta vazia'));
       show('files');
     }
@@ -13487,6 +13490,30 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     }
     shortcut('Voltar à mesa',deskHome,'M20 12H4 M10 6l-6 6 6 6');
     screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
+
+    const grip=make('div','nbResize');
+    grip.title='Arraste para redimensionar';explorer.append(grip);
+    function applySize(size){
+      explorer.style.setProperty('--nbW',dcClamp(size.w,.2,1)*100+'%');
+      explorer.style.setProperty('--nbH',dcClamp(size.h,.2,1)*100+'%');
+    }
+    if(d.folderWindowSize)applySize(d.folderWindowSize);
+    dragHandle(grip,(dx,dy,g)=>{
+      if(explorer.classList.contains('nbMax'))return;
+      const W=screen.clientWidth,H=screen.clientHeight;
+      if(!W||!H)return;
+      const rect=explorer.getBoundingClientRect(),base=screen.getBoundingClientRect();
+      g.start??={x:Math.max(0,rect.left-base.left),y:Math.max(0,rect.top-base.top),w:rect.width,h:rect.height};
+      const {x,y,w,h}=g.start;
+      const width=dcClamp(w+dx,Math.min(300,W-x),W-x),height=dcClamp(h+dy,Math.min(225,H-y),H-y);
+      g.size={w:width/W,h:height/H};
+      g.pos={x:x/Math.max(1,W-width),y:y/Math.max(1,H-height)};
+      applySize(g.size);
+      explorer.style.setProperty('--wx',g.pos.x*100+'%');
+      explorer.style.setProperty('--wy',g.pos.y*100+'%');
+    },(g,cancel)=>{
+      if(!cancel&&g.size&&writable()){d.folderWindowSize=g.size;(d.windowPositions??={}).files=g.pos;save();}
+    });
     movable(editor,bar,'editor');movable(explorer,head,'files');movable(viewer,photoHead,'photo');
     task.append(deskBtn,editBtn,photoBtn,clock,home);
     screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,viewer,binWindow,start,upload,popup,adjust);
@@ -14497,4 +14524,16 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .nbPreferences button{width:100%;white-space:normal}
 #deskSheet.dt7 .nbPreferences button:last-child{color:#ff9fa7}
 #caseFolder #deskSheet.dt7 .nbContext{width:155px}
+
+#caseFolder #deskWork:has(#deskSheet.dt7) :is(#deskBack,#deskMenu){display:none!important}
+#caseFolder #deskWork:has(#deskSheet.dt7) .deskMini{justify-content:flex-end;pointer-events:none}
+#caseFolder #deskWork:has(#deskSheet.dt7) #dpAdd{pointer-events:auto}
+#caseFolder #deskSheet.dt7 .nbScreen .nbContext .nbAction::before,#caseFolder #deskSheet.dt7 .nbScreen .nbContext .nbAction::after{display:none!important;content:none!important}
+#caseFolder #deskSheet.dt7 .nbScreen .nbContext button.nbAction{width:100%;padding:8px 10px;color:#fff;background-image:none!important;text-indent:0;font:13px system-ui}
+#deskSheet.dt7 .nbScreen .nbResizable:not(.nbMax){width:clamp(min(300px,100%),var(--nbW,68%),100%);height:clamp(min(225px,100%),var(--nbH,70%),100%)}
+#deskSheet.dt7 .nbResize{position:absolute;bottom:0;right:0;width:24px;height:24px;z-index:4;cursor:nwse-resize;touch-action:none}
+#deskSheet.dt7 .nbResize::before{content:'';display:block;width:100%;height:100%;background:repeating-linear-gradient(135deg,transparent 0 3px,#ccc 3px 5px);clip-path:polygon(100% 25%,100% 100%,25% 100%)}
+#deskSheet.dt7 .nbMax .nbResize{display:none}
+#deskSheet.dt7 .nbTask.nbDrop{box-shadow:inset 0 0 0 2px #ed6879}
+@container(max-width:620px){#deskSheet.dt7 .nbScreen .nbResizable:not(.nbMax){width:clamp(min(300px,100%),var(--nbW,95%),100%);height:clamp(min(225px,100%),var(--nbH,90%),100%)}}
 </style></body></html>
