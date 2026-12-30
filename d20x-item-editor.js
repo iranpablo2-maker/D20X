@@ -1052,7 +1052,7 @@ renderAttacks=function(){
   return '<article class="nex-combat-equipped" data-equipped-weapon="'+id+'">'+
    '<div class="nex-combat-weapon">'+
     '<button type="button" class="nex-combat-weapon-toggle" data-nex-weapon-toggle="'+id+'" aria-expanded="'+(!collapsed)+'" aria-label="'+(collapsed?'Mostrar':'Esconder')+' detalhes de '+safe(d.name||item.name)+'">'+(collapsed?'⌄':'⌃')+'</button>'+
-    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===brassId?'Soco (Soco Inglês)':item.id===unarmedId?'Soco (Ataque desarmado)':d.name||item.name)+'</strong>'+
+    '<div class="nex-combat-weapon-main"><strong class="nex-combat-weapon-name">'+safe(item.id===brassId?'Soco (Soco Inglês)':item.id===unarmedId?'Ataque desarmado':d.name||item.name)+'</strong>'+
     (proficiencyIssue?'<small class="nex-grenade-tag" style="color:#ffabb4">'+safe(proficiencyIssue)+'</small>':'')+'</div>'+
     '<button type="button" class="nex-combat-die-button" data-nex-weapon-roll="'+id+'" aria-label="Rolar ataque e dano de '+safe(d.name||item.name)+'" title="Rolar ataque e dano">'+weaponDieSvg+'</button>'+
    '</div>'+
