@@ -13194,7 +13194,7 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #storyFolder .storyPaper textarea{font-size:16px}
 }
 </style><style>
-#caseFolder #deskHome{background:radial-gradient(ellipse at top,#372a24,transparent 75%),repeating-linear-gradient(2deg,#201916 0,#211a17 5px,#251d19 6px,#211a17 10px);border:1px solid #493830;border-radius:10px;padding:clamp(12px,3vw,32px);min-height:62vh;color:#eee3d4}
+#caseFolder #deskHome{background:linear-gradient(#18090047,#18090070),#2b1911 url('/mesa-madeira.webp') center/cover;border:1px solid #493830;border-radius:10px;padding:clamp(12px,3vw,32px);min-height:62vh;color:#eee3d4}
 #caseFolder #deskHome h2{font:700 24px Georgia;text-transform:none;letter-spacing:0;border-color:#ffffff26}
 #caseFolder #deskHome h3{margin:18px 0 12px;color:#dcc2a2;font-size:11px}
 #deskTypes,#deskDocs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;color:#c6b8ad}
@@ -13203,20 +13203,25 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder .deskTile{background:transparent;color:#fff5e5;display:flex;flex-direction:column;align-items:center;padding:12px 4px;gap:8px;border-radius:7px;overflow-wrap:anywhere;min-width:0}
 #caseFolder .deskTile:hover{background:#ffffff0c;text-decoration:none}
 #caseFolder .deskTile small{color:#d2bba3}
-.deskTile i{display:block;position:relative;width:68px;height:88px;margin:4px auto 10px;background:#314f60;border-radius:3px 6px 6px 3px;box-shadow:0 2px #e2d5be,0 4px #846c54,2px 9px 12px #0008,inset 6px 0 #0003;transform:rotate(-4deg);transition:transform .16s}
-.deskTile:hover i{transform:translateY(-5px)}
-.deskTile.dt0 i:before{content:"";position:absolute;inset:5px auto 5px -4px;width:11px;background:repeating-linear-gradient(#bab7af 0 3px,transparent 3px 10px)}
-.deskTile.dt0 i:after{content:"";position:absolute;inset:19px 12px auto 17px;height:18px;background:#ece1cc}
-.deskTile.dt1 i{background:linear-gradient(#cb9c3e 12px,transparent 12px),repeating-linear-gradient(#f7dc87 0 9px,#c9ad68 9px 10px);transform:rotate(5deg)}
-.deskTile.dt2 i{height:62px;width:91px;margin-top:30px;background:#c69a60;box-shadow:0 -5px #eee2c9,0 -9px #966938,2px 6px 12px #0009}
-.deskTile.dt2 i:before{content:"";position:absolute;top:-16px;left:0;width:42px;height:9px;background:#966938;border-radius:4px 5px 0 0}
-.deskTile.dt3 i{background:linear-gradient(225deg,#30251e 10px,#c9c2b3 10px 20px,#f5f1e5 20px);box-shadow:2px 5px 9px #0007}
-.deskTile.dt4 i,.deskTile.dt6 i{background:#71322f;outline:1px solid #d1a968;outline-offset:-7px}
-.deskTile.dt4 i:after,.deskTile.dt6 i:after{content:"✦";display:grid;place-items:center;height:100%;color:#e2bc77;font:26px Georgia}
-.deskTile.dt5 i{background:linear-gradient(90deg,#356052 75%,#1d3830 75% 82%,#356052 82%)}
-.deskTile.dt5 i:after{content:"";position:absolute;inset:16px 21px auto 12px;border-top:2px solid #cfad71;border-bottom:1px solid #cfad71;height:5px}
-.deskTile.dt6 i{background:#2c203c;transform:rotate(4deg)}
-.deskTile.dt6 i:after{content:"☾";font-size:35px}
+#deskHome{text-shadow:0 1px 4px #150900}
+
+#deskHome .deskTile{filter:drop-shadow(0 4px 4px #16090085)}
+#deskHome .deskTile strong{font:700 16px/1.15 Georgia,serif}
+#deskHome .deskTile i{display:block;width:min(100%,146px);aspect-ratio:300/286;flex:none;background:url('/mesa-modelos.webp') var(--x) 46.46465% / 682.66667% auto no-repeat;clip-path:inset(0 var(--cut));transition:transform .16s}
+#deskHome .deskTile:is(:hover,:focus-visible) i{transform:translateY(-4px)}
+.deskTile.dt0{--x:0.51487%;--cut:8.3333%}
+.deskTile.dt1{--x:14.21625%;--cut:13.8333%}
+.deskTile.dt2{--x:28.66133%;--cut:3.6667%}
+.deskTile.dt3{--x:42.62014%;--cut:17.3333%}
+.deskTile.dt4{--x:55.26316%;--cut:11.3333%}
+.deskTile.dt5{--x:69.07895%;--cut:9.8333%}
+.deskTile.dt6{--x:82.89474%;--cut:11.3333%}
+.deskTile.dt7{--x:98.22654%;--cut:0.0000%}
+#caseFolder #deskHome h3,#caseFolder #deskDocs,#caseFolder .deskTile small{color:#ffead0;text-shadow:0 1px 3px #170800}
+#deskHome{container:desk / inline-size}
+#deskTypes{grid-template-columns:repeat(8,minmax(0,1fr))}
+@container desk (max-width:940px){#deskTypes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container desk (max-width:470px){#deskTypes,#deskDocs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #caseFolder .deskRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 #caseFolder .deskRow button,#caseFolder .deskRow select,#caseFolder .deskRow input{border-radius:5px;border:1px solid #67434a;background:#21171b;color:#ffe7df;padding:9px 12px;width:auto;min-width:0}
 #caseFolder .deskRow button:hover{background:#802634;text-decoration:none}
@@ -13237,9 +13242,6 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt6{border-color:#493153;background:#e3cfa7;color:#402c42;outline:1px solid #8e6529;outline-offset:-16px}
 @media(max-width:650px){#deskSheet.dt4,#deskSheet.dt6{grid-template-columns:1fr;background:#f3e6c9}#caseFolder #deskName{flex-basis:100%;order:-1}#deskDocs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style><style>
-#deskHome .deskTile.dt7 i{width:92px;height:62px;margin-top:24px;border:5px solid #414149;border-radius:5px;background:radial-gradient(ellipse at bottom,#803544,#15141d 80%);box-shadow:0 8px 12px #0008;transform:rotate(2deg)}
-#deskHome .dt7 i:before{content:"D20X";display:grid;height:100%;place-items:center;color:#ffe3df;letter-spacing:2px;font:bold 12px monospace}
-#deskHome .dt7 i:after{content:"";position:absolute;bottom:-13px;left:-13px;width:108px;height:9px;background:linear-gradient(#a3a4ab,#565663);clip-path:polygon(7% 0,93% 0,100% 80%,96% 100%,4% 100%,0 80%)}
 #caseFolder #deskSheet.dt7{display:grid;grid-template-columns:minmax(145px,23%) minmax(0,1fr);background:#111217;border:9px solid #323239;border-radius:12px;padding:0;gap:0;color:#eee;box-shadow:0 5px #595961}
 #deskSheet.dt7 aside{background:#1b1c23;padding:16px 10px;overflow-wrap:anywhere}
 #deskSheet.dt7 aside strong{display:block;margin-bottom:15px;color:#aaaebd;font-size:11px;text-transform:uppercase;letter-spacing:1px}
