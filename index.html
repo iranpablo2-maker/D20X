@@ -13332,11 +13332,12 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       }
       const r=screen.getBoundingClientRect();
       g.ghost.style.transform='translate('+(dx-r.left)+'px,'+(dy-r.top)+'px)';
+      if(b.classList.contains('nbBin'))return;
       g.over?.classList.remove('nbDrop');g.over=targetAt(g);g.over?.classList.add('nbDrop');
     }
     function finishItem(b,g,cancel){
       g.ghost?.remove();g.over?.classList.remove('nbDrop');
-      const over=targetAt(g);
+      const over=b.classList.contains('nbBin')?null:targetAt(g);
       g.batch.forEach(el=>{el.style.opacity='';el.style.pointerEvents='';});
       if(cancel||!valid()||deskLocked())return true;
       if(!over)return false;
@@ -13387,7 +13388,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       nodes.forEach((b,i)=>{
         b.dataset.iconId=ids[i];if(prior?.has(ids[i])){ownerList=desktop;mark(b,true);anchor=b;}
         if(!b.style.gridRow){while(used.has(free))free++;set(i,free%cols,Math.floor(free/cols));}
-        if(locked||b.classList.contains('nbBin'))return;
+        if(locked)return;
         dragHandle(b,(dx,dy,g)=>{
           trackItem(b,g,dx,dy);
         },(g,cancel)=>{
@@ -14352,7 +14353,7 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .nbContext button{white-space:normal}
 @container(max-width:620px){#caseFolder #deskSheet.dt7 .nbScreen .nbEditor:not(.nbMax){width:88%}}
 
-#deskSheet.dt7 .nbBin{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-width:0;padding:3px;background:none;border:1px solid transparent;border-radius:8px;color:white;font:12px system-ui;text-shadow:0 1px 4px black}
+#deskSheet.dt7 .nbBin{cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-width:0;padding:3px;background:none;border:1px solid transparent;border-radius:8px;color:white;font:12px system-ui;text-shadow:0 1px 4px black}
 #deskSheet.dt7 .nbBin:hover{background:#ffffff18;border-color:#ffffff38}
 #deskSheet.dt7 .nbBin svg{filter:drop-shadow(0 2px 3px #0009)}
 #deskSheet.dt7 .nbBinList{overflow:auto;min-height:0;padding:10px}
