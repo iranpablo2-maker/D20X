@@ -12926,16 +12926,33 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
     const photos=()=>Array.isArray(d.desktopPhotos)?d.desktopPhotos:[];
     const photoBtn=button('▧',()=>show(active==='photo'?'':'photo'),'nbPhotoTask','Imagens');
     photoBtn.hidden=true;
+    const wallpaper=make('img','nbWallpaper');wallpaper.alt='';wallpaper.draggable=false;
+    function paintWallpaper(){
+      const item=d.wallpaperId&&photos().find(p=>p.id===d.wallpaperId);
+      const custom=!!item&&/^data:image\/(?:webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(item.src);
+      wallpaper.hidden=!custom;
+      if(custom)wallpaper.src=item.src;else wallpaper.removeAttribute('src');
+      screen.classList.toggle('nbCustom',custom);
+    }
+    function setWallpaper(id){
+      if(!valid()||locked||deskLocked())return;
+      const before=d.wallpaperId;
+      if(id)d.wallpaperId=id;else delete d.wallpaperId;
+      if(save()===false){d.wallpaperId=before;return;}
+      paintWallpaper();show('');
+    }
     function viewImage(p){
       viewed=p;photo.src=p.src;photo.alt=photoTitle.textContent=p.name;photoBtn.hidden=false;show('photo');
     }
     function closePhoto(){viewed=null;photo.removeAttribute('src');photoBtn.hidden=true;show('');}
     photoHead.append(photoTitle);
+    if(!locked)photoHead.append(button('Definir como papel de parede',()=>{if(viewed&&photos().includes(viewed))setWallpaper(viewed.id);},'nbSetWallpaper'));
     if(!locked)photoHead.append(button('Excluir',()=>{
       if(!valid()||deskLocked()||!viewed||!confirm('Excluir “'+viewed.name+'” da área de trabalho?'))return;
-      const old=photos();d.desktopPhotos=old.filter(p=>p!==viewed);
-      if(save()===false){d.desktopPhotos=old;return;}
-      closePhoto();
+      const old=photos(),previous=d.wallpaperId;d.desktopPhotos=old.filter(p=>p!==viewed);
+      if(previous===viewed.id)delete d.wallpaperId;
+      if(save()===false){d.desktopPhotos=old;d.wallpaperId=previous;return;}
+      paintWallpaper();closePhoto();
     }));
     photoHead.append(controls(viewer,closePhoto));viewer.append(photoHead,photo);
     upload.onchange=async()=>{
@@ -13067,12 +13084,13 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen .layout>.middle{order:2}
       start.append(button('Adicionar imagem',importPhoto),button('Organizar ícones',()=>{if(valid()&&!deskLocked()){d.iconPositions={};save();show('');}}));
       tools.append(button('＋ Imagem',importPhoto));
     }
+    if(!locked)start.append(button('Restaurar papel de parede',()=>setWallpaper(null)));
     start.append(button('Voltar à mesa',deskHome));
     screen.addEventListener('pointerdown',e=>{if(!start.contains(e.target))start.hidden=true;});
     movable(editor,bar,'editor');movable(explorer,head,'files');movable(viewer,photoHead,'photo');
     task.append(deskBtn,folderBtn,editBtn,photoBtn,clock,home);
     screen.append(make('div','nbLogo','D20X'),desktop,explorer,editor,viewer,start,upload);
-    root.append(screen,task);
+    screen.prepend(wallpaper);paintWallpaper();root.append(screen,task);
     function tick(){
       if(!valid())return;
       const now=new Date();clock.textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});clock.title=now.toLocaleDateString('pt-BR');
@@ -13879,4 +13897,13 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #deskSheet.dt7 .nbScreen .nbWindow:not(.nbMax){inset:var(--wy,50%) auto auto var(--wx,50%);transform:translate(calc(-1 * var(--wx,50%)),calc(-1 * var(--wy,50%)));width:95%;height:90%;box-sizing:border-box}
 #deskSheet.dt7 .nbTask{overflow-x:auto}
 }
+
+#deskSheet.dt7 .nbScreen>.nbWallpaper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+#deskSheet.dt7 .nbCustom>.nbLogo{display:none}
+#deskSheet.dt7 .nbCustom>.nbIcons .nbTile span{background:#0808119c;padding:2px 5px;border-radius:4px}
+#deskSheet.dt7 .nbViewer .nbHead{flex-wrap:wrap}
+#deskSheet.dt7 .nbViewer .nbHead strong{flex:1 1 78px;min-width:0}
+#deskSheet.dt7 .nbViewer .nbHead .nbSetWallpaper{background:#932739;color:white}
+#deskSheet.dt7 .nbStart{max-height:95%;overflow:auto}
+@container(max-width:620px){#deskSheet.dt7 .nbViewer .nbHead .nbSetWallpaper{order:4;width:100%}}
 </style></body></html>
