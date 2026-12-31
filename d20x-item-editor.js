@@ -1795,12 +1795,6 @@ d20xConditionSet=function(...args){
 const scarsActive=()=>state.nexAutoSceneUses?.generalScars&&cfHas('Cicatrizes Expostas');
 function hunterReady(){return state.origin==='Caçador de Recompensas'&&state.nexAutoSceneUses?.hunterDie;}
 function consumeHunter(){if(hunterReady()){delete state.nexAutoSceneUses.hunterDie;save();}}
-window.addEventListener('click',ev=>{
- const die=ev.target.closest?.('button.nex-skill-dice-button[data-nex-skill-roll]');
- if(!die||!hunterReady())return;
- const previous=state.nexLastSkillRoll,actor=state,scene=state.nexAutoSceneUses;
- queueMicrotask(()=>{if(state===actor&&scene.hunterDie===state.nexAutoSceneUses?.hunterDie&&previous!==state.nexLastSkillRoll&&state.nexLastSkillRoll?.name===die.dataset.nexSkillRoll&&hunterReady()){consumeHunter();renderStats();}});
-},true);
 const baseSkillDice=nexOfficialExtraSkillRows;
 nexOfficialExtraSkillRows=function(name){
  const rows=baseSkillDice(name);
@@ -3326,6 +3320,7 @@ function cfRender(){
   const box=document.createElement('div');box.className='cf-tools';box.innerHTML=(ppAffinities.has(n)&&state.nex>=50&&!entry.dataset.ppLoan?ppAffLabel(n,ppAffinity(n)):'')+html;
   body.querySelectorAll(':scope>.nex-auto-effect').forEach(node=>node.remove());
   const saved=cfSelections.get(state)?.get(entry.dataset.nexAbilityId);
+  if(n==='Esconderijo Desesperado'&&saved)for(const field of box.querySelectorAll('input[data-cf-field]')){if(Object.hasOwn(saved,field.dataset.cfField))field.value=saved[field.dataset.cfField];}
   if(saved)for(const sel of box.querySelectorAll('select[data-cf-field]')){
    const id=saved[sel.dataset.cfField];
    if([...sel.options].some(o=>o.value===id))sel.value=id;
@@ -4030,7 +4025,7 @@ function cfAction(e){
   if(test('Furtividade')&&dt!==''){
    const result=state.nexLastSkillRoll,chosen=result.lower?Math.min(...result.rolls):Math.max(...result.rolls);
    const success=chosen+result.bonus>=Number(dt),initial=Number(visibility),final=success?Math.max(0,initial-2):initial;
-   const scene=state.nexAutoSceneUses??={};if(visibility!=='')scene.specVisibility=final;scene.specHideResult=(success?'Sucesso':'Falha')+(visibility!==''?' · Visibilidade '+initial+' → '+final:success?' · −2 de visibilidade':' · sem redução');record(scene.specHideResult,visibility!==''?final:success?2:0);save();renderStats();
+   const scene=state.nexAutoSceneUses??={};if(visibility!==''){scene.specVisibility=final;if(!cfSelections.has(state))cfSelections.set(state,new Map());cfSelections.get(state).set(entry.dataset.nexAbilityId,{dt,visibility:String(final)});}scene.specHideResult=(success?'Sucesso':'Falha')+(visibility!==''?' · Visibilidade '+initial+' → '+final:success?' · −2 de visibilidade':' · sem redução');record(scene.specHideResult,visibility!==''?final:success?2:0);save();renderStats();
   }break;
  }
  case 'readReset':delete state.nexAutoInterludeUses.leituraFria;break;
@@ -4338,6 +4333,8 @@ if(fighterList){
  fighterList.addEventListener('click',cfAction,true);
  fighterList.addEventListener('input',e=>{
   if(e.target.matches('[data-cf-field="packs"]')&&e.target.value)rainUpdate(e.target.closest('.cf-tools'));
+  const field=e.target.closest('input[data-cf-field]'),entry=field?.closest('[data-nex-ability-id]');
+  if(entry?.dataset.nexAbilityId.startsWith('Esconderijo Desesperado|')){if(!cfSelections.has(state))cfSelections.set(state,new Map());const map=cfSelections.get(state),id=entry.dataset.nexAbilityId;map.set(id,{...map.get(id),[field.dataset.cfField]:field.value});}
  });
  fighterList.addEventListener('change',e=>{
   if(e.target.matches('[data-pp-aff]')){
