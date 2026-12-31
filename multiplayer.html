@@ -2509,6 +2509,14 @@ html.nex-embedded main{max-width:100%;padding:10px 12px 28px}
 <style id="nex-vtt-menu-sheets-v1">
 /* Fichas no menu superior, sem reativar a antiga barra lateral. */
 #roomTabletopPanel #nexVttMenuSheetsList{display:flex;flex-direction:column;gap:8px;padding:5px 0}
+#vttCreateHead,#vttCreateForm>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#roomTabletopPanel #nexVttMainMenu #vttCreateHead h3{margin:0}
+#roomTabletopPanel #nexVttMainMenu :is(#vttCreateStart,#vttCreateConfirm,#vttCreateCancel){width:auto!important;min-width:0!important;min-height:32px!important;padding:6px 11px!important;font-size:13px!important;border-radius:6px!important;color:white!important;background:#a92837!important;border:1px solid #c3404d!important}
+#roomTabletopPanel #nexVttMainMenu #vttCreateCancel{background:#242428!important;border-color:#555!important}
+#roomTabletopPanel #nexVttMainMenu #vttCreateStart[hidden],#vttCreateForm[hidden]{display:none!important}
+#vttCreateForm:not([hidden]){display:grid;gap:8px;font-size:13px;padding:10px 0}
+#vttCreateForm small{color:#ddd}#vttCreateForm input{background:#101013;color:white;border:1px solid #555;border-radius:6px;width:100%;min-width:0;box-sizing:border-box;font-size:16px;padding:8px}
+#vttCreateStatus{color:#ffc0c7;font-size:13px}
 #roomTabletopPanel .nex-vtt-sheets-description{font-size:12px;color:#d9b9c0;line-height:1.4;margin:6px 0 10px}
 #roomTabletopPanel .nex-vtt-menu-sheet{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:57px;padding:9px;border:1px solid #822c3b;background:#100d12;color:#fff;border-radius:8px;cursor:pointer}
 #roomTabletopPanel .nex-vtt-menu-sheet:hover,#roomTabletopPanel .nex-vtt-menu-sheet:focus-visible{border-color:#e55870;background:#29171e}
@@ -3099,7 +3107,14 @@ if(new URLSearchParams(location.search).get('integrado')==='1'){
     <div id="nexVttImmersionMusicHost" hidden></div>
   </section>
   <section data-nex-main-page="sheets" hidden aria-label="Fichas dos personagens">
-   <h3>Fichas</h3>
+   <div id="vttCreateHead"><h3>Fichas</h3><button type="button" id="vttCreateStart">Criar ficha</button></div>
+   <form id="vttCreateForm" hidden>
+    <small id="vttCreateSystem"></small>
+    <label for="vttCreateName">Nome do personagem</label>
+    <input id="vttCreateName" required maxlength="100" autocomplete="off">
+    <div><button type="button" id="vttCreateCancel">Cancelar</button><button type="submit" id="vttCreateConfirm">Criar e abrir</button></div>
+   </form>
+   <div role="status" id="vttCreateStatus"></div>
    <p class="nex-vtt-sheets-description">Selecione um personagem para abrir sua ficha completa.</p>
    <div id="nexVttMenuSheetsList" class="nex-vtt-menu-sheets-list"></div>
   </section>
@@ -3373,7 +3388,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
  }
  function openManualCampaignSheet(sheet){
   const data=sheet.fullSheet,system=campaignSheetSystem(sheet),dialog=$('nexCampaignSheetDialog'),body=$('nexCampaignSheetBody');
-  if(!data||typeof data!=='object'||!window.D20XSystems.names().slice(1).includes(system)){notice('Ficha deste sistema indisponível.');return;}
+  if(!data||typeof data!=='object'||![...window.D20XSystems.names().slice(1),'Sacramento','Assimilação'].includes(system)){notice('Ficha deste sistema indisponível.');return;}
   const canEdit=gm||assignedTo(sheet,uid),openedRoom=roomId,openedUser=uid;
   $('nexCampaignSheetTitle').textContent=(sheet.name||'Personagem')+' · '+system;body.replaceChildren();
   // Mantém a ficha fora dos painéis ocultos do Tabletop, dentro da própria sala.
@@ -3738,7 +3753,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   vttHostActive=false;
   $('roomOpenTabletop').disabled=true;
   vttUnavailable.hidden=true;
-  roomId='';gm=false;roomMembers=[];roomSheets=[];publicSheets=[];privateSheets=[];roomRequests=[];extraSlotRequests=[];slotPending=false;roomData=null;editing=null;localPortraits.clear();
+  resetCreation();roomId='';gm=false;roomMembers=[];roomSheets=[];publicSheets=[];privateSheets=[];roomRequests=[];extraSlotRequests=[];slotPending=false;roomData=null;editing=null;localPortraits.clear();
   $('roomAgentPicker').hidden=true;$('roomEditConfiguration').hidden=true;$('nexCampaignSheetDialog').close?.();
   show('room',false);show('sheetFormPanel',false);
  };
@@ -4683,6 +4698,75 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
     if(active==='tokens')window.dispatchEvent(new Event('nex:vtt-token-library-request'));
    }
   }));
+  // Campaign-only sheets use the shared editor, never a personal agent.
+  const createPanel=$('vttCreateForm'),createName=$('vttCreateName'),createStatus=$('vttCreateStatus');
+  let creation=null;
+  function resetCreation(){
+   creation=null;createPanel.hidden=true;createName.value='';createStatus.textContent='';
+   $('vttCreateStart').hidden=false;$('vttCreateConfirm').disabled=false;
+  }
+  $('vttCreateCancel').onclick=resetCreation;
+  $('vttCreateStart').onclick=()=>{
+   if(!roomId||!uid||!roomData)return;
+   if(!gm&&playerCount(uid)>=characterLimit(uid)){
+    createStatus.textContent='Limite de fichas atingido. Solicite outra vaga ao mestre.';return;
+   }
+   creation={campaign:roomId,owner:uid,system:currentCampaignSystem(),master:gm};
+   $('vttCreateSystem').textContent=creation.system+' · Apenas nesta campanha';
+   $('vttCreateStart').hidden=true;createStatus.textContent='';createPanel.hidden=false;createName.focus();
+  };
+  async function newTabletopData(system,name,id){
+   const data={name,id,systemName:system};
+   if(system==='Ordem Paranormal')return {...data,class:'Combatente',nex:5,pvCurrent:22,peCurrent:3,sanCurrent:12,items:[],attacks:[],attributes:{agi:2,for:2,int:2,pre:1,vig:2}};
+   if(system!=='Argus D20'){
+    if(!window.D20XSystems.names().includes(system)&&!['Sacramento','Assimilação'].includes(system))throw Error('Sistema indisponível.');
+    return {...data,fields:[]};
+   }
+   // Let the official Argus editor initialize its resources, skills and level.
+   const f=document.createElement('iframe');f.hidden=true;f.title='Preparando ficha de Argus';
+   f.d20xCampaignSheet={data:{...data,argusLevel:1},system,editable:true};
+   let timeout;
+   try{
+    await new Promise((resolve,reject)=>{
+     timeout=setTimeout(()=>reject(Error('O editor de Argus demorou para carregar. Tente novamente.')),20000);
+     f.onload=()=>resolve();f.src='./argus-d20.html?campaignSheet=1&v=20261204campaignSystems';document.body.append(f);
+    });
+    const result=f.contentWindow.d20xCampaignExport?.();
+    if(result?.systemName!==system||!Number.isFinite(result.pvCurrent)||!Number.isFinite(result.peCurrent))throw Error('Não foi possível preparar a ficha de Argus.');
+    return JSON.parse(JSON.stringify(result));
+   }finally{clearTimeout(timeout);f.remove()}
+  }
+  createPanel.onsubmit=async event=>{
+   event.preventDefault();
+   const ctx=creation,name=createName.value.trim(),submit=$('vttCreateConfirm');
+   if(!ctx||submit.disabled)return;
+   if(!name){createStatus.textContent='Informe o nome do personagem.';createName.focus();return}
+   const active=()=>ctx===creation&&ctx.campaign===roomId&&ctx.owner===uid&&ctx.master===gm&&ctx.system===currentCampaignSystem();
+   if(!active()){resetCreation();return}
+   submit.disabled=true;$('vttCreateCancel').disabled=true;createName.readOnly=true;createStatus.textContent='Criando ficha…';
+   try{
+    const key=crypto.randomUUID(),data=await newTabletopData(ctx.system,name,key);
+    if(!active())return;
+    const taken=new Set(roomSheets.filter(x=>x.ownerUid===uid).map(x=>x.slotNumber));
+    let slot=1;while(taken.has(slot))slot++;
+    if(!gm&&(playerCount(uid)>=characterLimit(uid)||slot>characterLimit(uid)))throw Error('Limite atingido. Solicite outra vaga ao mestre.');
+    const id=gm?'shared-'+key:'slot-'+uid+'-'+slot;
+    const ref=doc(db,'campaigns',roomId,'sheets',id);
+    const record={name,ownerUid:uid,...(gm?{}:{slotNumber:slot}),nex:data.nex||0,pv:data.pvCurrent||0,pe:data.peCurrent||0,san:data.sanCurrent||0,notes:'',fullSheet:data,linkedAgentId:'shared-'+key,sheetFormat:'nex-agent-v1',updatedAt:serverTimestamp()};
+    await runTransaction(db,async tr=>{
+     const snap=await tr.get(ref);
+     if(!active())throw Error('A campanha mudou.');
+     if(snap.exists())throw Error('Esta vaga já foi usada. Atualize a lista de fichas.');
+     tr.set(ref,record);
+    });
+    if(!active())return;
+    resetCreation();
+    if(!roomSheets.some(x=>x.id===id)){publicSheets.push({...record,id});refreshRoomSheets()}
+    updateMenu(false);openVttSheet(id);
+   }catch(e){
+    if(active())createStatus.textContent=e.code?'Não foi possível salvar. Confira a conexão e o limite de fichas.':e.message;
+   }finally{submit.disabled=false;$('vttCreateCancel').disabled=false;createName.readOnly=false}
+  };
   $('nexVttMenuSheetsList').addEventListener('click',event=>{
    const button=event.target.closest('[data-vtt-open-sheet]');
    if(!button)return;
@@ -5235,7 +5319,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   const sheet=roomSheets.find(item=>item.id===button.dataset.openCampaignSheet);
   if(!sheet)return;
   if(campaignSheetSystem(sheet)!=='Ordem Paranormal'){openManualCampaignSheet(sheet);return;}
-  if(sheet.ownerUid===uid&&sheet.linkedAgentId&&(!sheet.controllerUid||sheet.controllerUid===uid)){
+  if(sheet.ownerUid===uid&&sheet.linkedAgentId&&!String(sheet.linkedAgentId).startsWith('shared-')&&(!sheet.controllerUid||sheet.controllerUid===uid)){
    if(window.parent!==window){
     window.parent.postMessage({type:'nex-campaign-open-agent',agentId:sheet.linkedAgentId},location.origin);
     return;
@@ -5243,7 +5327,7 @@ if(!cfg||!cfg.projectId||!cfg.apiKey){show('setup',true);}else{
   }
   // Quem recebeu a ficha do Mestre abre o editor operacional completo.
   // A ficha pessoal do Mestre não é substituída: somente a cópia da campanha muda.
-  if((gm||sheet.controllerUid===uid)&&window.parent!==window){
+  if((gm||assignedTo(sheet,uid))&&window.parent!==window){
    const source=sheet.fullSheet&&typeof sheet.fullSheet==='object'?sheet.fullSheet:{
     name:sheet.name||'Personagem',nex:Number(sheet.nex)||0,
     pvCurrent:Number(sheet.pv)||0,peCurrent:Number(sheet.pe)||0,
