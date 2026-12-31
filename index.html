@@ -11320,7 +11320,7 @@ function allowedArmor(profs,kind){return !kind||(kind==='leve'?profs.has('Prote�
 let resistanceEditorIndex=null; // null = fechado; -1 = nova; >=0 = editar
 function automaticResistanceRows(){
  const rows=typeof window.NEX_OFFICIAL_RESISTANCES==='function'?[...window.NEX_OFFICIAL_RESISTANCES()]:[];
- if(window.d20xIntuitivo?.(65))for(const kind of ['Mental','Paranormal'])rows.push({kind,bonus:10,source:'Inabalável'});
+ if(typeof window.NEX_OFFICIAL_RESISTANCES!=='function'&&window.d20xIntuitivo?.(65))for(const kind of ['Mental','Paranormal'])rows.push({kind,bonus:10,source:'Inabalável'});
  const linked=inventorySelection(data());
  if(linked.active?.kind==='pesada')for(const kind of heavyResistances)rows.push({kind,bonus:2,source:'Proteção pesada'});
  const itemRD=Number(window.NEX_ITEM_MODS?.equippedBonuses?.(state.items)?.damageReduction)||0;
