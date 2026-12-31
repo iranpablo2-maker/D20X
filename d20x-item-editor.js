@@ -4819,6 +4819,54 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 },true);
 function t4RefensAttack(natural,damage){if(natural===1||!tfHas('Combatente','Incursor',65)||!d20xConditionSet().has('Agarrando')||!tfAllies().length)return;const owner=state;queueMicrotask(()=>{if(owner!==state||weaponRollPanel.hidden)return;const box=document.createElement('div');box.className='nex-auto-effect';box.innerHTML=tfSelect('target','Alvo pretendido atingido',tfTargets())+tfInput('rd','RD do alvo',0,999,0)+'<button class="btn sm" type="button">Aplicar dano sem chance de alvo incorreto</button>';const select=box.querySelector('select');if(tfR().t3RefensAim)select.value=tfR().t3RefensAim;box.querySelector('button').addEventListener('click',event=>{event.stopPropagation();const target=tfAlly(select.value),rd=box.querySelector('[data-tf-field=rd]').value;if(owner!==state||!target||!tfInt(rd,0,999))return;const amount=Math.max(0,damage-Number(rd));target.pv=Math.max(0,Number(target.pv)-amount);box.remove();logResult('Proteger Reféns','Alvo correto',target.name,amount);tfFinish();});weaponRollPanel.append(box);});}
 
+// Resoluções da quinta revisão de trilhas.
+const t5PriorControls={...tfControls};
+const t5PriorComplement=tfComplement;
+const t5PriorTrail=nexTrailIs;
+function t5Incoming(a=state){return (a.nexAutoInterludeUses?.t5Incoming||[]).filter(g=>g&&g.id&&g.name);}
+nexTrailIs=function(cls,trail,nex){return t5PriorTrail.apply(this,arguments)||(Number(nex)===10&&t5Incoming().some(g=>g.kind==='trail'&&g.cls===cls&&g.trail===trail));};
+function t5Expire(){if(!state.n16?.abilities)return;const ids=new Set(t5Incoming().map(g=>g.id));state.n16.abilities=state.n16.abilities.filter(a=>!a.t5ParaIncoming||ids.has(a.id));}
+const t5RenderStats=renderStats;
+renderStats=function(){t5Expire();return t5RenderStats.apply(this,arguments);};
+function t5Roster(){const bridge=window.NEX_AUTO_BRIDGE;try{if(!bridge?.ready?.()||!window.NEX_ACCOUNT_USER||window.NEX_SHARED_PREVIEW_RENDERING||window.NEX_CAMPAIGN_EDIT_SESSION)return [];const allowed=new Set((bridge.combatantRecipients?.()||[]).map(x=>x.id));return bridge.read().agents.filter(x=>allowed.has(x.id));}catch{return [];}}
+function t5Catalog(cls){return [...(window.NEX_B50_CLASS_CATALOG?.()||[]).filter(x=>x.general||x.cat===cls).map(x=>({key:x.key,name:x.name,detail:x.detail,source:x.source,kind:'power'})),...Object.entries(N19_TRAIL_ABILITIES[cls]||{}).filter(([t,a])=>!nexIsCustomTrail(cls,t)&&a[0]?.[0]).map(([t,a])=>({key:'trail:'+cls+':'+t+':'+a[0][0],name:a[0][0],detail:a[0][1],source:'Trilha: '+t+' · NEX 10% (Reprogramação Mental)',kind:'trail',cls,trail:t}))].filter(x=>x.key&&x.name&&!['Transcender','Treinamento em Perícia','Reprogramação Mental'].includes(x.name));}
+function t5GrantOther(id,key){const target=t5Roster().find(x=>x.id===id),sourceId=localStorage.getItem('nex_menu_current_v13'),bridge=window.NEX_AUTO_BRIDGE;if(!target||!sourceId)return false;const source=bridge.read().agents.find(x=>x.id===sourceId),d=target.data,p=t5Catalog(d.class).find(x=>x.key===key);if(!source||!p||(t5Incoming(d).length>0)||(p.kind==='trail'&&p.trail===d.trailByClass?.[d.class])||(d.n16?.abilities||[]).some(x=>x.name===p.name)||(d.powers||[]).some(x=>x.name===p.name))return false;
+ if(!tfPay(5))return false;const grant={id:'t5-para-'+crypto.randomUUID(),name:p.name,kind:p.kind,cls:p.cls,trail:p.trail};d.nexAutoInterludeUses??={};(d.nexAutoInterludeUses.t5Incoming??=[]).push(grant);d.n16??={};(d.n16.abilities??=[]).push({id:grant.id,name:p.name,description:p.detail,source:p.source,catalogKey:p.key,t5ParaIncoming:true});d.d20xInterlude??={quality:'1',actions:[]};(d.d20xInterlude.actions??=[]).push({kind:'other',label:'Reprogramação Mental · '+p.name});tfInterludeAction('Reprogramação Mental · '+d.name+' · '+p.name);logResult('Reprogramação Mental','5 PE',d.name+' · '+p.name,1);
+ const now=new Date().toISOString(),current={...source,updatedAt:now,data:JSON.parse(JSON.stringify(state))};target.updatedAt=now;try{bridge.apply([current,target].map(item=>({id:'agent-'+item.id,entry:{payload:{item}}})));return true;}catch(e){toast('Não foi possível gravar nas duas fichas. Confira os recursos antes de repetir.');return false;}}
+tfControls['Reprogramação Mental']=()=>{const roster=t5Roster();return t5PriorControls['Reprogramação Mental']()+(roster.length?tfSelect('sheet','Ficha voluntária da sua conta',roster.map(a=>[a.id,a.data.name||'Personagem']))+tfSelect('sheetPower','Poder ou habilidade',Array.from(new Map(roster.flatMap(a=>t5Catalog(a.data.class)).map(p=>[p.key,[p.key,p.name+(p.trail?' · '+p.trail:'')]])).values()))+t4Confirm('Voluntário, requisitos e ações de interlúdio confirmados')+tfBtn('t5GrantOther','Conceder à ficha · 5 PE'):'');};
+// Mantém a transformação permanente mesmo em dia sem manifestação e não soma benefícios de proteção incompatível.
+function t5ArmorForbidden(i){return t4Is('Combatente','Energia',4)&&i?.category==='Proteção';}
+const t5PriorRes=nexOfficialResistances;
+nexOfficialResistances=function(){const out=t5PriorRes.apply(this,arguments);const forbidden=new Set((state.items||[]).filter(t5ArmorForbidden).map(x=>x.name));return out.filter(x=>!forbidden.has(x.source));};
+window.NEX_OFFICIAL_RESISTANCES=nexOfficialResistances;
+tfControls['Ser Aterrorizante']=()=>t5PriorControls['Ser Aterrorizante']()+(t4Is('Combatente','Energia',4)?tfNote('Proteções incompatíveis não concedem seus benefícios.')+tfBtn('t5Unequip','Desequipar proteções incompatíveis'):'');
+// Visão, contato e item de uma mão acompanhados pela cena.
+function t5Held(i){if(!i?.equipped||i.category!=='Arma')return false;const d=detail(i);return /uma mão|1 mão|1 mao|^leve$/i.test(String(d.wield||''));}
+tfControls['Ser Expurgado']=()=>{const p=t3Profile(),base=t5PriorControls['Ser Expurgado']();if(!p?.active)return base;let h=base;if(p.element==='Morte'&&tfS().t4Vision)h+=tfNote('Visão do passado · '+tfS().t4Vision.left+' rodadas restantes')+tfBtn('t5VisionEnd','Encerrar visão');if(p.element==='Conhecimento'&&tfS().t4Mind)h+=tfNote('Contato com '+(tfAlly(tfS().t4Mind.id)?.name||'alvo')+' · resultados fornecidos pelo mestre.');if(p.element==='Energia')h+=tfNote('Item acoplado não ocupa uma mão durante o efeito; a ficha não simula todas as mãos livres.')+(p.choice.t3Attached?tfBtn('t5AttachedRoll','Usar item acoplado'): '');return h;};
+const t5CopyOptions=[['hard','Duro de Matar'],['motivation','Discurso Motivador'],['rescue','Resgate']];
+tfControls['Truque de Mestre']=()=>t5PriorControls['Truque de Mestre']().replace('</select></label><label>Destinatário',t5CopyOptions.map(x=>tfOpt(...x)).join('')+'</select></label><label>Destinatário').replace('type="number" min="1" max="20"','type="number" min="1" max="999"').replace('O aliado utilizou esta habilidade na cena','O aliado utilizou esta habilidade na cena; os requisitos do efeito copiado foram confirmados')+tfNote('Para Duro de Matar, informe o dano não paranormal recebido no campo de dados/bônus; para Discurso Motivador, selecione o aliado. Resgate exige cura ou remoção de condição confirmada.');
+// Resolução de alguns buffs comuns de Canalizar o Medo com efeito real na ficha local.
+const t5ConduitBuffs={'armadura de sangue':{kind:'defense',value:5}};
+tfControls['Canalizar o Medo']=()=>t5PriorControls['Canalizar o Medo']();
+tfControls['Ser Mutilado']=()=>{const p=t3Profile();return t5PriorControls['Ser Mutilado']()+(p?.stage===4&&p.cls==='Ocultista'&&p.choice.t4Permanent?tfNote('Transformação definitiva: personagem sob controle do mestre. Ações comuns ficam bloqueadas até decisão da mesa.'):'');};
+const t5PriorBlock=d20xConditionActionBlocked;
+d20xConditionActionBlocked=function(){const p=t3Profile();return p?.cls==='Ocultista'&&p.stage===4&&p.choice.t4Permanent?'Transformação definitiva':t5PriorBlock.apply(this,arguments);};
+tfComplement=function(key,name,box,v,f,a,s,r){const p=t3Profile(),c=t3Choice();let msg='';
+ if(key==='t5GrantOther')return !!f('confirm')?.checked&&t5GrantOther(v('sheet'),v('sheetPower'));
+ if(key==='t5Unequip'){if(!t4Is('Combatente','Energia',4))return false;for(const i of state.items||[])if(t5ArmorForbidden(i))i.equipped=false;renderInventory();msg='Proteções incompatíveis desequipadas';}
+ else if(key==='t5VisionEnd'){if(!s.t4Vision)return false;delete s.t4Vision;msg='Visão encerrada';}
+ else if(key==='t4Vision'&&s.t4Vision)return false;
+ else if(key==='t5AttachedRoll'){const i=find(c.t3Attached);if(!t4Is('Especialista','Energia',3)||!i||!t5Held(i))return false;const b=document.querySelector('[data-nex-weapon-roll="'+CSS.escape(String(i.id))+'"]');if(!b)return toast('Use o item acoplado na aba Inventário.'),false;b.click();return true;}
+ else if(key==='t3Attach'){const i=find(v('item'));if(!t4Is('Especialista','Energia',3)||!t5Held(i)||c.t3Attached)return false;c.t3Attached=i.id;tfInterludeAction(name+' · Acoplar '+i.name);msg='Item acoplado: '+i.name;}
+ else if(key==='t3Copy'&&t5CopyOptions.some(x=>x[0]===v('copy'))){const k=v('copy'),target=tfAlly(v('patient'));if(!a||!f('confirm')?.checked)return false;
+ if(k==='hard'){const n=Number(v('amount'));if(!tfInt(v('amount'),1,999)||v('patient')!=='self'||Number(v('cost'))!==2||!tfPay(7))return false;window.NEX_TEMP_RESOURCE_CHANGE('pv',-Math.floor(n/2));msg='Duro de Matar · dano reduzido de '+n+' para '+Math.floor(n/2);}
+ if(k==='motivation'){if(!target||Number(v('cost'))!==4||s.t5Motivated||!tfPay(9))return false;s.t5Motivated=true;cfSendEffect({actor:target},name+' · Discurso Motivador','dice',1);msg='Discurso Motivador · +1d20 ao aliado';}
+ if(k==='rescue'){if(!target||Number(v('cost'))!==0||r.t5Rescue||!tfPay(5))return false;r.t5Rescue=true;cfSendEffect({actor:target},name+' · Resgate','defense',5,{period:'round'});cfSendEffect({actor:state},name+' · Resgate','defense',5,{period:'round'});msg='Resgate · +5 Defesa para ambos';}}
+ else if(key==='t4Conduit'){const rows=state.ritualToolkit?.conduitTransfers||[],idx=rows.findIndex(x=>x.id===v('transfer')&&t4TransferRows().includes(x)),t=rows[idx],buff=t5ConduitBuffs[norm(t?.name)];if(!buff)return t5PriorComplement.apply(this,arguments);if(!a||!f('confirm')?.checked||v('resistance')!=='full')return false;const label='Canalizar o Medo · '+t.name;if(buff.physical||buff.mental)for(const [sk,attr] of SKILL_DATA.filter(z=>(buff.physical?['for','agi','vig']:['int','pre']).includes(z[1])))cfSendEffect({actor:a},label+' · '+sk,'dice',buff.value,{skill:sk,period:'scene'});else cfSendEffect({actor:a},label,buff.kind,buff.value,{period:'scene'});rows.splice(idx,1);msg=t.name+' aplicado · '+t.cost+' PE máximos restaurados';}
+ else return t5PriorComplement.apply(this,arguments);
+ logResult(name,'Efeito de trilha',msg,1);return true;
+};
+
 let tfQueued=false;const tfSchedule=()=>{if(tfQueued)return;tfQueued=true;queueMicrotask(()=>{tfQueued=false;tfRender();});};
 if(fighterList)new MutationObserver(tfSchedule).observe(fighterList,{childList:true,subtree:true});
 tfSchedule();
@@ -4835,7 +4883,7 @@ tfSchedule();
   window.NEX_OFFICIAL_RESISTANCES=function(...args){
    const rows=[...base.apply(this,args)];
    const add=(source,bonus,...types)=>{for(const kind of types)rows.push({source,bonus,kind});};
-   const equipped=(state.items||[]).filter(i=>i?.equipped&&Number(i.quantity??1)>0&&(!i.tfBroken||(nexTrailIs('Especialista','Técnico',40)&&state.nexAutoSceneUses?.b100Repair?.includes(String(i.id)))));
+   const equipped=(state.items||[]).filter(i=>!(nexB150Profile()?.active&&nexB150Profile()?.cls==='Combatente'&&nexB150Profile()?.stage===4&&nexB150Profile()?.element==='Energia'&&i?.category==='Proteção')&&i?.equipped&&Number(i.quantity??1)>0&&(!i.tfBroken||(nexTrailIs('Especialista','Técnico',40)&&state.nexAutoSceneUses?.b100Repair?.includes(String(i.id)))));
    const armor=equipped.filter(i=>i.category==='Proteção'&&!norm(i.name).includes('escudo'));
    const active=armor.find(i=>String(i.id)===String(state.nexDefenseSelect?.inventoryArmorId))||armor[0];
    for(const i of equipped){
