@@ -3690,7 +3690,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
         <button type="button" data-resource-change="pe" data-resource-delta="1" aria-label="Recuperar 1 PE">›</button>
         <button type="button" data-resource-change="pe" data-resource-delta="5" aria-label="Recuperar 5 PE">»</button>
       </div>
-      <div class="bar hide"><div id="peBar"></div></div><span id="peNowText" class="hide"></span>
+      <div class="bar hide"><div id="peBar"></div></div><span id="peNowText" class="hide"></span><div id="d20xPdMentalControls" hidden style="margin-top:5px"><button type="button" class="btn sm" id="d20xPdMentalDamage">Aplicar dano mental</button></div>
     </div>
   </div>
   <div id="d20xConditionList" aria-label="Condições ativas" aria-live="polite" hidden></div>
@@ -3886,7 +3886,7 @@ function d20xApegoSyncCondition(){
   }else{markers.pv=false;rows=rows.filter(x=>!(x?.name==='Inconsciente'&&x.source==='resource-pv-unconscious'));}
 
  }
- if(state.d20xNoSanity===true){rows=rows.filter(x=>!(x?.name==='Enlouquecendo'&&x.source==='resource-san'));markers.san=false;}
+ if(state.d20xNoSanity===true){rows=rows.filter(x=>!(x?.name==='Enlouquecendo'&&x.source==='resource-san'));markers.san=false;if(Number(state.peCurrent)>0)rows=rows.filter(x=>!(x?.name==='Enlouquecendo'&&x.source==='pd-mental-damage'));}
  else if(san!==null){
   if(san<=0){if(markers.san!==true&&!rows.some(x=>x?.name==='Enlouquecendo'))rows=[...rows,{name:'Enlouquecendo',source:'resource-san',note:'0 SAN · estabilização necessária'}];markers.san=true;}
   else{rows=rows.filter(x=>!(x?.name==='Enlouquecendo'&&x.source==='resource-san'));markers.san=false;}
@@ -3907,10 +3907,10 @@ function d20xApegoStatus(){
  const conditions=d20xConditionSet();
  if(!conditions.has('Morrendo'))return 'Passivo · aguardando PV chegar a 0';
  if(conditions.has('Inconsciente'))return 'Morrendo · inconsciente por outro efeito';
- return state.d20xNoSanity===true?'Morrendo · consciente':'Morrendo · consciente · −2 SAN por rodada';
+ return 'Morrendo · consciente · −2 '+(state.d20xNoSanity===true?'PD':'SAN')+' por rodada';
 }
 function d20xApegoInstruction(){
- return state.d20xNoSanity===true?'Ativa com 0 PV e termina quando Morrendo for encerrada.':'Ativa com 0 PV. A SAN é descontada em Nova rodada enquanto estiver consciente. Encerra quando Morrendo for encerrada.';
+ return 'Ativa com 0 PV. '+(state.d20xNoSanity===true?'O PD é descontado':'A SAN é descontada')+' em Nova rodada enquanto estiver consciente. Encerra quando Morrendo for encerrada.';
 }
 function d20xRefreshApegoUI(){
  const root=document.getElementById('n16AbilityList');
@@ -3923,12 +3923,12 @@ function d20xRefreshApegoUI(){
 }
 function d20xApegoRound(){
  if(state.nexAutoSceneUses)delete state.nexAutoSceneUses['b189:Apego Angustiado'];
- if(!nexHasSheetPower('Apego Angustiado')||state.d20xNoSanity===true)return 0;
+ if(!nexHasSheetPower('Apego Angustiado'))return 0;
  const conditions=d20xConditionSet();
  if(!conditions.has('Morrendo')||conditions.has('Inconsciente'))return 0;
- const before=Math.max(0,Number(state.sanCurrent)||0),loss=Math.min(2,before);
- state.sanCurrent=before-loss;
- if(loss)logResult('Apego Angustiado','SAN','Custo de rodada',loss);
+ const pd=state.d20xNoSanity===true,key=pd?'pe':'san',field=pd?'peCurrent':'sanCurrent';
+ const before=Math.max(0,Number(state[field])||0)+Math.max(0,Number(state.temporaryResources?.[key])||0),loss=Math.min(2,before);
+ if(loss){if(typeof window.NEX_TEMP_RESOURCE_CHANGE==='function')window.NEX_TEMP_RESOURCE_CHANGE(key,-loss,true);else state[field]=Math.max(0,Number(state[field]||0)-loss);logResult('Apego Angustiado',pd?'PD':'SAN','Perda de rodada',loss);}
  return loss;
 }
 function d20xConditionDiceRows(name,attr){
@@ -3953,7 +3953,7 @@ function d20xConditionCost(value){return Math.max(0,Number(value)||0)+(d20xCondi
 function d20xConditionActionBlocked(){const s=d20xConditionSet();return ['Inconsciente','Atordoado','Pasmo','Surpreendido','Fascinado'].find(x=>s.has(x))||'';}
 function d20xConditionSpeed(value){const s=d20xConditionSet();let n=Math.max(0,Number(value)||0);if(s.has('Imóvel'))return 0;if(s.has('Lento'))n=Math.floor(n/3)*1.5;if(s.has('Caído'))n=Math.min(n,1.5);return n;}
 function d20xConditionNotice(name){if(name==='Morrendo'&&nexHasSheetPower('Apego Angustiado'))return d20xApegoStatus()+' · desfecho confirmado pelo mestre.';const notes={
- 'Asfixiado':'Contador de rodadas conforme Vigor','Petrificado':'RD 10 e ações indisponíveis','Surpreendido':'Defesa reduzida e ações indisponíveis','Abalado':'−1d20 nos testes','Apavorado':'−2d20 nas perícias; movimento conforme a cena','Agarrado':'Defesa e mobilidade reduzidas; −1d20 nos ataques','Alquebrado':'+1 PE em ativações e conjurações compatíveis','Atordoado':'Defesa reduzida; ações indisponíveis','Caído':'−2d20 em Luta; deslocamento limitado; Defesa situacional −5/+5','Cego':'Defesa e movimento reduzidos; −2d20 em perícias físicas elegíveis; visão sob controle da mesa','Confuso':'Ação do turno definida pela mesa','Debilitado':'−2d20 em AGI, FOR e VIG','Desprevenido':'−5 Defesa; −1d20 Reflexos','Doente':'Efeito depende da doença fictícia','Em Chamas':'Efeito periódico: resolver no turno com o mestre','Enjoado':'Uma ação principal ou de movimento por rodada','Enredado':'Deslocamento reduzido; −2 Defesa; −1d20 ataque','Envenenado':'Efeito específico definido pela mesa','Esmorecido':'−2d20 em INT e PRE','Exausto':'−2d20 físicos; −2 Defesa; metade do deslocamento','Fascinado':'−2d20 Percepção; ações limitadas','Fatigado':'−1d20 físicos; −2 Defesa','Fraco':'−1d20 em AGI, FOR e VIG','Frustrado':'−1d20 em INT e PRE','Imóvel':'Deslocamento 0','Inconsciente':'−10 Defesa; Reflexos falham; sem ações','Indefeso':'−10 Defesa; Reflexos falham','Lento':'Metade do deslocamento','Machucado':'Estado de PV; sem penalidade fixa','Morrendo':'Controle de turnos e recuperação pelo mestre','Ofuscado':'−1d20 em ataque e Percepção','Paralisado':'Deslocamento 0; −10 Defesa; ações apenas mentais','Pasmo':'Sem ações no turno','Enlouquecendo':'0 SAN · estabilização necessária; acompanhe os turnos na cena','Perturbado':'Efeito de cena definido pelo mestre','Sangrando':'Efeito periódico: resolver no turno com o mestre','Surdo':'−2d20 Iniciativa; percepção auditiva e rituais dependem da cena','Vulnerável':'−2 Defesa'
+ 'Asfixiado':'Contador de rodadas conforme Vigor','Petrificado':'RD 10 e ações indisponíveis','Surpreendido':'Defesa reduzida e ações indisponíveis','Abalado':'−1d20 nos testes','Apavorado':'−2d20 nas perícias; movimento conforme a cena','Agarrado':'Defesa e mobilidade reduzidas; −1d20 nos ataques','Alquebrado':'+1 PE em ativações e conjurações compatíveis','Atordoado':'Defesa reduzida; ações indisponíveis','Caído':'−2d20 em Luta; deslocamento limitado; Defesa situacional −5/+5','Cego':'Defesa e movimento reduzidos; −2d20 em perícias físicas elegíveis; visão sob controle da mesa','Confuso':'Ação do turno definida pela mesa','Debilitado':'−2d20 em AGI, FOR e VIG','Desprevenido':'−5 Defesa; −1d20 Reflexos','Doente':'Efeito depende da doença fictícia','Em Chamas':'Efeito periódico: resolver no turno com o mestre','Enjoado':'Uma ação principal ou de movimento por rodada','Enredado':'Deslocamento reduzido; −2 Defesa; −1d20 ataque','Envenenado':'Efeito específico definido pela mesa','Esmorecido':'−2d20 em INT e PRE','Exausto':'−2d20 físicos; −2 Defesa; metade do deslocamento','Fascinado':'−2d20 Percepção; ações limitadas','Fatigado':'−1d20 físicos; −2 Defesa','Fraco':'−1d20 em AGI, FOR e VIG','Frustrado':'−1d20 em INT e PRE','Imóvel':'Deslocamento 0','Inconsciente':'−10 Defesa; Reflexos falham; sem ações','Indefeso':'−10 Defesa; Reflexos falham','Lento':'Metade do deslocamento','Machucado':'Estado de PV; sem penalidade fixa','Morrendo':'Controle de turnos e recuperação pelo mestre','Ofuscado':'−1d20 em ataque e Percepção','Paralisado':'Deslocamento 0; −10 Defesa; ações apenas mentais','Pasmo':'Sem ações no turno','Enlouquecendo':state.d20xNoSanity===true?'Dano mental superior aos PD · recupere ao menos 1 PD':'0 SAN · estabilização necessária; acompanhe os turnos na cena','Perturbado':'Efeito de cena definido pelo mestre','Sangrando':'Efeito periódico: resolver no turno com o mestre','Surdo':'−2d20 Iniciativa; percepção auditiva e rituais dependem da cena','Vulnerável':'−2 Defesa'
  };return notes[name]||'Efeito situacional acompanhado pelo mestre';}
 
 const KEY='nex_ficha_v1'; // preserva os dados dos usuários da versão anterior
@@ -4581,6 +4581,8 @@ function nexApplySanLoss(value){
 }
 function renderStats(){d20xResetAbandonedDrone();const m=maxValues();window.d20xSyncLivingBlood?.();nexRenderSanLoss(m);for(const key of ['pv','pe','san']){let field=key==='san'?'sanCurrent':key+'Current';const v=clamp(int(state[field]),0,key==='pv'?d20xFlageloPVCap(m[key]):m[key]);state[field]=v;$(key+'NowText').textContent=v;$(key+'MaxText').textContent=m[key];$(key+'Bar').style.width=(m[key]?100*v/m[key]:0)+'%';const resourceBox=$(field)?.closest('.n193-resource-bar');if(resourceBox)resourceBox.style.setProperty('--nex-resource-fill',(m[key]?100*v/m[key]:0)+'%');const inp=$(field);if(document.activeElement!==inp)inp.value=v;inp.max=key==='pv'?d20xFlageloPVCap(m[key]):m[key];}
  d20xApegoSyncCondition();d20xRefreshApegoUI();
+ const pdMental=document.getElementById('d20xPdMentalControls');if(pdMental)pdMental.hidden=state.d20xNoSanity!==true;
+ const pdInsanity=document.getElementById('d20xPdInsanity');if(pdInsanity)pdInsanity.checked=state.d20xPdInsanity===true;
  const chagas=$('d20xChagasQuick');if(chagas)chagas.hidden=!(nexExorcistaChagasAvailable(m)&&Number(state.sanCurrent)===0&&!(Number(state.temporaryResources?.san)||0)); const peLimit=$('peLimit'); if(peLimit) peLimit.textContent=m.peLimit; const peNotice=$('peTurnNoticeValue');if(peNotice){const base=m.peLimit;const universitario=state.origin==='Universitário';const actionBonus=nexOfficialActionPeBonus();const displayed=base+(universitario?1:0)+actionBonus;peNotice.textContent=String(displayed);const detail=$('peTurnNoticeDetail');if(detail)detail.textContent='NEX '+state.nex+'%: '+base+' PE base'+(universitario?' + 1 PE da origem Universitário':'')+(actionBonus?' + '+actionBonus+' PE de Encarar a Morte em cena de ação':'')+'.';} $('defense').value=nexTotalSheetDefense(m.pv); $('defense').title='Inclui +'+nexItemBonuses().defense+' de itens equipados'; const rulesStatus=$('rulesStatus'); if(rulesStatus) rulesStatus.textContent=int(state.nex)===0?'Regra opcional: Mundano (NEX 0%)':state.autoRules===false?'Regras personalizadas':'Regras do livro v1.3'; const od=$('originDescription'); if(od) od.innerHTML=state.origin==='Ex-Militar'?'<strong>Veterano de Combate.</strong> Você recebe +1 ponto de vida (PV) para cada 5% de NEX. Além disso, seus ataques causam +2 pontos de dano.<br><br><span class="muted">Bônus atual: +'+m.bonus+' PV máximos e +2 de dano.</span>':'<strong>Origem personalizada.</strong> Nenhum bônus automático configurado para esta origem. Use os campos de regras para ajustar sua ficha.';}
 
 function renderAttributes(){
@@ -8443,7 +8445,7 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
    if(!activate&&!cancel&&!nextScene&&!nextRound&&!sceneAction&&!motivate&&!paramedic&&!newSession&&!resourceAction)return;
    event.preventDefault();
    if(newSession){state.nexAutoSessionUses={};save();renderStats();return;}
-   if(nextRound){const scene=state.nexAutoSceneUses??={};if(Number.isInteger(scene.investigationRounds)&&scene.investigationRounds>0)scene.investigationRounds--;scene.d20xTurnAdvanced=true;const apegoLoss=d20xApegoRound();window.D20X_COMBATANT_EFFECTS?.expire('round');state.nexAutoRoundUses={};if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.proativoExtra;const result=window.NEX_RITUAL_TOOLS?.advanceRound?.();const recovered=window.d20xLivingBloodRound?.()||0;save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();toast((result||'Nova rodada iniciada.')+(recovered?' · Sangue Vivo +'+recovered+' PV':'')+(apegoLoss?' · Apego Angustiado: −'+apegoLoss+' SAN':''));return;}
+   if(nextRound){const scene=state.nexAutoSceneUses??={};if(Number.isInteger(scene.investigationRounds)&&scene.investigationRounds>0)scene.investigationRounds--;scene.d20xTurnAdvanced=true;const apegoLoss=d20xApegoRound();window.D20X_COMBATANT_EFFECTS?.expire('round');state.nexAutoRoundUses={};if(state.nexAutoSceneUses)delete state.nexAutoSceneUses.proativoExtra;const result=window.NEX_RITUAL_TOOLS?.advanceRound?.();const recovered=window.d20xLivingBloodRound?.()||0;save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();toast((result||'Nova rodada iniciada.')+(recovered?' · Sangue Vivo +'+recovered+' PV':'')+(apegoLoss?' · Apego Angustiado: −'+apegoLoss+(state.d20xNoSanity===true?' PD':' SAN'):''));return;}
    if(nextScene){window.D20X_COMBATANT_EFFECTS?.expire('scene');const result=window.NEX_RITUAL_TOOLS?.endScene?.();state.nexLastSkillRoll=null;state.nexTrailLastMelee=null;state.nexTrailForcaPending=null;state.nexTrailForcaExtra=false;nexB189AdvanceInventory();const pending=state.nexAutoPending;if(pending){if(!pending.used){const type=pending.resource==='san'?'san':'pe',field=type==='san'?'sanCurrent':'peCurrent';state[field]=Math.min(maxValues()[type],Math.max(0,Number(state[field])||0)+Math.max(0,Number(pending.cost)||0));}state.nexAutoPending=null;}state.items=(state.items||[]).filter(i=>!i.nexAbilityTemporary);if(typeof renderInventory==='function')renderInventory();nexExpireAbilityTemps();if(state.nexAutoChoices?.b100Chef)state.nexAutoChoices.b100Chef.remaining=Math.max(0,Number(state.nexAutoChoices.b100Chef.remaining||0)-1);state.nexAutoSceneUses={};state.nexAutoRoundUses={};state.nexAutoChoices={...(state.nexAutoChoices||{}),insideTrace:false,chaseScene:false,absorverOutro:false};save();renderStats();if(typeof renderAttacks==='function')renderAttacks();window.NEX_RITUAL_TOOLS?.refresh?.();if(nextScene.id==='d20xNewScene')toast(result||'Nova cena iniciada.');return;}
    if(resourceAction){
      const key=resourceAction.dataset.nexAutoResource,box=resourceAction.closest('.nex-auto-effect');
@@ -11876,7 +11878,7 @@ document.addEventListener('change',function(event){
 <div class="d20x-custom-actions"><button type="button" id="d20xCustomReset">Restaurar posições</button><button type="button" id="d20xCustomCancel">Cancelar</button><button type="button" id="d20xCustomSave">Salvar</button></div>
 </section></div>
 <p>Os temas personalizados ficam guardados nesta ficha, neste navegador.</p>
-<p id="d20xAttrArtFeedback" role="status"></p></section><div id="d20xSettingsRules" hidden><section class="d20x-settings-rules" aria-label="Regras opcionais de Sobrevivendo ao Horror"><h3>Sobrevivendo ao Horror</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"><span>Jogando sem Sanidade (PD)</span></label><small id="d20xPdNote" class="hint"></small></section><section class="d20x-age-panel" aria-label="Personagens de idade variada"><label class="d20x-rest-check"><input type="checkbox" id="d20xAgeEnable"><span>Personagens de idade variada</span></label><div id="d20xAgePowerWrap" class="d20x-age-group" hidden><h4>Poder adicional</h4><label>Poder de classe<select id="d20xAgePower"></select></label><p class="d20x-age-muted">Confirme os pré-requisitos com o mestre.</p></div></section></div>
+<p id="d20xAttrArtFeedback" role="status"></p></section><div id="d20xSettingsRules" hidden><section class="d20x-settings-rules" aria-label="Regras opcionais de Sobrevivendo ao Horror"><h3>Sobrevivendo ao Horror</h3><label class="d20x-rest-check"><input type="checkbox" id="d20xNoSanity"><span>Jogando sem Sanidade (PD)</span></label><small id="d20xPdNote" class="hint"></small><label class="d20x-rest-check"><input type="checkbox" id="d20xPdInsanity"><span>Usar Insanidade e Loucura com PD</span></label></section><section class="d20x-age-panel" aria-label="Personagens de idade variada"><label class="d20x-rest-check"><input type="checkbox" id="d20xAgeEnable"><span>Personagens de idade variada</span></label><div id="d20xAgePowerWrap" class="d20x-age-group" hidden><h4>Poder adicional</h4><label>Poder de classe<select id="d20xAgePower"></select></label><p class="d20x-age-muted">Confirme os pré-requisitos com o mestre.</p></div></section></div>
 </dialog>
 <script id="d20x-age-actions">
 document.addEventListener('change',e=>{const select=e.target.closest('[data-d20x-age-scene]');if(!select||!d20xAgeActive())return;d20xAgeSceneStart(select.value);renderStats();save();});
@@ -15052,4 +15054,30 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #sheetScreen #n16AbilityList .d20x-test-remove-ability:hover{background:#44232a;color:#fff}
 #sheetScreen #n16AbilityList .d20x-test-remove-ability:focus-visible{outline:2px solid #eb8b96;outline-offset:1px}
 </style>
+<script>
+document.addEventListener('change',e=>{
+ if(e.target?.id!=='d20xPdInsanity')return;
+ state.d20xPdInsanity=e.target.checked;save();
+});
+document.addEventListener('click',async e=>{
+ if(!e.target?.closest('#d20xPdMentalDamage')||state.d20xNoSanity!==true)return;
+ const sheet=state,raw=await window.d20xAsk('prompt','Quanto dano mental o personagem sofreu? Informe o valor final após resistências.','');
+ if(state!==sheet||raw===null)return;
+ const amount=Number(raw);
+ if(!Number.isInteger(amount)||amount<=0){toast('Informe um dano mental inteiro maior que zero.');return;}
+ const before=Math.max(0,Number(state.peCurrent)||0)+Math.max(0,Number(state.temporaryResources?.pe)||0);
+ const max=Math.max(0,Number(maxValues().pe)||0);
+ if(typeof window.NEX_TEMP_RESOURCE_CHANGE==='function')window.NEX_TEMP_RESOURCE_CHANGE('pe',-amount,true);
+ else state.peCurrent=Math.max(0,(Number(state.peCurrent)||0)-amount);
+ const after=Math.max(0,Number(state.peCurrent)||0)+Math.max(0,Number(state.temporaryResources?.pe)||0);
+ const added=[];
+ if(state.d20xPdInsanity===true){
+  const rows=Array.isArray(state.d20xConditions)?state.d20xConditions:(state.d20xConditions=[]);
+  if(max>0&&after<max/2&&!rows.some(x=>x?.name==='Perturbado')){rows.push({name:'Perturbado',source:'pd-mental-damage',note:'Dano mental · PD abaixo da metade'});added.push('Perturbado');}
+  if(amount>before&&!rows.some(x=>x?.name==='Enlouquecendo')){rows.push({name:'Enlouquecendo',source:'pd-mental-damage',note:'Dano mental superior aos PD atuais'});added.push('Enlouquecendo');}
+ }
+ logResult('Dano mental','PD','Dano informado',amount);save();renderStats();
+ toast('Dano mental: '+amount+' · PD '+after+(added.length?' · '+added.join(' e '):''));
+});
+</script>
 </body></html>
