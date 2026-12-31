@@ -1246,6 +1246,10 @@ function preview(){
  const toNode=modal.querySelector('#tkToPreview');
  const effect=formEffect();
  const selectedCatalyst=modal.querySelector('#tkParareligiosidade')?.value||'';
+ const catalysts=[...modal.querySelectorAll('select[id^="tkCatalisadores"]')],key=x=>['range','area'].includes(x)?'ampliador':x;
+ for(const select of catalysts)for(const opt of select.options){
+   opt.disabled=!!opt.value&&opt.value!==select.value&&(!exorcCatalyst(v.r,v.d,v.v,effect,opt.value)?.valid||catalysts.some(other=>other!==select&&other.value&&key(other.value)===key(opt.value)));
+ }
  modal.querySelectorAll('[data-tk-exorc-catalyst]').forEach(button=>{
   const choice=button.dataset.tkExorcCatalyst,pressed=choice===selectedCatalyst;
   button.setAttribute('aria-pressed',String(pressed));
@@ -1269,6 +1273,12 @@ function preview(){
  }
  if(costNode)costNode.textContent=v.seal?.inventor?'Ativação sem PE · ação padrão ou execução do ritual, a que for mais longa.':v.seal?.marker?'Custo total: '+v.total+' '+resource+(v.seal.known?' · Redução de 1 '+resource:''):v.seal?'Custo base já pago'+(v.total?' · '+v.total+' '+resource+' adicionais':'')+(v.seal.supreme?' · Selo Supremo':''):'Custo total: '+v.total+' '+resource+' · '+resource+' atuais: '+pe()+' · Gasto livre conforme saldo disponível.';
  let note=v.enhance||'Versão básica.';if(v.powerOptions?.notes.length)note+=' · '+v.powerOptions.notes.join(' · ');
+ if(!v.seal){
+  const reductions=typeof nexRitualPowerReductionRows==='function'?nexRitualPowerReductionRows(v.r,v.d):[];
+  if(reductions.length)note+=' · Reduções de custo: '+reductions.map(n=>n+' −1 '+resource).join(' · ')+' (mínimo normal de 1 '+resource+').';
+  if(typeof nexHasSheetPower==='function'&&nexHasSheetPower('Especialista em Elemento')&&state.nexAutoChoices?.ritualElement===v.r.element)note+=' · Especialista em Elemento +2 DT.';
+  if(resistanceTestType(v.r))note+=' · DT de resistência '+targetRitualDT(v.r,v.powerOptions?.para?.dt||0)+'.';
+ }
  const required=Math.max(requirement(v.enhance),v.v==='Discente'?Number(v.d.discenteCircle)||0:v.v==='Verdadeiro'?Number(v.d.verdadeiroCircle)||0:0);
  const transferNeeded=!v.seal&&isConduitFear(v.r),transfer=transferNeeded?conduitSelection():null;
  const transferBlocked=transferNeeded&&(!conduitUnlocked(99)||!transfer||transfer.cost>(Number((window.NEX_RESOURCE_BASE_MAX?.()||maxValues()).pe)||0));
@@ -1406,7 +1416,7 @@ async function confirmCast(){
  if((needsDamage&&!rollSimpleDicePattern(fields.damageDice))||(needsHeal&&!rollSimpleDicePattern(fields.healDice))||(needsBuff&&!rollSimpleDicePattern(fields.buffDice))){
   toast('Dados inválidos: informe uma expressão como 2d6+2.');return;
  }
- if(powerOptions?.flags.includes('missingCatalyst'))return toast(powerOptions.para?.text||'Informe o catalisador escolhido.');
+ if(powerOptions?.flags.includes('missingCatalyst'))return toast(powerOptions.notes.join(' · ')||'Escolha catalisadores compatíveis e diferentes.');
  
  // As verificações acontecem antes do gasto e das rolagens.
  const inventor=!!seal?.inventor,weapon=inventor&&norm(r.name)==='amaldicoar arma'?laminaWeapons().find(w=>String(w.id)===modal.querySelector('#tkInventorWeapon')?.value):null;
