@@ -3571,7 +3571,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
   </details>
  </div>
 </section>
-<div id="sheetScreen" class="hide"><div class="shell"><div id="ordemTestBar" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:2px solid #a92837"><strong>Ficha de teste</strong><select aria-label="Classe de teste" id="ordemTestClass" style="width:auto"><option>Ocultista</option><option>Combatente</option><option>Especialista</option></select><button type="button" class="btn sm primary" id="ordemTestRestore">Restaurar PV, PE e SAN</button></div><div class="mini-nav"><strong>◈ FICHA DO PERSONAGEM <span style="color:#b07179">/ FICHA OPERACIONAL</span></strong><span id="nex29SheetSaveIndicator" hidden aria-hidden="true"></span></div>
+<div id="sheetScreen" class="hide"><div class="shell"><div id="ordemTestBar" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:2px solid #a92837"><strong>Ficha de teste</strong><select aria-label="Classe de teste" id="ordemTestClass" style="width:auto"><option>Ocultista</option><option>Combatente</option><option>Especialista</option></select><button type="button" class="btn sm primary" id="ordemTestRestore">Restaurar PV, PE e SAN</button><button type="button" class="btn sm" id="d20xAutoTestToggle" aria-expanded="false" aria-controls="d20xAutoTestPanel">Testar tudo</button></div><section id="d20xAutoTestPanel" hidden aria-label="Testes automáticos da ficha"><div class="d20x-at-head"><div><strong>Testes automáticos</strong><p>Executa verificações seguras na Ficha de teste. Não altera outras fichas.</p></div><div class="d20x-at-actions"><button type="button" class="btn sm primary" id="d20xAutoTestRun">▶ Testar tudo</button><button type="button" class="btn sm" id="d20xAutoTestStop" disabled>Parar</button><button type="button" class="btn sm" id="d20xAutoTestDownload" disabled>Baixar relatório</button></div></div><div class="d20x-at-progress"><div id="d20xAutoTestProgressBar"></div></div><p id="d20xAutoTestStatus" role="status" aria-live="polite">Aguardando início.</p><div class="d20x-at-summary"><div><b id="d20xAutoTestPass">0</b><span>Funcionando</span></div><div><b id="d20xAutoTestPartial">0</b><span>Parciais</span></div><div><b id="d20xAutoTestFail">0</b><span>Bugados</span></div></div><ol id="d20xAutoTestResults" class="d20x-at-results"></ol><p class="d20x-at-note">O painel verifica estrutura, dados e controles presentes nesta ficha. Para validar cada efeito dos 282 poderes e combinações, serão necessários cenários de uso dedicados. Multiplayer exige duas contas conectadas.</p></section><div class="mini-nav"><strong>◈ FICHA DO PERSONAGEM <span style="color:#b07179">/ FICHA OPERACIONAL</span></strong><span id="nex29SheetSaveIndicator" hidden aria-hidden="true"></span></div>
 <section class="nex216-identity" aria-label="Identificação do personagem">
 <button type="button" style="position:absolute;top:6px;right:8px;width:30px;height:30px;background:transparent;border:0;color:#ccc;padding:0" id="d20xAttrArtToggle" title="Configurações da ficha" aria-label="Configurações da ficha" aria-haspopup="dialog" aria-controls="d20xAttrArtDialog"><span class="d20x-sheet-settings-icon" aria-hidden="true"><img src="./assets/ordem-settings-gear.webp" alt="" width="1254" height="1254" decoding="async" draggable="false"></span></button>
   <div class="nex216-portrait-block">
@@ -14892,4 +14892,44 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #caseFolder #deskWork .pcBar #dpAdd svg{flex:none}
 #caseFolder #deskEdit #deskSheet.dt7{border-top-width:18px}
 @media(max-width:650px){#caseFolder #deskEdit>#deskMenu{right:28px;top:6px}}
-</style></body></html>
+</style><style id="d20x-auto-test-panel-css">
+#d20xAutoTestPanel{margin:10px 0 14px;padding:14px;background:#171418;border:1px solid #4d3039;border-left:3px solid #a92837;border-radius:8px;color:#eee}
+#d20xAutoTestPanel[hidden]{display:none!important}
+.d20x-at-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.d20x-at-head strong{font-size:16px;color:#fff}
+.d20x-at-head p,.d20x-at-note{margin:4px 0 0;color:#bdb4ba;font-size:12px;line-height:1.45}
+.d20x-at-actions{display:flex;gap:6px;flex-wrap:wrap}
+.d20x-at-progress{height:6px;border-radius:99px;background:#302a2e;overflow:hidden;margin-top:12px}
+.d20x-at-progress div{width:0;height:100%;background:#a92837;transition:width .15s}
+#d20xAutoTestStatus{font-size:12px;color:#ddd;margin:8px 0}
+.d20x-at-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.d20x-at-summary>div{display:flex;align-items:baseline;gap:7px;padding:7px 9px;background:#211d21;border:1px solid #393138;border-radius:6px}
+.d20x-at-summary b{font-size:18px}.d20x-at-summary span{font-size:11px;color:#c9c1c6}
+.d20x-at-results{display:grid;gap:5px;margin:8px 0;padding:0;list-style:none}
+.d20x-at-results li{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:5px;background:#211d21;font-size:12px;line-height:1.4}
+.d20x-at-results li[data-status="ok"]{border-left:3px solid #29a56a}
+.d20x-at-results li[data-status="partial"]{border-left:3px solid #d49a32}
+.d20x-at-results li[data-status="fail"]{border-left:3px solid #d74754}
+.d20x-at-results strong{color:#fff;min-width:128px}
+@media(max-width:600px){.d20x-at-summary{grid-template-columns:1fr}.d20x-at-results li{display:block}.d20x-at-results strong{display:block;margin-bottom:2px}}
+</style>
+<script id="d20x-auto-test-panel-js">
+(()=>{const $=id=>document.getElementById(id);const toggle=$('d20xAutoTestToggle'),panel=$('d20xAutoTestPanel'),run=$('d20xAutoTestRun'),stop=$('d20xAutoTestStop'),download=$('d20xAutoTestDownload');if(!toggle||!panel||!run)return;let stopped=false,lastReport=[];
+toggle.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));});
+const checks=[
+ {name:'Ficha de teste ativa',run:()=>({status:$('sheetScreen')&&!$('sheetScreen').classList.contains('hide')&&$('ordemTestBar')&&getComputedStyle($('ordemTestBar')).display!=='none'?'ok':'fail',detail:'Confere se o painel está na ficha temporária correta.'})},
+ {name:'Atributos e rolagens',run:()=>{const attrs=['agi','for','int','pre','vig'].every(k=>document.querySelector('[data-attribute="'+k+'"],#'+k));const rolls=document.querySelectorAll('#attributes button').length;return {status:attrs&&rolls>=5?'ok':'partial',detail:attrs&&rolls>=5?'Cinco atributos e controles de rolagem encontrados.':'Estrutura de atributos incompleta ou seletor mudou.'}}},
+ {name:'Recursos da ficha',run:()=>{const ids=['pvCurrent','sanCurrent','peCurrent'];const found=ids.map(id=>$(id));const valid=found.every(el=>el&&Number.isFinite(Number(el.value))&&Number(el.value)>=0);return {status:valid?'ok':'fail',detail:valid?'PV, SAN e PE atuais estão presentes e não são negativos.':'Faltam recursos ou há um valor inválido.'}}},
+ {name:'Controles de rodada e cena',run:()=>{const a=$('d20xNewRound'),b=$('d20xNewScene');return {status:a&&b?'ok':'fail',detail:a&&b?'Nova rodada e Nova cena disponíveis.':'Um ou ambos os controles não foram encontrados.'}}},
+ {name:'Perícias',run:()=>{const list=$('skillsList');const n=list?list.querySelectorAll('button').length:0;return {status:n>=20?'ok':'partial',detail:n>=20?n+' controles de perícia encontrados.':'Lista de perícias ausente ou incompleta ('+n+').'}}},
+ {name:'Abas da ficha',run:()=>{const names=['COMBATE','HABILIDADES','RITUAIS','INVENTÁRIO','EXTRAS'];const missing=names.filter(n=>![...document.querySelectorAll('#sheetScreen button')].some(b=>b.textContent.trim().toLocaleUpperCase('pt-BR').includes(n)));return {status:missing.length?'partial':'ok',detail:missing.length?'Abas não encontradas: '+missing.join(', '):'Combate, Habilidades, Rituais, Inventário e Extras disponíveis.'}}},
+ {name:'Poderes carregados',run:()=>{const list=$('n16AbilityList');const cards=list?[...list.children].filter(el=>el.querySelector('button')):[];return {status:cards.length?'partial':'fail',detail:cards.length?cards.length+' cartões carregados. Efeitos individuais não são considerados aprovados só por aparecerem.':'Nenhum cartão de poder encontrado.'}}},
+ {name:'Combinações de poderes',run:()=>({status:'partial',detail:'Não executado: exige cenários de interação isolados para cada combinação.'})},
+ {name:'Multiplayer',run:()=>({status:'partial',detail:'Não executado: esta ficha de teste não controla uma segunda conta conectada.'})}
+];
+function updateSummary(){const counts={ok:0,partial:0,fail:0};lastReport.forEach(x=>counts[x.status]++);$('d20xAutoTestPass').textContent=counts.ok;$('d20xAutoTestPartial').textContent=counts.partial;$('d20xAutoTestFail').textContent=counts.fail;download.disabled=!lastReport.length;}
+stop.addEventListener('click',()=>{stopped=true;stop.disabled=true;$('d20xAutoTestStatus').textContent='Interrompido pelo usuário.';});
+run.addEventListener('click',async()=>{if(run.disabled)return;stopped=false;lastReport=[];run.disabled=true;stop.disabled=false;download.disabled=true;$('d20xAutoTestResults').replaceChildren();updateSummary();const total=checks.length;for(let i=0;i<checks.length;i++){if(stopped)break;let result;try{result=checks[i].run()}catch(e){result={status:'fail',detail:'Erro ao verificar: '+String(e?.message||e)}}lastReport.push({name:checks[i].name,...result});const li=document.createElement('li');li.dataset.status=result.status;const label=result.status==='ok'?'🟢 Funcionando':result.status==='partial'?'🟡 Parcial':'🔴 Bugado';li.innerHTML='<strong>'+label+' · '+checks[i].name+'</strong><span></span>';li.querySelector('span').textContent=result.detail;$('d20xAutoTestResults').append(li);$('d20xAutoTestProgressBar').style.width=Math.round((i+1)/total*100)+'%';$('d20xAutoTestStatus').textContent='Verificação '+(i+1)+' de '+total;updateSummary();await new Promise(resolve=>requestAnimationFrame(()=>resolve()));}run.disabled=false;stop.disabled=true;if(!stopped)$('d20xAutoTestStatus').textContent='Verificação concluída. Veja os parciais antes de considerar a ficha totalmente validada.';});
+download.addEventListener('click',()=>{if(!lastReport.length)return;const text=['D20X · Relatório de testes automáticos',new Date().toLocaleString('pt-BR'),'',...lastReport.map(x=>(x.status==='ok'?'FUNCIONANDO':x.status==='partial'?'PARCIAL':'BUGADO')+' — '+x.name+': '+x.detail)].join('\n');const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='D20X-relatorio-testes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+})();
+</script></body></html>
