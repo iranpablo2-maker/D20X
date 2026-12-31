@@ -5492,10 +5492,19 @@ const catalogName=card=>{
  const span=card.querySelector('summary>span');
  return span?Array.from(span.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim():card.querySelector('summary')?.textContent.trim()||'';
 };
+const allFilter=document.querySelector('#d20xAbilityFilters [data-d20x-ability-filter="all"]');
+const categoryOrder=['origin','class','trail','powers'];
+function abilityRank(card){
+ const categories=(card.dataset.d20xAbilityCategories||'').split(' ');
+ const index=categoryOrder.findIndex(key=>categories.includes(key));
+ return index<0?categoryOrder.length:index;
+}
 function sortCards(parent,selector,name){
  const children=Array.from(parent.children);
  const cards=children.filter(el=>el.matches(selector));
- const ordered=cards.slice().sort((a,b)=>collator.compare(name(a),name(b)));
+ const grouped=parent===list&&allFilter?.getAttribute('aria-pressed')==='true';
+ const ranks=grouped?new Map(cards.map(card=>[card,abilityRank(card)])):null;
+ const ordered=cards.slice().sort((a,b)=>(grouped?ranks.get(a)-ranks.get(b):0)||collator.compare(name(a),name(b)));
  if(cards.every((card,i)=>card===ordered[i]))return;
  let i=0;
  const target=children.map(child=>child.matches(selector)?ordered[i++]:child);
@@ -5516,6 +5525,7 @@ function sortList(){
  for(const group of list.querySelectorAll(groupSelector))sortCards(group,abilitySelector,abilityName);
 }
 if(list){
+ if(allFilter)new MutationObserver(sortList).observe(allFilter,{attributes:true,attributeFilter:['aria-pressed']});
  new MutationObserver(records=>{
   if(records.some(r=>r.target===list||r.target.nodeType===Node.ELEMENT_NODE&&r.target.matches(groupSelector)))sortList();
  }).observe(list,{childList:true,subtree:true});
