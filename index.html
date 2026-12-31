@@ -11344,7 +11344,7 @@ function renderResistanceLabels(){
  panel.innerHTML=data().resistances.map((r,i)=>{
   if(!r||!r.kind)return '';
   const kind=escape(r.kind==='Outro'?'Geral':r.kind),value=Math.max(0,Math.min(99,Number(r.bonus)||0));
-  return '<span class="nex-def-role">'+ 'RD '+value+' · '+kind+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar RD '+kind+'" title="Editar RD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover RD '+kind+'" title="Remover RD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></span>';
+  return '<span class="nex-def-role">'+kind+' '+value+' <button type="button" data-edit-res-label="'+i+'" aria-label="Editar RD '+kind+'" title="Editar RD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></button> <button type="button" data-remove-res-label="'+i+'" aria-label="Remover RD '+kind+'" title="Remover RD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></span>';
  }).join('');
 }
 window.NEX_REFRESH_RESISTANCES=renderResistanceLabels;
@@ -15015,5 +15015,14 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #sheetScreen #nexDefAddRes,#sheetScreen #d20xProfToggle{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;position:absolute!important;right:0!important;top:6px!important;width:85px!important;height:25px!important;min-height:25px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#e98592!important;font:700 10px/1 Arial,sans-serif!important;white-space:nowrap!important}
 #sheetScreen #nexDefAddRes[hidden]{display:none!important}
 #sheetScreen #nexDefAddRes:focus-visible,#sheetScreen #d20xProfToggle:focus-visible{outline:2px solid #d04c58!important;outline-offset:2px}
+
+#sheetScreen .left .n193-defense-line:has(.nex-def-choice){box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;position:relative!important;width:100%!important;min-width:0!important;gap:3px!important;padding:7px 0 9px!important;margin:0 0 4px!important;border:0!important;border-bottom:1px solid #982b3b!important;background:transparent!important}
+#sheetScreen .left .n193-defense-line:has(.nex-def-choice)>label{display:block!important;box-sizing:border-box!important;width:100%!important;margin:0!important;min-height:25px!important;line-height:25px!important;color:#fff!important;font:800 10px/25px Arial,sans-serif!important;letter-spacing:.035em!important}
+#sheetScreen .left .n193-defense-line:has(.nex-def-choice)>.nex-def-choice{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;min-width:0!important;gap:3px!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important}
+#sheetScreen .left .n193-defense-line #nexDefArmorDisplay{min-height:22px!important;display:flex!important;align-items:center!important}
+#sheetScreen .left .n193-defense-line #nexDefResLabels .nex-def-role,#sheetScreen .left .n193-defense-line #nexDefAutoResLabels .nex-def-role,#sheetScreen .left .n193-defense-line #nexDefProfLabels .nex-def-role{border:0!important;background:transparent!important;padding:0!important;font:400 11px/1.4 Arial,sans-serif!important;color:#e1d5d8!important;min-height:22px!important}
+#sheetScreen .left .n193-defense-line #nexDefResLabels .nex-def-role:not(:last-child)::after,#sheetScreen .left .n193-defense-line #nexDefProfLabels .nex-def-role:not(:last-child)::after{content:"·";color:#a28b91;margin-left:5px}
+#sheetScreen .left .n193-defense-line #nexDefAddRes,#sheetScreen .left .n193-defense-line #d20xProfToggle{top:7px!important;right:0!important;width:85px!important;height:25px!important;justify-content:center!important;align-items:center!important;font:700 10px/1 Arial,sans-serif!important;color:#e98592!important;background:transparent!important;border:0!important;padding:0!important}
+#sheetScreen .left .n193-defense-line #nexDefAddRes[hidden]{display:none!important}
 </style>
 </body></html>
