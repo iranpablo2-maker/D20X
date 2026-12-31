@@ -2496,6 +2496,7 @@ function cfControls(n,weapons,originSource,recordId){
     (n==='Doutor em Emergências'?numberField('amount','Cura ou PV temporários do item')+act('doctor','Somar 1d8 ao item'):'');
   }
   switch(n){
+   case 'Detector de Mentiras':return trained+numberField('lieTotal','Enganação de quem está mentindo', '',-999,999)+'<output data-lie-result aria-live="polite">Penalidade de −10</output>';
    case 'Pai de Pet':return trained+pair(automatic('pet','pet1','1ª perícia',nonattack,C.petSkill1),automatic('pet','pet2','2ª perícia',nonattack,C.petSkill2))+(C.petSkill1&&C.petSkill2?status('Ativo · +2 nas duas perícias'):'');
    case 'Parceiro':return C.parceiro?status(contactRows().find(x=>x.id===C.partnerId)?.name||C.parceiro)+act('partner',contactRows().some(x=>x.id===C.partnerId)?'Ver aliado':'Vincular em Extras')+act('partnerOff','Desvincular',0,false,true):field('ally','Aliado aprovado pelo mestre','Nome do aliado')+pick('partnerType','Tipo de aliado',['Humano','Animal','Paranormal','Outro'])+act('partner','Registrar aliado');
    case 'Provisões de Emergência':return state.nexAutoMissionUses?.provisoes?status('Usado nesta missão')+'<button type="button" class="btn sm" data-nex-auto-resource="novaMissao">Nova missão</button>':pick('supply','Suprimento no interlúdio',[{id:'',label:'Selecione'},...nexUtilityCatalog(true).map(i=>({id:i.key,label:i.name+' · '+['0','I','II','III','IV'][i.tier]}))])+act('supplies','Repor no inventário');
@@ -2585,6 +2586,8 @@ function cfControls(n,weapons,originSource,recordId){
   return status(mode+' · '+(r.ocPrediction?'Ativo nesta rodada':'Inativo nesta rodada'))+(r.ocPrediction?(mode==='Investigação'&&Number.isInteger(s.investigationRounds)?status('Urgência · '+s.investigationRounds+' rodadas restantes'):'')+(r.predictionRecord?note(r.predictionRecord):field('event','Evento / resultados revelados pelo mestre')+(mode==='Investigação'?numberField('urgency','Rodadas restantes reveladas',Number.isInteger(s.investigationRounds)?s.investigationRounds:1,0,99):'')+act('predictionRecord',delayed?'Confirmar resultados dos demais':'Revelar previsão'))+(delayed?(r.predictionChosen?status('Ação escolhida · '+r.predictionChosen):r.predictionReady?skill('Escolher perícia após os demais','Furtividade')+act('predictionAct','Rolar ação escolhida'):note('Aguarde os resultados dos demais antes de escolher sua ação.')):''):act('keepPrediction','Manter nesta rodada',1))+note('Manutenção automática de 1 '+unit+' ao avançar a rodada; encerre antes para não gastar.')+act('endPrediction','Encerrar',0,false,true);
  }
  case 'Sincronia Paranormal':{
+  const missing=occultRequirement(n);
+  if(missing)return note('Requer '+missing+'.')+(s.b50Sincronia?act('unsync','Encerrar vínculo',0,false,true):'');
   const left=Number(r.b50SincroniaLeft||0);
   if(!s.b50Sincronia)return act('sync','Vincular aliados',2);
   return (!r.b50SincroniaPaid?act('maintain','Manter nesta rodada',1):left?pair(pick('syncTarget','Aliado',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)]),pick('qty','Dados disponíveis',Array.from({length:left},(_,i)=>String(i+1))))+act('give','Destinar dados'):status('Dados distribuídos nesta rodada'))+status('Dados ainda não distribuídos: '+left)+(r.ocGiven||[]).map(x=>note('Destinado nesta rodada: '+x)).join('')+act('unsync','Encerrar vínculo',0,false,true);
@@ -2762,7 +2765,12 @@ function cfRecoveryLimit(){
 const specialistPowers=new Set(["Artista Marcial", "Balística Avançada", "Conhecimento Aplicado", "Hacker", "Mãos Rápidas", "Mochila de Utilidades", "Movimento Tático", "Na Trilha Certa", "Nerd", "Ninja Urbano", "Pensamento Ágil", "Perito em Explosivos", "Primeira Impressão", "Transcender", "Treinamento em Perícia", "Acolher o Terror", "Contatos Oportunos", "Disfarce Sutil", "Esconderijo Desesperado", "Especialista Diletante", "Flashback", "Leitura Fria", "Mãos Firmes", "Plano de Fuga", "Remoer Memórias", "Resistir à Pressão", "Médico da Salvação", "Resgatar da Morte", "Veterano da Equipe de Trauma", "Assassinato Furtivo", "Especialista em Matar", "Análise Conturbada", "Profissão Perigo", "Quase Novo", "Farmacêutico de Campo", "Adepto do Escuro", "Saudosista Hi-Tech", "Treinado nas Telas", "Doutor em Emergências"]);
 const cfKnowledgeCost=()=>nexTrailIs('Especialista','Bibliotecário',10)?1:2;
 const cfEligible=n=>nexGrantedClassPowers().some(p=>p.name===n)||['Chuva de Balas','Sem Tempo, Irmão','Marteladas'].includes(n)||ppPowers.has(n)||generalPowers.has(n)?true:state.class==='Ocultista'?occultPowers.has(n):state.class==='Combatente'?cfPowers.has(n):state.class==='Especialista'&&(specialistPowers.has(n)||cfPowers.has(n));
+function updateLieTotal(box){
+ const input=box?.querySelector('[data-cf-field="lieTotal"]'),out=box?.querySelector('[data-lie-result]');
+ if(input&&out)out.textContent=input.value!==''&&input.validity.valid?'Enganação final · '+(Number(input.value)-10):'Penalidade de −10';
+}
 function cfUpdateCost(box){
+ updateLieTotal(box);
  const update=(key,rows)=>{const e=box.querySelector('[data-cf-field="'+key+'"]');if(!e)return;const current=e.value; e.replaceChildren(...rows.map(x=>new Option(x.label,x.id)));if(rows.some(x=>String(x.id)===current))e.value=current;};
  const old=find(box.querySelector('[data-cf-field="arcOld"]')?.value);
  if(old)update('arcNew',arcOperational().filter(x=>arcCompatibleExchange(old,x)).map(x=>({id:arcCatalogId(x),label:arcItemLabel(x)})));
@@ -3317,10 +3325,16 @@ function cfRender(){
   if(state.nexAutoPending?.name===n&&body.querySelector('[data-nex-auto-cancel]'))continue;
   const html=cfControls(n,weapons??=cfWeapons(),source,generalId(entry));
   if(html==null)continue; // Native acquisition, resource and inventory controls.
+  if(n==='Sentido Tático'){
+   const label=tacticalCardGeneral(source,generalId(entry))?'Poder geral · impedir Furtividade':'Combatente · Defesa e resistências';
+   entry.setAttribute('aria-label',n+' · '+label);
+   const title=entry.querySelector('summary');
+   if(title&&!title.querySelector('[data-tactical-kind]')){const tag=document.createElement('small');tag.dataset.tacticalKind='1';tag.textContent=' · '+label;title.append(tag);}
+  }
   const box=document.createElement('div');box.className='cf-tools';box.innerHTML=(ppAffinities.has(n)&&state.nex>=50&&!entry.dataset.ppLoan?ppAffLabel(n,ppAffinity(n)):'')+html;
   body.querySelectorAll(':scope>.nex-auto-effect').forEach(node=>node.remove());
   const saved=cfSelections.get(state)?.get(entry.dataset.nexAbilityId);
-  if(n==='Esconderijo Desesperado'&&saved)for(const field of box.querySelectorAll('input[data-cf-field]')){if(Object.hasOwn(saved,field.dataset.cfField))field.value=saved[field.dataset.cfField];}
+  if(saved)for(const field of box.querySelectorAll('input[data-cf-field]')){if(Object.hasOwn(saved,field.dataset.cfField))field.value=saved[field.dataset.cfField];}
   if(saved)for(const sel of box.querySelectorAll('select[data-cf-field]')){
    const id=saved[sel.dataset.cfField];
    if([...sel.options].some(o=>o.value===id))sel.value=id;
@@ -3406,6 +3420,9 @@ function cfAction(e){
  if(!entry||!fighterList.contains(entry)||btn.disabled)return;
  const n=entry.dataset.nexAbilityId.split('|')[0],action=btn.dataset.passiveChoice||btn.dataset.cf;
  if(!cfEligible(n)||!cfHas(n))return;
+ if(n==='Sincronia Paranormal'&&action!=='unsync'&&occultRequirement(n)){
+  e.preventDefault();e.stopImmediatePropagation();return toast('Requer '+occultRequirement(n)+'.');
+ }
  if(state.class==='Especialista'&&specRequirement(n))return toast('Requer '+specRequirement(n)+'.');
  const req=combatCardRequirement(n,entry.dataset.nexAbilityId.split('|')[1],generalId(entry));if(req)return toast('Requer '+req+'.');
  e.preventDefault();e.stopImmediatePropagation();
@@ -3447,7 +3464,7 @@ function cfAction(e){
   const total=(result.lower?Math.min(...result.rolls):Math.max(...result.rolls))+result.bonus;
   const popup=by('nex25RollBody')?.querySelector('.nex25-roll-title');
   if(popup)popup.textContent=effect.name+' · '+name+(action==='nerd'?(total>=20?' · Sucesso':' · Falha'):'');
-  if(popup&&action==='ppClue'){const dt=Math.max(0,Number(val('dt'))-5);popup.textContent+=' · DT '+dt+(total>=dt?' · Sucesso':' · Falha');}
+  if(action==='ppClue'){const dt=Math.max(0,Number(val('dt'))-5),outcome='DT '+dt+(total>=dt?' · Sucesso':' · Falha');if(popup)popup.textContent+=' · '+outcome;result.causalidadeDT=dt;result.causalidadeSucesso=total>=dt;record(name+' · '+outcome,total);}
   if(popup&&action==='ppChaos')popup.textContent+=' · Caos '+result.rolls.at(-1)+' · DT '+val('dt');
   if(popup&&action==='impress')popup.textContent+=total>=+val('dt')?' · +'+Math.floor((total-Number(val('dt')))/5)+' em perícias':' · Falha';
   if(popup&&name==='Iniciativa'&&cfHas('Proativo')&&result.rolls.some(x=>x>=19))popup.textContent+=' · Ação padrão extra';
@@ -4179,6 +4196,7 @@ function cfAction(e){
  case 'sacrifice':case 'draw':{
   const chosen=[...(box.querySelectorAll?.('[data-cf-recipient]:checked')||[])].map(b=>cfRecipient(b.value)).filter(Boolean);
   if(!chosen.length&&selectedRecipient)chosen.push(selectedRecipient);
+  if(!chosen.length&&box.querySelector('[data-cf-recipient]'))return toast('Selecione ao menos um aliado.');
   const before=state.peCurrent,tmp=state.temporaryResources?.pe;if(!pay(1))return;
   const applied=chosen.filter(a=>cfSendEffect(a,n,action==='draw'?'visibility':'dice',action==='draw'?-2:2,{once:action==='sacrifice'}));
   if(chosen.length&&!applied.length){state.peCurrent=before;if(tmp!=null)state.temporaryResources.pe=tmp;return toast('Não foi possível aplicar o efeito.');}
@@ -4334,7 +4352,8 @@ if(fighterList){
  fighterList.addEventListener('input',e=>{
   if(e.target.matches('[data-cf-field="packs"]')&&e.target.value)rainUpdate(e.target.closest('.cf-tools'));
   const field=e.target.closest('input[data-cf-field]'),entry=field?.closest('[data-nex-ability-id]');
-  if(entry?.dataset.nexAbilityId.startsWith('Esconderijo Desesperado|')){if(!cfSelections.has(state))cfSelections.set(state,new Map());const map=cfSelections.get(state),id=entry.dataset.nexAbilityId;map.set(id,{...map.get(id),[field.dataset.cfField]:field.value});}
+  if(field?.dataset.cfField==='lieTotal')updateLieTotal(field.closest('.cf-tools'));
+  if(entry&&field&&field.type!=='checkbox'&&field.type!=='radio'){if(!cfSelections.has(state))cfSelections.set(state,new Map());const map=cfSelections.get(state),id=entry.dataset.nexAbilityId;map.set(id,{...map.get(id),[field.dataset.cfField]:field.value});}
  });
  fighterList.addEventListener('change',e=>{
   if(e.target.matches('[data-pp-aff]')){
@@ -4356,7 +4375,7 @@ if(fighterList){
   }
   if(box.querySelector('[data-rain-status]'))rainUpdate(box,target.dataset.cfField==='weapon');else cfUpdateCost(box);
   if(!cfSelections.has(state))cfSelections.set(state,new Map());
-  const saveSelection=()=>cfSelections.get(state).set(box.closest('[data-nex-ability-id]').dataset.nexAbilityId,Object.fromEntries([...box.querySelectorAll('select')].map(s=>[s.dataset.cfField,s.value])));
+  const saveSelection=()=>cfSelections.get(state).set(box.closest('[data-nex-ability-id]').dataset.nexAbilityId,{...cfSelections.get(state).get(box.closest('[data-nex-ability-id]').dataset.nexAbilityId),...Object.fromEntries([...box.querySelectorAll('select[data-cf-field]')].map(s=>[s.dataset.cfField,s.value]))});
   if(target.dataset.cfField!=='first')return saveSelection();
   const other=e.target.closest('.cf-tools').querySelector('[data-cf-field="second"]');
   if(other&&other.value===e.target.value)other.value=[...other.options].find(x=>x.value!==e.target.value)?.value||'';
