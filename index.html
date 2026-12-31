@@ -9573,6 +9573,8 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
     if(d20xContactSkillRows(calculationName).length)state.nexAutoMissionUses.conhecoCaraRecord.bonusUsed=true;
    if(exorcFaith){const temp=Math.min(2,Math.max(0,Number(state.temporaryResources?.pe)||0));if(temp)state.temporaryResources.pe-=temp;state.peCurrent=Math.max(0,Number(state.peCurrent||0)-(2-temp));}
    state.nexLastSkillRoll={name,rolls:[...rolls,...(caosActive?[caosRoll]:[])],lower:pool<=0,bonus,used:exorcFaith?{poderFe:true}:{}};
+   // Consume only after the actual roll, before persistence or rerender.
+   nexConsumeBounty();
 
    if(window.D20X_COMBATANT_EFFECTS?.consume(state,calculationName)){save();queueMicrotask(()=>renderStats());}
    if(paranoiaSkill===true||paranoiaSkill===calculationName)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),paranoiaSkill:false};
@@ -10567,7 +10569,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=rituaisExclusivos1"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261230effects15"></script>
+<script src="d20x-ritual-tools.js?v=20261231effects16"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
@@ -10621,7 +10623,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261230paranormal11"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=20261230effects15"></script>
+<script src="d20x-item-editor.js?v=20261231effects16"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
