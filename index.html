@@ -11363,7 +11363,7 @@ function updateReadout(){
   const note=[];
   if(lacking||shieldUntrained)note.push('🔒 Sem proficiência: –2d20 em testes de Força e Agilidade.');
   if(linked.active?.kind==='pesada')note.push('Proteção pesada: RD 2 (balístico, corte, impacto e perfuração), –5 em perícias afetadas por carga.');
-  $('nexDefArmorNote').textContent=note.join(' ')||(linked.inventory.some(i=>i.kind!=='escudo')?'Escolha uma proteção do inventário para vestir.':'Nenhuma proteção no inventário. Adicione uma na categoria Proteções.');
+  $('nexDefArmorNote').textContent=note.join(' ')||(linked.inventory.some(i=>i.kind!=='escudo')?'Equipe uma proteção no inventário.':'');
  }
 }
 function render(){
@@ -14990,5 +14990,6 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #sheetScreen #d20xProfEditor #nexDefExtraProf{width:100%!important;min-width:0}
 #sheetScreen #d20xProfEditor #nexDefAddProf{position:static!important;width:auto!important;height:32px!important;min-height:32px!important;padding:4px 10px!important;font-size:10px!important}
 #sheetScreen #d20xProfEditor #nexDefAddProf::before{content:none!important}
+#sheetScreen #d20xProfEditor #nexDefAddProf{grid-column:auto!important}
 </style>
 </body></html>
