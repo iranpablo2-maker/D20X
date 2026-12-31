@@ -3649,7 +3649,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
   <div class="n193-topline">
     <label class="n193-nex"><span>NEX</span><select id="nex" data-field="nex" aria-label="NEX do personagem"></select></label>
     <div class="n193-topstat n193-pe-limit" id="peTurnNotice" role="status" aria-live="polite"><strong id="peTurnNoticeValue">1</strong><span>PE / TURNO</span><small class="sr-only" id="peTurnNoticeDetail"></small></div>
-    <label class="n193-topstat n193-movement"><span class="n193-movement-row"><input type="number" id="speed" min="0" data-field="speed" aria-label="Deslocamento em metros"><strong>m</strong><strong id="n196Squares"> (6q)</strong></span><span>Deslocamento:</span></label>
+    <label class="n193-topstat n193-movement"><span class="n193-movement-row"><input type="number" id="speed" min="0" data-field="speed" aria-label="Deslocamento em metros"><strong>m</strong><strong id="n196Squares"> (6 quadrados)</strong></span><span>Deslocamento:</span></label>
   </div>
 <div id="nexProgressPanel" class="nex-nex-progress" aria-label="Prévia de progressão por NEX">
   <div class="nex-nex-progress-head"><strong id="nexProgressCurrent">NEX 5%</strong><span id="nexProgressNext">Próximo marco: NEX 10%</span></div>
@@ -9949,7 +9949,7 @@ update();
     if(byId('n196OtherValue'))byId('n196OtherValue').textContent=other;
     const monster=nexB150Profile(),fixedSpeed=monster?.active&&monster.cls==='Combatente'&&monster.stage===4&&monster.element==='Energia',baseSpeed=fixedSpeed?12:number(state.speed)+(monster?.active&&monster.cls==='Especialista'&&monster.element==='Energia'?(monster.stage===4?12:6):0),speed=d20xConditionSpeed(d20xAgeSpeed(baseSpeed));
     const speedInput=byId('speed');if(speedInput){speedInput.readOnly=!!fixedSpeed||speed!==baseSpeed||(d20xAgeActive()&&d20xAgeProfile().child);if(fixedSpeed||speed!==baseSpeed||document.activeElement!==speedInput)speedInput.value=speed;speedInput.title=speed!==baseSpeed?'Deslocamento modificado por condição (base '+baseSpeed+' m)':'';}
-    if(byId('n196Squares'))byId('n196Squares').textContent=' ('+Math.max(0,Math.round(speed/1.5))+'q)';
+    if(byId('n196Squares'))byId('n196Squares').textContent=' ('+Math.max(0,Math.round(speed/1.5))+' quadrados)';
     document.querySelectorAll('#attributes [data-nex-attr-roll]').forEach(button=>{const key=button.dataset.nexAttrRoll,base=number(state.attributes?.[key]),effective=nexB150Attribute(key);button.textContent=String(effective);button.title=effective===base?'Rolar atributo':'Atributo efetivo: '+effective+' (base '+base+')';});
     byId('nex20OtherDefense').value=other;
     // A perícia existir na ficha não libera a reação: ela deve ter pelo menos +5 de treino.
@@ -14945,5 +14945,9 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #sheetScreen .n193-movement-row{flex:0 0 auto!important;gap:0!important}
 #sheetScreen .n193-pe-limit>span:last-of-type,#sheetScreen .n193-movement>span:last-child{flex:0 0 auto}
 @media(max-width:380px){#sheetScreen .left .n193-topline{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}#sheetScreen .n193-movement{grid-column:1/-1!important}}
+
+#sheetScreen .left .n193-topline{grid-template-columns:minmax(74px,.65fr) minmax(90px,.8fr) minmax(210px,1.8fr)!important}
+#sheetScreen .n193-movement-row strong{font-size:10px!important}
+@media(max-width:480px){#sheetScreen .left .n193-topline{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}#sheetScreen .n193-movement{grid-column:1/-1!important}}
 </style>
 </body></html>
