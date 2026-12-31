@@ -11352,7 +11352,7 @@ window.NEX_REFRESH_RESISTANCES=renderResistanceLabels;
 function updateReadout(){
  const d=data(),base=profs(),all=new Set([...base,...d.extraProficiencies.filter(x=>names.includes(x))]);
  const profLabel=$('nexDefProfLabels');
- if(profLabel){const entries=[...all];const groups=[['Armas',entries.filter(x=>/armas/i.test(x))],['Proteções',entries.filter(x=>/proteções|protecões|protecoes/i.test(x))],['Outras',entries.filter(x=>!/armas|proteções|protecões|protecoes/i.test(x))]];profLabel.innerHTML=groups.filter(([,items])=>items.length).map(([heading,items])=>'<div class="d20x-prof-group"><span class="d20x-prof-heading">'+heading+'</span><div class="nex-def-roles">'+items.map(x=>'<span class="nex-def-role">'+(base.has(x)?'<span class="d20x-prof-auto" title="Concedida automaticamente" aria-label="Concedida automaticamente">◆</span> ':'')+escape(x)+(base.has(x)?'':' <button type="button" data-remove-prof="'+escape(x)+'" aria-label="Remover proficiência '+escape(x)+'" title="Remover proficiência extra">×</button>')+'</span>').join('')+'</div></div>').join('');}
+ if(profLabel)profLabel.innerHTML='<div class="nex-def-roles d20x-prof-list">'+[...all].map(x=>'<span class="nex-def-role">'+(base.has(x)?'<span class="d20x-prof-auto" title="Concedida automaticamente" aria-label="Concedida automaticamente">◆</span> ':'')+escape(x)+(base.has(x)?'':' <button type="button" data-remove-prof="'+escape(x)+'" aria-label="Remover proficiência '+escape(x)+'" title="Remover proficiência extra">×</button>')+'</span>').join('')+'</div>';
  origin.prof.value=[...all].join(', ');
  state.proficiencies=origin.prof.value;
  const armor=$('nexDefArmorDisplay');
@@ -14991,5 +14991,24 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #sheetScreen #d20xProfEditor #nexDefAddProf{position:static!important;width:auto!important;height:32px!important;min-height:32px!important;padding:4px 10px!important;font-size:10px!important}
 #sheetScreen #d20xProfEditor #nexDefAddProf::before{content:none!important}
 #sheetScreen #d20xProfEditor #nexDefAddProf{grid-column:auto!important}
+</style>
+<style id="d20x-defense-order-style">
+#sheetScreen .n193-defense-line:has(.nex-def-choice){position:relative!important;padding:6px 0 9px!important;margin:0 0 5px!important;border:0!important;border-bottom:1px solid #982b3b!important;background:transparent!important;gap:5px!important}
+#sheetScreen .n193-defense-line:has(.nex-def-choice)>label{color:#fff!important;font-size:10px!important;line-height:25px!important;letter-spacing:.035em!important;padding-right:100px!important}
+#sheetScreen .n193-defense-line:has(.nex-def-choice) .nex-def-choice{background:transparent!important;border:0!important;padding:0!important;gap:5px!important}
+#sheetScreen .d20x-armor-line{display:block!important}
+#sheetScreen .d20x-armor-line #nexDefArmorDisplay{display:block!important;min-height:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;color:#e1d5d8!important;font-size:11px!important}
+#sheetScreen #d20xOpenInventory,#sheetScreen #nexDefAddRes,#sheetScreen #d20xProfToggle{position:absolute!important;right:0!important;top:6px!important;width:auto!important;min-width:0!important;max-width:none!important;height:25px!important;min-height:25px!important;padding:3px 4px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#e98592!important;font-size:10px!important;font-weight:700!important;line-height:1!important;cursor:pointer}
+#sheetScreen #nexDefArmorNote{color:#c4b8bd!important}
+#sheetScreen #nexDefResLabels .nex-def-role,#sheetScreen #nexDefAutoResLabels .nex-def-role,#sheetScreen #nexDefProfLabels .nex-def-role{display:inline-flex!important;align-items:center!important;min-height:22px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;color:#e1d5d8!important;line-height:1.4!important;font-size:10px!important;gap:3px!important}
+#sheetScreen #nexDefResLabels,#sheetScreen #nexDefAutoResLabels,#sheetScreen #nexDefProfLabels .d20x-prof-list{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:3px 10px!important}
+#sheetScreen #nexDefProfLabels{display:block!important;margin:0!important}
+#sheetScreen #nexDefProfLabels .d20x-prof-auto{display:inline!important;color:#d66b78!important;padding:0!important;background:transparent!important;border:0!important}
+#sheetScreen .d20x-prof-footer{display:block!important}
+#sheetScreen .d20x-prof-footer small{display:block!important;color:#bfb0b4!important;font-size:9px!important}
+#sheetScreen #nexDefProfLabels .nex-def-role button{background:transparent!important;color:#e98592!important;border:0!important;min-width:18px!important;min-height:20px!important;padding:0 3px!important;font-size:14px!important}
+#sheetScreen #d20xProfEditor[hidden]{display:none!important}
+#sheetScreen #d20xProfEditor:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important}
+#sheetScreen .n193-defense-line:has(#nexDefProfLabels) .nex-def-choice{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
 </style>
 </body></html>
