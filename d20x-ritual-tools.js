@@ -188,7 +188,7 @@ function finalPrice(r,version,additional){
  const d=info(r),v=version==='Discente'?d.discente:version==='Verdadeiro'?d.verdadeiro:'';
  const p=typeof nexB150Profile==='function'?nexB150Profile():null;
  const avatarDiscount=p?.active&&p.cls==='Ocultista'&&p.stage>=2&&norm(r.element)===norm(p.element)&&!(typeof nexHasSheetPower==='function'&&nexHasSheetPower('Tatuagem Ritualística')&&norm(d.range)==='pessoal')?1:0;
- const healingDiscount=p?.active&&p.cls==='Ocultista'&&p.stage>=3&&p.element==='Morte'&&norm(r.name)==='cicatrizacao'?1:0;
+ const healingDiscount=p?.active&&p.cls==='Ocultista'&&p.stage>=3&&p.element==='Morte'&&norm(r.name)==='cicatrizacao'&&!r.t3AvatarGranted?1:0;
  const price=Math.max(1,(baseCost[Number(r.circle)]||1)+Math.max(0,Number(r.extra)||0)+(enhancePrice(v)||0)+Math.max(0,Number(additional)||0)-(typeof nexRitualPowerReduction==='function'?nexRitualPowerReduction(r,d):0)-avatarDiscount-healingDiscount);
  return typeof d20xConditionCost==='function'?d20xConditionCost(price):price;
 }
@@ -991,6 +991,20 @@ async function quickDamageRoll(rid,version='Normal',directGrad=false){
  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.open=true;}
  toast('Conjuração concluída: '+cost+' PE gastos.');
 }
+
+function avatarReactionTriggers(){
+ const p=typeof nexB150Profile==='function'?nexB150Profile():null;
+ if(p?.cls!=='Ocultista'||!p.active||p.stage<2)return [];
+ return {Sangue:['Machucado','Fatigado','Exausto'],Morte:['Morrendo','Cego','Surdo','Perda dos sentidos'],Conhecimento:['Abalado','Apavorado','Confuso','Fascinado','Perturbado','Enlouquecendo','Efeito mental ou medo'],Energia:['Paralisado','Cego','Surdo','Perda dos sentidos']}[p.element]||[];
+}
+function avatarRasgadoMove(r){
+ const p=typeof nexB150Profile==='function'?nexB150Profile():null,last=state.nexAutoRoundUses?.t4LastAvatarRitual;
+ return p?.active&&p.cls==='Ocultista'&&p.stage>=3&&p.element==='Morte'&&norm(r?.name)==='cicatrizacao'&&last?.element==='morte'&&last?.name!=='cicatrizacao';
+}
+function avatarMutilado(r){
+ const p=typeof nexB150Profile==='function'?nexB150Profile():null;return p?.active&&p.cls==='Ocultista'&&p.stage>=4&&norm(r?.element)===norm(p.element);
+}
+
 function castPowerAvailable(name){
  if(name==='avatarReaction'){const p=typeof nexB150Profile==='function'?nexB150Profile():null;return p?.cls==='Ocultista'&&p.active&&p.stage>=2&&!state.nexAutoSceneUses?.b150Reaction;}
  if(name==='ampliar')return typeof nexTrailIs==='function'&&nexTrailIs('Ocultista','Conduíte',10);
@@ -1095,7 +1109,12 @@ function castPowerFields(r){
   const eligible=conduitEligibility(r);
   out.push('<div class="tk-conduit-card"><strong>Ampliar Ritual</strong><input type="hidden" id="tkAmpliar" value=""><div class="tk-conduit-pair"><button type="button" data-tk-ampliar="alcance" aria-pressed="false" '+(eligible.alcance?'':'disabled')+'>Ampliar alcance · 2 PE</button><button type="button" data-tk-ampliar="area" aria-pressed="false" '+(eligible.area?'':'disabled')+'>Ampliar área · 2 PE</button></div><small>O custo adicional será incorporado à conjuração.</small></div>');
  }
- if(castPowerAvailable('avatarReaction')&&norm(r.element)===norm(nexB150Profile().element))out.push('<label><input type="checkbox" id="tkAvatarReaction"> Conjurar como reação uma vez por cena (condição confirmada pelo mestre)</label>');
+ if(castPowerAvailable('avatarReaction')&&norm(r.element)===norm(nexB150Profile().element)){
+ const triggers=avatarReactionTriggers(),active=typeof d20xConditionSet==='function'?d20xConditionSet():new Set(),current=triggers.find(x=>active.has(x));
+ out.push('<label><input type="checkbox" id="tkAvatarReaction"> Conjurar como reação uma vez por cena (confirme o gatilho)</label><label>Gatilho <select id="tkAvatarTrigger"><option value="">Selecione</option>'+triggers.map(x=>'<option '+(x===current?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>');
+ }
+ if(avatarRasgadoMove(r))out.push('<label><input type="checkbox" id="tkAvatarHealMove" checked> Ser Rasgado: conjurar Cicatrização como movimento</label>');
+ if(avatarMutilado(r))out.push('<p class="tk-sub">Ser Mutilado: dispensa fala, gestos e componentes.</p>');
 
  if(!conduitMainTrail()&&conduitUnlocked(40))out.push('<div class="tk-conduit-card"><strong>Acelerar Ritual</strong><div class="tk-conduit-counter"><span>Usos por rodada: '+(state.nexAutoRoundUses?.acelerarRitual?1:0)+'/1</span><button type="button" data-tk-conduit-reset title="Nova rodada" aria-label="Nova rodada">↻</button></div><input type="checkbox" id="tkAcelerar" hidden '+(castPowerAvailable('acelerar')?'':'disabled')+'><button type="button" class="tk-conduit-primary" data-tk-conduit-accelerate aria-pressed="false" '+(castPowerAvailable('acelerar')?'':'disabled')+'>Acelerar ritual · 4 PE</button></div>');
  if(castPowerAvailable('lamina')&&norm(r.name)==='amaldicoar arma')out.push('<label><input type="checkbox" id="tkLamina"> Lâmina Maldita: conjurar como ação de movimento · +1 PE</label>');
@@ -1147,7 +1166,9 @@ function castPowerOptions(r,d){
   para=exorcCatalyst(r,d,modal.querySelector('#tkCastVersion')?.value||'Normal',formEffect(),modal.querySelector('#tkParareligiosidade')?.value);
   if(para){notes.push(para.text);if(para.valid){cost+=2;flags.push('parareligiosidade');}else flags.push('missingCatalyst');}
  }
- if(castPowerAvailable('avatarReaction')&&norm(r.element)===norm(nexB150Profile().element)&&modal.querySelector('#tkAvatarReaction')?.checked){flags.push('avatarReaction');notes.push('Reação da trilha: uso único nesta cena');}
+ if(castPowerAvailable('avatarReaction')&&norm(r.element)===norm(nexB150Profile().element)&&modal.querySelector('#tkAvatarReaction')?.checked){const trigger=modal.querySelector('#tkAvatarTrigger')?.value;if(!avatarReactionTriggers().includes(trigger)){flags.push('missingCatalyst');notes.push('Selecione o gatilho do elemento para conjurar como reação.');}else{flags.push('avatarReaction');notes.push('Reação da trilha: '+trigger+' · uso único nesta cena');}}
+ if(avatarRasgadoMove(r)&&modal.querySelector('#tkAvatarHealMove')?.checked){flags.push('avatarHealMove');notes.push('Ser Rasgado: Cicatrização como ação de movimento');}
+ if(avatarMutilado(r)){flags.push('avatarNoComponents');notes.push('Ser Mutilado: sem fala, gestos ou componentes');}
  const matching=norm(r?.element)===norm(state.nexAutoChoices?.ritualElement)&&Boolean(state.nexAutoChoices?.ritualElement);
  let barrier=0,macula=false;
  if(castPowerAvailable('barreira')&&matching){barrier=Math.max(0,Math.min(PE_LIMIT(),Math.floor(Number(modal.querySelector('#tkBarreira')?.value)||0)));if(barrier){cost+=barrier;flags.push('barreira');notes.push('Barreira: +'+(barrier*2)+' Defesa por uma rodada');}}
@@ -1460,6 +1481,7 @@ async function confirmCast(){
  if(transfer){conduitTransfers().push({id:id(),...transfer});powerOptions.notes.push(transfer.name+' transferido para '+transfer.target+' · −'+transfer.cost+' PE máximos até o uso');}
  if(powerOptions?.flags.includes('acelerar'))state.nexAutoRoundUses={...(state.nexAutoRoundUses||{}),acelerarRitual:true};
  if(powerOptions?.flags.includes('avatarReaction'))state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),b150Reaction:true};
+ const avatar=typeof nexB150Profile==='function'?nexB150Profile():null;if(!seal&&!transfer&&avatar?.active&&avatar.cls==='Ocultista'){state.nexAutoRoundUses??={};state.nexAutoRoundUses.t4LastAvatarRitual={name:norm(r.name),element:norm(r.element),cost:split.paidPE};}
  if(powerOptions?.macula)state.nexAutoSceneUses={...(state.nexAutoSceneUses||{}),maculaCast:true};
  if(powerOptions?.flags.includes('graoMestre')){
   powerOptions.grandEffect=grandEffect(r,true);
