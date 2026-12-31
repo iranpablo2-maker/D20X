@@ -1166,9 +1166,10 @@ for(const ritual of window.NEX_SAH.rituals){
  function knowledgeOptions(){const groups=new Map();for(const row of knowledgeList()){const label=row.kind==='trail'?'Trilhas · '+row.cls+' · '+row.trail:row.group||'Outros poderes';if(!groups.has(label))groups.set(label,[]);groups.get(label).push(row);}return [...groups].sort(([a],[b])=>a.localeCompare(b,'pt-BR')).map(([label,rows])=>'<optgroup label="'+esc(label)+'">'+rows.map(r=>'<option value="'+esc(r.key)+'">'+esc(r.name+(r.kind==='trail'?' · NEX '+r.nex+'%':''))+'</option>').join('')+'</optgroup>').join('');}
  function rollWill(panel){
   const b=panel.querySelector('button[data-poss-action="Conhecimento"]');if(!b||b.disabled||!b.isConnected)return null;
-  const last=state.nexLastSkillRoll,anchor=b.getBoundingClientRect(),previous=b.getAttribute('data-nex-skill-roll');
-  b.dataset.nexSkillRoll='Vontade';
-  try{b.click();}finally{if(previous===null)b.removeAttribute('data-nex-skill-roll');else b.setAttribute('data-nex-skill-roll',previous);}
+  const last=state.nexLastSkillRoll,anchor=b.getBoundingClientRect();
+  const skillButton=document.querySelector('button.nex-skill-dice-button[data-nex-skill-roll="Vontade"]')||document.querySelector('button[data-nex-skill-roll="Vontade"]:not([data-poss-action])');
+  if(!skillButton||skillButton.disabled)return null;
+  skillButton.click();
   const r=state.nexLastSkillRoll;if(!r||r===last||r.name!=='Vontade'||!Array.isArray(r.rolls)||!r.rolls.length)return null;
   return {total:(r.lower?Math.min(...r.rolls):Math.max(...r.rolls))+Number(r.bonus||0),anchor};
  }
