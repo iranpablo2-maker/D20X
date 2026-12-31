@@ -4075,6 +4075,7 @@ function d20xSyncSneakPower(){
  }
 }
 function nexTrailIs(cls,trail,nex){
+ if(state.d20xTestSheet===true){const idx=[10,40,65,99].indexOf(Number(nex));const name=idx<0?'':N19_TRAIL_ABILITIES?.[cls]?.[trail]?.[idx]?.[0];if(name&&(state.n16?.abilities||[]).some(a=>a.catalogKey==='trail:'+cls+':'+trail+':'+name))return true;}
  if(state.class===cls&&state.trailByClass?.[cls]===trail&&Number(state.nex)>=nex)return !nexIsCustomTrail(cls,trail);
  if(cls==='Ocultista'&&trail!=='Possuído'&&nex===10&&state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Possuído'&&Number(state.nex)>=65&&state.nexAutoChoices?.possTrail===trail&&!nexIsCustomTrail('Ocultista','Possuído'))return true;
  const borrowed=state.nexAutoSceneUses?.b100Multi;
@@ -10440,7 +10441,7 @@ const PARANORMAL=[
   const allowed=branches();if(!allowed.includes(sub))sub=allowed[0];
   get('n215SubTabs').innerHTML=allowed.map(c=>`<button type="button" class="n215-sub-tab ${c===sub?'selected':''}" data-n215-sub="${escape(c)}">${escape(c)}</button>`).join('');
   const records=catalogue().filter(x=>x.cat===category&&(x.branch===sub||(category==='Origens'&&sub==='Todas as origens'&&x.key.startsWith('origin:')))&&(!filter||(x.name+' '+x.detail+' '+x.source).toLocaleLowerCase('pt-BR').includes(filter)));
-  get('n215Meta').textContent=records.length+' resultado(s) · NEX '+state.nex+'% · '+state.class;
+  get('n215Meta').textContent=records.length+' resultado(s) · NEX '+state.nex+'% · '+state.class+(state.d20xTestSheet===true?' · Ficha de teste: sem requisitos para adicionar':'');
   get('n215List').innerHTML=records.length?records.map(d=>{
    const locked=eligibility(d),owned=manualPresent(d)||autoPresent(d),disabled=locked||owned;
    return `<article class="n215-row"><div class="n215-row-main"><details><summary><span>${escape(d.name)}<small class="n215-source">${escape(d.source)}${locked?' · Requer '+escape(locked):''}</small></span></summary><div class="n215-description">${catalogDescription(d)}</div></details><button type="button" class="n215-add" data-n215-add="${escape(d.key)}" ${disabled?'disabled':''} title="${owned?'Já está na ficha':locked?'Não disponível: '+escape(locked):'Adicionar à ficha'}" aria-label="Adicionar ${escape(d.name)}">${owned?'✓':locked?'🔒':'+'}</button></div></article>`;
