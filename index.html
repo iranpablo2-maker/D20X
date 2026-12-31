@@ -3801,7 +3801,7 @@ body:not(.nex-vtt-sheet-overlay) #sheetScreen:not(.nex-shared-sheet-static)[data
 <script>
 
 'use strict';
-function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Apavorado','Asfixiado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Esmorecido','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Petrificado','Sangrando','Surdo','Surpreendido','Vulnerável'];}
+function d20xConditionCatalog(){return ['Abalado','Agarrado','Alquebrado','Apavorado','Asfixiado','Atordoado','Caído','Cego','Confuso','Debilitado','Desprevenido','Doente','Em Chamas','Enjoado','Enredado','Envenenado','Enlouquecendo','Esmorecido','Exausto','Fascinado','Fatigado','Fraco','Frustrado','Imóvel','Inconsciente','Indefeso','Lento','Machucado','Morrendo','Ofuscado','Paralisado','Pasmo','Perturbado','Petrificado','Sangrando','Surdo','Surpreendido','Vulnerável'];}
 function d20xLamina(n){return state.class==='Ocultista'&&state.trailByClass?.Ocultista==='Lâmina Paranormal'&&nexTrailIs('Ocultista','Lâmina Paranormal',n);}
 function laminaWeapons(){return (state.items||[]).filter(i=>i.category==='Arma'&&i.equipped&&Number(i.quantity??1)>0);}
 function laminaMarkRitual(d,flags=[]){if(d20xLamina(65)&&/padr[aã]o/i.test(String(d?.execution||''))&&!flags.includes('lamina')&&!flags.includes('acelerar')){const R=state.nexAutoRoundUses||(state.nexAutoRoundUses={});R.laminaReady=true;}}
@@ -3872,24 +3872,26 @@ function d20xFlageloFearActive(){return nexTrailIs('Ocultista','Flagelador',99)&
 function d20xFlageloImmune(name){return d20xFlageloFearActive()&&['Atordoado','Cego','Debilitado','Enjoado','Envenenado','Exausto','Fatigado','Fraco','Lento','Ofuscado','Paralisado','Doente'].includes(name);}
 function d20xFlageloPVCap(max){if(state.class!=='Ocultista'||state.trailByClass?.Ocultista!=='Flagelador'||Number(state.nex)<10||nexIsCustomTrail('Ocultista','Flagelador'))return max;return Math.max(0,max-Math.max(0,Math.floor(Number(state.ritualToolkit?.flageloLockedPV)||0)));}
 function d20xApegoSyncCondition(){
- const rows=Array.isArray(state.d20xConditions)?state.d20xConditions:[];
- const raw=state.pvCurrent,pv=Number(raw);
- if(raw==null||raw===''||!Number.isFinite(pv))return rows;
- const dying=rows.filter(x=>x?.name==='Morrendo');
- // Preserve unrelated characters and conditions, including an independent Inconsciente.
- if(pv>0&&!dying.length)return rows;
- const power=nexHasSheetPower('Apego Angustiado'),auto=dying.some(x=>x.source==='apego-angustiado');
- if(!power&&!auto)return rows;
- if(pv<=0){
-  if(!power||dying.length===1&&auto)return rows;
-  const next=[...rows.filter(x=>x?.name!=='Morrendo'),{name:'Morrendo',source:'apego-angustiado',note:'Automática · 0 PV'}];
-  state.d20xConditions=next;return next;
+ let rows=Array.isArray(state.d20xConditions)?state.d20xConditions:[];
+ const markers=state.d20xZeroResourceFlags&&typeof state.d20xZeroResourceFlags==='object'?state.d20xZeroResourceFlags:(state.d20xZeroResourceFlags={});
+ const numeric=value=>value==null||value===''||!Number.isFinite(Number(value))?null:Number(value);
+ const pv=numeric(state.pvCurrent),san=numeric(state.sanCurrent);
+ if(pv!==null){
+  if(pv<=0){
+   if(markers.pv!==true&&!rows.some(x=>x?.name==='Morrendo'))rows=[...rows,{name:'Morrendo',source:'resource-pv',note:'0 PV · estabilização necessária'}];
+   markers.pv=true;
+   const consciousByApego=nexHasSheetPower('Apego Angustiado')&&rows.some(x=>x?.name==='Morrendo');
+   if(consciousByApego)rows=rows.filter(x=>!(x?.name==='Inconsciente'&&x.source==='resource-pv-unconscious'));
+   else if(!rows.some(x=>x?.name==='Inconsciente'))rows=[...rows,{name:'Inconsciente',source:'resource-pv-unconscious',note:'0 PV'}];
+  }else{markers.pv=false;rows=rows.filter(x=>!(x?.name==='Inconsciente'&&x.source==='resource-pv-unconscious'));}
+
  }
- // Healing ends Morrendo, even for old manually activated versions of the power.
- const next=rows.filter(x=>x?.name!=='Morrendo');
- state.d20xConditions=next;
- if(state.d20xConditionTurn)state.d20xConditionTurn.criticalRounds=0;
- return next;
+ if(state.d20xNoSanity===true){rows=rows.filter(x=>!(x?.name==='Enlouquecendo'&&x.source==='resource-san'));markers.san=false;}
+ else if(san!==null){
+  if(san<=0){if(markers.san!==true&&!rows.some(x=>x?.name==='Enlouquecendo'))rows=[...rows,{name:'Enlouquecendo',source:'resource-san',note:'0 SAN · estabilização necessária'}];markers.san=true;}
+  else{rows=rows.filter(x=>!(x?.name==='Enlouquecendo'&&x.source==='resource-san'));markers.san=false;}
+ }
+ state.d20xConditions=rows;return rows;
 }
 function d20xConditionSet(){
  const s=new Set(d20xApegoSyncCondition().map(x=>x?.name).filter(Boolean));
@@ -3897,7 +3899,7 @@ function d20xConditionSet(){
  if(state.origin==='Cobaia Sobrevivente'&&state.nexAutoSceneUses?.forcasEnfrentar){s.delete('Abalado');s.delete('Apavorado');}
  for(const name of s)if(d20xFlageloImmune(name))s.delete(name);
  const add=(name,...children)=>{if(s.has(name))children.forEach(x=>{if(!d20xFlageloImmune(x))s.add(x);});};
- add('Exausto','Debilitado','Lento','Vulnerável');add('Fatigado','Fraco','Vulnerável');add('Enredado','Lento','Vulnerável');add('Cego','Desprevenido','Lento');add('Agarrado','Desprevenido','Imóvel');add('Atordoado','Desprevenido');add('Surpreendido','Desprevenido');if(!nexHasSheetPower('Apego Angustiado'))add('Morrendo','Inconsciente');add('Petrificado','Inconsciente');add('Inconsciente','Indefeso');add('Paralisado','Imóvel','Indefeso');add('Indefeso','Desprevenido');
+ add('Exausto','Debilitado','Lento','Vulnerável');add('Fatigado','Fraco','Vulnerável');add('Enredado','Lento','Vulnerável');add('Cego','Desprevenido','Lento');add('Agarrado','Desprevenido','Imóvel');add('Atordoado','Desprevenido');add('Surpreendido','Desprevenido');if(Number(state.pvCurrent)<=0&&!nexHasSheetPower('Apego Angustiado'))add('Morrendo','Inconsciente');add('Petrificado','Inconsciente');add('Inconsciente','Indefeso');add('Paralisado','Imóvel','Indefeso');add('Indefeso','Desprevenido');
  if(nexHasSheetPower('Precognição')&&nexPowerAffinity('Precognição'))s.delete('Desprevenido');
  return s;
 }
@@ -3908,7 +3910,7 @@ function d20xApegoStatus(){
  return state.d20xNoSanity===true?'Morrendo · consciente':'Morrendo · consciente · −2 SAN por rodada';
 }
 function d20xApegoInstruction(){
- return state.d20xNoSanity===true?'Ativa com 0 PV e encerra ao recuperar PV.':'Ativa com 0 PV. A SAN é descontada em Nova rodada enquanto estiver consciente. Encerra ao recuperar PV.';
+ return state.d20xNoSanity===true?'Ativa com 0 PV e termina quando Morrendo for encerrada.':'Ativa com 0 PV. A SAN é descontada em Nova rodada enquanto estiver consciente. Encerra quando Morrendo for encerrada.';
 }
 function d20xRefreshApegoUI(){
  const root=document.getElementById('n16AbilityList');
@@ -3951,7 +3953,7 @@ function d20xConditionCost(value){return Math.max(0,Number(value)||0)+(d20xCondi
 function d20xConditionActionBlocked(){const s=d20xConditionSet();return ['Inconsciente','Atordoado','Pasmo','Surpreendido','Fascinado'].find(x=>s.has(x))||'';}
 function d20xConditionSpeed(value){const s=d20xConditionSet();let n=Math.max(0,Number(value)||0);if(s.has('Imóvel'))return 0;if(s.has('Lento'))n=Math.floor(n/3)*1.5;if(s.has('Caído'))n=Math.min(n,1.5);return n;}
 function d20xConditionNotice(name){if(name==='Morrendo'&&nexHasSheetPower('Apego Angustiado'))return d20xApegoStatus()+' · desfecho confirmado pelo mestre.';const notes={
- 'Asfixiado':'Contador de rodadas conforme Vigor','Petrificado':'RD 10 e ações indisponíveis','Surpreendido':'Defesa reduzida e ações indisponíveis','Abalado':'−1d20 nos testes','Apavorado':'−2d20 nas perícias; movimento conforme a cena','Agarrado':'Defesa e mobilidade reduzidas; −1d20 nos ataques','Alquebrado':'+1 PE em ativações e conjurações compatíveis','Atordoado':'Defesa reduzida; ações indisponíveis','Caído':'−2d20 em Luta; deslocamento limitado; Defesa situacional −5/+5','Cego':'Defesa e movimento reduzidos; −2d20 em perícias físicas elegíveis; visão sob controle da mesa','Confuso':'Ação do turno definida pela mesa','Debilitado':'−2d20 em AGI, FOR e VIG','Desprevenido':'−5 Defesa; −1d20 Reflexos','Doente':'Efeito depende da doença fictícia','Em Chamas':'Efeito periódico: resolver no turno com o mestre','Enjoado':'Uma ação principal ou de movimento por rodada','Enredado':'Deslocamento reduzido; −2 Defesa; −1d20 ataque','Envenenado':'Efeito específico definido pela mesa','Esmorecido':'−2d20 em INT e PRE','Exausto':'−2d20 físicos; −2 Defesa; metade do deslocamento','Fascinado':'−2d20 Percepção; ações limitadas','Fatigado':'−1d20 físicos; −2 Defesa','Fraco':'−1d20 em AGI, FOR e VIG','Frustrado':'−1d20 em INT e PRE','Imóvel':'Deslocamento 0','Inconsciente':'−10 Defesa; Reflexos falham; sem ações','Indefeso':'−10 Defesa; Reflexos falham','Lento':'Metade do deslocamento','Machucado':'Estado de PV; sem penalidade fixa','Morrendo':'Controle de turnos e recuperação pelo mestre','Ofuscado':'−1d20 em ataque e Percepção','Paralisado':'Deslocamento 0; −10 Defesa; ações apenas mentais','Pasmo':'Sem ações no turno','Perturbado':'Efeito de cena definido pelo mestre','Sangrando':'Efeito periódico: resolver no turno com o mestre','Surdo':'−2d20 Iniciativa; percepção auditiva e rituais dependem da cena','Vulnerável':'−2 Defesa'
+ 'Asfixiado':'Contador de rodadas conforme Vigor','Petrificado':'RD 10 e ações indisponíveis','Surpreendido':'Defesa reduzida e ações indisponíveis','Abalado':'−1d20 nos testes','Apavorado':'−2d20 nas perícias; movimento conforme a cena','Agarrado':'Defesa e mobilidade reduzidas; −1d20 nos ataques','Alquebrado':'+1 PE em ativações e conjurações compatíveis','Atordoado':'Defesa reduzida; ações indisponíveis','Caído':'−2d20 em Luta; deslocamento limitado; Defesa situacional −5/+5','Cego':'Defesa e movimento reduzidos; −2d20 em perícias físicas elegíveis; visão sob controle da mesa','Confuso':'Ação do turno definida pela mesa','Debilitado':'−2d20 em AGI, FOR e VIG','Desprevenido':'−5 Defesa; −1d20 Reflexos','Doente':'Efeito depende da doença fictícia','Em Chamas':'Efeito periódico: resolver no turno com o mestre','Enjoado':'Uma ação principal ou de movimento por rodada','Enredado':'Deslocamento reduzido; −2 Defesa; −1d20 ataque','Envenenado':'Efeito específico definido pela mesa','Esmorecido':'−2d20 em INT e PRE','Exausto':'−2d20 físicos; −2 Defesa; metade do deslocamento','Fascinado':'−2d20 Percepção; ações limitadas','Fatigado':'−1d20 físicos; −2 Defesa','Fraco':'−1d20 em AGI, FOR e VIG','Frustrado':'−1d20 em INT e PRE','Imóvel':'Deslocamento 0','Inconsciente':'−10 Defesa; Reflexos falham; sem ações','Indefeso':'−10 Defesa; Reflexos falham','Lento':'Metade do deslocamento','Machucado':'Estado de PV; sem penalidade fixa','Morrendo':'Controle de turnos e recuperação pelo mestre','Ofuscado':'−1d20 em ataque e Percepção','Paralisado':'Deslocamento 0; −10 Defesa; ações apenas mentais','Pasmo':'Sem ações no turno','Enlouquecendo':'0 SAN · estabilização necessária; acompanhe os turnos na cena','Perturbado':'Efeito de cena definido pelo mestre','Sangrando':'Efeito periódico: resolver no turno com o mestre','Surdo':'−2d20 Iniciativa; percepção auditiva e rituais dependem da cena','Vulnerável':'−2 Defesa'
  };return notes[name]||'Efeito situacional acompanhado pelo mestre';}
 
 const KEY='nex_ficha_v1'; // preserva os dados dos usuários da versão anterior
@@ -6854,7 +6856,7 @@ Object.assign(NEX_ABILITY_EXPLANATIONS,{
  "Memória Muscular": "Sacar equipamentos autorais é uma ação livre, inclusive para outros personagens. Você pode gastar 4 PE para usar um equipamento autoral como ação de movimento. Os dados de dano desses equipamentos são dobrados passivamente, sem multiplicar bônus fixos nem aplicar crítico."
 });
 Object.assign(NEX_ABILITY_EXPLANATIONS,{
- "Apego Angustiado": "A condição Morrendo não causa inconsciência por si só. Quando os PV chegam a zero, a ficha registra a condição automaticamente. Ao avançar uma rodada consciente, são descontados 2 SAN; ao recuperar PV, a condição é encerrada.",
+ "Apego Angustiado": "A condição Morrendo não causa inconsciência por si só. Quando os PV chegam a zero, a ficha registra a condição automaticamente. Ao avançar uma rodada consciente, são descontados 2 SAN; recuperar PV encerra a inconsciência; Morrendo exige estabilização.",
  "Caminho para Forca": "Oferece uma intervenção de apoio em perseguições ou cenas furtivas. Ao se expor para favorecer o grupo, o personagem pode gastar PE e gerar uma vantagem para outros participantes, mas o uso exige o contexto apropriado.",
  "Ciente das Cicatrizes": "Permite aproveitar treinamento de combate para interpretar evidências relacionadas a ferimentos e armamentos. A troca de perícia é limitada à análise dessas pistas e exige treinamento pertinente; não habilita usar Luta para qualquer investigação.",
  "Correria Desesperada": "O personagem desloca-se mais rapidamente e consegue melhores chances em testes diretamente ligados à fuga. A vantagem deve ser considerada na perseguição, sem alterar outras situações de deslocamento que não estejam incluídas.",
@@ -12001,7 +12003,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   const history=$id('d20xRestHistory');history.replaceChildren();$id('d20xRestHistoryWrap').hidden=!r.actions.length;for(const a of r.actions){const chip=document.createElement('span');chip.textContent=a.label+(a.kind==='other'&&a.skillBonus?(a.skillBonusUsed?' · Bônus utilizado':' · +'+a.skillBonus+' '+(a.skill==='all'?'Todas as perícias':a.skill)):'');history.append(chip);}
   const list=$id('d20xConditionList');list.replaceChildren();const rows=conditions();list.hidden=!rows.length;
   const turn=state.d20xConditionTurn||{};const details=$id('d20xConditionTurnDetails');if(details)details.hidden=!rows.length;const control=$id('d20xConditionRoundControls');if(control){control.hidden=!rows.length;const s=d20xConditionSet();for(const [id,show] of [['d20xConditionDefenseMode',s.has('Caído')],['d20xConditionActionMode',['Paralisado','Enjoado','Confuso'].some(n=>s.has(n))],['d20xConditionSense',s.has('Cego')||s.has('Surdo')],['d20xConditionCustomLoss',s.has('Envenenado')||s.has('Doente')]]){const label=$id(id)?.closest('label');if(label)label.hidden=!show;}$id('d20xConditionTurnNumber').textContent=String(Math.max(0,Number(turn.number)||0));const lossEl=$id('d20xConditionTurnLoss'),lastLoss=Math.max(0,Number(turn.lastPvLoss)||0);lossEl.hidden=!lastLoss;lossEl.textContent=lastLoss?'−'+lastLoss+' PV':'';const status=$id('d20xConditionTurnStatus');status.replaceChildren();const results=String(turn.result||'').split(' · ').filter(Boolean);status.classList.toggle('d20x-turn-has-result',results.length>0);for(const message of results.length?results:['Nenhum turno registrado.']){const item=document.createElement('div');item.className='d20x-turn-result-line';item.textContent=message;status.append(item);}for(const [id,k] of [['d20xConditionDefenseMode','defenseMode'],['d20xConditionActionMode','actionMode'],['d20xConditionSense','sense'],['d20xConditionCustomLoss','customLoss'],['d20xConditionDuration','duration']]){const el=$id(id);if(el&&document.activeElement!==el)el.value=turn[k]??(el.type==='number'||k==='defenseMode'?'0':'');}}
-  rows.forEach((x,i)=>{const row=document.createElement('div');row.className='d20x-condition-line';const label=document.createElement('div'),strong=document.createElement('strong');strong.textContent=x.name;label.append(strong);row.title=d20xConditionNotice(x.name);if(x.note){const note=document.createElement('small');note.textContent=x.note;label.append(note);}const remove=document.createElement('button');remove.className='btn sm';remove.type='button';remove.dataset.d20xCondition='remove';remove.dataset.index=String(i);remove.textContent='×';remove.setAttribute('aria-label','Remover '+x.name);row.append(label);if(x.source!=='apego-angustiado')row.append(remove);list.append(row);});
+  rows.forEach((x,i)=>{const row=document.createElement('div');row.className='d20x-condition-line';const label=document.createElement('div'),strong=document.createElement('strong');strong.textContent=x.name;label.append(strong);row.title=d20xConditionNotice(x.name);if(x.note){const note=document.createElement('small');note.textContent=x.note;label.append(note);}const remove=document.createElement('button');remove.className='btn sm';remove.type='button';remove.dataset.d20xCondition='remove';remove.dataset.index=String(i);remove.textContent='×';remove.setAttribute('aria-label','Remover '+x.name);row.append(label);if(!(x.source==='resource-pv-unconscious'&&Number(state.pvCurrent)<=0))row.append(remove);list.append(row);});
   const tabList=$id('d20xConditionTabList');if(tabList){tabList.replaceChildren(...Array.from(list.children,el=>el.cloneNode(true)));tabList.hidden=!rows.length;}
   if(typeof window.D20X_REFRESH_CONDITION_CATALOG==='function')window.D20X_REFRESH_CONDITION_CATALOG();
  }
@@ -12057,7 +12059,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d20x-age-a
   const act=b.dataset.d20xRest,cond=b.dataset.d20xCondition,r=rest(),pd=active();
   if(cond==='turn'){advanceConditions();return;}if(cond==='scene'){state.d20xConditionTurn={number:0};d20xAgeSceneStart(state.d20xAgeRuntime?.scene||'interpretacao');persist();return;}
   if(cond==='add'){const name=conditionSelect.value,rows=conditions();if(!names.includes(name))return toast('Selecione uma condição.');if(name==='Morrendo'&&nexHasSheetPower('Apego Angustiado'))return toast('Apego Angustiado: Morrendo é registrada automaticamente com 0 PV.');if(state.origin==='Cobaia Sobrevivente'&&state.nexAutoSceneUses?.forcasEnfrentar&&['Abalado','Apavorado'].includes(name))return toast('Forças para Enfrentar · imune ao medo nesta cena.');if(d20xFlageloImmune(name))return toast('Imune a esta condição por Medo Tangível.');const repeated=rows.some(x=>x.name===name),upgrade=({Abalado:'Apavorado',Fatigado:'Exausto',Fraco:'Debilitado',Frustrado:'Esmorecido',Debilitado:'Inconsciente',Exausto:'Inconsciente'})[name];if(repeated&&!upgrade)return toast('Esta condição já está registrada.');const next=repeated?upgrade:name;state.d20xConditions=[...rows.filter(x=>x.name!==name&&x.name!==next),{name:next,note:$id('d20xConditionNote').value.trim().slice(0,100)}];$id('d20xConditionNote').value='';conditionSelect.value='';updateConditionEffect();persist();renderSkills();return;}
-  if(cond==='remove'){const i=Number(b.dataset.index),rows=conditions();if(rows[i]?.source==='apego-angustiado')return;state.d20xConditions=rows.filter((x,j)=>j!==i);persist();renderSkills();return;}
+  if(cond==='remove'){const i=Number(b.dataset.index),rows=conditions();if(rows[i]?.source==='resource-pv-unconscious'&&Number(state.pvCurrent)<=0)return;state.d20xConditions=rows.filter((x,j)=>j!==i);persist();renderSkills();return;}
   if(act==='reset'){if(state.nexAutoPending?.id==='leitorContumaz'){state.peCurrent=Math.min(maxValues().pe,Number(state.peCurrent||0)+Number(state.nexAutoPending.cost||0));state.nexAutoPending=null;}closeCustom();closeExtraPanels();document.querySelectorAll('#interludio .d20x-interlude-action').forEach(el=>el.open=false);customFeedback.hidden=true;customFeedback.textContent='';state.d20xInterlude={actions:[],quality:'1',groupRelax:0,reviewPending:null};const invention=state.nexAutoInterludeUses;state.nexAutoInterludeUses=invention?.inventorUses&&!invention.inventorFail?{inventorUses:invention.inventorUses}:{};state.nexAutoTaticaReserve=0;const prep=state.nexAutoMissionUses||{};for(const key of ['d20xExercise','d20xReading','d20xExerciseArmed','d20xReadingArmed'])delete prep[key];$id('d20xRestMealChoice').value='favorite';$id('d20xRestMaintenanceItem').value='';$id('d20xRestReviewScene').value='';$id('d20xRestReviewApproach').value='';$id('d20xRestReviewDT').value='';$id('d20xRestReviewSkill').value='Percepção';$id('d20xRestReviewRoll').dataset.nexSkillRoll='Percepção';$id('d20xRestReviewOutcomeChoice').value='';$id('d20xRestReviewClue').value='';$id('d20xRestReviewClueWrap').hidden=true;$id('d20xRestReviewOutcome').hidden=true;persist();renderSkills();toast('Novo interlúdio iniciado.');return;}
   const gain=Math.floor(base().peLimit*d20xAgeRest(r.quality||1));
   let label='';
@@ -12119,6 +12121,7 @@ if(reason){e.preventDefault();e.stopImmediatePropagation();toast('Condição ati
   "Em Chamas": "O personagem sofre um efeito de fogo contínuo no RPG.",
   "Enjoado": "O mal-estar limita o ritmo das ações do personagem.",
   "Enredado": "O personagem tem seus movimentos dificultados por um efeito que o prende.",
+  "Enlouquecendo": "A Sanidade chegou a zero. Acompanhe os turnos da cena e a estabilização.",
   "Envenenado": "O personagem está sob o efeito de uma substância fictícia.",
   "Esmorecido": "O personagem tem suas capacidades mentais fortemente prejudicadas.",
   "Exausto": "O personagem chegou a um nível extremo de cansaço.",
