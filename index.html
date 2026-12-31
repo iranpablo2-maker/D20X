@@ -14914,4 +14914,18 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #sheetScreen .n193-nex select:focus-visible{outline:2px solid #b63c4b;outline-offset:2px}
 @media(max-width:420px){#sheetScreen .n193-nex{gap:4px;padding:0}#sheetScreen .n193-nex select{flex-basis:44px;width:44px;height:48px;font-size:12px}}
 </style>
+<style id="d20x-defense-layout-polish">
+#sheetScreen #nexDefArmorDisplay{min-height:34px!important;padding:7px 10px!important;border-radius:7px!important;background:linear-gradient(135deg,#1b171b,#111216)!important;border-color:#77404a!important;color:#f4edf0!important}
+#sheetScreen #nexDefResLabels,#sheetScreen #nexDefAutoResLabels{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important}
+#sheetScreen #nexDefResLabels .nex-def-role,#sheetScreen #nexDefAutoResLabels .nex-def-role,#sheetScreen #nexDefProfLabels .nex-def-role{min-height:24px;box-sizing:border-box;border-radius:7px!important;padding:3px 8px!important;line-height:1.2}
+#sheetScreen #nexDefProfLabels{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin-bottom:1px}
+#sheetScreen #nexDefProfLabels .nex-def-role{background:#1c171b!important;border-color:#78414a!important;color:#f1e8eb!important}
+#sheetScreen #nexDefProfLabels .nex-def-role small{font-size:9px!important;color:#c4b4ba!important;white-space:nowrap}
+#sheetScreen .n193-defense-line:has(#nexDefProfLabels) .nex-def-choice{display:grid!important;grid-template-columns:minmax(0,1fr) 36px!important;align-items:center!important;gap:6px!important}
+#sheetScreen .n193-defense-line:has(#nexDefProfLabels) #nexDefProfLabels,#sheetScreen .n193-defense-line:has(#nexDefProfLabels) .nex-def-choice>small{grid-column:1/-1!important}
+#sheetScreen .n193-defense-line:has(#nexDefProfLabels) #nexDefExtraProf{grid-column:1!important;width:100%!important;height:32px!important;min-height:32px!important;border-radius:7px!important}
+#sheetScreen #nexDefAddProf{grid-column:2!important;width:36px!important;height:32px!important;min-height:32px!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:7px!important;font-size:0!important}
+#sheetScreen #nexDefAddProf::before{content:"+";font-size:20px;line-height:1}
+@media(max-width:420px){#sheetScreen .n193-defense-line:has(#nexDefProfLabels) .nex-def-choice{grid-template-columns:minmax(0,1fr) 34px!important;gap:5px!important}#sheetScreen #nexDefAddProf{width:34px!important}}
+</style>
 </body></html>
