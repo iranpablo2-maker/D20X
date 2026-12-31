@@ -545,7 +545,7 @@ function specialistExplosiveBonus(c){
 }
 function explosiveBonusText(c){
  const value=specialistExplosiveBonus(c);
- return value?'Perito em Explosivos · +'+value+' na DT de resistência · até '+value+' alvos excluídos':'';
+ return value?'Perito em Explosivos · +'+value+' na DT de resistência · até '+value+' alvos excluídos'+(nexTrailIs('Especialista','Granadeiro Blaster',40)?' · área +6 m':''):'';
 }
 function grenadeFacts(c){
  const entries=[['Dano',c.damage],['Tipo de dano',c.type],['Dano secundário',c.secondary?c.secondary+' ('+(c.secondaryType||'Normal')+')':''],['Teste','Agilidade'],['Alcance',c.range],['Categoria',c.tier],['Efeito',c.supportName],['Área',c.supportArea],['Alvos',c.supportTarget],['Resistência / DT',c.supportResistance],['Duração',c.supportDuration],['Bônus passivo',explosiveBonusText(c)],['Rolagem de efeito',c.effectDice?c.effectDice+' '+c.effectUnit:'']];
@@ -1241,7 +1241,7 @@ function rollEquippedWeapon(button,power=null){
  const w=combatWeaponData(item,power?.ammoOverride);
  const loaded=cfLoaded(item.id);
  if(loaded&&cfHas('Saque Rápido')&&!w.effects.melee&&loaded.loaded<=0)return toast('Arma sem munição carregada. Recarregue antes de atacar.');
- const targetMelee=Boolean(button.closest('.nex-combat-equipped')?.querySelector('[data-cf-melee-target]')?.checked),meleePenalty=!w.effects.melee&&/fogo|disparo/i.test(w.d.kind||'')&&targetMelee&&!cfHas('Tiro Certeiro')?-5:0;
+ const targetMelee=Boolean(button.closest('.nex-combat-equipped')?.querySelector('[data-cf-melee-target]')?.checked),meleePenalty=!w.effects.melee&&/fogo|disparo/i.test(w.d.kind||'')&&targetMelee&&!cfHas('Tiro Certeiro')&&!nexTrailIs('Combatente','Incursor',10)?-5:0;
  w.bonus+=meleePenalty;
  if(power?.action==='break'){
   if(!/^\d*d\d+/i.test(w.damageExpression))return toast('A arma precisa de um dado de dano.');
@@ -1341,7 +1341,13 @@ function rollEquippedWeapon(button,power=null){
  const tacticDamage=natural===1?0:cfTacticalValue(state,'damage');
  const totalDamage=tacticDamage+damage.total+(ironRoll?.total||0)+(scarRoll?.total||0)+(secondary?secondary.total:0)+(extra?extra.total:0)+(curseExtra?curseExtra.total:0)+(markerDamage?markerDamage.total:0)+(packRoll?packRoll.total:0)+(laminaExtra?laminaExtra.total:0)+(arcExercise?.total||0)+originBonus+itemBonus;
  if(power?.action!=='hammer'&&typeof window.NEX_TRAIL_LAST_MELEE==='function')window.NEX_TRAIL_LAST_MELEE(w.effects.melee,totalDamage);
+ const tfPriority=tfS().tfPriority;
+ if(tfHas('Combatente','Incursor',99)&&tfPriority&&tfAlly(tfPriority.id)&&natural!==1&&totalDamage>0){
+  tfS().tfLastAttack={id:tfPriority.id,natural,damage:totalDamage};save();
+  queueMicrotask(()=>{if(!weaponRollPanel.hidden&&tfS().tfLastAttack){const btn=document.createElement('button');btn.type='button';btn.className='btn sm';btn.dataset.tfConfirmHit='1';btn.textContent='Confirmar acerto em '+tfAlly(tfPriority.id)?.name;weaponRollPanel.append(btn);}});
+ }
  const attackBonus=w.bonus+(hasEnergy?5:0)+preparedAttack+preparedSkill;
+ if(tfHas('Combatente','Aniquilador',40))tfFavoriteResult(w,natural,totalDamage,attack);
  const detailAttack=rolls.join(', ')+' → '+natural+' '+(attackBonus>=0?'+ ':'− ')+Math.abs(attackBonus);
  const passives=passiveDamageRows(w.d,w.effects);
  const improvementBonus=itemBonus-preparedDamage-arcDamage-(w.effects.workWeapon?1:0)-passives.reduce((total,[,v])=>total+v,0);
@@ -4355,6 +4361,198 @@ if(fighterList){
  });
  cfRender();
 }
+
+// Trilhas: efeitos condicionais integrados aos recursos, testes, aliados e rodadas existentes.
+// Os alvos são somente registros controlados nesta ficha. O jogador confirma alcance, acerto e demais critérios de mesa.
+const tfHas=(c,t,n)=>nexTrailIs(c,t,n);
+const tfS=()=>state.nexAutoSceneUses??={};
+const tfR=()=>state.nexAutoRoundUses??={};
+const tfM=()=>state.nexAutoMissionUses??={};
+const tfAllies=()=> (state.d20xAllies||[]).filter(a=>a.id&&a.type!=='Drone');
+const tfAlly=id=>tfAllies().find(a=>String(a.id)===String(id));
+const tfInt=(v,a,b)=>Number.isInteger(Number(v))&&String(v)!==''&&Number(v)>=a&&Number(v)<=b;
+const tfCost=n=>d20xConditionCost(n);
+const tfPay=n=>{n=tfCost(n);if(!Number.isFinite(n)||n<0||Number(state.peCurrent)<n){toast('PE insuficientes.');return false;}state.peCurrent-=n;return true;};
+const tfFinish=()=>{save();renderStats();renderAttacks();window.D20X_REFRESH_ALLIES?.();tfRender();};
+const tfDying=()=>tfHas('Combatente','Tropa de Choque',99);
+const tfOldSync=d20xApegoSyncCondition;
+d20xApegoSyncCondition=function(){
+ let rows=tfOldSync.apply(this,arguments);
+ if(tfDying()&&Number(state.pvCurrent)===0&&!rows.some(x=>x.name==='Morrendo')){rows=[...rows,{name:'Morrendo',source:'inquebravel',note:'Automática · 0 PV'}];state.d20xConditions=rows;}
+ if((!tfDying()||Number(state.pvCurrent)>0)&&rows.some(x=>x.source==='inquebravel')){rows=rows.filter(x=>x.source!=='inquebravel');state.d20xConditions=rows;}
+ return rows;
+};
+const tfOldConditions=d20xConditionSet;
+d20xConditionSet=function(){
+ const s=tfOldConditions.apply(this,arguments);
+ if(tfDying()&&s.has('Morrendo')){
+  const raw=new Set((state.d20xConditions||[]).map(x=>x.name));
+  if(!raw.has('Inconsciente')&&!s.has('Petrificado'))s.delete('Inconsciente');
+  if(!raw.has('Indefeso')&&!s.has('Inconsciente')&&!s.has('Paralisado'))s.delete('Indefeso');
+  if(!raw.has('Desprevenido')&&!['Cego','Agarrado','Atordoado','Surpreendido','Indefeso'].some(x=>s.has(x)))s.delete('Desprevenido');
+ }return s;
+};
+// O uso concedido pela trilha não equivale a uma aquisição adicional.
+const tfOldHas=nexHasSheetPower;
+nexHasSheetPower=function(n){return tfOldHas.apply(this,arguments)||(n==='Perito em Explosivos'&&tfHas('Especialista','Granadeiro Blaster',40));};
+const tfRound=()=>Math.max(1,Number(tfS().tfRound)||1);
+const tfActions=()=>tfS().tfActions??=[];
+function tfAddAction(name,id,kind,delay=0,qty=1,period='round'){
+ const start=tfRound()+delay,rows=tfActions();
+ for(let i=0;i<qty;i++)rows.push({id:'tf'+Date.now().toString(36)+Math.random().toString(36).slice(2,9),name,target:id,kind,start,period});
+}
+function tfActionMarkup(){
+ const rows=tfActions().filter(x=>x.start>=tfRound()||x.period==='scene');
+ return rows.length?'<div class="nex-auto-effect" data-tf-action-ledger><strong>Ações adicionais</strong>'+rows.map(x=>'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><small>'+safe(x.name)+' · '+safe(x.target==='self'?'Você':tfAlly(x.target)?.name||'Aliado')+' · '+safe(x.kind)+(x.start>tfRound()?' · próxima rodada':'')+'</small><button class="btn sm" type="button" data-tf-use-action="'+safe(x.id)+'" '+(x.start>tfRound()?'disabled':'')+'>Usar</button></div>').join('')+'</div>':'';
+}
+function tfInitActions(){
+ if(!tfHas('Combatente','Operações Especiais',10))return;
+ const s=tfS();if(s.tfStart||s.d20xTurnAdvanced)return;s.tfStart=true;
+ tfAddAction('Iniciativa Aprimorada','self','Movimento');if(tfHas('Combatente','Operações Especiais',99))tfAddAction('Sempre Alerta','self','Padrão');
+}
+const tfCond=(a)=>String(a.conditions||'').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+const tfSetCondition=(a,name,on)=>{const set=new Set(tfCond(a));on?set.add(name):set.delete(name);a.conditions=[...set].join(', ');};
+const tfLastAlly=new WeakMap();
+const tfRollAlly=(a,skill,bonus=0)=>{
+ const key=state.skills?.[skill]?.attr||(['agi','for','int','pre','vig'].includes(skill)?skill:'pre');
+ let n=Math.max(0,Number(a.attributes?.[key])||0)+cfEffectDice(a,skill).reduce((sum,x)=>sum+x.value,0);
+ const mod=Number(bonus)+cfEffectPoints(a,skill).reduce((sum,x)=>sum+x.value,0),rolls=Array.from({length:Math.min(40,n<=0?2-n:n)},weaponD20),total=(n<=0?Math.min(...rolls):Math.max(...rolls))+mod;
+ logResult(a.name+' · '+skill,(n<=0?'Menor ':'Maior ')+rolls.length+'d20 + '+mod,rolls.join(', ')+' → '+total,total);return {skill,bonus,total};
+};
+document.addEventListener('click',event=>{
+ const b=event.target.closest('[data-d20x-ally-skill],[data-d20x-ally-attr]');if(!b)return;
+ const a=tfAlly(b.closest('[data-ally-key]')?.dataset.allyKey);if(!a)return;
+ const skill=b.dataset.d20xAllySkill||b.dataset.d20xAllyAttr;
+ const owner=state,before=log[0];queueMicrotask(()=>{if(state===owner&&log[0]!==before)tfLastAlly.set(a,{skill,bonus:(a.skills||[]).find(s=>s.name===skill)?.bonus||0});});
+},true);
+const tfOpt=(id,label)=>'<option value="'+safe(id)+'">'+safe(label)+'</option>';
+const tfSelect=(key,label,opts)=>'<label>'+safe(label)+'<select data-tf-field="'+key+'">'+tfOpt('','Selecione')+opts.map(([id,n])=>tfOpt(id,n)).join('')+'</select></label>';
+const tfTargets=()=>tfAllies().map(a=>[a.id,a.name]);
+const tfInput=(key,label,min,max,value='')=>'<label>'+safe(label)+'<input data-tf-field="'+key+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+safe(value)+'"></label>';
+const tfBtn=(key,label,disabled=false)=>'<button class="btn sm nex-activation-red" type="button" data-tf-action="'+key+'" '+(disabled?'disabled':'')+'>'+safe(label)+'</button>';
+const tfNote=x=>'<small>'+safe(x)+'</small>';
+const tfControls={
+ 'Inspirar Confiança':()=>tfSelect('ally','Aliado que fez o teste',tfTargets())+tfBtn('confidence','Repetir teste · '+tfCost(2)+' PE'),
+ 'Estrategista':()=>tfSelect('ally','Aliado',tfTargets())+tfBtn('strategist','Conceder movimento · '+tfCost(1)+' PE')+tfNote('Até '+nexB150Attribute('int')+' aliados diferentes por turno.'),
+ 'Brecha na Guarda':()=>tfSelect('ally','Aliado',tfTargets())+tfBtn('breach','Conceder ataque · '+tfCost(2)+' PE',!!tfR().tfBreach),
+ 'Oficial Comandante':()=>tfNote('Aliados locais que estejam visíveis e em alcance médio:')+tfTargets().map(([id,n])=>'<label><input type="checkbox" data-tf-ally-check value="'+safe(id)+'"> '+safe(n)+'</label>').join('')+tfBtn('officer','Conceder ações · '+tfCost(5)+' PE'),
+ 'Ataque Extra':()=>tfBtn('extra','Conceder ataque · '+tfCost(2)+' PE',!!tfR().tfExtra),
+ 'Surto de Adrenalina':()=>tfBtn('surge','Conceder ação padrão · '+tfCost(5)+' PE',!!tfR().tfSurge),
+ 'Iniciativa Aprimorada':()=>tfNote('+5 Iniciativa automático · movimento adicional na primeira rodada.'),
+ 'Sempre Alerta':()=>tfNote('Ação padrão adicional na primeira rodada.'),
+ 'Cai Dentro':()=>tfSelect('ally','Inimigo (registro local)',tfTargets())+tfInput('will','Vontade do inimigo (resultado informado)',0,150)+tfBtn('draw','Resolver reação · '+tfCost(1)+' PE')+tfNote('DT '+(10+maxValues().peLimit+nexB150Attribute('vig'))+' · em falha, o ataque é redirecionado para você.'),
+ 'Método Investigativo':()=>tfNote(Number.isInteger(tfS().investigationRounds)?'Urgência: '+tfS().investigationRounds+' rodadas restantes':'Informe a urgência base para iniciar.')+(!Number.isInteger(tfS().investigationRounds)?tfInput('rounds','Rodadas de urgência base',1,99)+tfBtn('urgency','Iniciar urgência'):!tfS().tfMethodInit?tfBtn('urgency','Aplicar rodada adicional'):'')+tfSelect('evt','Evento a cancelar',investigationEvents.filter((x,i,a)=>x&&x!=='Sem evento'&&a.indexOf(x)===i).map(x=>[x,x]))+tfBtn('method','Cancelar evento · '+tfCost(2+2*(Number(tfS().metodo)||0))+' PE'),
+ 'Reanimação':()=>tfSelect('ally','Aliado falecido nesta cena',tfTargets().filter(([id])=>Number(tfAlly(id).pv)===0))+tfNote('Confirme que não morreu por dano massivo e que o kit de Medicina está disponível.')+'<label><input type="checkbox" data-tf-field="confirm"> Requisitos atendidos</label>'+tfBtn('revive','Reanimar · '+tfCost(10)+' PE',!!tfS().reanimacao),
+ 'Alvo-prioritário':()=>tfSelect('ally','Alvo',tfTargets())+tfInput('vd','VD informado pelo mestre',0,999)+tfBtn('priority','Designar · '+tfCost(5)+' PE')+(tfS().tfPriority?tfNote('Alvo: '+(tfAlly(tfS().tfPriority.id)?.name||'removido')+' · VD '+tfS().tfPriority.vd)+tfBtn('priorityEnd','Encerrar alvo'):''),
+ 'Terapia':()=>tfBtn('therapy','Diplomacia usando Profissão')+tfNote('Teste de resistência mental: use a opção de resistência da ficha após a falha.'),
+ 'Discurso Motivador':()=>tfNote('Selecione os aliados elegíveis para receber o bônus pela cena.')+tfTargets().map(([id,n])=>'<label><input type="checkbox" data-tf-ally-check value="'+safe(id)+'"> '+safe(n)+'</label>').join('')+tfBtn('motivate','Conceder +1d20 · '+tfCost(4)+' PE',!!tfS().motivatorDice)+(Number(state.nex)>=65?tfBtn('motivate2','Conceder +2d20 · '+tfCost(8)+' PE',!!tfS().motivatorDice):''),
+ 'Eloquência':()=>tfSelect('skill','Perícia',['Diplomacia','Enganação','Intimidação'].map(x=>[x,x]))+tfTargets().map(([id,n])=>'<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-tf-elo-ally="'+safe(id)+'"> '+safe(n)+' <input type="number" min="0" max="150" data-tf-will="'+safe(id)+'" placeholder="Vontade" style="width:70px" aria-label="Resultado de Vontade"><input type="checkbox" data-tf-hostile="'+safe(id)+'" aria-label="Hostil"> Hostil</label>').join('')+(tfS().tfEloquence?tfBtn('eloEnd','Encerrar concentração'):tfBtn('elo','Ativar · 1 PE por alvo'))+tfNote('Informe os resultados de Vontade e marque hostis.'),
+ 'Atacar das Sombras':()=>tfInput('visibility','Visibilidade base',-20,99,0)+tfBtn('stealth','Iniciar furtividade')+tfNote('Visibilidade inicial −1. Ataque com item silencioso: penalidade −1d20.')+(tfS().tfStealth?tfNote('Visibilidade atual: '+tfS().tfStealth.visibility):''),
+};
+const tfStages={'Inspirar Confiança':['Combatente','Comandante de Campo',10],'Estrategista':['Combatente','Comandante de Campo',40],'Brecha na Guarda':['Combatente','Comandante de Campo',65],'Oficial Comandante':['Combatente','Comandante de Campo',99],'Ataque Extra':['Combatente','Operações Especiais',40],'Surto de Adrenalina':['Combatente','Operações Especiais',65],'Iniciativa Aprimorada':['Combatente','Operações Especiais',10],'Sempre Alerta':['Combatente','Operações Especiais',99],'Cai Dentro':['Combatente','Tropa de Choque',40],'Método Investigativo':['Combatente','Agente Secreto',65],'Reanimação':['Especialista','Médico de Campo',99],'Alvo-prioritário':['Combatente','Incursor',99],'Terapia':['Ocultista','Parapsicólogo',10],'Discurso Motivador':['Especialista','Negociador',40],'Eloquência':['Especialista','Negociador',10],'Atacar das Sombras':['Combatente','Caçador',65]};
+function tfRender(){
+ if(!fighterList)return;tfInitActions();
+ for(const card of fighterList.querySelectorAll('details[data-nex-ability-id]')){
+  const [n,src]=card.dataset.nexAbilityId.split('|'),st=tfStages[n];if(!st||!src?.startsWith('Trilha: ')||!tfHas(...st))continue;
+  const body=card.querySelector(':scope>.nexv16-detail')||card,html=tfControls[n]();
+  let el=body.querySelector(':scope>[data-tf-controls]');
+  if(!el){el=document.createElement('div');el.className='nex-auto-effect';el.dataset.tfControls=n;const original=body.querySelector('.nex-auto-effect');if(original&&!['Terapia','Laboratório de Campo','Resgate','Palavras-chave'].includes(n)&&(!['Inspirar Confiança','Estrategista','Brecha na Guarda','Oficial Comandante','Cai Dentro','Eloquência','Discurso Motivador','Reanimação','Alvo-prioritário','Proteger Reféns'].includes(n)||tfAllies().length)){original.style.display='none';original.dataset.tfReplaced='1';}else if(n==='Terapia'){const old=body.querySelector('[data-para-action=diplomacia]');if(old)old.style.display='none';}body.append(el);}
+  if(el.dataset.tfMarkup!==html){el.dataset.tfMarkup=html;el.innerHTML=html;}
+ }
+ let panel=by('d20xTrailActionLedger'),markup=tfActionMarkup();
+ if(!markup){panel?.remove();return;}
+ if(!panel){panel=document.createElement('div');panel.id='d20xTrailActionLedger';fighterList.before(panel);}
+ if(panel.dataset.tfMarkup!==markup){panel.dataset.tfMarkup=markup;panel.innerHTML=markup;}
+}
+function tfOwnStage(n){return tfStages[n]&&tfHas(...tfStages[n]);}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-tf-action],[data-tf-use-action]');if(!b||b.disabled||b.dataset.tfAction==='favoriteHit')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(b.dataset.tfUseAction){const rows=tfActions(),idx=rows.findIndex(x=>x.id===b.dataset.tfUseAction&&x.start<=tfRound());if(idx<0)return;const item=rows.splice(idx,1)[0];logResult(item.name,'Ação adicional',item.kind+' · '+(tfAlly(item.target)?.name||'Você'),1);tfFinish();return;}
+ const p=b.closest('[data-tf-controls]'),name=p?.dataset.tfControls;if(!tfOwnStage(name)||d20xConditionActionBlocked())return;
+ const f=k=>p.querySelector('[data-tf-field="'+k+'"]'),v=k=>f(k)?.value||'',a=tfAlly(v('ally')),s=tfS(),r=tfR(),key=b.dataset.tfAction;
+ const ids=[...p.querySelectorAll('[data-tf-ally-check]:checked')].map(x=>x.value).filter(id=>tfAlly(id));
+ let txt='';
+ switch(key){
+ case 'confidence':{const last=a&&tfLastAlly.get(a);if(!last)return toast('O aliado deve fazer o teste primeiro na aba Aliados.');if(!tfPay(2))return;const rolled=tfRollAlly(a,last.skill,last.bonus);tfLastAlly.set(a,last);txt=a.name+' · novo resultado '+rolled.total;break;}
+ case 'strategist':{const used=r.tfStrategist??=[];if(!a||used.includes(a.id)||used.length>=nexB150Attribute('int'))return toast('Escolha um aliado diferente dentro do limite.');if(!tfPay(1))return;used.push(a.id);tfAddAction(name,a.id,'Movimento');txt=a.name;break;}
+ case 'breach':if(!a||r.tfBreach||!tfPay(2))return;r.tfBreach=true;tfAddAction(name,a.id,'Ataque');txt=a.name;break;
+ case 'officer':if(!ids.length)return toast('Selecione ao menos um aliado.');if(!tfPay(5))return;ids.forEach(id=>tfAddAction(name,id,'Padrão',1));txt=ids.map(id=>tfAlly(id).name).join(', ');break;
+ case 'extra':if(r.tfExtra||!tfPay(2))return;r.tfExtra=true;tfAddAction(name,'self','Ataque');txt='Ataque adicional disponível';break;
+ case 'surge':if(r.tfSurge||!tfPay(5))return;r.tfSurge=true;tfAddAction(name,'self','Padrão');txt='Ação padrão disponível';break;
+ case 'draw':{if(!a||!tfInt(v('will'),0,150)||(s.tfDrawImmune||[]).includes(a.id)||!tfPay(1))return;const dt=10+maxValues().peLimit+nexB150Attribute('vig'),will=+v('will');if(will<dt)r.tfRedirect={id:a.id,dt,will};else(s.tfDrawImmune??=[]).push(a.id);txt=a.name+' · '+will+' / DT '+dt+(will<dt?' · ataque redirecionado para você':' · resistiu');break;}
+ case 'urgency':if(s.tfMethodInit)return;if(!Number.isInteger(s.investigationRounds)){if(!tfInt(v('rounds'),1,99))return toast('Informe a urgência base.');s.investigationRounds=+v('rounds');}s.investigationRounds++;s.tfMethodInit=true;txt='Urgência: '+s.investigationRounds;break;
+ case 'method':{const evt=v('evt'),cost=2+2*(Number(s.metodo)||0);if(!investigationEvents.includes(evt)||!evt||evt==='Sem evento')return toast('Selecione o evento.');if(!tfPay(cost))return;s.metodo=(Number(s.metodo)||0)+1;(s.tfCancelledEvents??=[]).push(evt);s.cfOccurredEvents=(s.cfOccurredEvents||[]).filter(x=>x!==evt);if(s.cfInvestigation?.name===evt)s.cfInvestigation={...s.cfInvestigation,name:'Evento cancelado · '+evt,cancelled:true};txt='Evento cancelado: '+evt;break;}
+ case 'revive':if(!a||Number(a.pv)!==0||s.reanimacao||!f('confirm')?.checked||!tfPay(10))return;a.pv=1;a.status='Disponível';['Morrendo','Morto','Inconsciente','Indefeso'].forEach(x=>tfSetCondition(a,x,false));s.reanimacao=true;txt=a.name+' · 1 PV';break;
+ case 'priority':if(!a||!tfInt(v('vd'),0,999)||!tfPay(5))return;s.tfPriority={id:a.id,vd:+v('vd')};txt=a.name+' · VD '+v('vd');break;
+ case 'priorityEnd':delete s.tfPriority;delete s.tfLastAttack;break;
+ case 'therapy':if(!state.skills['Profissão']||Number(state.skills['Profissão'].training)<5)return toast('Requer treinamento em Profissão (psicólogo).');cfTest('Terapia · Diplomacia','Profissão',null,0);break;
+ case 'motivate':case 'motivate2':{const n=key==='motivate2'?2:1;if(!ids.length||s.motivatorDice||n===2&&!tfHas('Especialista','Negociador',65)||!tfPay(4*n))return;s.motivatorDice=n;ids.forEach(id=>cfSendEffect({actor:tfAlly(id)},name,'dice',n));txt=ids.map(id=>tfAlly(id).name).join(', ')+' · +'+n+'d20';break;}
+ case 'elo':{const chosen=[...p.querySelectorAll('[data-tf-elo-ally]:checked')].map(x=>({a:tfAlly(x.dataset.tfEloAlly),will:[...p.querySelectorAll('[data-tf-will]')].find(z=>z.dataset.tfWill===x.dataset.tfEloAlly)?.value,hostile:[...p.querySelectorAll('[data-tf-hostile]')].find(z=>z.dataset.tfHostile===x.dataset.tfEloAlly)?.checked}));const skill=v('skill');if(!chosen.length||chosen.some(x=>!x.a||!tfInt(x.will,0,150))||!['Diplomacia','Enganação','Intimidação'].includes(skill)||Number(state.peCurrent)<tfCost(chosen.length))return toast('Selecione alvos, perícia e resultados de Vontade.');const roll=cfTest(name,skill);if(!Number.isFinite(roll)||!tfPay(chosen.length))return;const total=typeof roll==='number'?roll:roll.total;const affected=chosen.filter(x=>total>Number(x.will)+(x.hostile?5:0)&&!tfCond(x.a).includes('Fascinado'));affected.forEach(x=>tfSetCondition(x.a,'Fascinado',true));s.tfEloquence=affected.map(x=>x.a.id);txt='Fascinados: '+affected.map(x=>x.a.name).join(', ');break;}
+ case 'eloEnd':(s.tfEloquence||[]).map(tfAlly).filter(Boolean).forEach(a=>tfSetCondition(a,'Fascinado',false));delete s.tfEloquence;txt='Concentração encerrada';break;
+ case 'stealth':if(!tfInt(v('visibility'),-20,99))return;s.tfStealth={visibility:+v('visibility')-1};txt='Visibilidade '+s.tfStealth.visibility;break;
+ default:if(tfComplement(key,name,p,v,f,a,s,r)){tfFinish();}return;
+ }if(txt)logResult(name,'Efeito de trilha',txt,1);tfFinish();
+},true);
+// Validar o acerto antes de modificar o alvo. A faixa de ameaça é aplicada somente quando a designação estiver ativa.
+const tfBaseWeapon=window.NEX_B100_WEAPON;
+if(tfBaseWeapon){const corrected=(i,d)=>{const out=tfBaseWeapon(i,d),p=tfS().tfPriority;if(tfHas('Combatente','Incursor',99)&&p&&tfAlly(p.id)&&p.vd>200)out.margin+=5;return out;};window.NEX_B100_WEAPON=corrected;nexB100WeaponEffects=corrected;}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-tf-confirm-hit]');if(b){e.preventDefault();e.stopImmediatePropagation();const s=tfS(),p=s.tfPriority,a=p&&tfAlly(p.id),last=s.tfLastAttack;if(!a||!last||last.id!==p.id||last.natural===1||!tfHas('Combatente','Incursor',99))return;if(p.vd<=200)a.pv=0;else a.pv=Math.max(0,Number(a.pv||0)-last.damage);delete s.tfLastAttack;if(Number(a.pv)===0)delete s.tfPriority;logResult('Alvo-prioritário','Acerto confirmado',a.name+' · PV '+a.pv,a.pv);tfFinish();return;}
+ const round=e.target.closest('[data-nex-auto-new-round],[data-nex-auto-resource=novaRodada]'),scene=e.target.closest('[data-nex-auto-new-scene],[data-nex-auto-resource=novaCena]');if(!round&&!scene)return;
+ const own=state,old=tfS();if(scene&&old.tfEloquence)old.tfEloquence.map(tfAlly).filter(Boolean).forEach(a=>tfSetCondition(a,'Fascinado',false));
+ queueMicrotask(()=>{if(state!==own)return;if(round){const s=tfS();s.tfRound=(Number(s.tfRound)||1)+1;s.tfActions=(s.tfActions||[]).filter(x=>x.start>=s.tfRound||x.period==='scene');}else tfInitActions();save();tfRender();window.D20X_REFRESH_ALLIES?.();});
+},true);
+// Integrações complementares: tratamento, fabricação, proteção e ações concedidas.
+Object.assign(tfStages,{'Proteger Reféns':['Combatente','Incursor',65],'Fabricação Própria':['Especialista','Muambeiro',40],'Laboratório de Campo':['Especialista','Muambeiro',65],'Palavras-chave':['Ocultista','Parapsicólogo',40],'Resgate':['Especialista','Médico de Campo',65]});
+const tfCatalog=paranormal=>models.filter(x=>{
+ const sec=String(x.section||''),tier=String(stat(x,'Categoria')||'').trim();
+ return /^[0IV]+$/.test(tier)&&Number.isFinite(Number(x.spaces))&&!x.missingParameters&&(paranormal?(window.NEX_ITEM_CATALOG?.isParanormal?.(x)===true||/item paranormal|equipamento paranormal/i.test(sec+' '+String(x.type||'')+' '+String(x.subtitle||''))):['Armas','Proteções','Geral','Munições'].includes(sec)&&window.NEX_ITEM_CATALOG?.isParanormal?.(x)!==true&&!/paranormal|amaldiçoado/i.test(sec+' '+String(x.type||'')+' '+String(x.subtitle||'')));
+});
+const tfCraftOptions=paranormal=>tfCatalog(paranormal).map((x,i)=>[i,x.name+' · '+stat(x,'Categoria')]);
+const tfInterludeAction=label=>{const x=state.d20xInterlude??={quality:'1',actions:[]};(x.actions??=[]).push({kind:'other',label});};
+function tfCraftRecord(model,qty){
+ const tier=String(stat(model,'Categoria')),category=({'Armas':'Arma','Proteções':'Proteção','Munições':'Munição'})[model.section]||'Geral';
+ return {id:'craft-'+Date.now()+'-'+Math.random().toString(36).slice(2),name:model.name,category,quantity:qty,spaces:Number(model.spaces),equipped:false,description:model.description||'',detail:(model.stats||[]).map(x=>x.join(': ')).join(' · '),nexInfo:{name:model.name,category,tier,baseTier:tier,spaces:Number(model.spaces),catalogSource:model.source,catalogSection:model.section,description:model.description||''}};
+}
+Object.assign(tfControls,{
+ 'Proteger Reféns':()=>tfSelect('ally','Personagem protegido',tfTargets())+tfInput('damage','Dano que seria recebido',0,999,0)+tfSelect('type','Efeito',[['normal','Transferir dano · 2 PE'],['half','Metade do dano · 4 PE'],['condition','Transferir condição · 2 PE']])+tfSelect('cond','Condição (apenas se aplicável)',d20xConditionCatalog().map(x=>[x,x]))+tfBtn('protect','Proteger')+tfNote('Usos na rodada: '+(tfR().incursorRefens||0)+'/3. Confirme antes de aplicar o dano ao outro personagem.'),
+ 'Fabricação Própria':()=>tfSelect('item','Equipamento comum',tfCraftOptions(false))+tfInput('quantity','Quantidade (até 2 consumíveis em uma ação)',1,2,1)+tfBtn('craft','Fabricar · 1 ação de interlúdio'),
+ 'Laboratório de Campo':()=>{const project=state.nexAutoChoices?.tfLab;if(!project&&!tfCraftOptions(true).length)return tfNote('Nenhum equipamento paranormal com dados completos no catálogo de fabricação. Use o projeto de interlúdio acima.');return tfNote('Profissão: use a seleção da habilidade. Projeto: '+(project?project.name+' · '+project.progress+'/3':'0/3'))+(!project?tfSelect('item','Equipamento paranormal',tfCraftOptions(true)):'')+tfBtn('lab','Realizar ação de fabricação')+(project?tfBtn('labCancel','Cancelar projeto'):'');},
+ 'Palavras-chave':()=>tfSelect('ally','Personagem atendido',tfTargets().filter(([id])=>Number.isFinite(Number(tfAlly(id).maxSan))&&Number(tfAlly(id).maxSan)>0))+tfInput('amount','PE a gastar',1,Math.max(1,maxValues().peLimit),1)+'<label><input type="checkbox" data-tf-field="confirm"> Acalmar foi bem-sucedido</label>'+tfBtn('words','Recuperar SAN do aliado')+tfNote('Somente aliados com SAN e SAN máxima registradas. Outros personagens continuam pelo registro padrão.'),
+ 'Resgate':()=>tfSelect('ally','Aliado machucado ou morrendo',tfTargets().filter(([id])=>{const a=tfAlly(id);return Number(a.pv)<=Number(a.maxPv)/2||tfCond(a).includes('Morrendo');}))+tfBtn('rescue','Aproximar-se · ação livre',!!tfR().b189RescueMove)+tfNote('Confirme que está em alcance curto e pode chegar com o deslocamento normal.'),
+});
+function tfComplement(key,name,p,v,f,a,s,r){
+ let message='';
+ switch(key){
+ case 'protect':{const used=r.incursorRefensTargets??=[],kind=v('type');if(!a||used.includes(a.id)||used.length>=3||!['normal','half','condition'].includes(kind))return false;if(kind==='condition'&&!d20xConditionCatalog().includes(v('cond')))return false;if(kind!=='condition'&&!tfInt(v('damage'),0,999))return false;if(!tfPay(kind==='half'?4:2))return false;used.push(a.id);r.incursorRefens=used.length;if(kind==='condition'){const cond=v('cond');tfSetCondition(a,cond,false);if(!state.d20xConditions.some(x=>x.name===cond))state.d20xConditions.push({name:cond,source:'Proteger Reféns'});message='Condição transferida: '+cond;}else{const n=kind==='half'?Math.floor(+v('damage')/2):+v('damage');if(window.NEX_TEMP_RESOURCE_CHANGE)window.NEX_TEMP_RESOURCE_CHANGE('pv',-n);else state.pvCurrent=Math.max(0,state.pvCurrent-n);message=a.name+' · dano recebido por você: '+n;}break;}
+ case 'craft':{const model=tfCatalog(false)[Number(v('item'))],qty=Number(v('quantity'));if(!v('item')||!model||!tfInt(v('quantity'),1,2))return false;const text=norm(String(model.type||'')+' '+String(model.section||'')+' '+String(model.name||''));const consumable=/munic|granada|consum|cicatriz|salina|seringa|adrenalina/i.test(text);if(qty>1&&!consumable){toast('A fabricação de equipamento durável permite apenas um item por ação.');return false;}const record=tfCraftRecord(model,qty);if(!window.NEX_CARRY?.canAddItem(record)){toast('Item bloqueado por carga ou patente.');return false;}state.items.push(record);tfInterludeAction('Fabricação Própria · '+model.name);message=qty+' × '+model.name+' criado(s)';renderInventory();break;}
+ case 'lab':{const C=state.nexAutoChoices??={};let project=C.tfLab;if(!project){const model=tfCatalog(true)[Number(v('item'))];if(!v('item')||!model)return false;project={name:model.name,record:tfCraftRecord(model,1),progress:0};}
+  if(project.progress===2&&!window.NEX_CARRY?.canAddItem(project.record)){toast('Item bloqueado por carga ou patente. Libere espaço antes da conclusão.');return false;}
+  project.progress++;tfInterludeAction('Laboratório de Campo · '+project.name);if(project.progress===3){state.items.push(project.record);delete C.tfLab;renderInventory();message=project.name+' criado após 3 ações';}else{C.tfLab=project;message=project.name+' · '+project.progress+'/3 ações';}break;}
+ case 'labCancel':delete state.nexAutoChoices.tfLab;message='Projeto cancelado';break;
+ case 'words':{const n=Number(v('amount'));if(!a||!f('confirm')?.checked||!tfInt(v('amount'),1,maxValues().peLimit)||!Number.isFinite(Number(a.san))||!Number.isFinite(Number(a.maxSan))||Number(a.san)>=Number(a.maxSan))return false;const gain=Math.min(n,Number(a.maxSan)-Number(a.san));if(!tfPay(gain))return false;a.san=Number(a.san)+gain;message=a.name+' · +'+gain+' SAN';break;}
+ case 'rescue':if(!a||r.b189RescueMove||Number(a.pv)>Number(a.maxPv)/2&&!tfCond(a).includes('Morrendo'))return false;r.b189RescueMove=true;tfAddAction(name,'self','Movimento livre até '+a.name);message=a.name;break;
+ default:return false;
+ }
+ logResult(name,'Efeito de trilha',message,1);return true;
+}
+// O atendimento da ficha já remove a condição; Resgate também protege o destinatário.
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nex-auto-scene-action=equipeTrauma]');if(!b||!tfHas('Especialista','Médico de Campo',65))return;const a=tfAlly(b.closest('.nex-auto-effect')?.querySelector('[data-trauma-ally]')?.value);if(!a)return;const owner=state,old=String(a.conditions||'');queueMicrotask(()=>{if(state!==owner||a.conditions===old)return;cfSendEffect({actor:a},'Resgate','defense',5,{period:'round'});save();window.D20X_REFRESH_ALLIES?.();});},true);
+// Escolha de alvo e confirmação da condição de ataque são feitas pelo jogador; a rolagem aplica os valores.
+function tfFavoriteResult(w,natural,totalDamage,attack){
+ if(!w.effects.favoriteChoice||(!w.effects.wide&&!w.effects.ignoreRD)||natural===1)return;
+ const sheet=state,options=tfTargets(),data={natural,damage:totalDamage,attack,ignore:w.effects.ignoreRD,wide:w.effects.wide};tfR().tfFavoriteResult=data;
+ queueMicrotask(()=>{if(state!==sheet||weaponRollPanel.hidden)return;const el=document.createElement('div');el.className='nex-auto-effect';el.dataset.tfFavorite='1';
+ el.innerHTML=tfNote('Mesmo teste de ataque: '+attack+' · dano '+totalDamage+(data.ignore?' · ignora '+data.ignore+' RD':''))+
+ tfSelect('primary','Alvo original atingido',options)+tfInput('rd','RD do alvo original',0,999,0)+(data.wide?tfSelect('secondary','Alvo adicional adjacente atingido',options)+tfInput('rd2','RD do alvo adicional',0,999,0):'')+tfBtn('favoriteHit','Aplicar acertos confirmados');weaponRollPanel.append(el);
+ });
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tf-action=favoriteHit]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const box=b.closest('[data-tf-favorite]'),data=tfR().tfFavoriteResult;if(!box||!data||!tfHas('Combatente','Aniquilador',40))return;const f=k=>box.querySelector('[data-tf-field='+k+']')?.value,a=tfAlly(f('primary')),second=data.wide?tfAlly(f('secondary')):null;if(!a||!tfInt(f('rd'),0,999)||second&&(second===a||!tfInt(f('rd2'),0,999)))return toast('Confira os alvos e as resistências.');for(const [target,rd] of [[a,+f('rd')],[second,+f('rd2')]]){if(!target||target.pv==null)continue;const amount=Math.max(0,data.damage-Math.max(0,rd-data.ignore));target.pv=Math.max(0,Number(target.pv)-amount);logResult('Técnica '+(data.ignore?'Sublime':'Secreta'),'Acerto confirmado',target.name+' · RD efetiva '+Math.max(0,rd-data.ignore),amount);}delete tfR().tfFavoriteResult;box.remove();tfFinish();},true);
+
+let tfQueued=false;const tfSchedule=()=>{if(tfQueued)return;tfQueued=true;queueMicrotask(()=>{tfQueued=false;tfRender();});};
+if(fighterList)new MutationObserver(tfSchedule).observe(fighterList,{childList:true,subtree:true});
+tfSchedule();
 
 })();
 
