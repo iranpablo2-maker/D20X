@@ -1898,6 +1898,19 @@ document.addEventListener('click',e=>{
  if(!e.target.closest?.('[data-nex-auto-new-round]'))return;
  const s=state.nexAutoSceneUses;
  if(s?.ppStun>0)s.ppStun--;
+ if(s?.premonitorio&&s.predictionAuto&&cfHas('Sentido Premonitório')){
+  const owner=state,oldRound=state.nexAutoRoundUses;
+  queueMicrotask(()=>{
+   if(state!==owner||state.nexAutoSceneUses!==s||state.nexAutoRoundUses===oldRound||!s.premonitorio||!cfHas('Sentido Premonitório'))return;
+   const r=state.nexAutoRoundUses??={},cost=cfCost(1);
+   if(cfAvailable()<cost){cfPredictionEnd(s,r);toast('Sentido Premonitório encerrado: '+cfUnit()+' insuficientes.');}
+   else{
+    const tmp=Math.min(Number(state.temporaryResources?.pe||0),cost);if(tmp)state.temporaryResources.pe-=tmp;state.peCurrent-=cost-tmp;r.ocPrediction=true;
+    logResult('Sentido Premonitório','Manutenção automática','Nova rodada · '+s.predictionMode,cost);
+   }
+   save();renderStats();
+  });
+ }
 },true);
 
 // Requisitos verificáveis dos poderes de Especialista (sem alterar outras classes).
@@ -2250,6 +2263,41 @@ function cfAddReserveAmmo(name){
  return true;
 }
 
+// Registros de jogo integrados aos documentos já existentes na mesa de investigação.
+const cfPredictionModes=['Investigação','Perseguição','Furtividade'];
+function cfNarrativePage(title,caption,body,src){
+ const docs=state.d20xDocuments??=[];
+ if(!Array.isArray(docs))return;
+ let doc=docs.find(d=>d.type===0&&d.cfJournal===title&&Array.isArray(d.pages)&&d.pages.length<100);
+ if(!doc){doc={type:0,name:title,cfJournal:title,pages:[],at:0};docs.push(doc);}
+ const i=doc.pages.length;doc.pages.push([caption,body]);
+ if(src){doc.pageImages??=[];doc.pageImages[i]=[{src,x:50,y:70,w:65}];}
+ return doc;
+}
+function cfRecordingPhotos(){
+ return (Array.isArray(state.d20xDocuments)?state.d20xDocuments:[]).flatMap((d,i)=>d.type===7&&Array.isArray(d.desktopPhotos)?d.desktopPhotos.filter(p=>p?.id&&typeof p.src==='string'&&/^data:image\/(?:webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(p.src)).map(p=>({id:i+':'+p.id,label:(d.name||'Notebook')+' · '+(p.name||'Imagem'),photo:p})):[]);
+}
+function cfDistortedCopy(src){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>{try{
+   const scale=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+   const tiny=document.createElement('canvas'),canvas=document.createElement('canvas');
+   tiny.width=Math.max(1,Math.round(w/25));tiny.height=Math.max(1,Math.round(h/25));canvas.width=w;canvas.height=h;
+   tiny.getContext('2d').drawImage(img,0,0,tiny.width,tiny.height);
+   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(tiny,0,0,w,h);
+   // Deslocamento de faixas: efeito visual fictício, não ferramenta de anonimização.
+   for(let y=0;y<h;y+=16){const d=(Math.floor(y/16)%3-1)*Math.round(w*.08);if(d){ctx.drawImage(canvas,0,y,w,Math.min(16,h-y),d,y,w,Math.min(16,h-y));}}
+   resolve(canvas.toDataURL('image/webp',.75));
+  }catch(err){reject(err);}};
+  img.onerror=reject;img.src=src;
+ });
+}
+function cfPredictionEnd(s,r){delete s.premonitorio;delete s.predictionMode;delete s.predictionAuto;delete r.ocPrediction;delete r.predictionRecord;delete r.predictionReady;delete r.predictionChosen;}
+function cfDeviceSkill(name){
+ const attr=(cfHas('Sinestesia Paranormal')&&state.nexAutoChoices?.sinestesiaAttrs?.[name])||(name==='Ocultismo'&&cfHas('Olhar Sinistro')?'pre':name==='Vontade'&&nexOfficialPassiveBonuses().rational?'int':state.skills?.[name]?.attr)||SKILL_DATA.find(x=>x[0]===name)?.[1];
+ return ['int','pre'].includes(attr);
+}
 function cfControls(n,weapons,originSource,recordId){
  const r=state.nexAutoRoundUses||{},s=state.nexAutoSceneUses||{},k=cfKey(n),unit=cfUnit();
  const note=t=>'<small>'+safe(t)+'</small>',status=t=>'<strong>'+safe(t)+'</strong>';
@@ -2394,7 +2442,7 @@ function cfControls(n,weapons,originSource,recordId){
    case 'Aura de Pavor':return status('Vontade · DT '+dt)+(s.ppFear?note('Alvo · '+s.ppFear)+pick('fearTarget','Alvo da resistência',String(s.ppFear).split(',').map(x=>x.trim()))+'<label>Resultado de Vontade (opcional para aliado local)<input type="number" data-cf-field="will" min="-99" max="999"></label>'+act('fearCheck','Resolver resistência')+act('ppEndFear','Encerrar efeito',0,false,true):'')+recipient('Alvo local')+field('target',aff?'Outros alvos separados por vírgulas':'Alvo externo')+act('ppFear','Ativar aura',2)+(state.nexAutoDayUses?.b50AuraTargets?.length?act('ppDay','Novo dia',0,false,true):'');
    case 'Absorver Conhecimento':return field('question','Pergunta à fonte escrita')+act('ppRead','Consultar fonte',1)+(C.ppResearch?note(C.ppResearch.question)+(C.ppResearch.answer?note(C.ppResearch.answer):field('answer','Resposta da fonte','Resposta')+act('ppAnswer','Guardar resposta')):'')+(aff?act('ppOther',C.absorverOutro?'Alvo atual · outra pessoa (−1 '+unit+')':'Aplicar desconto de toque em outra pessoa',0,false,true):'');
    case 'Apatia Herege':return last&&resists.includes(last.name)&&!last.used?.b50Apatia?act('ppRetry','Repetir '+last.name+' contra medo',2):note('Faça uma resistência contra medo primeiro.');
-   case 'Conexão Empática':return s.conexaoEmpatica?status('Conectado · '+(s.ppDevice||'Dispositivo'))+(aff?pick('skill','Teste com o dispositivo',skills.filter(x=>['int','pre'].includes(state.skills[x].attr||SKILL_DATA.find(y=>y[0]===x)?.[1])))+act('ppDeviceTest','Rolar com +5'):'')+field('question','Mensagem ao dispositivo')+field('answer','Resposta informada pela mesa')+act('deviceNote','Registrar comunicação')+(s.deviceNotes||[]).slice(-4).map(note).join('')+act('ppDisconnect','Desconectar',0,false,true):field('device','Dispositivo ligado')+act('ppConnect','Conectar na cena',2);
+   case 'Conexão Empática':return s.conexaoEmpatica?status('Conectado · '+(s.ppDevice||'Dispositivo'))+(aff?pick('skill','Teste relacionado ao dispositivo',skills.filter(cfDeviceSkill))+act('ppDeviceTest','Rolar com +5'):'')+(s.devicePending?note('Mensagem enviada: '+s.devicePending)+field('answer','Resposta do mestre','Resposta recebida')+act('deviceNote','Receber resposta'):field('question','Mensagem ao dispositivo','Pergunta ou mensagem')+act('deviceAsk','Enviar mensagem'))+(s.deviceNotes||[]).slice(-2).map(note).join('')+act('ppDisconnect','Desconectar',0,false,true):field('device','Dispositivo elétrico ligado em contato')+act('ppConnect','Conectar na cena',2);
    case 'Valer-se do Caos':return pair(skill(),num('dt','DT do teste'))+act('ppChaos','Rolar com dado do caos')+note('Falha ou dado do caos até '+(aff?2:5)+' custa 1d4 SAN.');
    case 'Ferro Maculado':return C.ppAmmo?status('Próximo disparo · +'+C.ppAmmo.die+' de Sangue')+weapon(ppWeapons().filter(w=>w.id===C.ppAmmo.id),act('attack','Disparar'))+act('ppDiscard','Descartar munição preparada',0,false,true):weapon(ppWeapons(),act('ppAmmo','Preparar munição · 2 PV'));
    case 'Placas Sanguinolentas':return (r.placasDefense?status('Defesa +'+r.placasDefense+' nesta rodada'):note('Bônus igual ao círculo'+(aff?' + 2':'')+'.'))+cast(rituals.filter(x=>x.element==='Sangue'),'Conjurar ritual de Sangue');
@@ -2421,7 +2469,7 @@ function cfControls(n,weapons,originSource,recordId){
     return !i?act('ppBind','Vincular instrumento ao inventário'):i.equipped?status('Artes · 2d8 + '+pre+' de Energia')+weapon(weapons.filter(x=>x.id===String(i.id)),act('attack','Atacar'))+(aff?note('Escolha os alvos em alcance curto.'):''):(window.NEX_WEAPON_PROFICIENCY?.({...detail(i),section:'Armas'})?.allowed===false?note('Vinculado · requer proficiência em armas táticas para equipar.'):act('ppEquip','Equipar instrumento'));
    }
    case 'Sobrepor Imprevisível':return r.ppRolls?r.ppRolls.map((v,i)=>act('ppChoose'+i,'Dado '+(i+1)+' · '+(v%2?'−':'+')+v)).join(''):r.sobrepor?status('Iniciativa · '+(r.ppInit>0?'+':'')+(r.ppInit||0)+' nesta rodada'):act('ppInitiative','Rolar '+(aff?2:1)+'d20',2);
-   case 'Traço de Inconsistência':return (aff?status('Distorção permanente de imagem e voz em gravações'):note('Reação: distorce a identidade em uma imagem digital.'))+field('recording','Registro fictício (opcional)','Ex.: gravação da câmera')+act('ppDistort',aff?'Registrar distorção de imagem e voz':'Distorcer imagem digital',aff?0:2)+(state.nexAutoMissionUses?.traceRecords||[]).slice(-4).map(x=>note(x)).join('');
+   case 'Traço de Inconsistência':{const photos=cfRecordingPhotos();return (aff?status('Automático · identidade e voz irreconhecíveis nas gravações de jogo'):note('Reação: distorce a identidade registrada em imagem digital.'))+field('recording','Nome do registro fictício','Ex.: câmera do corredor')+(photos.length?pick('recordingPhoto','Imagem do Notebook (opcional)',[{id:'',label:'Somente registro de jogo'},...photos]):'')+act('ppDistort',aff?'Salvar registro afetado':'Distorcer registro',aff?0:2)+(state.nexAutoMissionUses?.traceRecords||[]).slice(-3).map(x=>note(x)).join('')+note('Registros vão para a mesa de investigação. Imagem selecionada gera uma cópia com efeito visual; o original é preservado.');}
    case 'Dead Man Switch':{
     const list=skills.filter(x=>Number(state.skills[x].training)>=5);
     return !ppWounded()?note('Disponível enquanto estiver machucado.'):!list.length?note('Treine uma perícia para emprestar.'):pick('recipient','Aliado em alcance médio',[{id:'',label:'Outro participante na mesa'},...recipients.filter(x=>x.actor)])+field('target','Ou nome na mesa')+pick('skill','Perícia treinada',list)+act('ppShare','Registrar empréstimo')+(s.ppLoans||[]).map(x=>note(x.target+' · '+x.skill+' +'+x.rank)).join('');
@@ -2525,7 +2573,11 @@ function cfControls(n,weapons,originSource,recordId){
  case 'Minha Dor me Impulsiona':return cfWounded()?pick('skill','Perícia',['Acrobacia','Atletismo','Furtividade'])+act('pain','Rolar com +1d6',1):note('Disponível após perder pelo menos 5 PV.');
  case 'Nos Olhos do Monstro':return s.b50Olhos?status(s.ocMonster||'Criatura observada')+choices('skill','Teste contra a criatura',nonattack,'Ocultismo')+act('monsterTest','Rolar com +5'):field('monster','Criatura observada')+act('monster','Observar',3);
  case 'Olhar Sinistro':return status('Ocultismo · Presença')+act('coerce','Coagir com Ocultismo');
- case 'Sentido Premonitório':return !s.premonitorio?pick('predictionMode','Tipo de cena',['Investigação','Perseguição','Furtividade'])+act('predict','Antecipar a rodada',3):(r.ocPrediction?status('Ativo nesta rodada')+pick('predictionMode','Tipo de cena',['Investigação','Perseguição','Furtividade'])+field('event','Evento revelado pelo mestre')+numberField('urgency','Urgência revelada',0,0,99)+act('predictionRecord','Registrar previsão')+(r.predictionRecord?note(r.predictionRecord):''):act('keepPrediction','Manter nesta rodada',1))+act('endPrediction','Encerrar',0,false,true);
+ case 'Sentido Premonitório':{
+  const mode=s.predictionMode||'Investigação',delayed=mode!=='Investigação';
+  if(!s.premonitorio)return pick('predictionMode','Tipo de cena',cfPredictionModes)+act('predict','Antecipar a rodada',3);
+  return status(mode+' · '+(r.ocPrediction?'Ativo nesta rodada':'Inativo nesta rodada'))+(r.ocPrediction?(mode==='Investigação'&&Number.isInteger(s.investigationRounds)?status('Urgência · '+s.investigationRounds+' rodadas restantes'):'')+(r.predictionRecord?note(r.predictionRecord):field('event','Evento / resultados revelados pelo mestre')+(mode==='Investigação'?numberField('urgency','Rodadas restantes reveladas',Number.isInteger(s.investigationRounds)?s.investigationRounds:1,0,99):'')+act('predictionRecord',delayed?'Confirmar resultados dos demais':'Revelar previsão'))+(delayed?(r.predictionChosen?status('Ação escolhida · '+r.predictionChosen):r.predictionReady?skill('Escolher perícia após os demais','Furtividade')+act('predictionAct','Rolar ação escolhida'):note('Aguarde os resultados dos demais antes de escolher sua ação.')):''):act('keepPrediction','Manter nesta rodada',1))+note('Manutenção automática de 1 '+unit+' ao avançar a rodada; encerre antes para não gastar.')+act('endPrediction','Encerrar',0,false,true);
+ }
  case 'Sincronia Paranormal':{
   const left=Number(r.b50SincroniaLeft||0);
   if(!s.b50Sincronia)return act('sync','Vincular aliados',2);
@@ -3187,6 +3239,8 @@ function cfRender(){
  if(!cfHas('Liturgia de Fortalecimento Ritualístico')&&state.nexAutoInterludeUses)delete state.nexAutoInterludeUses.arcLiturgias;
  if(!cfHas('Análise Conturbada')&&state.nexAutoSceneUses){delete state.nexAutoSceneUses.arcAnalise;delete state.nexAutoSceneUses.arcAnaliseAllies;}
  syncValentao();
+ if(state.nexAutoSceneUses?.premonitorio&&!cfHas('Sentido Premonitório'))cfPredictionEnd(state.nexAutoSceneUses,state.nexAutoRoundUses??={});
+ if(state.nexAutoSceneUses?.conexaoEmpatica&&!cfHas('Conexão Empática')){const s=state.nexAutoSceneUses;delete s.conexaoEmpatica;delete s.ppDevice;delete s.devicePending;delete s.deviceNotes;}
  if(contactReconcile())save();
  if(state.nexAutoSceneUses&&!classTactical())delete state.nexAutoSceneUses.sentidoTatico;
  if(state.nexAutoChoices&&!cfHas('Análise Combativa'))delete state.nexAutoChoices.cfAnalyzedTargets;
@@ -3494,11 +3548,13 @@ function cfAction(e){
  case 'ppRead':if(!input('question'))return toast('Informe a pergunta.');if(pay(1)){c.ppResearch={question:input('question')};record(c.ppResearch.question);}break;
  case 'ppAnswer':if(!c.ppResearch||c.ppResearch.answer||!input('answer'))return toast('Informe a resposta da fonte.');c.ppResearch.answer=input('answer');record(c.ppResearch.answer);break;
  case 'ppOther':if(affinity)c.absorverOutro=!c.absorverOutro;break;
- case 'ppConnect':if(!input('device'))return toast('Informe o dispositivo.');if(!s.conexaoEmpatica&&pay(2)){s.ppDevice=input('device');s.conexaoEmpatica=true;}break;
- case 'deviceNote':if(!s.conexaoEmpatica||!input('question')||!input('answer'))return toast('Informe mensagem e resposta.');
-  (s.deviceNotes??=[]).push(s.ppDevice+' · '+input('question')+' → '+input('answer'));record(s.deviceNotes.at(-1));break;
- case 'ppDisconnect':delete s.conexaoEmpatica;delete s.ppDevice;delete s.deviceNotes;break;
- case 'ppDeviceTest':if(s.conexaoEmpatica&&affinity)test(skill,0,5);break;
+ case 'ppConnect':if(!input('device'))return toast('Informe o dispositivo ligado em contato.');if(!s.conexaoEmpatica&&pay(2)){s.ppDevice=input('device');s.conexaoEmpatica=true;delete s.devicePending;record('Contato estabelecido com '+s.ppDevice+' durante a cena.');}break;
+ case 'deviceAsk':if(!s.conexaoEmpatica||s.devicePending||!input('question'))return toast('Informe uma mensagem.');s.devicePending=input('question');record('Mensagem enviada a '+s.ppDevice+'; aguardando o mestre.');break;
+ case 'deviceNote':{if(!s.conexaoEmpatica||!s.devicePending||!input('answer'))return toast('Envie uma mensagem e informe a resposta do mestre.');
+  const text=s.ppDevice+' · '+s.devicePending+' → '+input('answer');(s.deviceNotes??=[]).push(text);s.deviceNotes=s.deviceNotes.slice(-20);
+  cfNarrativePage('Comunicações paranormais',s.ppDevice,'Mensagem: '+s.devicePending+'\nResposta da mesa: '+input('answer'));delete s.devicePending;record(text);break;}
+ case 'ppDisconnect':delete s.conexaoEmpatica;delete s.ppDevice;delete s.devicePending;delete s.deviceNotes;break;
+ case 'ppDeviceTest':if(s.conexaoEmpatica&&affinity&&cfDeviceSkill(skill))test(skill,0,5);break;
  case 'ppChaos':{
   if(!integer('dt'))return toast('Informe a DT.');
   const before=c.caosDT,san=state.sanCurrent;c.caosDT=Number(val('dt'));
@@ -3546,7 +3602,27 @@ function cfAction(e){
   const value=r.ppRolls?.[action==='ppChoose1'?1:0];if(!value)return;
   r.ppInit=value%2?-value:value;r.sobrepor=true;ppShow('Ajuste de Iniciativa',r.ppRolls.join(', '),r.ppInit,{values:r.ppRolls,faces:20,chosen:value});delete r.ppRolls;break;
  }
- case 'ppDistort':{if(!affinity&&!pay(2))return;const label=(input('recording')||'Registro digital')+' · '+(affinity?'Imagem e voz distorcidas':'Identidade distorcida na imagem');(s.ppDistortions??=[]).push(label);s.ppDistortions=s.ppDistortions.slice(-30);const m=state.nexAutoMissionUses??={};m.traceRecords=[...(m.traceRecords||[]),label].slice(-40);record(label);break;}
+ case 'ppDistort':{
+  const photo=cfRecordingPhotos().find(x=>x.id===val('recordingPhoto')),label=input('recording')||photo?.label;
+  if(!label)return toast('Informe o registro fictício ou selecione uma imagem.');
+  const key=norm(label),owner=state,apply=src=>{
+   if(state!==owner||!cfHas(n)||ppAffinity(n)!==affinity)return;
+   const mission=state.nexAutoMissionUses??={};
+   if((mission.traceKeys||[]).includes(key))return toast('Este registro já está distorcido.');
+   if(!affinity&&!pay(2))return;
+   const result=label+' · '+(affinity?'Identidade e voz distorcidas (afinidade)':'Identidade distorcida na imagem');
+   mission.traceKeys=[...(mission.traceKeys||[]),key].slice(-200);mission.traceRecords=[...(mission.traceRecords||[]),result].slice(-40);
+   (s.ppDistortions??=[]).push(result);s.ppDistortions=s.ppDistortions.slice(-30);
+   cfNarrativePage('Registros distorcidos',label,result+'\nRegistro de RPG. '+(src?'Cópia visual da imagem selecionada; original preservado.':'Sem arquivo de mídia selecionado.'),src);
+   record(result);finish();
+  };
+  if(photo){
+   if(!affinity&&cfAvailable()<cfCost(2))return toast(cfUnit()+' insuficientes.');
+   btn.disabled=true;cfDistortedCopy(photo.photo.src).then(src=>{if(state===owner&&state.nexAutoSceneUses===s&&cfRecordingPhotos().some(x=>x.photo===photo.photo))apply(src);}).catch(()=>toast('Não foi possível processar a imagem. Nenhum custo aplicado.')).finally(()=>{btn.disabled=false;});
+   return;
+  }
+  apply();return;
+ }
  case 'ppShare':{
   if(!target||!ppWounded()||!state.skills[skill]?.training)return toast('Informe o alvo e uma perícia treinada.');
   const list=s.ppLoans??=[];
@@ -3845,11 +3921,16 @@ function cfAction(e){
  case 'pain':if(cfWounded()&&['Acrobacia','Atletismo','Furtividade'].includes(skill))test(skill,1);break;
  case 'monster':if(!input('monster'))return toast('Informe a criatura observada.');if(s.b50Olhos||!pay(3))return;s.b50Olhos=true;s.ocMonster=input('monster');break;
  case 'monsterTest':if(s.b50Olhos&&!['Luta','Pontaria'].includes(skill))test(skill,0,5);break;
- case 'predict':if(s.premonitorio||!pay(3))return;s.premonitorio=true;r.ocPrediction=true;record('Antevisão ativa na rodada de investigação, perseguição ou furtividade.');break;
- case 'keepPrediction':if(!s.premonitorio||r.ocPrediction||!pay(1))return;r.ocPrediction=true;record('Antevisão mantida nesta rodada.');break;
- case 'predictionRecord':if(!s.premonitorio||!r.ocPrediction||!input('event')||!integer('urgency',0,99))return toast('Informe o evento e a urgência revelados.');
-  r.predictionRecord=val('predictionMode')+' · '+input('event')+' · urgência '+val('urgency');record(r.predictionRecord);break;
- case 'endPrediction':delete s.premonitorio;delete r.ocPrediction;delete r.predictionRecord;break;
+ case 'predict':if(s.premonitorio||!cfPredictionModes.includes(val('predictionMode'))||!pay(3))return;s.premonitorio=true;s.predictionMode=val('predictionMode');s.predictionAuto=true;r.ocPrediction=true;record('Antevisão ativa · '+s.predictionMode);break;
+ case 'keepPrediction':if(!s.premonitorio||r.ocPrediction||!pay(1))return;s.predictionAuto=true;r.ocPrediction=true;record('Antevisão mantida nesta rodada.');break;
+ case 'predictionRecord':{
+  const mode=s.predictionMode||'Investigação';
+  if(!s.premonitorio||!r.ocPrediction||r.predictionRecord||!input('event')||(mode==='Investigação'&&!integer('urgency',0,99)))return toast('Informe os dados revelados pelo mestre.');
+  if(mode==='Investigação')s.investigationRounds=Number(val('urgency'));else r.predictionReady=true;
+  r.predictionRecord=mode+' · '+input('event')+(mode==='Investigação'?' · urgência '+s.investigationRounds:' · ações dos demais resolvidas');
+  cfNarrativePage('Previsões',mode,r.predictionRecord);record(r.predictionRecord);break;}
+ case 'predictionAct':if(!s.premonitorio||!r.ocPrediction||!r.predictionReady||r.predictionChosen||!state.skills[skill])return;{const prev=state.nexLastSkillRoll;test(skill);if(state.nexLastSkillRoll!==prev&&state.nexLastSkillRoll?.name===skill){r.predictionChosen=skill;record('Ação escolhida após os demais: '+skill);}}break;
+ case 'endPrediction':cfPredictionEnd(s,r);break;
  case 'sync':case 'maintain':{
   const start=action==='sync';
   if(start?!!s.b50Sincronia:(!s.b50Sincronia||r.b50SincroniaPaid))return;
@@ -4447,7 +4528,7 @@ if(fighterList){
   if(pending&&(pending.kind==='attack'||classNames.has(pending.name)||['perito','ecletico','ataqueEspecial'].includes(pending.id))){
    refund(pending);
   }
-  const active=new Set(('b100Aim b100Sneak b100Defensive b100Impact b100FavoriteOptions cfChain cfLastFirearm sentidoTatico cfInvestigation cfOccurredEvents cfScare folego b100Multi b189Prepared b189RescueDefense b50Sincronia b50SincroniaLeft b50SincroniaPaid b50PlanoAuto b50Sucesso b50Olhos b150AvatarTemp acelerarRitual barreiraDefense pressaoBonus pressao palavrasDevocao ocAllyDice ocGiven ocPrediction ocHidden ocMonster premonitorio tracado laminaMalditaItem laminaBuff droneCommand droneReading hunterPreyTarget ratoBiblioteca ratoRevisar metodo eloquencia medicoSalvacao esquivaTatica movimentoTatico incansavel nevoa nevoaDiscount paranoiaDefense paranoiaSkill paranoiaUsed saude sussurros').split(' '));
+  const active=new Set(('b100Aim b100Sneak b100Defensive b100Impact b100FavoriteOptions cfChain cfLastFirearm sentidoTatico cfInvestigation cfOccurredEvents cfScare folego b100Multi b189Prepared b189RescueDefense b50Sincronia b50SincroniaLeft b50SincroniaPaid b50PlanoAuto b50Sucesso b50Olhos b150AvatarTemp acelerarRitual barreiraDefense pressaoBonus pressao palavrasDevocao ocAllyDice ocGiven ocPrediction ocHidden ocMonster premonitorio predictionMode predictionAuto predictionRecord predictionReady predictionChosen tracado laminaMalditaItem laminaBuff droneCommand droneReading hunterPreyTarget ratoBiblioteca ratoRevisar metodo eloquencia medicoSalvacao esquivaTatica movimentoTatico incansavel nevoa nevoaDiscount paranoiaDefense paranoiaSkill paranoiaUsed saude sussurros').split(' '));
   for(const bag of [state.nexAutoRoundUses,state.nexAutoSceneUses]){
    for(const k of Object.keys(bag||{}))if(active.has(k)||classNames.has(k.replace(/^b\d+:/,'')))delete bag[k];
   }
