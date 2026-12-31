@@ -4397,17 +4397,16 @@ function nexExpireAbilityTemps(){
  for(const [kind,baseline] of Object.entries(state.nexAbilityTempBaseline||{})){if(state.temporaryResources&&['pe','pv','san'].includes(kind))state.temporaryResources[kind]=Math.min(Math.max(0,Number(state.temporaryResources[kind])||0),Math.max(0,Number(baseline)||0));}
  state.nexAbilityTempBaseline={};
 }
-function nexRitualPowerReduction(r,d){
- let reduction=0;
- const element=String(r?.element||d?.element||'').trim();
- const choices=state.nexAutoChoices||{};
- if(nexHasSheetPower('Mestre em Elemento')&&nexHasSheetPower('Especialista em Elemento')&&choices.ritualElement===element)reduction++;
- if(nexHasSheetPower('Ritual Predileto')&&choices.favoriteRitual===String(r?.id))reduction++;
- if(nexHasSheetPower('Tatuagem Ritualística')&&/pessoal/i.test(String(d?.range||r?.range||''))&&/^(você|voce|o conjurador|si mesmo)$/i.test(String(d?.target||r?.target||'').trim()))reduction++;
- if(nexHasSheetPower('Explorador da Névoa')&&state.nexAutoSceneUses?.nevoaDiscount)reduction++;
- if(nexPowerAffinity('Absorver Conhecimento')&&element==='Conhecimento'&&/toque/i.test(String(d?.range||r?.range||''))&&choices.absorverOutro===true)reduction++;
- return reduction;
+function nexRitualPowerReductionRows(r,d){
+ const element=String(r?.element||d?.element||'').trim(),choices=state.nexAutoChoices||{},rows=[];
+ if(nexHasSheetPower('Mestre em Elemento')&&nexHasSheetPower('Especialista em Elemento')&&choices.ritualElement===element)rows.push('Mestre em Elemento');
+ if(nexHasSheetPower('Ritual Predileto')&&choices.favoriteRitual===String(r?.id))rows.push('Ritual Predileto');
+ if(nexHasSheetPower('Tatuagem Ritualística')&&/pessoal/i.test(String(d?.range||r?.range||''))&&/^(você|voce|o conjurador|si mesmo)$/i.test(String(d?.target||r?.target||'').trim()))rows.push('Tatuagem Ritualística');
+ if(nexHasSheetPower('Explorador da Névoa')&&state.nexAutoSceneUses?.nevoaDiscount)rows.push('Explorador da Névoa');
+ if(nexPowerAffinity('Absorver Conhecimento')&&element==='Conhecimento'&&/toque/i.test(String(d?.range||r?.range||''))&&choices.absorverOutro===true)rows.push('Absorver Conhecimento');
+ return rows;
 }
+function nexRitualPowerReduction(r,d){return nexRitualPowerReductionRows(r,d).length;}
 function nexEnhancedRitualDT(r){
  const picks=Object.entries(state.nexAutoEnhancements||{}).filter(([id,value])=>String(value)===String(r?.id)&&[...(state.powers||[]),...(state.n16?.abilities||[])].some(p=>String(p.id||'')===id&&/habilidade.*aprimorada/i.test(String(p.name||''))));
  return picks.length>=2?5:picks.length===1?2:0;
@@ -7331,7 +7330,7 @@ function abilityRecords(){
  function nexBatchSkillControl(a){
    const spec=nexAutoActivationSpec(a);if(!spec)return '';
    const opts=nexAutoTargetSkills(spec),pending=state.nexAutoPending,active=pending?.id===spec.id;
-   return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar efeito</button>':'<button type="button" class="btn sm" data-nex-auto-activate="'+escape(spec.id)+'" '+(pending||nexAutoPeriodUsed(spec)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||opts.length===0?'disabled':'')+'>Preparar '+escape(spec.replaceWith?'teste com '+spec.replaceWith:spec.extraDice?'+'+spec.extraDice+'d20':'+'+spec.bonus)+(spec.cost?' · '+spec.cost+' '+(spec.resource==='san'?'SAN':'PE'):'')+'</button>')+'<small>'+escape(spec.note||'')+'</small></div>';
+   return '<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+opts.map(n=>'<option value="'+escape(n)+'">'+escape(n)+'</option>').join('')+'</select></label>'+(active?'<button type="button" class="btn sm" data-nex-auto-cancel>Cancelar efeito</button>':'<button type="button" class="btn sm" data-nex-auto-activate="'+escape(spec.id)+'" '+(pending||nexAutoPeriodUsed(spec)||Number(spec.resource==='san'?state.sanCurrent:state.peCurrent)<spec.cost||opts.length===0?'disabled':'')+'>'+( ['sensitivoRebelde','conhecimentoOculto','quemNaoArrisca','registroPresenca'].includes(spec.id)?'Rolar ':'Preparar ')+escape(spec.replaceWith?'teste com '+spec.replaceWith:spec.extraDice?'+'+spec.extraDice+'d20':'+'+spec.bonus)+(spec.cost?' · '+spec.cost+' '+(spec.resource==='san'?'SAN':'PE'):'')+'</button>')+'<small>'+escape(spec.note||'')+'</small></div>';
  }
  // Extensão de automações: cada ação valida a habilidade, recursos e período da ficha.
  const nexBatch50Specs={
@@ -8069,7 +8068,7 @@ function abilityRecords(){
     const available=spells.filter(x=>recorded.includes(x.key)),fresh=spells.filter(x=>!recorded.includes(x.key));
     const action=state.nexAutoSceneUses?.registrarParanormal?'<small>Registro usado nesta cena.</small>':'<label>O que foi registrado<select data-record-spell><option value="">Criatura</option>'+opts(fresh)+'</select></label>'+makeButton('registrarParanormal','Registrar · 2 PE');
     const inter=memory?'<strong>'+escape(memory.name)+' · até o próximo interlúdio</strong>'+makeButton('castRecording','Conjurar ritual memorizado'):available.length?'<label>Gravação<select data-memory-spell>'+opts(available)+'</select></label>'+makeButton('memorizeRecording','Memorizar no interlúdio'):'';
-    return '<div class="nex-auto-effect">'+action+inter+'</div>'+(state.nexAutoSceneUses?.registrarParanormal===true?'<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+escape(n)+'</option>').join('')+'</select></label><button class="btn sm" type="button" data-nex-auto-activate="registroPresenca" '+(state.nexAutoPending?'disabled':'')+'>Preparar +5</button></div>':'');
+    return '<div class="nex-auto-effect">'+action+inter+'</div>'+(state.nexAutoSceneUses?.registrarParanormal===true?'<div class="nex-auto-effect"><label>Próximo teste <select data-nex-auto-skill>'+['Fortitude','Reflexos','Vontade'].map(n=>'<option>'+escape(n)+'</option>').join('')+'</select></label><button class="btn sm" type="button" data-nex-auto-activate="registroPresenca" '+(state.nexAutoPending?'disabled':'')+'>Rolar com +5</button></div>':'');
    }
    if(a.name==='Invenção Paranormal'&&a.source==='Origem: Inventor Paranormal'){
      const rituals=d20xInventorCatalog();
@@ -9255,7 +9254,14 @@ if(['conhecimentoPratico','conhecimentoAplicado'].includes(spec.id)){
      kind:spec.mode==='attack'?'attack':'skill',attackBonus,damageBonus,used:false,equipmentEligible:spec.mode!=='attack'&&['Luta','Pontaria'].includes(target)&&!spec.replaceWith&&!spec.attributeOverride,
      bonus:spec.bonus,extraDice:spec.extraDice||0,bonusDie,cost,replaceWith:spec.replaceWith||'',attributeOverride:spec.attributeOverride||'',onceScene:!!spec.onceScene,onceSession:!!spec.onceSession,
      source:spec.id,resource:spec.resource||'pe'};
-   save();renderStats();if(spec.mode==='attack'&&typeof renderAttacks==='function')renderAttacks();toast('Efeito preparado: '+spec.name+'.');
+   save();renderStats();if(spec.mode==='attack'&&typeof renderAttacks==='function')renderAttacks();
+   if(['sensitivoRebelde','conhecimentoOculto','quemNaoArrisca','registroPresenca'].includes(spec.id)){
+     const pending=state.nexAutoPending,button=[...document.querySelectorAll('button[data-nex-skill-roll]')].find(b=>b.dataset.nexSkillRoll===target&&b.classList.contains('nex-skill-dice-button'));
+     if(button)button.click();
+     if(state.nexAutoPending===pending){state.nexAutoPending=null;state[field]=Math.min(maxValues()[field==='sanCurrent'?'san':'pe'],Number(state[field])+cost);save();renderStats();toast('Teste indisponível. Recurso devolvido.');}
+     return;
+   }
+   toast('Efeito preparado: '+spec.name+'.');
  });
  document.addEventListener('input',event=>{
    const el=event.target;
@@ -10552,7 +10558,7 @@ const PARANORMAL=[
 
 <script src="d20x-rituais-ficha.js?v=rituaisExclusivos1"></script>
 <script src="d20x-ritual-effects.js?v=5"></script>
-<script src="d20x-ritual-tools.js?v=20261230inventor12"></script>
+<script src="d20x-ritual-tools.js?v=20261230effects14"></script>
 <style>
 #sheetScreen #n16AbilityList .nex-trail-compact .nex-auto-effect.d20x-conduit-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:10px!important;grid-template-columns:none!important}
 #sheetScreen #n16AbilityList .d20x-conduit-controls>.nex-activation-red{width:100%!important;max-width:none!important;background:#a92837!important;color:#fff!important;align-self:stretch!important}
@@ -10606,7 +10612,7 @@ document.addEventListener('input',function(e){
 <script src="d20x-descricoes-completas.js?v=20261129archivesItems"></script>
 <script src="d20x-item-catalog.js?v=20261230paranormal11"></script>
 <script src="d20x-item-modifiers.js?v=20261210accessory3"></script>
-<script src="d20x-item-editor.js?v=20261230effects13b"></script>
+<script src="d20x-item-editor.js?v=20261230effects14"></script>
 <!-- Sincronização em nuvem desativada a pedido do proprietário: mantém salvamento local. -->
 
 <style id="nex-v2059-attribute-roll-skill-picker">
