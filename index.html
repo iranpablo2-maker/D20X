@@ -11293,10 +11293,9 @@ function addPanel(input,html){
  input.setAttribute('aria-hidden','true');
  return container;
 }
-addPanel(origin.armor,'<div class="d20x-armor-line"><div id="nexDefArmorDisplay" role="status" aria-live="polite">Nenhuma proteção equipada</div><button type="button" id="d20xOpenInventory">Inventário</button></div><small id="nexDefArmorNote"></small>');
-addPanel(origin.resist,'<div id="nexDefAutoResLabels" class="nex-def-roles" aria-label="RD automática" role="status"></div><div id="nexDefResLabels" class="nex-def-roles" aria-label="Resistências manuais"></div><div id="nexDefResList"></div><button type="button" id="nexDefAddRes">+ Adicionar RD</button>');
-addPanel(origin.prof,'<div id="nexDefProfLabels"></div><div class="d20x-prof-footer"><small><span aria-hidden="true">◆</span> Concedida automaticamente</small><button type="button" id="d20xProfToggle" aria-expanded="false" aria-controls="d20xProfEditor">+ Adicionar</button></div><div id="d20xProfEditor" hidden><select id="nexDefExtraProf" aria-label="Adicionar proficiência concedida pelo mestre ou homebrew"></select><button type="button" id="nexDefAddProf" aria-label="Confirmar proficiência extra">Adicionar</button></div>');
-$('d20xOpenInventory').addEventListener('click',()=>document.querySelector('#sheetScreen [data-tab="inventory"]')?.click());
+addPanel(origin.armor,'<div class="d20x-armor-line"><div id="nexDefArmorDisplay" role="status" aria-live="polite">Nenhuma proteção equipada</div></div><small id="nexDefArmorNote"></small>');
+addPanel(origin.resist,'<div id="nexDefAutoResLabels" class="nex-def-roles" aria-label="RD automática" role="status"></div><div id="nexDefResLabels" class="nex-def-roles" aria-label="Resistências manuais"></div><div id="nexDefResList"></div><button type="button" id="nexDefAddRes" aria-label="Adicionar resistência">+ Adicionar</button>');
+addPanel(origin.prof,'<div id="nexDefProfLabels"></div><div class="d20x-prof-footer"><button type="button" id="d20xProfToggle" aria-expanded="false" aria-controls="d20xProfEditor">+ Adicionar</button></div><div id="d20xProfEditor" hidden><select id="nexDefExtraProf" aria-label="Adicionar proficiência concedida pelo mestre ou homebrew"></select><button type="button" id="nexDefAddProf" aria-label="Confirmar proficiência extra">Adicionar</button></div>');
 $('d20xProfToggle').addEventListener('click',()=>{const editor=$('d20xProfEditor');editor.hidden=!editor.hidden;$('d20xProfToggle').setAttribute('aria-expanded',String(!editor.hidden));if(!editor.hidden)$('nexDefExtraProf').focus();});
 const armorOpts=[['','Sem proteção',0]];
 const heavyResistances=['Balístico','Corte','Impacto','Perfuração'];
@@ -15010,5 +15009,11 @@ max-width:calc(100% - 20px)!important;justify-self:start!important;width:100%!im
 #sheetScreen #d20xProfEditor[hidden]{display:none!important}
 #sheetScreen #d20xProfEditor:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important}
 #sheetScreen .n193-defense-line:has(#nexDefProfLabels) .nex-def-choice{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+
+#sheetScreen .n193-defense-line:has(#nexDefArmorDisplay)>label{padding-right:0!important}
+#sheetScreen .n193-defense-line:has(#nexDefResLabels)>label,#sheetScreen .n193-defense-line:has(#nexDefProfLabels)>label{padding-right:92px!important}
+#sheetScreen #nexDefAddRes,#sheetScreen #d20xProfToggle{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;position:absolute!important;right:0!important;top:6px!important;width:85px!important;height:25px!important;min-height:25px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#e98592!important;font:700 10px/1 Arial,sans-serif!important;white-space:nowrap!important}
+#sheetScreen #nexDefAddRes[hidden]{display:none!important}
+#sheetScreen #nexDefAddRes:focus-visible,#sheetScreen #d20xProfToggle:focus-visible{outline:2px solid #d04c58!important;outline-offset:2px}
 </style>
 </body></html>
