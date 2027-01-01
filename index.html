@@ -5246,18 +5246,21 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
      }catch(error){}
      visible(restoredScreen);
      if(restoredScreen==='sheet')try{rehydrate();}catch(error){console.warn('NEX: ficha recuperada parcialmente',error);}
-      if(!window.NEX_F5_RESTORE_CAMPAIGN||restoredScreen!=='campaigns'){
-        const reveal=()=>{try{if(restoredScreen==='sheet'&&typeof window.d20xApplyAttributeArt==='function')window.d20xApplyAttributeArt();}finally{document.documentElement.removeAttribute('data-nex-restoring');document.getElementById('nex-f5-restore-style')?.remove();}};
-        if(restoredScreen==='sheet'&&document.readyState==='loading')document.addEventListener('DOMContentLoaded',reveal,{once:true});else reveal();
+      const revealRestored=()=>{try{if(restoredScreen==='sheet'&&typeof window.d20xApplyAttributeArt==='function')window.d20xApplyAttributeArt();}finally{document.documentElement.removeAttribute('data-nex-restoring');document.getElementById('nex-f5-restore-style')?.remove();}};
+      const resumeNavigation=previousNavigation?.screen===restoredScreen&&Number.isFinite(Number(previousNavigation.scrollY));
+      const deferSheetReveal=restoredScreen==='sheet'&&resumeNavigation&&document.documentElement.hasAttribute('data-nex-restoring');
+      if((!window.NEX_F5_RESTORE_CAMPAIGN||restoredScreen!=='campaigns')&&!deferSheetReveal){
+        if(restoredScreen==='sheet'&&document.readyState==='loading')document.addEventListener('DOMContentLoaded',revealRestored,{once:true});else revealRestored();
       }
-     if(previousNavigation?.screen===restoredScreen&&Number.isFinite(Number(previousNavigation.scrollY))){
+     if(resumeNavigation){
        const resume=()=>{
-        if(document.body.dataset.d20xScreen!==restoredScreen)return;
+        if(document.body.dataset.d20xScreen!==restoredScreen){if(deferSheetReveal)revealRestored();return;}
         const view=previousNavigation.view,root=$('sheetScreen');
         if(view&&restoredScreen==='sheet'&&active===previousNavigation.agentId){
          const pick=(selector,key,value)=>{if(value)Array.from(document.querySelectorAll(selector)).find(el=>el.dataset[key]===value)?.click();};
          if(view.section==='content')pick('[data-n17-section]','n17Section',view.section);
-         pick('#sheetScreen .tabs [data-tab]','tab',view.tab);
+         if(view.tab==='d20x-rest-and-conditions'&&['rest','allies'].includes(view.restMode))pick('#sheetScreen .tabs [data-d20x-main-rest]','d20xMainRest',view.restMode);
+         else pick('#sheetScreen .tabs [data-tab]','tab',view.tab);
          if(view.book&&!$('gradMode')?.hidden)$('gradMode')?.click();
          if(view.section!=='content')pick('[data-n17-section]','n17Section',view.section);
          pick('#d20xAbilityFilters [data-d20x-ability-filter]','d20xAbilityFilter',view.filter);
@@ -5265,12 +5268,13 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
          if(view.investigation&&D20XRoutes.reload)document.querySelector('button[data-d20x-sheet-area="investigation"]')?.click();
         }
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
-         if(document.body.dataset.d20xScreen!==restoredScreen)return;
+         if(document.body.dataset.d20xScreen!==restoredScreen){if(deferSheetReveal)revealRestored();return;}
          if(restoredScreen==='sheet')for(const [key,y] of view?.scroll||[]){
           const el=['.left','.middle','.right'].includes(key)?root.querySelector('.col'+key):document.getElementById(key);
           if(el&&root.contains(el))el.scrollTop=y;
          }
          window.scrollTo(0,Math.max(0,Math.min(200000,Number(previousNavigation.scrollY))));
+         if(deferSheetReveal)revealRestored();
         }));
        };
        if(document.readyState==='complete')requestAnimationFrame(resume);else window.addEventListener('load',()=>requestAnimationFrame(resume),{once:true});
@@ -6588,6 +6592,7 @@ $('nexHomebrewFilter')?.addEventListener('input',()=>nex12RenderHomebrew());
     view:previous.screen==='sheet'&&!nexCampaignLiveEdit?{
      investigation:document.getElementById('sheetScreen')?.dataset.d20xSheetArea==='investigation',
      tab:document.querySelector('#sheetScreen .right>.view.active')?.id||document.querySelector('#sheetScreen .tabs .active')?.dataset.tab,
+     restMode:document.querySelector('#sheetScreen .tabs [data-d20x-main-rest].active')?.dataset.d20xMainRest,
      section:document.body.dataset.n17Section,book:document.getElementById('d20xRitualModes')?.dataset.book==='1',
      filter:document.querySelector('#d20xAbilityFilters [aria-pressed="true"],#d20xAbilityFilters .active')?.dataset.d20xAbilityFilter,
      open:Array.from(document.querySelectorAll('#sheetScreen details[open][data-nex-ability-id]'),el=>el.dataset.nexAbilityId),
