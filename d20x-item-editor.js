@@ -986,7 +986,8 @@ function weaponData(item,ammoOverride){
  const dieCount=pool<=0?2-pool:pool;
  const {threshold:baseThreshold,multiplier:baseMultiplier}=weaponCriticalSettings(d);
  const threshold=Math.max(2,Math.min(20,baseThreshold-(Number(d.criticalRangeBonus)||0)-(Number(effects.margin)||0)));
- const ammo=ammoOverride||(state.items||[]).find(x=>String(x.id)===String(d.ammoItemId||'')&&compatibleAmmo(d,x));
+ const loadedAmmo=state.d20xAmmoCounting===true&&Number(cfLoaded(item.id)?.loaded)>0?cfLoaded(item.id)?.ammoSnapshot:null;
+ const ammo=ammoOverride||loadedAmmo||(state.items||[]).find(x=>String(x.id)===String(d.ammoItemId||'')&&compatibleAmmo(d,x))||(state.d20xAmmoCounting===true&&!d20xIsShuriken(item,d)&&d20xUsesAmmo(item,d)?d20xLooseAmmo(item,d):null);
  const ammoInfo=ammo?detail(ammo):null;
  const multiplier=Math.max(1,Math.trunc(baseMultiplier+(Number(ammoInfo?.criticalMultiplierBonus)||0)+(Number(effects.multiplier)||0)));
  const extraDamage=[d.extraDamage,ammoInfo?.extraDamage].filter(Boolean).join('+');
@@ -1054,6 +1055,7 @@ renderAttacks=function(){
    '</div>'+
    '<div class="nex-combat-weapon-details" '+(collapsed?'hidden':'')+'>'+
      '<div class="nex-combat-weapon-summary">Dano: <b>'+safe(w.damageExpression||damage||'—')+'</b>　Crítico: <b>'+safe(w.threshold<20?w.threshold+'–20':w.threshold)+' ×'+safe(w.multiplier)+'</b></div>'+
+    d20xAmmoUI(item,d)+
     passiveDamageRows(d,w.effects).map(([name,v])=>'<div class="passive-damage">'+safe(name)+' · +'+v+' no dano</div>').join('')+
     (!w.effects.melee&&/disparo|fogo/i.test(d.kind||'')?'<label class="nex-energy-option"><input type="checkbox" data-cf-melee-target> Alvo em combate corpo a corpo'+(nexHasSheetPower('Tiro Certeiro')?' · sem penalidade':' · −5')+'</label>':'')+
     (nexHasSheetPower('Saque Rápido')&&cfLoaded(item.id)?'<small>Carregada · '+cfLoaded(item.id).loaded+'/'+cfLoaded(item.id).capacity+'</small>':'')+
@@ -1136,8 +1138,24 @@ function positionWeaponRoll(anchor){
 }
 function weaponVisual(label,g,isDamage=false){if(!g?.values?.length||typeof d20xDiceVisualEnabled!=='function'||!d20xDiceVisualEnabled())return;let visuals=weaponRollPanel.querySelector('.nex-weapon-roll-visuals');if(!visuals){visuals=document.createElement('div');visuals.className='nex-weapon-roll-visuals';weaponRollPanel.appendChild(visuals);}visuals.insertAdjacentHTML('beforeend','<div class="d20x-roll-group'+(isDamage?' is-damage':'')+'"><small>'+safe(label)+'</small>'+d20xGraphicRollDice(g.values,g.chosen,g.faces)+'</div>');}
 function hideWeaponRoll(){weaponRollPanel.hidden=true;}
+document.addEventListener('change',e=>{
+ const select=e.target.closest?.('[data-d20x-ammo-select]');if(!select)return;
+ const item=find(select.closest('[data-equipped-weapon]')?.dataset.equippedWeapon),ammo=find(select.value);if(!item||!ammo||d20xIsShuriken(item,detail(item)))return;
+ item.nexInfo??={};item.nexInfo.ammoItemId=String(ammo.id);save();
+});
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-tab="attacks"]')){hideWeaponRoll();refreshOrdinaryCombatTab();return;}
+ const reload=e.target.closest('[data-d20x-reload]');
+ if(reload){
+  e.preventDefault();const item=find(reload.dataset.d20xReload),card=reload.closest('.nex-combat-equipped');if(!item||!card)return;
+  const d=detail(item),ammo=find(card.querySelector('[data-d20x-ammo-select]')?.value),input=card.querySelector('[data-d20x-ammo-capacity]');
+  if(input){item.d20xAmmoCapacity=Math.max(0,Math.min(999,Math.trunc(Number(input.value)||0)));}
+  const capacity=d20xAmmoCapacity(item,d),pack=/foguete/i.test(norm(ammo?.name))?1:20;
+  if(!capacity||!ammo)return toast('Informe a capacidade e selecione munição compatível.');
+  const loaded=cfReloadWeapon(item,ammo,capacity,pack);
+  if(!loaded)return toast('Sem munição disponível, capacidade completa ou tipo de munição incompatível.');
+  save();renderInventory();renderAttacks();toast('Arma recarregada · '+loaded.loaded+'/'+loaded.capacity+'. A recarga usa uma ação de movimento.');return;
+ }
  const toggle=e.target.closest('[data-nex-weapon-toggle]');
  if(toggle){
   e.preventDefault();
@@ -1240,8 +1258,15 @@ function rollEquippedWeapon(button,power=null){
  }
  if(detail(item).category!=='Arma'&&!isCrowbar(item))return;
  const w=combatWeaponData(item,power?.ammoOverride);
- const loaded=cfLoaded(item.id);
- if(loaded&&cfHas('Saque Rápido')&&!w.effects.melee&&loaded.loaded<=0)return toast('Arma sem munição carregada. Recarregue antes de atacar.');
+ const loaded=cfLoaded(item.id), ammoTracked=d20xUsesAmmo(item,w.d),ammoGun=ammoTracked&&/fogo/i.test(w.d.kind||'');
+ const ammoCard=button.closest('.nex-combat-equipped'),burst=ammoGun&&!!ammoCard?.querySelector('[data-d20x-burst]')?.checked,shots=burst?10:1;
+ const selectedAmmo=ammoCard?.querySelector('[data-d20x-ammo-select]')?.value;
+ const selectedItem=selectedAmmo?find(selectedAmmo):null;
+ const looseAmmo=ammoTracked&&!ammoGun?(compatibleAmmo(w.d,selectedItem)?selectedItem:d20xLooseAmmo(item,w.d)):null;
+ if(ammoGun&&(!loaded||loaded.loaded<shots))return toast('Munição carregada insuficiente. Recarregue antes de atacar.');
+ if(ammoTracked&&!ammoGun&&(!looseAmmo||d20xAvailableLoose(looseAmmo)<1))return toast('Adicione munição compatível ao inventário.');
+ if(!ammoTracked&&loaded&&cfHas('Saque Rápido')&&!w.effects.melee&&loaded.loaded<=0)return toast('Arma sem munição carregada. Recarregue antes de atacar.');
+ if(burst){w.damageExpression=w.damageExpression.replace(/^(\d*)d(\d+)/i,(_,n,f)=>(Number(n||1)+2)+'d'+f);if(!/compensador/i.test(norm(JSON.stringify(w.d.modifiers||[]))))w.bonus-=5;}
  const targetMelee=Boolean(button.closest('.nex-combat-equipped')?.querySelector('[data-cf-melee-target]')?.checked),meleePenalty=!w.effects.melee&&/fogo|disparo/i.test(w.d.kind||'')&&targetMelee&&!cfHas('Tiro Certeiro')&&!nexTrailIs('Combatente','Incursor',10)?-5:0;
  w.bonus+=meleePenalty;
  if(power?.action==='break'){
@@ -1303,7 +1328,7 @@ function rollEquippedWeapon(button,power=null){
   if(typeof d20xConsumeCustomInterludeSkills==='function')d20xConsumeCustomInterludeSkills(w.skillName);
   const result=success?'Sucesso':natural===1?'Falha natural':attack===impact.opposed?'Empate · mestre resolve':'Falha';
   const info=rolls.join(', ')+' → '+attack+' · Oposto '+impact.opposed+' · '+result+' · 2 PE · Sem dano';
-  weaponStandardCard('Disparo Impactante',[weaponCardRow('Ataque',{values:rolls,chosen:natural,faces:20,total:attack,detail:info},w.skillName,{modifiers:{base:natural,points:attackPoints,dice:attackDice},color:natural===20?'#4ade80':natural===1?'#ff5252':''})],impact.maneuver+' · '+result+' · Oposto '+impact.opposed+' · Sem dano',button,w.effects.aimed?['Disparo Letal: +2 margem (consumido)']:[]);logResult('Disparo Impactante',impact.maneuver,info,attack);if(cfHas('Saque Rápido'))cfConsumeShot(item.id);cfConsumeEffect(state,w.skillName);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
+  weaponStandardCard('Disparo Impactante',[weaponCardRow('Ataque',{values:rolls,chosen:natural,faces:20,total:attack,detail:info},w.skillName,{modifiers:{base:natural,points:attackPoints,dice:attackDice},color:natural===20?'#4ade80':natural===1?'#ff5252':''})],impact.maneuver+' · '+result+' · Oposto '+impact.opposed+' · Sem dano',button,w.effects.aimed?['Disparo Letal: +2 margem (consumido)']:[]);logResult('Disparo Impactante',impact.maneuver,info,attack);if(ammoTracked){if(ammoGun)for(let i=0;i<shots;i++)cfConsumeShot(item.id);else d20xSpendLoose(looseAmmo);}else if(cfHas('Saque Rápido'))cfConsumeShot(item.id);cfConsumeEffect(state,w.skillName);save();queueMicrotask(()=>{if(typeof renderStats==='function')renderStats();if(typeof renderAttacks==='function')renderAttacks();});return;
  }
  const critical=natural!==1&&natural>=w.threshold;
  const rollColor=natural===1?'#ff5252':critical?'#4ade80':'';
@@ -1487,7 +1512,7 @@ function rollEquippedWeapon(button,power=null){
   if(round.cfChain&&!['begin','repeat'].includes(power?.action))round.cfChain={...round.cfChain,ended:true,reason:'Outro ataque realizado.'};
   save();queueMicrotask(()=>renderStats());
  }
- const spentShot=cfHas('Saque Rápido')&&!w.effects.melee&&cfConsumeShot(item.id);
+ let spentShot=false;if(ammoTracked){if(ammoGun){for(let i=0;i<shots;i++)spentShot=cfConsumeShot(item.id)||spentShot;}else spentShot=d20xSpendLoose(looseAmmo);}else spentShot=cfHas('Saque Rápido')&&!w.effects.melee&&cfConsumeShot(item.id);
  const usedEffect=cfConsumeEffect(state,w.skillName);
  const usedTactics=tacticDamage?cfTakeTactical(state,'damage'):0;
  if(spentShot||usedEffect||usedTactics){save();queueMicrotask(()=>{renderStats();renderAttacks();});}
@@ -2236,6 +2261,39 @@ document.addEventListener('click',e=>{
 });
 const cfReloadMap=()=>((state.nexAutoChoices??={}).cfReloads??={});
 const cfAmmoMap=()=>((state.nexAutoChoices??={}).cfAmmoRemaining??={});
+function d20xAmmoCapacity(item,d){
+ const name=norm(d.name||item.name);
+ const preset=[[/espingarda de cano duplo/,2],[/pistola pesada/,10],[/revolver compacto/,5],[/fuzil de precisao/,1],[/fuzil de caca/,4],[/fuzil de assalto/,30],[/submetralhadora/,20],[/metralhadora/,50],[/espingarda/,6],[/revolver/,6],[/pistola/,12],[/bazuca/,1]];
+ const hit=preset.find(([re])=>re.test(name));return hit?hit[1]:Math.max(0,Math.min(999,Math.trunc(Number(item.d20xAmmoCapacity)||0)));
+}
+function d20xIsShuriken(item,d){return /^shuriken$/.test(norm(d.name||item.name).trim());}
+function d20xUsesAmmo(item,d){if(state.d20xAmmoCounting===true&&d20xIsShuriken(item,d))return true;const required=norm(d.ammo||d.ammunition);return state.d20xAmmoCounting===true&&!item.firearm&&(/fogo|disparo/i.test(d.kind||''))&&!/nao precisa de municao|sem municao/.test(norm(d.description||''))&&!!required&&!/^(?:—|-|nenhuma|nao informado)$/.test(required);}
+function d20xAmmoUI(item,d){
+ if(!d20xUsesAmmo(item,d))return '';
+ const id=safe(item.id),gun=/fogo/i.test(d.kind||''),rec=cfLoaded(item.id),capacity=d20xAmmoCapacity(item,d);
+ const candidates=d20xIsShuriken(item,d)?[item]:(state.items||[]).filter(a=>compatibleAmmo(d,a));
+ const choices=candidates.map(a=>'<option value="'+safe(a.id)+'"'+(String(a.id)===String(d.ammoItemId||'')?' selected':'')+'>'+safe(a.name)+' · '+stock(a)+' pacote(s)</option>').join('');
+ const reserve='<label>Munição <select data-d20x-ammo-select>'+choices+'</select></label>';
+ const capacityInput=gun&&!capacity?'<label>Capacidade <input data-d20x-ammo-capacity type="number" min="1" max="999" value="'+safe(item.d20xAmmoCapacity||'')+'"></label>':'';
+ const burst=gun&&(/submetralhadora|fuzil de assalto|metralhadora/.test(norm(d.name||item.name))||/ferrolho[ -]automatico/.test(norm(JSON.stringify(d.modifiers||[]))))?'<label><input type="checkbox" data-d20x-burst> Rajada · 10 tiros</label>':'';
+ return '<div class="d20x-ammo-controls"><strong>Contagem de munição</strong>'+reserve+capacityInput+(gun?'<span>Carregada: '+safe(rec?.loaded||0)+'/'+safe(capacity||'?')+'</span><button type="button" data-d20x-reload="'+id+'">Recarregar</button>':'<small>Um disparo por ataque.</small>')+burst+(!candidates.length&&!rec?.loaded?'<small>Adicione munição compatível no inventário.</small>':'')+'</div>';
+}
+function d20xLooseAmmo(item,d){
+ if(d20xIsShuriken(item,d))return item;
+ const list=(state.items||[]).filter(a=>compatibleAmmo(d,a));
+ return list.find(a=>String(a.id)===String(d.ammoItemId||''))||list[0]||null;
+}
+function d20xAvailableLoose(ammo){if(!ammo)return 0;const size=/foguete/i.test(norm(ammo.name))?1:/^shuriken$/i.test(norm(ammo.name).trim())?10:20,map=state.nexAutoChoices?.cfAmmoRemaining||{},rec=map[String(ammo.id)],available=stock(ammo)*size;if(rec&&rec.packSize!==size)return 0;return rec?Math.max(0,Math.min(available,rec.remaining+(stock(ammo)-rec.stock)*size)):available;}
+function d20xSpendLoose(ammo){
+ if(!ammo)return false;
+ const size=/foguete/i.test(norm(ammo.name))?1:/^shuriken$/i.test(norm(ammo.name).trim())?10:20,map=cfAmmoMap(),id=String(ammo.id),available=stock(ammo)*size;
+ let remaining=map[id]?Math.max(0,Math.min(available,map[id].remaining+(stock(ammo)-map[id].stock)*size)):available;
+ if(remaining<1)return false;
+ const before=Math.ceil(remaining/size);remaining--;const used=before-Math.ceil(remaining/size);
+ if(used)rainSpend(ammo,used);
+ if(remaining>0)map[id]={remaining,packSize:size,stock:stock(ammo)};else delete map[id];
+ return true;
+}
 function cfLoaded(id){return state.nexAutoChoices?.cfReloads?.[String(id)];}
 function cfReloadWeapon(weapon,ammo,capacity,packSize){
  const item=find(weapon.id);
@@ -2255,7 +2313,7 @@ function cfReloadWeapon(weapon,ammo,capacity,packSize){
  const packsUsed=beforePacks-Math.ceil(remaining/packSize);
  if(packsUsed>0)rainSpend(ammo,packsUsed);
  if(remaining>0)map[id]={remaining,packSize,stock:stock(ammo)};else delete map[id];
- const record={capacity,loaded:loaded+transfer,ammoId:id,ammoName:ammo.name};
+ const record={capacity,loaded:loaded+transfer,ammoId:id,ammoName:ammo.name,ammoSnapshot:{...ammo,nexInfo:ammo.nexInfo?{...ammo.nexInfo}:undefined}};
  cfReloadMap()[weapon.id]=record;return record;
 }
 function cfConsumeShot(id){const r=cfLoaded(id);if(r&&r.loaded>0){r.loaded--;return true;}return false;}
